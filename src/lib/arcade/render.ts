@@ -12,16 +12,39 @@ import {
 	ZONE_TOP,
 	SEGMENTS,
 	BOSS_HP,
+	LORE,
 	slotPos,
 	tentacleSegment,
 	lashReach,
+	bannerLength,
+	newcomers,
+	dodgeShift,
+	WARD_WARN,
 	type Game,
 	type Boss,
 	type Enemy,
+	type EnemyKind,
+	type Power,
 	type Tone,
-	type Vec
+	type Vec,
+	type Ward
 } from './sim.ts';
-import { SHIP, DRONE, WISP, WARDEN, BOSS, BOSS_EYES, type Frame, type Sheet } from './art.ts';
+import {
+	SHIP,
+	DRONE,
+	WISP,
+	WARDEN,
+	COMET,
+	MOTH,
+	PRISM,
+	RAPID,
+	SPREAD,
+	DASH,
+	BOSS,
+	BOSS_EYES,
+	type Frame,
+	type Sheet
+} from './art.ts';
 
 const FONT = 'ui-monospace, "Cascadia Code", "SF Mono", Menlo, Consolas, monospace';
 const GROUND = '#050508';
@@ -32,7 +55,8 @@ export const TONES: Record<Tone, string> = {
 	coral: '#d96350',
 	amber: '#c18d5d',
 	sage: '#939e7a',
-	blue: '#4277a2'
+	blue: '#4277a2',
+	violet: '#8a6fd1'
 };
 const VISOR = ['#592aa4', '#4277a2', '#3fb6af', '#939e7a', '#c18d5d', '#d96350'];
 
@@ -74,7 +98,13 @@ const SKINS = {
 	drone: ramp(TONES.teal),
 	wisp: ramp(TONES.amber),
 	warden: ramp(TONES.sage),
+	comet: ramp(TONES.coral),
+	moth: ramp(TONES.violet),
+	prism: ramp(TONES.blue, 0.6, 0.72),
 	hurt: ramp(TONES.coral),
+	rapid: ramp(TONES.coral, 0.6, 0.6),
+	spread: ramp(TONES.amber, 0.6, 0.6),
+	dash: ramp(TONES.teal, 0.6, 0.6),
 	boss: [rgb('#1a1238'), rgb('#4a5fa0'), rgb('#b9cde6')],
 	rage: [rgb('#24123c'), rgb('#99467a'), rgb('#f6c4ac')],
 	flash: [rgb('#8a897f'), rgb('#f4f3e8'), rgb('#ffffff')]
@@ -96,7 +126,19 @@ const PINS: Record<string, Ramp> = {
 	p: ramp(VISOR[0], 0.5, 0.4)
 };
 
-const SHEETS = { ship: SHIP, drone: DRONE, wisp: WISP, warden: WARDEN, boss: BOSS } satisfies Record<string, Sheet>;
+const SHEETS = {
+	ship: SHIP,
+	drone: DRONE,
+	wisp: WISP,
+	warden: WARDEN,
+	comet: COMET,
+	moth: MOTH,
+	prism: PRISM,
+	rapid: RAPID,
+	spread: SPREAD,
+	dash: DASH,
+	boss: BOSS
+} satisfies Record<EnemyKind | Power | 'ship' | 'boss', Sheet>;
 type SheetName = keyof typeof SHEETS;
 
 /**
@@ -432,18 +474,91 @@ function enemySkin(e: Enemy): Skin {
 	return e.kind;
 }
 
-function drawEnemies(view: View, g: Game) {
-	const frame = view.reduced ? 0 : Math.floor(g.time * 2.5) & 1;
-	for (const e of g.enemies) {
-		if (e.motion.kind === 'entering' && e.motion.t < 0) continue;
-		const gaze = gazeAt(view, e, g.ship, g.time, e.id);
-		sprite(view, e.kind, e.motion.kind === 'diving' ? 1 : frame, enemySkin(e), e.x, e.y, g.time, gaze);
-		if (e.power) text(view.ctx, powerMark[e.power], e.x, e.y - 13, powerColor[e.power], 7);
+/** Which frame of its sheet an enemy shows. Every tell is its own silhouette, never only a colour. */
+function enemyFrame(e: Enemy, beat: number): number {
+	const diving = e.motion.kind === 'diving';
+	switch (e.kind) {
+		case 'comet':
+			return e.motion.kind === 'poised' ? 2 : diving ? 1 : beat;
+		case 'moth':
+			return e.dodge.kind === 'resting' ? 2 : diving ? 1 : beat;
+		case 'prism':
+			return e.ward.kind === 'shut' ? 3 : e.ward.kind === 'warning' ? 2 : diving ? 1 : beat;
+		default:
+			return diving ? 1 : beat;
 	}
 }
 
-const powerMark = { rapid: 'R', spread: 'P', dash: 'D' } as const;
-const powerColor = { rapid: TONES.coral, spread: TONES.amber, dash: TONES.teal } as const;
+function drawEnemies(view: View, g: Game) {
+	const { ctx } = view;
+	const beat = view.reduced ? 0 : Math.floor(g.time * 2.5) & 1;
+	for (const e of g.enemies) {
+		if (e.motion.kind === 'entering' && e.motion.t < 0) continue;
+		const gaze = gazeAt(view, e, g.ship, g.time, e.id);
+		const frame = enemyFrame(e, beat);
+		const skin = enemySkin(e);
+		let x = e.x;
+		if (e.kind === 'moth' && e.dodge.kind === 'evading') {
+			// An afterimage where it was, so the sidestep reads as a move rather than a teleport.
+			ctx.globalAlpha = 0.28;
+			sprite(view, 'moth', frame, skin, e.x - dodgeShift(e.dodge), e.y, g.time, gaze);
+			ctx.globalAlpha = 1;
+		}
+		if (e.kind === 'comet' && e.motion.kind === 'poised') {
+			if (!view.reduced) x += Math.sin(g.time * 70) * 0.7;
+			ctx.font = `bold 8px ${FONT}`;
+			ctx.fillStyle = TONES.cream;
+			ctx.fillText('!', e.x, e.y - 14);
+		}
+		sprite(view, e.kind, frame, skin, x, e.y, g.time, gaze);
+		if (e.kind === 'prism') drawWard(view, e.ward, e.x, e.y);
+		if (e.power) drawPower(view, e.power, e.x + 10, e.y - 8, g.time, BADGE);
+	}
+}
+
+/** Brackets close in over the warning and lock on while a prism is shut, so the state reads in any palette. */
+function drawWard(view: View, ward: Ward, x: number, y: number) {
+	if (ward.kind === 'open') return;
+	const { ctx } = view;
+	ctx.font = `bold 9px ${FONT}`;
+	if (ward.kind === 'warning') {
+		const gap = view.reduced ? 14 : 13 + (ward.t / WARD_WARN) * 5;
+		ctx.fillStyle = TONES.cream;
+		ctx.globalAlpha = 0.7;
+		ctx.fillText('‹', x - gap, y);
+		ctx.fillText('›', x + gap, y);
+		ctx.globalAlpha = 1;
+		return;
+	}
+	ctx.fillStyle = TONES.cream;
+	ctx.fillText('[', x - 13, y);
+	ctx.fillText(']', x + 13, y);
+}
+const POWER_LETTER: Record<Power, string> = { rapid: 'R', spread: 'P', dash: 'D' };
+const POWER_COLOR: Record<Power, string> = { rapid: TONES.coral, spread: TONES.amber, dash: TONES.teal };
+/** Each capsule's letter window, off the sprite's centre. */
+const WINDOW_Y: Record<Power, number> = { rapid: 0, spread: 1.5, dash: 0 };
+/** Capsule scale on a carrier and in the HUD. */
+const BADGE = 0.7;
+
+/** A power capsule centred on (x, y) at scale `k`, with its letter set in the window. */
+function drawPower(view: View, power: Power, x: number, y: number, t: number, k = 1) {
+	const { ctx } = view;
+	ctx.save();
+	ctx.translate(x, y);
+	ctx.scale(k, k);
+	sprite(view, power, 0, power, 0, 0, t);
+	ctx.restore();
+	const size = k < 1 ? 5.4 : 6.4;
+	ctx.font = `bold ${size}px ${FONT}`;
+	ctx.lineJoin = 'round';
+	ctx.lineWidth = size * 0.3;
+	ctx.strokeStyle = INK;
+	const ly = y + WINDOW_Y[power] * k + 0.3;
+	ctx.strokeText(POWER_LETTER[power], x, ly);
+	ctx.fillStyle = TONES.cream;
+	ctx.fillText(POWER_LETTER[power], x, ly);
+}
 
 /** Empty slots read as faint dots so the formation stays legible as it thins. */
 function drawSlots(view: View, g: Game) {
@@ -468,9 +583,7 @@ function drawShip(view: View, g: Game) {
 
 function drawBullets(view: View, g: Game) {
 	const { ctx } = view;
-	for (const drop of g.drops) {
-		text(ctx, `[${powerMark[drop.power]}]`, drop.x, drop.y, powerColor[drop.power], 8);
-	}
+	for (const drop of g.drops) drawPower(view, drop.power, drop.x, drop.y, g.time);
 	for (const b of g.bullets) {
 		if (b.from === 'player') {
 			text(ctx, '|', b.x, b.y, TONES.teal, 9);
@@ -617,7 +730,15 @@ function drawHud(view: View, g: Game) {
 	const active = (['rapid', 'spread', 'dash'] as const).filter((power) => g.powers[power].level > 0);
 	active.forEach((power, i) => {
 		const effect = g.powers[power];
-		text(ctx, `${powerMark[power]}${effect.level} ${Math.ceil(effect.remaining)}s`, 6 + i * 62, H - 15, powerColor[power], 7);
+		const x = 6 + i * 62;
+		// The last five seconds pulse, unless motion is reduced; the count says it either way.
+		ctx.globalAlpha = effect.remaining <= 5 && !view.reduced ? 0.55 + 0.45 * Math.abs(Math.sin(g.time * 5)) : 1;
+		ctx.textAlign = 'center';
+		drawPower(view, power, x + 6, H - 16, g.time, 0.55);
+		ctx.textAlign = 'left';
+		const pips = '●'.repeat(effect.level) + '○'.repeat(Math.max(0, 3 - effect.level));
+		text(ctx, `${POWER_LETTER[power]} ${pips} ${Math.ceil(effect.remaining)}s`, x + 14, H - 15, POWER_COLOR[power], 7);
+		ctx.globalAlpha = 1;
 	});
 	ctx.textAlign = 'left';
 	text(ctx, String(g.score).padStart(6, '0'), 6, H - 4, TONES.cream, 8);
@@ -625,25 +746,56 @@ function drawHud(view: View, g: Game) {
 	const lives = '^'.repeat(Math.max(0, g.lives)) + '·'.repeat(Math.max(0, 3 - g.lives));
 	text(ctx, lives, W - 6, H - 4, TONES.teal, 8);
 	ctx.textAlign = 'center';
-	const label = g.reached === 6 ? 'boss' : `wave ${g.reached}/5`;
-	ctx.globalAlpha = 0.6;
-	text(ctx, label, W / 2, H - 4, TONES.sage, 7);
+	ctx.globalAlpha = 0.8;
+	text(ctx, roundLabel(g), W / 2, H - 4, TONES.sage, 7);
 	ctx.globalAlpha = 1;
 }
+
+/** Where the run is, in words: the HUD says it, not a colour or a bar alone. */
+function roundLabel(g: Game): string {
+	const st = g.stage;
+	const round = st.kind === 'wave' ? st : st.kind === 'banner' && st.next !== 'boss' ? st.next : null;
+	if (round) return `wave ${round.wave}/5 · formation ${round.formation}/2`;
+	return g.reached === 6 ? 'boss' : `wave ${g.reached}/5`;
+}
+
+/** How a newcomer looks when it is about to do its thing, shown beside its usual self on its first banner. */
+const TELLS: Partial<Record<EnemyKind, { frame: number; skin: Skin }>> = {
+	comet: { frame: 2, skin: 'comet' },
+	moth: { frame: 2, skin: 'moth' },
+	warden: { frame: 0, skin: 'hurt' },
+	prism: { frame: 3, skin: 'prism' }
+};
 
 function drawBanner(view: View, g: Game) {
 	const st = g.stage;
 	if (st.kind !== 'banner') return;
 	const { ctx } = view;
-	const a = Math.min(1, st.t * 3, (1.9 - st.t) * 3);
+	const a = Math.min(1, st.t * 3, (bannerLength(st.next) - st.t) * 3);
 	ctx.globalAlpha = Math.max(0, a);
 	if (st.next === 'boss') {
 		split(ctx, 'WARNING', W / 2, H * 0.4, 16, TONES.coral);
 		text(ctx, 'something unwritten stirs', W / 2, H * 0.4 + 16, TONES.cream, 8);
-	} else {
-		split(ctx, `WAVE ${st.next}`, W / 2, H * 0.4, 16);
-		text(ctx, WAVE_NAMES[st.next - 1], W / 2, H * 0.4 + 16, TONES.sage, 8);
+		ctx.globalAlpha = 1;
+		return;
 	}
+	const { wave, formation } = st.next;
+	const fresh = newcomers(st.next);
+	// With a newcomer to introduce, the title rises so the whole card sits above the ship's zone.
+	const y = H * (fresh.length ? 0.28 : 0.36);
+	split(ctx, `WAVE ${wave}`, W / 2, y, 16);
+	text(ctx, WAVE_NAMES[wave - 1], W / 2, y + 16, TONES.sage, 8);
+	text(ctx, `formation ${formation} of 2  ${formation === 1 ? '◆◇' : '◆◆'}`, W / 2, y + 28, TONES.cream, 7);
+	fresh.forEach((kind, i) => {
+		const at = y + 54 + i * 40;
+		const tell = TELLS[kind];
+		sprite(view, kind, 0, kind, W / 2 - (tell ? 18 : 0), at, g.time);
+		if (tell) {
+			text(ctx, '→', W / 2, at, TONES.cream, 8);
+			sprite(view, kind, tell.frame, tell.skin, W / 2 + 18, at, g.time);
+		}
+		text(ctx, `new: ${kind} · ${LORE[kind]}`, W / 2, at + 17, TONES.cream, 7);
+	});
 	ctx.globalAlpha = 1;
 }
 
@@ -683,7 +835,7 @@ export function draw(view: View, g: Game): void {
 }
 
 /** The title screen's cast, in the band below the title panel. */
-const CAST: readonly Enemy['kind'][] = ['wisp', 'warden', 'drone', 'warden', 'wisp'];
+const CAST: readonly EnemyKind[] = ['moth', 'wisp', 'warden', 'comet', 'prism'];
 
 /** Idle attract loop for the title screen: the same sprites as play, idling under the menu. */
 /**

@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { onMount, tick } from 'svelte';
-	import { createGame, step, STEP, END_DELAY, type Game, type Input, type Outcome, type Reached } from '#lib/arcade/sim.ts';
+	import { createGame, step, STEP, END_DELAY, LORE, newcomers, type Game, type Input, type Outcome, type Power, type Reached, type Round } from '#lib/arcade/sim.ts';
 	import { createView, fit, draw, drawAttract, type View } from '#lib/arcade/render.ts';
 	import { createAudio, soundSettings, type SoundSettings } from '#lib/arcade/audio.ts';
 	import { insert, loadBoard, qualifies, saveBoard, toInitials, type Board, type ScoreEntry } from '#lib/arcade/scores.ts';
@@ -279,7 +279,7 @@
 		last = performance.now();
 		clearInput();
 		releaseStick();
-		status = 'Wave 1 of 5.';
+		status = roundStatus({ wave: 1, formation: 1 });
 		experience = { kind: 'playing' };
 		audio.play('select');
 		screenEl?.focus({ preventScroll: true });
@@ -410,7 +410,16 @@
 		return { x, y, fire: touch || held.has('fire') };
 	}
 
+	const POWER_NAME: Record<Power, string> = { rapid: 'Rapid fire', spread: 'Spread shot', dash: 'Dash' };
+
+	function roundStatus(round: Round) {
+		const fresh = newcomers(round).map((kind) => ` New: ${kind}, ${LORE[kind]}.`).join('');
+		return `Wave ${round.wave} of 5, formation ${round.formation} of 2.${fresh}`;
+	}
+
+	/** One step can clear a wave and announce the next, so every message from a drain is kept. */
 	function drain(g: Game) {
+		const said: string[] = [];
 		for (const e of g.events) {
 			switch (e.kind) {
 				case 'shot':
@@ -420,26 +429,32 @@
 					break;
 				case 'down':
 					audio.play('down');
-					status = e.lives > 0 ? `Ship lost. ${e.lives} ${e.lives === 1 ? 'life' : 'lives'} left.` : 'Ship lost.';
+					said.push(e.lives > 0 ? `Ship lost. ${e.lives} ${e.lives === 1 ? 'life' : 'lives'} left.` : 'Ship lost.');
 					break;
 				case 'banner':
 					audio.play('banner');
-					status = e.next === 'boss' ? 'Warning. The Unwritten approaches.' : `Wave ${e.next} of 5.`;
+					said.push(e.next === 'boss' ? 'Warning. The Unwritten approaches.' : roundStatus(e.next));
 					break;
 				case 'cleared':
 					audio.play('cleared');
-					status = `Wave ${e.wave} cleared. Bonus ${e.bonus}.`;
+					said.push(`Wave ${e.wave} cleared. Bonus ${e.bonus}.`);
 					break;
 				case 'bossPhase':
 					audio.play('bossPhase');
-					status = 'The Unwritten shifts.';
+					said.push('The Unwritten shifts.');
 					break;
 				case 'bossDown':
 					audio.play('bossDown');
-					status = 'The Unwritten falls.';
+					said.push('The Unwritten falls.');
 					break;
 				case 'power':
-					status = `${e.power === 'rapid' ? 'Rapid fire' : e.power === 'spread' ? 'Spread shot' : 'Dash'} level ${e.level}, 40 seconds.`;
+					said.push(`${POWER_NAME[e.power]} level ${e.level}, 40 seconds.`);
+					break;
+				case 'faded':
+					said.push(`${POWER_NAME[e.power]} ended.`);
+					break;
+				case 'blocked':
+					audio.play('blocked');
 					break;
 				case 'ended':
 					audio.play(e.outcome === 'victory' ? 'victory' : 'defeat');
@@ -447,6 +462,7 @@
 			}
 		}
 		g.events.length = 0;
+		if (said.length) status = said.join(' ');
 	}
 
 	function frame(now: number) {

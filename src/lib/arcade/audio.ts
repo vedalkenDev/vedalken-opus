@@ -6,6 +6,7 @@
 export type Sound =
 	| 'shot'
 	| 'hit'
+	| 'blocked'
 	| 'kill'
 	| 'down'
 	| 'banner'
@@ -119,6 +120,10 @@ export function createAudio() {
 				return tone(fx, 'square', 1320, 520, t, 0.07, 0.08);
 			case 'hit':
 				return tone(fx, 'triangle', 300, 180, t, 0.05, 0.15);
+			case 'blocked':
+				// A glassy tink: a shut prism turned the shot away.
+				tone(fx, 'sine', 2400, 2200, t, 0.09, 0.07);
+				return tone(fx, 'triangle', 3600, 3400, t + 0.015, 0.06, 0.04);
 			case 'kill':
 				hiss(t, 0.22, 0.35, 3200);
 				return tone(fx, 'square', 420, 90, t, 0.18, 0.08);

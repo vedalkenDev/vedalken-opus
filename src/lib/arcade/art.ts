@@ -170,6 +170,269 @@ export const WARDEN: Sheet = [
 	}
 ];
 
+/**
+ * A comet: a coral teardrop with an ember tail. Frames 0 and 1 trail the tail; frame 2 is the
+ * flare it shows while it lines up a dive, its tail flung wide and its eyes squeezed to chevrons.
+ */
+export const COMET: Sheet = [
+	{
+		glyphs: [
+			"  ' | '  ",
+			'  \\ | /  ',
+			'  /▓▓▓\\  ',
+			' (●▓▓▓●) ',
+			'  \\▓ᴗ▓/  ',
+			'   \\▓/   '
+		],
+		paint: [
+			'  e e e  ',
+			'  e e e  ',
+			'   +     ',
+			'  o   o  ',
+			'    m    ',
+			'    -    '
+		]
+	},
+	{
+		glyphs: [
+			"   '|'   ",
+			'  \\ |/   ',
+			'  /▓▓▓\\  ',
+			' (●▓▓▓●) ',
+			'  \\▓ᴗ▓/  ',
+			'   \\▓/   '
+		],
+		paint: [
+			'   eee   ',
+			'  e e    ',
+			'   +     ',
+			'  o   o  ',
+			'    m    ',
+			'    -    '
+		]
+	},
+	{
+		glyphs: [
+			'\\ \\ | / /',
+			' \\ \\|/ / ',
+			'  /▓▓▓\\  ',
+			' (>▓▓▓<) ',
+			'  \\▓▄▓/  ',
+			'   \\▓/   '
+		],
+		paint: [
+			'e e e e e',
+			' e eee e ',
+			'   +     ',
+			'  m   m  ',
+			'    m    ',
+			'    -    '
+		]
+	}
+];
+
+/**
+ * A moth: a violet body under two dusty wings with iridescent feelers. Frames 0 and 1 flutter;
+ * frame 2 is its rest after a sidestep, wings folded and eyes shut, a little "z" over its head.
+ */
+export const MOTH: Sheet = [
+	{
+		glyphs: [
+			'  \\     /  ',
+			'/▒▒\\.-./▒▒\\',
+			'\\▒▒(●▓●)▒▒/',
+			" '▒(▓ᴗ▓)▒' ",
+			'   /▓▓▓\\   ',
+			"    ' '    "
+		],
+		paint: [
+			'  v     v  ',
+			' +       - ',
+			'    o o    ',
+			'     m     ',
+			'     -     ',
+			'    e e    '
+		]
+	},
+	{
+		glyphs: [
+			"  '     '  ",
+			' .\\ .-. /. ',
+			'/▒▒(●▓●)▒▒\\',
+			'\\▒▒(▓ᴗ▓)▒▒/',
+			'   /▓▓▓\\   ',
+			"    ' '    "
+		],
+		paint: [
+			'  v     v  ',
+			'           ',
+			' +  o o  - ',
+			'     m     ',
+			'     -     ',
+			'    e e    '
+		]
+	},
+	{
+		glyphs: [
+			'   \\   / z ',
+			'    .-.    ',
+			'  /(-▓-)\\  ',
+			'  |(▓ᴗ▓)|  ',
+			"  '\\▓▓▓/'  ",
+			"    ' '    "
+		],
+		paint: [
+			'         w ',
+			'           ',
+			'    m m    ',
+			'     m     ',
+			'     -     ',
+			'           '
+		]
+	}
+];
+
+/**
+ * A prism: a blue crystal face with a facet on each side. Frames 0 and 1 are open. Frame 2 is the
+ * warning, facets folding in behind chevrons. Frame 3 is shut: one solid iridescent gem, no face.
+ */
+export const PRISM: Sheet = [
+	{
+		glyphs: [
+			'     *     ',
+			'    /▓\\    ',
+			'/▓\\/●▓●\\/▓\\',
+			'\\▓/\\▓ᴗ▓/\\▓/',
+			'    \\▓/    ',
+			"     '     "
+		],
+		paint: [
+			'     v     ',
+			'     +     ',
+			' +  o o  - ',
+			'     m     ',
+			'     -     ',
+			'     e     '
+		]
+	},
+	{
+		glyphs: [
+			'     +     ',
+			'    /▓\\    ',
+			'/▓\\/●▓●\\/▓\\',
+			'\\▓/\\▓ᴗ▓/\\▓/',
+			'    \\▓/    ',
+			'     .     '
+		],
+		paint: [
+			'     v     ',
+			'     +     ',
+			' +  o o  - ',
+			'     m     ',
+			'     -     ',
+			'     e     '
+		]
+	},
+	{
+		glyphs: [
+			'     *     ',
+			'   ,/▓\\,   ',
+			' >/▓●▓●▓\\< ',
+			' >\\▓▓ᴗ▓▓/< ',
+			'    \\▓/    ',
+			"     '     "
+		],
+		paint: [
+			'     v     ',
+			'     +     ',
+			' e  o o  e ',
+			' e   m   e ',
+			'     -     ',
+			'     e     '
+		]
+	},
+	{
+		glyphs: [
+			'     ^     ',
+			'    /█\\    ',
+			'   /███\\   ',
+			'  <█████>  ',
+			'   \\███/   ',
+			'    \\█/    '
+		],
+		paint: [
+			'     w     ',
+			'    +v+    ',
+			'   +vvv-   ',
+			'  +vvvvv-  ',
+			'   -vvv-   ',
+			'    -v-    '
+		]
+	}
+];
+
+/**
+ * Power capsules. Each has its own silhouette so it reads without its colour, and a dark window
+ * where the renderer sets its letter. Rapid fire is a tall rocket, spread shot a fan of rays,
+ * and dash a wide capsule with chevrons out both sides.
+ */
+export const RAPID: Sheet = [
+	{
+		glyphs: [
+			'   ^   ',
+			'  /▓\\  ',
+			' |   | ',
+			' |   | ',
+			'/\\▓▓▓/\\',
+			"  ' '  "
+		],
+		paint: [
+			'   w   ',
+			'  +    ',
+			' +   - ',
+			' +   - ',
+			'+     -',
+			'  e e  '
+		]
+	}
+];
+
+export const SPREAD: Sheet = [
+	{
+		glyphs: [
+			'\\   |   /',
+			' \\ .▓. / ',
+			'  (   )  ',
+			'  (   )  ',
+			"   '▀'   "
+		],
+		paint: [
+			'e   e   e',
+			' e  +  e ',
+			'  +   -  ',
+			'  +   -  ',
+			'    -    '
+		]
+	}
+];
+
+export const DASH: Sheet = [
+	{
+		glyphs: [
+			'   .---.   ',
+			'<<(     )>>',
+			'<<(     )>>',
+			"   '---'   "
+		],
+		paint: [
+			'   +++     ',
+			'ee+     -ee',
+			'ee+     -ee',
+			'     ---   '
+		]
+	}
+];
+
 /** Where the boss's eyes centre, in cells. The renderer paints the pupils live so they follow the ship. */
 export const BOSS_EYES = [
 	{ col: 11, row: 6 },

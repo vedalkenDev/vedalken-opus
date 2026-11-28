@@ -23,13 +23,32 @@ const SHOT_SPEED = 290;
 const SHOT_COOLDOWN = 0.19;
 const MAX_SHOTS = 3;
 /** Hit radius per kind, sized to the drawn sprite. */
-const ENEMY_R: Record<EnemyKind, number> = { drone: 7.5, wisp: 8, warden: 9 };
+const ENEMY_R: Record<EnemyKind, number> = { drone: 7.5, wisp: 8, warden: 9, comet: 7, moth: 8, prism: 8.5 };
 /** Formation pitch, sized so the illustrated sprites never touch. */
 const PITCH_X = 28;
 const PITCH_Y = 24;
 const INVULN = 2.4;
 const RESPAWN = 1.4;
 const BANNER = 1.9;
+/** The second formation of a wave arrives quickly; a round that brings a new kind holds longer to read. */
+const REGROUP = 1.2;
+const INTRO = 2.6;
+/** A comet flares in its slot for this long before it dives. */
+export const POISE = 0.45;
+const COMET_PACE = 1.55;
+/** Upper bound on any dive's path speed, so carrier and kind bonuses never stack into an unreadable dive. */
+const MAX_DIVE = 2.2;
+/** A moth sidesteps this far, holds, drifts back, then rests before it can sidestep again. */
+export const DODGE_SHIFT = 13;
+const DODGE_OUT = 0.14;
+const DODGE_HOLD = 0.32;
+const DODGE_BACK = 0.4;
+export const DODGE_REST = 2.4;
+const DODGE_SIGHT = 64;
+/** A prism is open, then warns, then shuts for exactly WARD_SHUT, then opens again. */
+const WARD_OPEN = 2.6;
+export const WARD_WARN = 0.45;
+export const WARD_SHUT = 0.5;
 const MAX_PARTICLES = 420;
 const BOSS_Y = 74;
 const BOSS_RX = 31;
@@ -43,14 +62,15 @@ export type Input = { x: number; y: number; fire: boolean; dash?: Vec };
 export type Power = 'rapid' | 'spread' | 'dash';
 export const POWERS: readonly Power[] = ['rapid', 'spread', 'dash'];
 export type Outcome = 'victory' | 'defeat';
-export type EnemyKind = 'drone' | 'wisp' | 'warden';
 export type WaveNumber = 1 | 2 | 3 | 4 | 5;
+/** Each wave flies two formations in turn. */
+export type Formation = 1 | 2;
+export type Round = { wave: WaveNumber; formation: Formation };
 /** Furthest point reached: a wave, or 6 for the boss. */
 export type Reached = WaveNumber | 6;
-export type Tone = 'cream' | 'teal' | 'coral' | 'amber' | 'sage' | 'blue';
+export type Tone = 'cream' | 'teal' | 'coral' | 'amber' | 'sage' | 'blue' | 'violet';
 
-type WaveSpec = {
-	name: string;
+type FormationSpec = {
 	rows: readonly EnemyKind[];
 	cols: number;
 	diveEvery: number;
@@ -59,17 +79,64 @@ type WaveSpec = {
 	speed: number;
 };
 
+type WaveSpec = { name: string; formations: readonly [FormationSpec, FormationSpec] };
+
+/** Each formation is smaller than a whole old wave; new kinds arrive one per round and then mix. */
 export const WAVES: readonly WaveSpec[] = [
-	{ name: 'Outer drift', rows: ['drone', 'drone'], cols: 6, diveEvery: 2.6, divers: 1, shots: 1, speed: 1 },
-	{ name: 'Signal bloom', rows: ['wisp', 'drone', 'drone'], cols: 6, diveEvery: 2.2, divers: 2, shots: 1, speed: 1.08 },
-	{ name: 'Ash nebula', rows: ['wisp', 'wisp', 'drone', 'drone'], cols: 6, diveEvery: 1.9, divers: 2, shots: 2, speed: 1.16 },
-	{ name: 'The curators', rows: ['warden', 'wisp', 'wisp', 'drone'], cols: 6, diveEvery: 1.6, divers: 3, shots: 2, speed: 1.24 },
-	{ name: 'Event horizon', rows: ['warden', 'warden', 'wisp', 'drone'], cols: 6, diveEvery: 1.3, divers: 3, shots: 3, speed: 1.34 }
+	{
+		name: 'Outer drift',
+		formations: [
+			{ rows: ['drone', 'drone'], cols: 5, diveEvery: 2.6, divers: 1, shots: 1, speed: 1 },
+			{ rows: ['comet', 'drone'], cols: 5, diveEvery: 2.4, divers: 1, shots: 1, speed: 1.04 }
+		]
+	},
+	{
+		name: 'Signal bloom',
+		formations: [
+			{ rows: ['wisp', 'drone', 'drone'], cols: 5, diveEvery: 2.2, divers: 2, shots: 1, speed: 1.08 },
+			{ rows: ['moth', 'wisp', 'comet'], cols: 5, diveEvery: 2.1, divers: 2, shots: 1, speed: 1.1 }
+		]
+	},
+	{
+		name: 'Ash nebula',
+		formations: [
+			{ rows: ['wisp', 'moth', 'drone'], cols: 5, diveEvery: 1.9, divers: 2, shots: 2, speed: 1.16 },
+			{ rows: ['moth', 'comet', 'wisp', 'drone'], cols: 5, diveEvery: 1.85, divers: 2, shots: 2, speed: 1.18 }
+		]
+	},
+	{
+		name: 'The curators',
+		formations: [
+			{ rows: ['warden', 'wisp', 'comet', 'drone'], cols: 5, diveEvery: 1.6, divers: 3, shots: 2, speed: 1.24 },
+			{ rows: ['prism', 'warden', 'moth', 'wisp'], cols: 5, diveEvery: 1.55, divers: 3, shots: 2, speed: 1.26 }
+		]
+	},
+	{
+		name: 'Event horizon',
+		formations: [
+			{ rows: ['warden', 'prism', 'moth', 'comet'], cols: 5, diveEvery: 1.35, divers: 3, shots: 3, speed: 1.32 },
+			{ rows: ['prism', 'warden', 'moth', 'comet'], cols: 6, diveEvery: 1.3, divers: 3, shots: 3, speed: 1.36 }
+		]
+	}
 ];
 
-export const ENEMY_TONE: Record<EnemyKind, Tone> = { drone: 'teal', wisp: 'amber', warden: 'sage' };
-const POINTS: Record<EnemyKind, number> = { drone: 50, wisp: 80, warden: 150 };
-const HP: Record<EnemyKind, number> = { drone: 1, wisp: 1, warden: 2 };
+/** Every round in play order. The boss follows the last. */
+export const ROUNDS: readonly Round[] = WAVES.flatMap((_, i) =>
+	([1, 2] as const).map((formation) => ({ wave: (i + 1) as WaveNumber, formation }))
+);
+
+export const formationSpec = (round: Round): FormationSpec => WAVES[round.wave - 1].formations[round.formation - 1];
+
+export const ENEMY_TONE: Record<EnemyKind, Tone> = { drone: 'teal', wisp: 'amber', warden: 'sage', comet: 'coral', moth: 'violet', prism: 'blue' };
+const POINTS: Record<EnemyKind, number> = { drone: 50, wisp: 80, warden: 150, comet: 100, moth: 120, prism: 130 };
+const HP: Record<EnemyKind, number> = { drone: 1, wisp: 1, warden: 2, comet: 1, moth: 1, prism: 1 };
+/** What a newcomer does, shown and announced the first round it flies. */
+export const LORE: Partial<Record<EnemyKind, string>> = {
+	comet: 'flares, then dives fast',
+	moth: 'sidesteps one shot, then rests',
+	warden: 'takes two hits',
+	prism: 'shuts for half a second, then opens'
+};
 const SPARKS = ['*', '+', '·', 'x', '°', '.'];
 
 /** Cubic Bézier. `d` of an entry path is rewritten every step to track the swaying slot. */
@@ -79,12 +146,19 @@ type Path = { a: Vec; b: Vec; c: Vec; d: Vec; dur: number };
 export type EnemyMotion =
 	| { kind: 'entering'; path: Path; t: number }
 	| { kind: 'formation' }
+	/** A comet's tell: it holds its slot and flares before diving. */
+	| { kind: 'poised'; t: number; shots: number; speed: number }
 	| { kind: 'diving'; path: Path; t: number; shots: number; nextShot: number; speed: number }
 	| { kind: 'returning' };
 
-export type Enemy = {
+/** A moth's sidestep. `t` counts up while evading and down while resting. */
+export type Dodge = { kind: 'ready' } | { kind: 'evading'; t: number; dir: -1 | 1 } | { kind: 'resting'; t: number };
+
+/** A prism's shutters. `t` is the seconds left in the current state. */
+export type Ward = { kind: 'open'; t: number } | { kind: 'warning'; t: number } | { kind: 'shut'; t: number };
+
+type EnemyCore = {
 	id: number;
-	kind: EnemyKind;
 	hp: number;
 	/** Formation slot in grid units. Null for boss spawn, which vanishes after one dive. */
 	slot: Vec | null;
@@ -94,6 +168,11 @@ export type Enemy = {
 	flash: number;
 	power?: Power;
 };
+
+export type Enemy = EnemyCore &
+	({ kind: 'drone' | 'wisp' | 'warden' | 'comet' } | { kind: 'moth'; dodge: Dodge } | { kind: 'prism'; ward: Ward });
+
+export type EnemyKind = Enemy['kind'];
 
 export type Bullet = { x: number; y: number; vx: number; vy: number; from: 'player' | 'enemy'; spent: boolean };
 
@@ -137,8 +216,8 @@ export type Boss = {
 };
 
 export type Stage =
-	| { kind: 'banner'; next: WaveNumber | 'boss'; t: number }
-	| { kind: 'wave'; wave: WaveNumber; diveIn: number }
+	| { kind: 'banner'; next: Round | 'boss'; t: number }
+	| { kind: 'wave'; wave: WaveNumber; formation: Formation; diveIn: number }
 	| { kind: 'boss'; boss: Boss }
 	| { kind: 'ended'; outcome: Outcome; t: number; boss: Boss | null };
 
@@ -147,11 +226,13 @@ export type GameEvent =
 	| { kind: 'hit' }
 	| { kind: 'kill'; points: number }
 	| { kind: 'down'; lives: number }
-	| { kind: 'banner'; next: WaveNumber | 'boss' }
+	| { kind: 'banner'; next: Round | 'boss' }
 	| { kind: 'cleared'; wave: WaveNumber; bonus: number }
+	| { kind: 'blocked' }
 	| { kind: 'bossPhase' }
 	| { kind: 'bossDown' }
 	| { kind: 'power'; power: Power; level: number }
+	| { kind: 'faded'; power: Power }
 	| { kind: 'ended'; outcome: Outcome };
 
 export type Game = {
@@ -221,11 +302,40 @@ export function createGame(seed = 1): Game {
 		powers: { rapid: { level: 0, remaining: 0 }, spread: { level: 0, remaining: 0 }, dash: { level: 0, remaining: 0 } },
 		drops: [],
 		dash: { direction: { x: 0, y: 0 }, remaining: 0, cooldown: 0 },
-		stage: { kind: 'banner', next: 1, t: 0 },
+		stage: { kind: 'banner', next: ROUNDS[0], t: 0 },
 		shake: 0,
 		nextId: 1,
-		events: [{ kind: 'banner', next: 1 }]
+		events: [{ kind: 'banner', next: ROUNDS[0] }]
 	};
+}
+
+/** Kinds that fly for the first time in this round and have something to teach. */
+export function newcomers(round: Round): EnemyKind[] {
+	const seen = new Set<EnemyKind>();
+	for (const r of ROUNDS) {
+		const rows = formationSpec(r).rows;
+		if (r.wave === round.wave && r.formation === round.formation) {
+			return [...new Set(rows)].filter((kind) => !seen.has(kind) && LORE[kind]);
+		}
+		for (const kind of rows) seen.add(kind);
+	}
+	return [];
+}
+
+/** Seconds the banner before `next` holds. */
+export function bannerLength(next: Round | 'boss'): number {
+	if (next === 'boss') return BANNER;
+	if (newcomers(next).length) return INTRO;
+	return next.formation === 2 ? REGROUP : BANNER;
+}
+
+/** A moth's sideways offset from where its motion puts it. */
+export function dodgeShift(dodge: Dodge): number {
+	if (dodge.kind !== 'evading') return 0;
+	const { t, dir } = dodge;
+	if (t < DODGE_OUT) return easeOut(t / DODGE_OUT) * DODGE_SHIFT * dir;
+	if (t < DODGE_OUT + DODGE_HOLD) return DODGE_SHIFT * dir;
+	return (1 - easeInOut(Math.min(1, (t - DODGE_OUT - DODGE_HOLD) / DODGE_BACK))) * DODGE_SHIFT * dir;
 }
 
 /** World position of a formation slot. The grid sways and breathes. */
@@ -267,8 +377,11 @@ export function step(g: Game, input: Input, dt: number): void {
 	if (g.stage.kind !== 'ended') {
 		for (const power of POWERS) {
 			const effect = g.powers[power];
+			if (effect.remaining <= 0) continue;
 			effect.remaining = Math.max(0, effect.remaining - dt);
-			if (effect.remaining === 0) effect.level = 0;
+			if (effect.remaining > 0) continue;
+			effect.level = 0;
+			g.events.push({ kind: 'faded', power });
 		}
 		g.dash.cooldown = Math.max(0, g.dash.cooldown - dt);
 		for (const drop of g.drops) {
@@ -288,7 +401,7 @@ export function step(g: Game, input: Input, dt: number): void {
 	switch (st.kind) {
 		case 'banner':
 			st.t += dt;
-			if (st.t >= BANNER) begin(g, st.next);
+			if (st.t >= bannerLength(st.next)) begin(g, st.next);
 			break;
 		case 'wave':
 			waveStep(g, st, dt);
@@ -320,78 +433,96 @@ export function step(g: Game, input: Input, dt: number): void {
 	g.particles = g.particles.filter((p) => p.life > 0);
 }
 
-function announce(g: Game, next: WaveNumber | 'boss') {
+function announce(g: Game, next: Round | 'boss') {
 	g.stage = { kind: 'banner', next, t: 0 };
 	g.events.push({ kind: 'banner', next });
 }
 
-function begin(g: Game, next: WaveNumber | 'boss') {
+function spawn(g: Game, kind: EnemyKind, slot: Vec, at: Vec, motion: EnemyMotion): Enemy {
+	const core: EnemyCore = {
+		id: g.nextId++,
+		hp: HP[kind],
+		slot,
+		x: at.x,
+		y: at.y,
+		flash: 0,
+		power: rand(g) < 0.3 ? POWERS[Math.floor(rand(g) * POWERS.length)] : undefined,
+		motion
+	};
+	switch (kind) {
+		case 'moth':
+			return { ...core, kind, dodge: { kind: 'ready' } };
+		case 'prism':
+			// Staggered so a row of prisms never shuts in unison.
+			return { ...core, kind, ward: { kind: 'open', t: 1.2 + rand(g) * 2 } };
+		default:
+			return { ...core, kind };
+	}
+}
+
+function begin(g: Game, next: Round | 'boss') {
 	if (next === 'boss') {
 		g.reached = 6;
 		g.stage = { kind: 'boss', boss: createBoss() };
 		return;
 	}
-	g.reached = next;
-	g.stage = { kind: 'wave', wave: next, diveIn: 3 };
-	const spec = WAVES[next - 1];
+	g.reached = next.wave;
+	g.stage = { kind: 'wave', wave: next.wave, formation: next.formation, diveIn: next.formation === 1 ? 3 : 2.2 };
+	const spec = formationSpec(next);
 	spec.rows.forEach((kind, r) => {
-		const side = r % 2 === 0 ? -1 : 1;
+		// The second formation enters mirrored, so the regroup reads as a new flight.
+		const side = (r + next.formation) % 2 === 1 ? -1 : 1;
 		for (let c = 0; c < spec.cols; c++) {
 			const slot = { x: c - (spec.cols - 1) / 2, y: r };
 			const order = side < 0 ? spec.cols - 1 - c : c;
 			const a = { x: W / 2 + side * (W / 2 + 24), y: 150 + r * 8 };
-			g.enemies.push({
-				id: g.nextId++,
-				kind,
-				hp: HP[kind],
-				slot,
-				x: a.x,
-				y: a.y,
-				flash: 0,
-				power: rand(g) < 0.3 ? POWERS[Math.floor(rand(g) * POWERS.length)] : undefined,
-				motion: {
-					kind: 'entering',
-					t: -(r * 0.7 + order * 0.11),
-					path: {
-						a,
-						b: { x: W / 2 - side * 10, y: 220 },
-						c: { x: W / 2 + slot.x * PITCH_X - side * 40, y: 150 },
-						d: { x: 0, y: 0 },
-						dur: 1.9 / spec.speed
-					}
-				}
-			});
+			const path = {
+				a,
+				b: { x: W / 2 - side * 10, y: 220 },
+				c: { x: W / 2 + slot.x * PITCH_X - side * 40, y: 150 },
+				d: { x: 0, y: 0 },
+				dur: 1.9 / spec.speed
+			};
+			g.enemies.push(spawn(g, kind, slot, a, { kind: 'entering', t: -(r * 0.7 + order * 0.11), path }));
 		}
 	});
 }
 
 function waveStep(g: Game, st: Extract<Stage, { kind: 'wave' }>, dt: number) {
 	if (g.enemies.length === 0) {
+		if (st.formation === 1) {
+			announce(g, { wave: st.wave, formation: 2 });
+			return;
+		}
 		const bonus = 250 * st.wave;
 		g.score += bonus;
 		g.events.push({ kind: 'cleared', wave: st.wave, bonus });
-		announce(g, st.wave === 5 ? 'boss' : ((st.wave + 1) as WaveNumber));
+		announce(g, st.wave === 5 ? 'boss' : { wave: (st.wave + 1) as WaveNumber, formation: 1 });
 		return;
 	}
 	if (g.ship.kind !== 'alive') return;
 	st.diveIn -= dt;
 	if (st.diveIn > 0) return;
-	const spec = WAVES[st.wave - 1];
-	// Stragglers dive harder so a wave never stalls.
+	const spec = formationSpec(st);
+	// Stragglers dive harder so a formation never stalls.
 	const urgency = g.enemies.length <= 4 ? 0.5 : 1;
 	st.diveIn = spec.diveEvery * urgency * (0.75 + rand(g) * 0.5);
-	const diving = g.enemies.filter((e) => e.motion.kind === 'diving').length;
-	const ready = g.enemies.filter((e) => e.motion.kind === 'formation');
-	let n = Math.min(spec.divers - diving, ready.length);
+	const busy = g.enemies.filter((e) => e.motion.kind === 'diving' || e.motion.kind === 'poised').length;
+	const ready = g.enemies.filter((e) => e.motion.kind === 'formation' && !(e.kind === 'moth' && e.dodge.kind === 'evading'));
+	let n = Math.min(spec.divers - busy, ready.length);
 	while (n-- > 0) {
 		const [e] = ready.splice(Math.floor(rand(g) * ready.length), 1);
-		dive(g, e, spec.shots, spec.speed);
+		if (e.kind === 'comet') e.motion = { kind: 'poised', t: 0, shots: spec.shots, speed: spec.speed };
+		else dive(g, e, spec.shots, spec.speed);
 	}
 }
 
 function dive(g: Game, e: Enemy, shots: number, speed: number) {
 	if (e.power === 'dash') speed *= 1.4;
+	// A comet trades a shot for speed; its bullets fly at the formation's pace.
+	if (e.kind === 'comet') shots = Math.max(0, shots - 1);
 	if (e.power === 'rapid') shots += 2;
+	const pace = Math.min(MAX_DIVE, speed * (e.kind === 'comet' ? COMET_PACE : 1));
 	const side = e.x < W / 2 ? -1 : 1;
 	const sx = g.ship.x;
 	e.motion = {
@@ -405,7 +536,7 @@ function dive(g: Game, e: Enemy, shots: number, speed: number) {
 			b: { x: e.x + side * 38, y: e.y - 34 },
 			c: { x: sx - side * 60, y: H * 0.66 },
 			d: { x: clamp(sx + side * (20 + rand(g) * 30), 10, W - 10), y: H + 24 },
-			dur: (2.5 + rand(g) * 0.4) / speed
+			dur: (2.5 + rand(g) * 0.4) / pace
 		}
 	};
 }
@@ -423,61 +554,114 @@ const scratch: Vec = { x: 0, y: 0 };
 function enemiesStep(g: Game, dt: number) {
 	for (const e of g.enemies) {
 		e.flash = Math.max(0, e.flash - dt);
-		const m = e.motion;
-		switch (m.kind) {
-			case 'entering': {
-				m.t += dt;
-				if (m.t < 0) break;
-				if (e.slot) slotPos(g, e.slot, m.path.d);
-				const u = Math.min(1, m.t / m.path.dur);
-				bez(m.path, easeInOut(u), e);
-				if (u >= 1) e.motion = { kind: 'formation' };
+		move(g, e, dt);
+		if (e.kind === 'prism' && e.motion.kind !== 'entering') e.ward = wardStep(e.ward, dt);
+		if (e.kind === 'moth') {
+			e.dodge = dodgeStep(g, e, dt);
+			if (e.motion.kind === 'formation' || e.motion.kind === 'diving') e.x += dodgeShift(e.dodge);
+		}
+	}
+}
+
+/** Open, then a readable warning, then shut for exactly WARD_SHUT. Never shut longer. */
+function wardStep(ward: Ward, dt: number): Ward {
+	const t = ward.t - dt;
+	if (t > 0) return { kind: ward.kind, t };
+	switch (ward.kind) {
+		case 'open':
+			return { kind: 'warning', t: WARD_WARN + t };
+		case 'warning':
+			return { kind: 'shut', t: WARD_SHUT + t };
+		case 'shut':
+			return { kind: 'open', t: WARD_OPEN + t };
+	}
+}
+
+/** A moth sidesteps the first player shot that would hit it, then rests. Never in the ship's lane. */
+function dodgeStep(g: Game, e: Extract<Enemy, { kind: 'moth' }>, dt: number): Dodge {
+	const d = e.dodge;
+	if (d.kind === 'evading') {
+		const t = d.t + dt;
+		return t >= DODGE_OUT + DODGE_HOLD + DODGE_BACK ? { kind: 'resting', t: DODGE_REST } : { kind: 'evading', t, dir: d.dir };
+	}
+	if (d.kind === 'resting') return d.t - dt > 0 ? { kind: 'resting', t: d.t - dt } : { kind: 'ready' };
+	if ((e.motion.kind !== 'formation' && e.motion.kind !== 'diving') || e.y > ZONE_TOP - 30) return d;
+	for (const b of g.bullets) {
+		if (b.from !== 'player' || b.spent || b.vy >= 0) continue;
+		const dy = b.y - e.y;
+		if (dy <= 0 || dy > DODGE_SIGHT) continue;
+		const arrival = b.x + (b.vx * dy) / -b.vy;
+		const off = arrival - e.x;
+		if (Math.abs(off) >= ENEMY_R.moth + 3) continue;
+		let dir: -1 | 1 = Math.abs(off) > 1 ? (off > 0 ? -1 : 1) : e.x < W / 2 ? 1 : -1;
+		if (e.x + dir * DODGE_SHIFT < 12 || e.x + dir * DODGE_SHIFT > W - 12) dir = dir === 1 ? -1 : 1;
+		return { kind: 'evading', t: 0, dir };
+	}
+	return d;
+}
+
+/** Advances an enemy along its motion. */
+function move(g: Game, e: Enemy, dt: number) {
+	const m = e.motion;
+	switch (m.kind) {
+		case 'entering': {
+			m.t += dt;
+			if (m.t < 0) break;
+			if (e.slot) slotPos(g, e.slot, m.path.d);
+			const u = Math.min(1, m.t / m.path.dur);
+			bez(m.path, easeInOut(u), e);
+			if (u >= 1) e.motion = { kind: 'formation' };
+			break;
+		}
+		case 'formation':
+			if (e.slot) slotPos(g, e.slot, e);
+			break;
+		case 'poised':
+			if (e.slot) slotPos(g, e.slot, e);
+			m.t += dt;
+			if (m.t >= POISE && g.ship.kind === 'alive') dive(g, e, m.shots, m.speed);
+			break;
+		case 'diving': {
+			m.t += dt;
+			const u = m.t / m.path.dur;
+			bez(m.path, Math.min(1, u), e);
+			if (m.shots > 0 && u >= m.nextShot && g.stage.kind !== 'ended') {
+				m.shots--;
+				m.nextShot += e.power === 'rapid' ? 0.10 : 0.18;
+				enemyShot(g, e.x, e.y, m.speed);
+				if (e.power === 'spread') enemyShot(g, e.x + 7, e.y, m.speed);
+			}
+			if (u < 1) break;
+			if (!e.slot) {
+				e.hp = 0;
 				break;
 			}
-			case 'formation':
-				if (e.slot) slotPos(g, e.slot, e);
+			if (e.kind === 'moth' && e.dodge.kind === 'evading') e.dodge = { kind: 'resting', t: DODGE_REST };
+			slotPos(g, e.slot, scratch);
+			e.x = scratch.x;
+			e.y = -16;
+			e.motion = { kind: 'returning' };
+			break;
+		}
+		case 'returning': {
+			if (!e.slot) {
+				e.hp = 0;
 				break;
-			case 'diving': {
-				m.t += dt;
-				const u = m.t / m.path.dur;
-				bez(m.path, Math.min(1, u), e);
-				if (m.shots > 0 && u >= m.nextShot && g.stage.kind !== 'ended') {
-					m.shots--;
-					m.nextShot += e.power === 'rapid' ? 0.10 : 0.18;
-					enemyShot(g, e.x, e.y, m.speed);
-					if (e.power === 'spread') enemyShot(g, e.x + 7, e.y, m.speed);
-				}
-				if (u < 1) break;
-				if (!e.slot) {
-					e.hp = 0;
-					break;
-				}
-				slotPos(g, e.slot, scratch);
+			}
+			slotPos(g, e.slot, scratch);
+			const dx = scratch.x - e.x;
+			const dy = scratch.y - e.y;
+			const d = Math.hypot(dx, dy);
+			const v = 95 * dt;
+			if (d <= v + 0.5) {
+				e.motion = { kind: 'formation' };
 				e.x = scratch.x;
-				e.y = -16;
-				e.motion = { kind: 'returning' };
-				break;
+				e.y = scratch.y;
+			} else {
+				e.x += (dx / d) * v;
+				e.y += (dy / d) * v;
 			}
-			case 'returning': {
-				if (!e.slot) {
-					e.hp = 0;
-					break;
-				}
-				slotPos(g, e.slot, scratch);
-				const dx = scratch.x - e.x;
-				const dy = scratch.y - e.y;
-				const d = Math.hypot(dx, dy);
-				const v = 95 * dt;
-				if (d <= v + 0.5) {
-					e.motion = { kind: 'formation' };
-					e.x = scratch.x;
-					e.y = scratch.y;
-				} else {
-					e.x += (dx / d) * v;
-					e.y += (dy / d) * v;
-				}
-				break;
-			}
+			break;
 		}
 	}
 }
@@ -526,7 +710,7 @@ function shipStep(g: Game, input: Input, dt: number) {
 	g.events.push({ kind: 'shot' });
 }
 
-function burst(g: Game, x: number, y: number, tone: Tone, n: number, speed = 70) {
+function burst(g: Game, x: number, y: number, tone: Tone, n: number, speed = 70, glyphs = SPARKS) {
 	for (let i = 0; i < n; i++) {
 		const a = rand(g) * Math.PI * 2;
 		const v = 18 + rand(g) * speed;
@@ -538,7 +722,7 @@ function burst(g: Game, x: number, y: number, tone: Tone, n: number, speed = 70)
 			vy: Math.sin(a) * v,
 			life,
 			max: life,
-			glyph: SPARKS[Math.floor(rand(g) * SPARKS.length)],
+			glyph: glyphs[Math.floor(rand(g) * glyphs.length)],
 			tone
 		});
 	}
@@ -586,7 +770,10 @@ function collide(g: Game) {
 		for (const e of g.enemies) {
 			if (!live(e) || dist2(b, e) >= (ENEMY_R[e.kind] + 2) ** 2) continue;
 			b.spent = true;
-			damage(g, e);
+			if (e.kind === 'prism' && e.ward.kind === 'shut') {
+				burst(g, b.x, b.y, 'cream', 4, 40, ['+', '×']);
+				g.events.push({ kind: 'blocked' });
+			} else damage(g, e);
 			break;
 		}
 		if (!b.spent && boss) hitBoss(g, boss, b);

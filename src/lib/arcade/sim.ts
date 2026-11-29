@@ -7,7 +7,6 @@ export const W = 240;
 export const H = 320;
 export const STEP = 1 / 60;
 export const LIVES = 3;
-export const BOSS_HP = 90;
 export const SEGMENTS = 10;
 /** Seconds the last explosion plays before the overlay shows results. */
 export const END_DELAY = 1.8;
@@ -23,7 +22,7 @@ const SHOT_SPEED = 290;
 const SHOT_COOLDOWN = 0.19;
 const MAX_SHOTS = 3;
 /** Hit radius per kind, sized to the drawn sprite. */
-const ENEMY_R: Record<EnemyKind, number> = { drone: 7.5, wisp: 8, warden: 9, comet: 7, moth: 8, prism: 8.5 };
+const ENEMY_R: Record<EnemyKind, number> = { drone: 7.5, wisp: 8, warden: 9, comet: 7, moth: 8, prism: 8.5, fry: 6 };
 /** Formation pitch, sized so the illustrated sprites never touch. */
 const PITCH_X = 28;
 const PITCH_Y = 24;
@@ -50,24 +49,60 @@ const WARD_OPEN = 2.6;
 export const WARD_WARN = 0.45;
 export const WARD_SHUT = 0.5;
 const MAX_PARTICLES = 420;
+/** Every guardian descends over this long, and burns out over this long once its health is gone. */
+const ARRIVE = 2.6;
+const DYING = 2.6;
+const SHIFT = 1.6;
 const BOSS_Y = 74;
 const BOSS_RX = 31;
 const BOSS_RY = 16;
 const LASH_TELEGRAPH = 0.75;
 const LASH_STRIKE = 0.6;
 const LASH_RETRACT = 0.5;
+/** The Sentinel's armour ring. Only shots that reach it through one of the two openings land. */
+export const SENTINEL_Y = 70;
+export const RING_R = 27;
+/** Half the angular width of each opening, in radians. Two openings sit opposite each other. */
+export const OPENING = 0.42;
+const SPIN = [0.7, 1.05] as const;
+/** In its second phase the ring stops, holds still for BRACE, then turns the other way. */
+export const BRACE = 0.8;
+const FLIP_EVERY = 5.2;
+export const CHARGE = 0.8;
+export const AIM = 1.0;
+export const LANCE = 0.5;
+/** Half the width of a lance column, as drawn and as it hits. */
+export const LANCE_HALF = 6;
+/** The Manta glides here between moves, and sweeps a lane through the ship's zone. */
+export const MANTA_Y = 66;
+const MANTA_RX = 28;
+const MANTA_RY = 9;
+/** Off-stage x the Manta sweeps from and to, past the walls. */
+const OFFSTAGE = 40;
+/** Half the height of the band a sweep clears: the Manta's body plus the ship's own reach. */
+export const SWEEP_HALF = MANTA_RY + SHIP_R;
+export const MARK = 1.2;
+const DIVE = 0.45;
+const SWEEP = [1.5, 1.15] as const;
+const RISE = 1.1;
+export const BROOD = 0.8;
+export const STING = 0.6;
 
 export type Vec = { x: number; y: number };
 export type Input = { x: number; y: number; fire: boolean; dash?: Vec };
 export type Power = 'rapid' | 'spread' | 'dash';
 export const POWERS: readonly Power[] = ['rapid', 'spread', 'dash'];
 export type Outcome = 'victory' | 'defeat';
-export type WaveNumber = 1 | 2 | 3 | 4 | 5;
+export type WaveNumber = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9;
 /** Each wave flies two formations in turn. */
 export type Formation = 1 | 2;
 export type Round = { wave: WaveNumber; formation: Formation };
-/** Furthest point reached: a wave, or 6 for the boss. */
-export type Reached = WaveNumber | 6;
+/** The three guardians, in the order the run meets them. */
+export type BossId = 'sentinel' | 'manta' | 'unwritten';
+/** What a banner announces: the next round, or a guardian. */
+export type Next = Round | BossId;
+/** Furthest point reached: a wave, or the guardian fought after it. */
+export type Reached = WaveNumber | BossId;
 export type Tone = 'cream' | 'teal' | 'coral' | 'amber' | 'sage' | 'blue' | 'violet';
 
 type FormationSpec = {
@@ -81,7 +116,10 @@ type FormationSpec = {
 
 type WaveSpec = { name: string; formations: readonly [FormationSpec, FormationSpec] };
 
-/** Each formation is smaller than a whole old wave; new kinds arrive one per round and then mix. */
+/**
+ * Each formation is smaller than a whole old wave; new kinds arrive one per round and then mix.
+ * Waves 1 to 4 and 6 are the original run's waves 1 to 5; 5, 7, 8 and 9 ramp between and past them.
+ */
 export const WAVES: readonly WaveSpec[] = [
 	{
 		name: 'Outer drift',
@@ -112,24 +150,83 @@ export const WAVES: readonly WaveSpec[] = [
 		]
 	},
 	{
+		name: 'Glass orbit',
+		formations: [
+			{ rows: ['prism', 'wisp', 'moth', 'drone'], cols: 5, diveEvery: 1.5, divers: 3, shots: 2, speed: 1.28 },
+			{ rows: ['warden', 'comet', 'prism', 'wisp'], cols: 5, diveEvery: 1.45, divers: 3, shots: 2, speed: 1.3 }
+		]
+	},
+	{
 		name: 'Event horizon',
 		formations: [
 			{ rows: ['warden', 'prism', 'moth', 'comet'], cols: 5, diveEvery: 1.35, divers: 3, shots: 3, speed: 1.32 },
 			{ rows: ['prism', 'warden', 'moth', 'comet'], cols: 6, diveEvery: 1.3, divers: 3, shots: 3, speed: 1.36 }
 		]
+	},
+	{
+		name: 'Tidal dark',
+		formations: [
+			{ rows: ['moth', 'warden', 'comet', 'moth'], cols: 6, diveEvery: 1.3, divers: 3, shots: 2, speed: 1.38 },
+			{ rows: ['prism', 'comet', 'wisp', 'prism'], cols: 6, diveEvery: 1.25, divers: 4, shots: 2, speed: 1.4 }
+		]
+	},
+	{
+		name: 'Unlit choir',
+		formations: [
+			{ rows: ['warden', 'moth', 'prism', 'comet'], cols: 6, diveEvery: 1.2, divers: 4, shots: 3, speed: 1.42 },
+			{ rows: ['prism', 'warden', 'comet', 'moth', 'drone'], cols: 6, diveEvery: 1.15, divers: 4, shots: 3, speed: 1.44 }
+		]
+	},
+	{
+		name: 'Last light',
+		formations: [
+			{ rows: ['warden', 'prism', 'moth', 'comet', 'wisp'], cols: 6, diveEvery: 1.1, divers: 4, shots: 3, speed: 1.46 },
+			{ rows: ['prism', 'warden', 'moth', 'comet', 'warden'], cols: 6, diveEvery: 1.05, divers: 4, shots: 3, speed: 1.5 }
+		]
 	}
 ];
 
-/** Every round in play order. The boss follows the last. */
+/** Every round in play order. A guardian follows waves 3, 6 and 9. */
 export const ROUNDS: readonly Round[] = WAVES.flatMap((_, i) =>
 	([1, 2] as const).map((formation) => ({ wave: (i + 1) as WaveNumber, formation }))
 );
 
+/** The guardian fought after a wave. The Unwritten, after the last, ends the run. */
+export const GUARDIANS: Partial<Record<WaveNumber, BossId>> = { 3: 'sentinel', 6: 'manta', 9: 'unwritten' };
+
+/** Every checkpoint of the run in order: each wave, and each guardian after its wave. */
+export const RUN: readonly Reached[] = WAVES.flatMap((_, i): Reached[] => {
+	const wave = (i + 1) as WaveNumber;
+	const guardian = GUARDIANS[wave];
+	return guardian ? [wave, guardian] : [wave];
+});
+
+export const BOSS_NAME: Record<BossId, string> = { sentinel: 'Starforged Sentinel', manta: 'Astral Manta', unwritten: 'The Unwritten' };
+/** How the HUD and the scoreboard name a guardian in a word or two. */
+export const BOSS_SHORT: Record<BossId, string> = { sentinel: 'sentinel', manta: 'manta', unwritten: 'the unwritten' };
+export const BOSS_HP: Record<BossId, number> = { sentinel: 48, manta: 64, unwritten: 90 };
+/** What each guardian asks of the pilot, shown and announced on its warning banner. */
+export const BOSS_LORE: Record<BossId, string> = {
+	sentinel: 'shoot through the gaps in its turning armour',
+	manta: 'leave the marked lane before it sweeps',
+	unwritten: 'something unwritten stirs'
+};
+/** Paid when a guardian other than the last burns out, plus 500 a life. One lost life comes back. */
+const GUARDIAN_BONUS: Record<BossId, number> = { sentinel: 2000, manta: 3000, unwritten: 5000 };
+
 export const formationSpec = (round: Round): FormationSpec => WAVES[round.wave - 1].formations[round.formation - 1];
 
-export const ENEMY_TONE: Record<EnemyKind, Tone> = { drone: 'teal', wisp: 'amber', warden: 'sage', comet: 'coral', moth: 'violet', prism: 'blue' };
-const POINTS: Record<EnemyKind, number> = { drone: 50, wisp: 80, warden: 150, comet: 100, moth: 120, prism: 130 };
-const HP: Record<EnemyKind, number> = { drone: 1, wisp: 1, warden: 2, comet: 1, moth: 1, prism: 1 };
+export const ENEMY_TONE: Record<EnemyKind, Tone> = {
+	drone: 'teal',
+	wisp: 'amber',
+	warden: 'sage',
+	comet: 'coral',
+	moth: 'violet',
+	prism: 'blue',
+	fry: 'teal'
+};
+const POINTS: Record<EnemyKind, number> = { drone: 50, wisp: 80, warden: 150, comet: 100, moth: 120, prism: 130, fry: 40 };
+const HP: Record<EnemyKind, number> = { drone: 1, wisp: 1, warden: 2, comet: 1, moth: 1, prism: 1, fry: 1 };
 /** What a newcomer does, shown and announced the first round it flies. */
 export const LORE: Partial<Record<EnemyKind, string>> = {
 	comet: 'flares, then dives fast',
@@ -170,7 +267,8 @@ type EnemyCore = {
 };
 
 export type Enemy = EnemyCore &
-	({ kind: 'drone' | 'wisp' | 'warden' | 'comet' } | { kind: 'moth'; dodge: Dodge } | { kind: 'prism'; ward: Ward });
+	/** A fry is the Manta's brood: it only ever flies one dive. */
+	({ kind: 'drone' | 'wisp' | 'warden' | 'comet' | 'fry' } | { kind: 'moth'; dodge: Dodge } | { kind: 'prism'; ward: Ward });
 
 export type EnemyKind = Enemy['kind'];
 
@@ -196,7 +294,7 @@ export type BossMood =
 	| { kind: 'shifting'; t: number }
 	| { kind: 'dying'; t: number };
 
-export type Boss = {
+type BossCore = {
 	x: number;
 	y: number;
 	hp: number;
@@ -204,19 +302,61 @@ export type Boss = {
 	mood: BossMood;
 	/** Animation clock. Always runs. */
 	clock: number;
-	/** Drift angle and amplitude. Integrated so phase changes never jump. */
+	/** Drift angle. Integrated so phase changes never jump. */
 	drift: number;
+	flash: number;
+};
+
+export type Unwritten = BossCore & {
+	id: 'unwritten';
 	amp: number;
 	volley: number;
 	stream: number;
 	spawn: number;
 	lash: number;
-	flash: number;
 	tentacles: Tentacle[];
 };
 
+/** The Sentinel's attacks. Each one holds a readable tell before anything leaves the core. */
+export type SentinelMove =
+	| { kind: 'idle'; t: number }
+	/** The core gathers light for CHARGE, then fans a volley at the ship. */
+	| { kind: 'charge'; t: number }
+	/** Dotted columns mark where lances will fall for AIM, then they burn for LANCE. */
+	| { kind: 'aim'; t: number; lanes: number[] }
+	| { kind: 'lance'; t: number; lanes: number[] };
+
+export type Sentinel = BossCore & {
+	id: 'sentinel';
+	/** Angle of the first opening, in radians; the second sits opposite. Zero points right, π/2 down. */
+	spin: number;
+	turn: 1 | -1;
+	/** Seconds left in a brace, while the ring stands still before it reverses. */
+	brace: number;
+	flipIn: number;
+	move: SentinelMove;
+	/** Index into the attack pattern. */
+	beat: number;
+};
+
+/** The Manta's moves. A sweep marks its lane through the whole of MARK and DIVE before it flies. */
+export type MantaMove =
+	| { kind: 'glide'; t: number }
+	| { kind: 'mark'; t: number; lane: number; dir: 1 | -1; from: Vec }
+	| { kind: 'dive'; t: number; lane: number; dir: 1 | -1 }
+	| { kind: 'sweep'; t: number; lane: number; dir: 1 | -1 }
+	| { kind: 'rise'; t: number; from: Vec }
+	/** Its wing pods glow for BROOD, then release fry. */
+	| { kind: 'brood'; t: number }
+	/** Its tail curls for STING, then it fires a fan. */
+	| { kind: 'sting'; t: number };
+
+export type Manta = BossCore & { id: 'manta'; move: MantaMove; beat: number };
+
+export type Boss = Unwritten | Sentinel | Manta;
+
 export type Stage =
-	| { kind: 'banner'; next: Round | 'boss'; t: number }
+	| { kind: 'banner'; next: Next; t: number }
 	| { kind: 'wave'; wave: WaveNumber; formation: Formation; diveIn: number }
 	| { kind: 'boss'; boss: Boss }
 	| { kind: 'ended'; outcome: Outcome; t: number; boss: Boss | null };
@@ -226,11 +366,13 @@ export type GameEvent =
 	| { kind: 'hit' }
 	| { kind: 'kill'; points: number }
 	| { kind: 'down'; lives: number }
-	| { kind: 'banner'; next: Round | 'boss' }
+	| { kind: 'banner'; next: Next }
 	| { kind: 'cleared'; wave: WaveNumber; bonus: number }
 	| { kind: 'blocked' }
-	| { kind: 'bossPhase' }
-	| { kind: 'bossDown' }
+	| { kind: 'bossPhase'; boss: BossId }
+	| { kind: 'bossDown'; boss: BossId }
+	/** A guardian before the last has burned out: its bonus is paid and the run goes on. */
+	| { kind: 'felled'; boss: BossId; bonus: number; lives: number }
 	| { kind: 'power'; power: Power; level: number }
 	| { kind: 'faded'; power: Power }
 	| { kind: 'ended'; outcome: Outcome };
@@ -322,9 +464,9 @@ export function newcomers(round: Round): EnemyKind[] {
 	return [];
 }
 
-/** Seconds the banner before `next` holds. */
-export function bannerLength(next: Round | 'boss'): number {
-	if (next === 'boss') return BANNER;
+/** Seconds the banner before `next` holds. A guardian with something to teach holds as long as a newcomer. */
+export function bannerLength(next: Next): number {
+	if (typeof next === 'string') return next === 'unwritten' ? BANNER : INTRO;
 	if (newcomers(next).length) return INTRO;
 	return next.formation === 2 ? REGROUP : BANNER;
 }
@@ -353,7 +495,7 @@ export function lashReach(lash: Lash): number {
 }
 
 /** Segment i of tentacle k. Shared by collision and drawing so they never disagree. */
-export function tentacleSegment(boss: Boss, k: number, i: number, out: Vec): void {
+export function tentacleSegment(boss: Unwritten, k: number, i: number, out: Vec): void {
 	const tc = boss.tentacles[k];
 	const f = i / (SEGMENTS - 1);
 	const speed = boss.phase === 2 ? 2.6 : 1.7;
@@ -433,7 +575,7 @@ export function step(g: Game, input: Input, dt: number): void {
 	g.particles = g.particles.filter((p) => p.life > 0);
 }
 
-function announce(g: Game, next: Round | 'boss') {
+function announce(g: Game, next: Next) {
 	g.stage = { kind: 'banner', next, t: 0 };
 	g.events.push({ kind: 'banner', next });
 }
@@ -460,10 +602,10 @@ function spawn(g: Game, kind: EnemyKind, slot: Vec, at: Vec, motion: EnemyMotion
 	}
 }
 
-function begin(g: Game, next: Round | 'boss') {
-	if (next === 'boss') {
-		g.reached = 6;
-		g.stage = { kind: 'boss', boss: createBoss() };
+function begin(g: Game, next: Next) {
+	if (typeof next === 'string') {
+		g.reached = next;
+		g.stage = { kind: 'boss', boss: createBoss(next) };
 		return;
 	}
 	g.reached = next.wave;
@@ -497,7 +639,7 @@ function waveStep(g: Game, st: Extract<Stage, { kind: 'wave' }>, dt: number) {
 		const bonus = 250 * st.wave;
 		g.score += bonus;
 		g.events.push({ kind: 'cleared', wave: st.wave, bonus });
-		announce(g, st.wave === 5 ? 'boss' : { wave: (st.wave + 1) as WaveNumber, formation: 1 });
+		announce(g, GUARDIANS[st.wave] ?? { wave: (st.wave + 1) as WaveNumber, formation: 1 });
 		return;
 	}
 	if (g.ship.kind !== 'alive') return;
@@ -795,50 +937,112 @@ function collide(g: Game) {
 		shipDown(g);
 		return;
 	}
-	if (!boss) return;
-	const a: Vec = { x: 0, y: 0 };
-	const c: Vec = { x: 0, y: 0 };
-	for (let k = 0; k < boss.tentacles.length; k++) {
-		if (lashReach(boss.tentacles[k].lash) < 0.5) continue;
-		tentacleSegment(boss, k, 0, a);
-		for (let i = 1; i < SEGMENTS; i++) {
-			tentacleSegment(boss, k, i, c);
-			if (segDist2(s, a, c) < (SHIP_R + 3) ** 2) {
-				shipDown(g);
-				return;
+	if (boss && bossStrikes(boss, s)) shipDown(g);
+}
+
+/** True when a guardian's body or attack touches the ship this step. */
+function bossStrikes(boss: Boss, s: Vec): boolean {
+	if (boss.mood.kind === 'dying') return false;
+	switch (boss.id) {
+		case 'unwritten': {
+			const a: Vec = { x: 0, y: 0 };
+			const c: Vec = { x: 0, y: 0 };
+			for (let k = 0; k < boss.tentacles.length; k++) {
+				if (lashReach(boss.tentacles[k].lash) < 0.5) continue;
+				tentacleSegment(boss, k, 0, a);
+				for (let i = 1; i < SEGMENTS; i++) {
+					tentacleSegment(boss, k, i, c);
+					if (segDist2(s, a, c) < (SHIP_R + 3) ** 2) return true;
+					a.x = c.x;
+					a.y = c.y;
+				}
 			}
-			a.x = c.x;
-			a.y = c.y;
+			return false;
+		}
+		case 'sentinel':
+			return boss.move.kind === 'lance' && boss.move.lanes.some((x) => Math.abs(s.x - x) < LANCE_HALF + SHIP_R - 1);
+		case 'manta': {
+			if (boss.move.kind !== 'sweep') return false;
+			const dx = (s.x - boss.x) / (MANTA_RX + SHIP_R - 2);
+			const dy = (s.y - boss.y) / SWEEP_HALF;
+			return dx * dx + dy * dy < 1;
 		}
 	}
 }
 
-function createBoss(): Boss {
-	const roots = [-15, -9, -3, 3, 9, 15];
-	return {
-		x: W / 2,
-		y: -60,
-		hp: BOSS_HP,
-		phase: 1,
-		mood: { kind: 'arriving', t: 0 },
-		clock: 0,
-		drift: 0,
-		amp: 60,
-		volley: 2,
-		stream: 0,
-		spawn: 6,
-		lash: 2.5,
-		flash: 0,
-		tentacles: roots.map((root, i) => ({ root, phase: i * 1.1, lash: { kind: 'idle' } }))
-	};
+/** Signed angle from b to a, wrapped to (-π, π]. */
+const turnTo = (a: number, b: number) => {
+	const d = (a - b) % (Math.PI * 2);
+	return d > Math.PI ? d - Math.PI * 2 : d <= -Math.PI ? d + Math.PI * 2 : d;
+};
+
+/** True when `angle` (from the core, 0 right, π/2 down) falls inside one of the ring's two openings. */
+export function sentinelOpen(boss: Sentinel, angle: number): boolean {
+	return Math.abs(turnTo(angle, boss.spin)) < OPENING || Math.abs(turnTo(angle, boss.spin + Math.PI)) < OPENING;
+}
+
+/** Where a guardian rests between moves. */
+const HOME_Y: Record<BossId, number> = { sentinel: SENTINEL_Y, manta: MANTA_Y, unwritten: BOSS_Y };
+
+function createBoss(id: BossId): Boss {
+	const core = { x: W / 2, y: -60, hp: BOSS_HP[id], phase: 1 as const, mood: { kind: 'arriving', t: 0 } as BossMood, clock: 0, drift: 0, flash: 0 };
+	switch (id) {
+		case 'sentinel':
+			return { ...core, id, spin: Math.PI / 2, turn: 1, brace: 0, flipIn: FLIP_EVERY, move: { kind: 'idle', t: 1.2 }, beat: 0 };
+		case 'manta':
+			return { ...core, id, move: { kind: 'glide', t: 1.4 }, beat: 0 };
+		case 'unwritten': {
+			const roots = [-15, -9, -3, 3, 9, 15];
+			return {
+				...core,
+				id,
+				amp: 60,
+				volley: 2,
+				stream: 0,
+				spawn: 6,
+				lash: 2.5,
+				tentacles: roots.map((root, i) => ({ root, phase: i * 1.1, lash: { kind: 'idle' } }))
+			};
+		}
+	}
+}
+
+/** True when a player bullet is over the guardian's body. */
+function bossTouched(boss: Boss, b: Vec): boolean {
+	const [rx, ry] = boss.id === 'sentinel' ? [RING_R + 1, RING_R + 1] : boss.id === 'manta' ? [MANTA_RX, MANTA_RY] : [BOSS_RX, BOSS_RY];
+	const dx = (b.x - boss.x) / rx;
+	const dy = (b.y - boss.y) / ry;
+	return dx * dx + dy * dy <= 1;
+}
+
+/** Drops every attack in flight, so a phase change or a death never lands a hit the pilot could not see coming. */
+function calm(boss: Boss, rest: number) {
+	switch (boss.id) {
+		case 'unwritten':
+			for (const t of boss.tentacles) t.lash = { kind: 'idle' };
+			return;
+		case 'sentinel':
+			boss.move = { kind: 'idle', t: rest };
+			return;
+		case 'manta': {
+			const m = boss.move;
+			// A Manta caught low or off stage flies home first; the lane it marked goes with it.
+			if (m.kind === 'sweep' || m.kind === 'dive' || m.kind === 'rise') boss.move = { kind: 'rise', t: 0, from: { x: boss.x, y: boss.y } };
+			else boss.move = { kind: 'glide', t: rest };
+			return;
+		}
+	}
 }
 
 function hitBoss(g: Game, boss: Boss, b: Bullet) {
-	const dx = (b.x - boss.x) / BOSS_RX;
-	const dy = (b.y - boss.y) / BOSS_RY;
-	if (dx * dx + dy * dy > 1) return;
+	if (!bossTouched(boss, b)) return;
 	b.spent = true;
 	if (boss.mood.kind !== 'fighting') return;
+	if (boss.id === 'sentinel' && !sentinelOpen(boss, Math.atan2(b.y - boss.y, b.x - boss.x))) {
+		burst(g, b.x, b.y, 'cream', 4, 40, ['+', '×']);
+		g.events.push({ kind: 'blocked' });
+		return;
+	}
 	boss.hp--;
 	boss.flash = 0.08;
 	g.score += 10;
@@ -847,19 +1051,20 @@ function hitBoss(g: Game, boss: Boss, b: Bullet) {
 	if (boss.hp <= 0) {
 		boss.mood = { kind: 'dying', t: 0 };
 		g.shake = 1;
-		g.events.push({ kind: 'bossDown' });
+		g.events.push({ kind: 'bossDown', boss: boss.id });
 		for (const e of g.enemies) {
 			if (e.hp <= 0) continue;
 			burst(g, e.x, e.y, ENEMY_TONE[e.kind], 8);
 			e.hp = 0;
 		}
 		for (const o of g.bullets) if (o.from === 'enemy') o.spent = true;
-		for (const t of boss.tentacles) t.lash = { kind: 'idle' };
-	} else if (boss.phase === 1 && boss.hp <= BOSS_HP / 2) {
+		calm(boss, DYING);
+	} else if (boss.phase === 1 && boss.hp <= BOSS_HP[boss.id] / 2) {
 		boss.mood = { kind: 'shifting', t: 0 };
 		g.shake = 1;
-		g.events.push({ kind: 'bossPhase' });
+		g.events.push({ kind: 'bossPhase', boss: boss.id });
 		for (const o of g.bullets) if (o.from === 'enemy') o.spent = true;
+		calm(boss, SHIFT);
 	}
 }
 
@@ -883,42 +1088,49 @@ function lashStep(tc: Tentacle, dt: number) {
 	}
 }
 
-function fan(g: Game, boss: Boss, n: number, spread: number, speed: number) {
-	const ex = boss.x;
-	const ey = boss.y + 4;
-	const aim = Math.atan2(g.ship.y - ey, g.ship.x - ex);
+function fan(g: Game, from: Vec, n: number, spread: number, speed: number) {
+	const aim = Math.atan2(g.ship.y - from.y, g.ship.x - from.x);
 	for (let i = 0; i < n; i++) {
 		const a = aim + (i - (n - 1) / 2) * spread;
-		g.bullets.push({ x: ex, y: ey, vx: Math.cos(a) * speed, vy: Math.sin(a) * speed, from: 'enemy', spent: false });
+		g.bullets.push({ x: from.x, y: from.y, vx: Math.cos(a) * speed, vy: Math.sin(a) * speed, from: 'enemy', spent: false });
 	}
+}
+
+/** A minion launched from a guardian. It has no slot, so it vanishes after its one dive. */
+function launch(g: Game, kind: 'drone' | 'fry', x: number, y: number, shots: number, speed: number) {
+	const e: Enemy = { id: g.nextId++, kind, hp: HP[kind], slot: null, x, y, flash: 0, motion: { kind: 'formation' } };
+	dive(g, e, shots, speed);
+	g.enemies.push(e);
+}
+
+/** The wave a guardian hands the run back to. */
+function waveAfter(id: BossId): WaveNumber {
+	const wave = (Object.keys(GUARDIANS) as unknown as WaveNumber[]).find((w) => GUARDIANS[w] === id);
+	return (Number(wave) + 1) as WaveNumber;
 }
 
 function bossStep(g: Game, boss: Boss, dt: number) {
 	boss.clock += dt;
 	boss.flash = Math.max(0, boss.flash - dt);
-	for (const tc of boss.tentacles) lashStep(tc, dt);
 	const m = boss.mood;
 	if (m.kind === 'arriving') {
 		m.t += dt;
-		const u = Math.min(1, m.t / 2.6);
-		boss.y = -60 + (BOSS_Y + 60) * easeOut(u);
+		const u = Math.min(1, m.t / ARRIVE);
+		boss.y = -60 + (HOME_Y[boss.id] + 60) * easeOut(u);
+		if (boss.id === 'sentinel') boss.spin += SPIN[0] * dt;
 		if (u >= 1) boss.mood = { kind: 'fighting' };
 		return;
 	}
-	const p2 = boss.phase === 2;
-	boss.drift += dt * (p2 ? 0.9 : 0.55);
-	boss.amp += ((p2 ? 76 : 60) - boss.amp) * Math.min(1, dt * 2);
-	boss.x = W / 2 + Math.sin(boss.drift) * boss.amp;
-	boss.y = BOSS_Y + Math.sin(boss.drift * 2) * (p2 ? 8 : 5);
 	if (m.kind === 'shifting') {
 		m.t += dt;
-		if (m.t >= 1.6) {
+		if (m.t >= SHIFT) {
 			boss.phase = 2;
 			boss.mood = { kind: 'fighting' };
-			boss.volley = 1.2;
-			boss.lash = 1.4;
+			if (boss.id === 'unwritten') {
+				boss.volley = 1.2;
+				boss.lash = 1.4;
+			}
 		}
-		return;
 	}
 	if (m.kind === 'dying') {
 		m.t += dt;
@@ -929,38 +1141,53 @@ function bossStep(g: Game, boss: Boss, dt: number) {
 			const y = boss.y + (rand(g) - 0.3) * 46;
 			burst(g, x, y, tones[Math.floor(rand(g) * tones.length)], 10, 90);
 		}
-		if (m.t >= 2.6) {
-			g.score += 5000 + g.lives * 1000;
-			end(g, 'victory');
+		if (m.t >= DYING) {
+			if (boss.id === 'unwritten') {
+				g.score += GUARDIAN_BONUS.unwritten + g.lives * 1000;
+				end(g, 'victory');
+				return;
+			}
+			const bonus = GUARDIAN_BONUS[boss.id] + g.lives * 500;
+			g.score += bonus;
+			g.lives = Math.min(LIVES, g.lives + 1);
+			g.events.push({ kind: 'felled', boss: boss.id, bonus, lives: g.lives });
+			announce(g, { wave: waveAfter(boss.id), formation: 1 });
+			return;
 		}
-		return;
 	}
-	if (g.ship.kind !== 'alive') return;
+	// Moves in flight finish even while a guardian shifts or burns out; new attacks wait for it to fight.
+	const fighting = boss.mood.kind === 'fighting' && g.ship.kind === 'alive';
+	switch (boss.id) {
+		case 'unwritten':
+			return unwrittenStep(g, boss, dt, fighting);
+		case 'sentinel':
+			return sentinelStep(g, boss, dt, fighting);
+		case 'manta':
+			return mantaStep(g, boss, dt, fighting);
+	}
+}
+
+function unwrittenStep(g: Game, boss: Unwritten, dt: number, fighting: boolean) {
+	for (const tc of boss.tentacles) lashStep(tc, dt);
+	const p2 = boss.phase === 2;
+	boss.drift += dt * (p2 ? 0.9 : 0.55);
+	boss.amp += ((p2 ? 76 : 60) - boss.amp) * Math.min(1, dt * 2);
+	boss.x = W / 2 + Math.sin(boss.drift) * boss.amp;
+	boss.y = BOSS_Y + Math.sin(boss.drift * 2) * (p2 ? 8 : 5);
+	if (!fighting) return;
 
 	boss.volley -= dt;
 	if (boss.volley <= 0) {
 		boss.volley = p2 ? 2.4 : 1.6;
-		if (p2) fan(g, boss, 3, 0.16, 112);
-		else fan(g, boss, 5, 0.22, 92);
+		const from = { x: boss.x, y: boss.y + 4 };
+		if (p2) fan(g, from, 3, 0.16, 112);
+		else fan(g, from, 5, 0.22, 92);
 	}
 	if (!p2) {
 		boss.spawn -= dt;
 		if (boss.spawn <= 0) {
 			boss.spawn = 6.5;
-			for (const side of [-1, 1]) {
-				const e: Enemy = {
-					id: g.nextId++,
-					kind: 'drone',
-					hp: 1,
-					slot: null,
-					x: boss.x + side * 26,
-					y: boss.y + 14,
-					flash: 0,
-					motion: { kind: 'formation' }
-				};
-				dive(g, e, 1, 1.25);
-				g.enemies.push(e);
-			}
+			for (const side of [-1, 1]) launch(g, 'drone', boss.x + side * 26, boss.y + 14, 1, 1.25);
 		}
 		return;
 	}
@@ -977,5 +1204,129 @@ function bossStep(g: Game, boss: Boss, dt: number) {
 		const idle = boss.tentacles.filter((t) => t.lash.kind === 'idle');
 		const tc = idle[Math.floor(rand(g) * idle.length)];
 		if (tc) tc.lash = { kind: 'telegraph', t: 0, targetX: clamp(g.ship.x, 12, W - 12) };
+	}
+}
+
+/** Attack patterns, one per phase, played in order. A fixed rhythm the pilot can learn. */
+const SENTINEL_PATTERN = [['volley', 'lance'], ['lance', 'volley', 'lance']] as const;
+const SENTINEL_REST = [1.6, 1.05] as const;
+
+function sentinelStep(g: Game, boss: Sentinel, dt: number, fighting: boolean) {
+	const p = boss.phase - 1;
+	boss.drift += dt * 0.4;
+	boss.x = W / 2 + Math.sin(boss.drift) * 36;
+	boss.y = SENTINEL_Y + Math.sin(boss.drift * 2) * 3;
+	if (boss.mood.kind === 'dying') return;
+	if (boss.brace > 0) boss.brace = Math.max(0, boss.brace - dt);
+	else boss.spin += boss.turn * SPIN[p] * dt;
+	if (boss.phase === 2 && boss.brace === 0) {
+		boss.flipIn -= dt;
+		if (boss.flipIn <= 0) {
+			boss.flipIn = FLIP_EVERY;
+			boss.brace = BRACE;
+			boss.turn = boss.turn === 1 ? -1 : 1;
+		}
+	}
+	const mv = boss.move;
+	mv.t += mv.kind === 'idle' ? -dt : dt;
+	switch (mv.kind) {
+		case 'idle': {
+			if (mv.t > 0 || !fighting) return;
+			const pattern = SENTINEL_PATTERN[p];
+			const next = pattern[boss.beat++ % pattern.length];
+			if (next === 'volley') boss.move = { kind: 'charge', t: 0 };
+			else {
+				const x = clamp(g.ship.x, 12, W - 12);
+				// The second phase adds a mirrored lance on the far side, so the ship has to pick the gap between.
+				const lanes = boss.phase === 2 ? [x, clamp(x + (x < W / 2 ? 72 : -72), 12, W - 12)] : [x];
+				boss.move = { kind: 'aim', t: 0, lanes };
+			}
+			return;
+		}
+		case 'charge':
+			if (mv.t < CHARGE) return;
+			fan(g, { x: boss.x, y: boss.y + 6 }, boss.phase === 2 ? 7 : 5, boss.phase === 2 ? 0.2 : 0.24, boss.phase === 2 ? 90 : 80);
+			boss.move = { kind: 'idle', t: SENTINEL_REST[p] };
+			return;
+		case 'aim':
+			if (mv.t >= AIM) boss.move = { kind: 'lance', t: 0, lanes: mv.lanes };
+			return;
+		case 'lance':
+			if (mv.t >= LANCE) boss.move = { kind: 'idle', t: SENTINEL_REST[p] };
+			return;
+	}
+}
+
+const MANTA_PATTERN = [['sweep', 'sting', 'brood', 'sting'], ['sweep', 'brood', 'sweep', 'sting', 'brood']] as const;
+const MANTA_REST = [1.5, 0.95] as const;
+
+/** The Manta's lane: the band of the ship's zone a sweep flies through. */
+export function mantaLane(y: number): number {
+	return clamp(y, ZONE_TOP + 8, ZONE_BOTTOM - 8);
+}
+
+function mantaStep(g: Game, boss: Manta, dt: number, fighting: boolean) {
+	const p = boss.phase - 1;
+	const mv = boss.move;
+	mv.t += mv.kind === 'glide' ? -dt : dt;
+	switch (mv.kind) {
+		case 'glide': {
+			boss.drift += dt * 0.6;
+			const tx = W / 2 + Math.sin(boss.drift) * 62;
+			const ty = MANTA_Y + Math.sin(boss.drift * 2.3) * 4;
+			const k = Math.min(1, dt * 2.5);
+			boss.x += (tx - boss.x) * k;
+			boss.y += (ty - boss.y) * k;
+			if (mv.t > 0 || !fighting) return;
+			const pattern = MANTA_PATTERN[p];
+			const next = pattern[boss.beat++ % pattern.length];
+			if (next === 'sweep') {
+				const dir = boss.x < W / 2 ? 1 : -1;
+				boss.move = { kind: 'mark', t: 0, lane: mantaLane(g.ship.y), dir, from: { x: boss.x, y: boss.y } };
+			} else boss.move = { kind: next, t: 0 };
+			return;
+		}
+		case 'mark': {
+			// It banks out past the wall it will sweep from, while the lane it chose is marked.
+			const u = easeInOut(Math.min(1, mv.t / MARK));
+			const edge = mv.dir === 1 ? -OFFSTAGE : W + OFFSTAGE;
+			boss.x = mv.from.x + (edge - mv.from.x) * u;
+			boss.y = mv.from.y + (MANTA_Y - 14 - mv.from.y) * u;
+			if (mv.t >= MARK) boss.move = { kind: 'dive', t: 0, lane: mv.lane, dir: mv.dir };
+			return;
+		}
+		case 'dive': {
+			const u = easeInOut(Math.min(1, mv.t / DIVE));
+			boss.x = mv.dir === 1 ? -OFFSTAGE : W + OFFSTAGE;
+			boss.y = MANTA_Y - 14 + (mv.lane - MANTA_Y + 14) * u;
+			if (mv.t >= DIVE) boss.move = { kind: 'sweep', t: 0, lane: mv.lane, dir: mv.dir };
+			return;
+		}
+		case 'sweep': {
+			const u = Math.min(1, mv.t / SWEEP[p]);
+			const from = mv.dir === 1 ? -OFFSTAGE : W + OFFSTAGE;
+			boss.x = from + mv.dir * (W + OFFSTAGE * 2) * u;
+			boss.y = mv.lane + Math.sin(u * Math.PI * 3) * 2;
+			if (u >= 1) boss.move = { kind: 'rise', t: 0, from: { x: boss.x, y: boss.y } };
+			return;
+		}
+		case 'rise': {
+			// Up its own wall first, then in to centre, so the climb never crosses the ship's zone mid-screen.
+			const u = easeInOut(Math.min(1, mv.t / RISE));
+			const path = { a: mv.from, b: { x: mv.from.x, y: MANTA_Y - 30 }, c: { x: W / 2 + (mv.from.x < W / 2 ? -60 : 60), y: MANTA_Y - 20 }, d: { x: W / 2, y: MANTA_Y }, dur: RISE };
+			bez(path, u, boss);
+			if (mv.t >= RISE) boss.move = { kind: 'glide', t: MANTA_REST[p] };
+			return;
+		}
+		case 'brood':
+			if (mv.t < BROOD) return;
+			for (const side of boss.phase === 2 ? [-1, 0, 1] : [-1, 1]) launch(g, 'fry', boss.x + side * 24, boss.y + 4, boss.phase === 2 ? 1 : 0, 1.2);
+			boss.move = { kind: 'glide', t: MANTA_REST[p] };
+			return;
+		case 'sting':
+			if (mv.t < STING) return;
+			fan(g, { x: boss.x, y: boss.y + 8 }, boss.phase === 2 ? 5 : 3, 0.2, boss.phase === 2 ? 100 : 92);
+			boss.move = { kind: 'glide', t: MANTA_REST[p] };
+			return;
 	}
 }

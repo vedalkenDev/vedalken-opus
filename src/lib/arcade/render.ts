@@ -12,6 +12,17 @@ import {
 	ZONE_TOP,
 	SEGMENTS,
 	BOSS_HP,
+	BOSS_NAME,
+	BOSS_SHORT,
+	BOSS_LORE,
+	WAVES,
+	RING_R,
+	OPENING,
+	CHARGE,
+	AIM,
+	LANCE_HALF,
+	SWEEP_HALF,
+	sentinelOpen,
 	LORE,
 	slotPos,
 	tentacleSegment,
@@ -22,6 +33,9 @@ import {
 	WARD_WARN,
 	type Game,
 	type Boss,
+	type Unwritten,
+	type Sentinel,
+	type Manta,
 	type Enemy,
 	type EnemyKind,
 	type Power,
@@ -42,6 +56,9 @@ import {
 	DASH,
 	BOSS,
 	BOSS_EYES,
+	SENTINEL,
+	MANTA,
+	FRY,
 	type Frame,
 	type Sheet
 } from './art.ts';
@@ -107,6 +124,11 @@ const SKINS = {
 	dash: ramp(TONES.teal, 0.6, 0.6),
 	boss: [rgb('#1a1238'), rgb('#4a5fa0'), rgb('#b9cde6')],
 	rage: [rgb('#24123c'), rgb('#99467a'), rgb('#f6c4ac')],
+	sentinel: [rgb('#2e1d12'), rgb('#c18d5d'), rgb('#f8e6c4')],
+	forge: [rgb('#33120e'), rgb('#d96350'), rgb('#f8d6b4')],
+	manta: [rgb('#0c1830'), rgb('#33689a'), rgb('#b3dde8')],
+	tide: [rgb('#180f34'), rgb('#5c45a0'), rgb('#d8c8f4')],
+	fry: ramp('#5aa7c9', 0.6, 0.7),
 	flash: [rgb('#8a897f'), rgb('#f4f3e8'), rgb('#ffffff')]
 } satisfies Record<string, Ramp>;
 type Skin = keyof typeof SKINS;
@@ -137,8 +159,11 @@ const SHEETS = {
 	rapid: RAPID,
 	spread: SPREAD,
 	dash: DASH,
-	boss: BOSS
-} satisfies Record<EnemyKind | Power | 'ship' | 'boss', Sheet>;
+	boss: BOSS,
+	sentinel: SENTINEL,
+	manta: MANTA,
+	fry: FRY
+} satisfies Record<EnemyKind | Power | 'ship' | 'boss' | 'sentinel' | 'manta', Sheet>;
 type SheetName = keyof typeof SHEETS;
 
 /**
@@ -633,7 +658,7 @@ function bead(view: View, i: number, tint: Tint) {
 	});
 }
 
-function drawTentacles(view: View, boss: Boss, fade: number) {
+function drawTentacles(view: View, boss: Unwritten, fade: number) {
 	const { ctx, scale } = view;
 	const seg: Vec = { x: 0, y: 0 };
 	const p2 = boss.phase === 2;
@@ -663,10 +688,25 @@ function drawTentacles(view: View, boss: Boss, fade: number) {
 function drawBoss(view: View, g: Game, boss: Boss) {
 	if (g.stage.kind === 'ended') return;
 	const { ctx } = view;
-	const p2 = boss.phase === 2;
 	const dying = boss.mood.kind === 'dying' ? boss.mood.t : 0;
 	const fade = dying > 0 ? Math.max(0, 1 - dying / 2.6) : 1;
 	ctx.globalAlpha = fade;
+	switch (boss.id) {
+		case 'unwritten':
+			drawUnwritten(view, g, boss, fade);
+			break;
+		case 'sentinel':
+			drawSentinel(view, g, boss, fade);
+			break;
+		case 'manta':
+			drawManta(view, g, boss, fade);
+			break;
+	}
+	ctx.globalAlpha = 1;
+}
+
+function drawUnwritten(view: View, g: Game, boss: Unwritten, fade: number) {
+	const p2 = boss.phase === 2;
 	drawTentacles(view, boss, fade);
 	const skin: Skin = boss.flash > 0 ? 'flash' : p2 ? 'rage' : 'boss';
 	// Dreamy and half-lidded until the second phase wakes it; it blinks slowly either way.
@@ -675,11 +715,107 @@ function drawBoss(view: View, g: Game, boss: Boss) {
 	const face = blink ? 2 : awake ? 0 : 1;
 	sprite(view, 'boss', face, skin, boss.x, boss.y, boss.clock * (p2 ? 2 : 1));
 	if (face !== 2 && skin !== 'flash') drawBossPupils(view, g, boss, face === 1);
-	ctx.globalAlpha = 1;
+}
+
+/** Armour plates around the Sentinel's ring. */
+const PLATES = 32;
+
+/**
+ * The Sentinel: armour plates on a turning ring, with two gaps a shot can pass. Plates either side of
+ * a gap are lit cream so the gaps read without colour; a brace flashes the whole ring and shows which
+ * way it will turn next. A lance is aimed with a dotted column and closing brackets before it fires.
+ */
+function drawSentinel(view: View, g: Game, boss: Sentinel, fade: number) {
+	const { ctx } = view;
+	const p2 = boss.phase === 2;
+	const mv = boss.move;
+	if (mv.kind === 'aim' || mv.kind === 'lance') {
+		for (const lane of mv.lanes) {
+			if (mv.kind === 'aim') {
+				const u = Math.min(1, mv.t / AIM);
+				ctx.globalAlpha = fade * (0.3 + 0.3 * (view.reduced ? 1 : Math.sin(boss.clock * 30)));
+				for (let y = boss.y + RING_R + 6; y < H; y += 10) text(ctx, ':', lane, y, TONES.coral, 9);
+				ctx.globalAlpha = fade;
+				// Brackets close on the column at the ship's height, so it reads as a timer as well as a place.
+				const gap = LANCE_HALF + 4 + (1 - u) * 16;
+				ctx.font = `bold 9px ${FONT}`;
+				ctx.fillStyle = TONES.cream;
+				ctx.fillText('[', lane - gap, ZONE_TOP + 20);
+				ctx.fillText(']', lane + gap, ZONE_TOP + 20);
+			} else {
+				ctx.globalAlpha = fade * 0.4;
+				ctx.fillStyle = TONES.coral;
+				ctx.fillRect(lane - LANCE_HALF, boss.y + 8, LANCE_HALF * 2, H - boss.y);
+				ctx.globalAlpha = fade;
+				for (let y = boss.y + 12; y < H; y += 6) text(ctx, '║', lane, y, TONES.cream, 9);
+			}
+		}
+	}
+	const brace = boss.brace > 0;
+	const blink = brace && !view.reduced && Math.floor(boss.clock * 12) % 2 === 0;
+	ctx.font = `bold 8px ${FONT}`;
+	for (let i = 0; i < PLATES; i++) {
+		const a = boss.spin + (i / PLATES) * Math.PI * 2;
+		if (sentinelOpen(boss, a)) continue;
+		const rim = sentinelOpen(boss, a - 0.25) || sentinelOpen(boss, a + 0.25);
+		ctx.fillStyle = blink ? TONES.cream : rim ? TONES.cream : p2 ? TONES.coral : TONES.amber;
+		ctx.fillText(rim ? '█' : '▓', boss.x + Math.cos(a) * RING_R, boss.y + Math.sin(a) * RING_R);
+	}
+	// A faint dot in each gap, so the opening itself has a mark and not only its edges.
+	ctx.globalAlpha = fade * 0.5;
+	for (const a of [boss.spin, boss.spin + Math.PI]) text(ctx, '·', boss.x + Math.cos(a) * RING_R, boss.y + Math.sin(a) * RING_R, TONES.teal, 9);
+	ctx.globalAlpha = fade;
+	if (brace) {
+		// Arrows over the crown show which way the ring will turn when the brace lets go.
+		const arrow = boss.turn === 1 ? '»' : '«';
+		text(ctx, arrow, boss.x, boss.y - RING_R - 9, TONES.cream, 9);
+	}
+	if (mv.kind === 'charge') {
+		const u = Math.min(1, mv.t / CHARGE);
+		for (let i = 0; i < 6; i++) {
+			const a = (i / 6) * Math.PI * 2 + boss.clock;
+			const r = (RING_R - 4) * (1 - u) + 6;
+			text(ctx, '•', boss.x + Math.cos(a) * r, boss.y + Math.sin(a) * r, TONES.coral, 7);
+		}
+	}
+	const skin: Skin = boss.flash > 0 ? 'flash' : p2 ? 'forge' : 'sentinel';
+	const face = brace ? 2 : mv.kind === 'charge' ? 1 : 0;
+	sprite(view, 'sentinel', face, skin, boss.x, boss.y, boss.clock, gazeAt(view, boss, g.ship, boss.clock, 3));
+}
+
+/**
+ * The Manta: before a sweep it marks the lane it will fly with a band of chevrons pointing the way it
+ * will travel, and the band stays up until it has passed. Brood and sting each have their own frame.
+ */
+function drawManta(view: View, g: Game, boss: Manta, fade: number) {
+	const { ctx } = view;
+	const mv = boss.move;
+	if (mv.kind === 'mark' || mv.kind === 'dive' || mv.kind === 'sweep') {
+		const pulse = view.reduced ? 1 : 0.5 + 0.5 * Math.sin(boss.clock * 18);
+		ctx.globalAlpha = fade * (mv.kind === 'sweep' ? 0.18 : 0.12 + 0.1 * pulse);
+		ctx.fillStyle = TONES.coral;
+		ctx.fillRect(0, mv.lane - SWEEP_HALF, W, SWEEP_HALF * 2);
+		ctx.globalAlpha = fade * (mv.kind === 'sweep' ? 0.35 : 0.45 + 0.4 * pulse);
+		for (let x = 4; x < W; x += 10) {
+			text(ctx, '-', x, mv.lane - SWEEP_HALF, TONES.coral, 7);
+			text(ctx, '-', x, mv.lane + SWEEP_HALF, TONES.coral, 7);
+		}
+		const glyph = mv.dir === 1 ? '›' : '‹';
+		const drift = view.reduced ? 0 : ((boss.clock * 30) % 16) * mv.dir;
+		for (let x = 8; x < W; x += 16) text(ctx, glyph, (x + drift + W) % W, mv.lane, TONES.cream, 9);
+		ctx.globalAlpha = fade;
+		if (mv.kind !== 'sweep') split(ctx, '!', mv.dir === 1 ? 8 : W - 8, mv.lane, 12, TONES.coral);
+	}
+	const p2 = boss.phase === 2;
+	const skin: Skin = boss.flash > 0 ? 'flash' : p2 ? 'tide' : 'manta';
+	const fast = mv.kind === 'sweep' || mv.kind === 'dive' || mv.kind === 'mark';
+	const flap = view.reduced ? 0 : Math.floor(boss.clock * (fast ? 7 : 1.6)) & 1;
+	const face = mv.kind === 'brood' ? 2 : mv.kind === 'sting' ? 3 : flap;
+	sprite(view, 'manta', face, skin, boss.x, boss.y, boss.clock, gazeAt(view, boss, g.ship, boss.clock, 4));
 }
 
 /** Both pupils look toward the ship, kept inside the whites and under the lids. */
-function drawBossPupils(view: View, g: Game, boss: Boss, lidded: boolean) {
+function drawBossPupils(view: View, g: Game, boss: Unwritten, lidded: boolean) {
 	const { ctx } = view;
 	const o = origin(view, SHAPES.boss[0], boss.x, boss.y);
 	const lx = Math.max(-1, Math.min(1, (g.ship.x - boss.x) / 60)) * 2;
@@ -707,9 +843,9 @@ function drawBossBar(view: View, boss: Boss) {
 	const x1 = W - 22;
 	const y = 22;
 	const n = 30;
-	const filled = Math.ceil((Math.max(0, boss.hp) / BOSS_HP) * n);
+	const filled = Math.ceil((Math.max(0, boss.hp) / BOSS_HP[boss.id]) * n);
 	ctx.textAlign = 'left';
-	text(ctx, 'THE UNWRITTEN', x0, y - 7, TONES.cream, 7);
+	text(ctx, BOSS_NAME[boss.id].toUpperCase(), x0, y - 7, TONES.cream, 7);
 	ctx.textAlign = 'right';
 	text(ctx, boss.phase === 2 ? 'phase ii' : 'phase i', x1, y - 7, boss.phase === 2 ? TONES.coral : TONES.sage, 7);
 	ctx.textAlign = 'left';
@@ -754,9 +890,9 @@ function drawHud(view: View, g: Game) {
 /** Where the run is, in words: the HUD says it, not a colour or a bar alone. */
 function roundLabel(g: Game): string {
 	const st = g.stage;
-	const round = st.kind === 'wave' ? st : st.kind === 'banner' && st.next !== 'boss' ? st.next : null;
-	if (round) return `wave ${round.wave}/5 · formation ${round.formation}/2`;
-	return g.reached === 6 ? 'boss' : `wave ${g.reached}/5`;
+	const round = st.kind === 'wave' ? st : st.kind === 'banner' && typeof st.next !== 'string' ? st.next : null;
+	if (round) return `wave ${round.wave}/${WAVES.length} · formation ${round.formation}/2`;
+	return typeof g.reached === 'string' ? BOSS_SHORT[g.reached] : `wave ${g.reached}/${WAVES.length}`;
 }
 
 /** How a newcomer looks when it is about to do its thing, shown beside its usual self on its first banner. */
@@ -773,9 +909,20 @@ function drawBanner(view: View, g: Game) {
 	const { ctx } = view;
 	const a = Math.min(1, st.t * 3, (bannerLength(st.next) - st.t) * 3);
 	ctx.globalAlpha = Math.max(0, a);
-	if (st.next === 'boss') {
+	if (st.next === 'unwritten') {
 		split(ctx, 'WARNING', W / 2, H * 0.4, 16, TONES.coral);
-		text(ctx, 'something unwritten stirs', W / 2, H * 0.4 + 16, TONES.cream, 8);
+		text(ctx, BOSS_LORE.unwritten, W / 2, H * 0.4 + 16, TONES.cream, 8);
+		ctx.globalAlpha = 1;
+		return;
+	}
+	if (typeof st.next === 'string') {
+		// A guardian card: its name, how it looks, and the one thing it asks of the pilot.
+		const id = st.next;
+		const y = H * 0.26;
+		split(ctx, 'WARNING', W / 2, y, 16, TONES.coral);
+		text(ctx, BOSS_NAME[id].toLowerCase(), W / 2, y + 16, TONES.cream, 9);
+		sprite(view, id, 0, id, W / 2, y + 50, g.time);
+		text(ctx, BOSS_LORE[id], W / 2, y + 84, TONES.sage, 7);
 		ctx.globalAlpha = 1;
 		return;
 	}
@@ -784,7 +931,7 @@ function drawBanner(view: View, g: Game) {
 	// With a newcomer to introduce, the title rises so the whole card sits above the ship's zone.
 	const y = H * (fresh.length ? 0.28 : 0.36);
 	split(ctx, `WAVE ${wave}`, W / 2, y, 16);
-	text(ctx, WAVE_NAMES[wave - 1], W / 2, y + 16, TONES.sage, 8);
+	text(ctx, WAVES[wave - 1].name.toLowerCase(), W / 2, y + 16, TONES.sage, 8);
 	text(ctx, `formation ${formation} of 2  ${formation === 1 ? '◆◇' : '◆◆'}`, W / 2, y + 28, TONES.cream, 7);
 	fresh.forEach((kind, i) => {
 		const at = y + 54 + i * 40;
@@ -798,8 +945,6 @@ function drawBanner(view: View, g: Game) {
 	});
 	ctx.globalAlpha = 1;
 }
-
-const WAVE_NAMES = ['outer drift', 'signal bloom', 'ash nebula', 'the curators', 'event horizon'];
 
 function clear(view: View) {
 	const { ctx } = view;

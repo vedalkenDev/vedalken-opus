@@ -526,3 +526,180 @@ export const BOSS: Sheet = [
 		]
 	})
 ];
+
+/**
+ * The Starforged Sentinel: a little forge-star with a cheerful face and a crown spark. Its armour
+ * ring is drawn by the renderer, so the openings can turn. Frame 0 is calm, frame 1 stokes the forge
+ * before a volley (squint, glowing mouth and seams), frame 2 braces as the ring locks to reverse.
+ */
+export const SENTINEL: Sheet = [
+	{
+		glyphs: [
+			'     .-^-.     ',
+			"  .-'▓▓▓▓▓'-.  ",
+			' /▓▓▓▓▓▓▓▓▓▓▓\\ ',
+			'|▓▓●▓▓▓▓▓▓▓●▓▓|',
+			'|▓▓▓▓▓╰─╯▓▓▓▓▓|',
+			' \\▓▓▓▓▓▓▓▓▓▓▓/ ',
+			"  '-.▓▓▓▓▓.-'  "
+		],
+		paint: [
+			'      +v+      ',
+			'    +++        ',
+			'  +          - ',
+			'   o       o   ',
+			'   c  mmm  c   ',
+			'  k    k    k- ',
+			'     -----     '
+		]
+	},
+	{
+		glyphs: [
+			'     .-^-.     ',
+			"  .-'▓▓▓▓▓'-.  ",
+			' /▓▓▓▓▓▓▓▓▓▓▓\\ ',
+			'|▓▓▄▓▓▓▓▓▓▓▄▓▓|',
+			'|▓▓▓▓▓(◆)▓▓▓▓▓|',
+			' \\▓▓▓▓▓▓▓▓▓▓▓/ ',
+			"  '-.▓▓▓▓▓.-'  "
+		],
+		paint: [
+			'      +v+      ',
+			'    +++        ',
+			'  +          - ',
+			'   m       m   ',
+			'   c  mem  c   ',
+			'  e    e    e- ',
+			'     -----     '
+		]
+	},
+	{
+		glyphs: [
+			'     .-^-.     ',
+			"  .-'▓▓▓▓▓'-.  ",
+			' /▓▓▓▓▓▓▓▓▓▓▓\\ ',
+			'|▓▓>▓▓▓▓▓▓▓<▓▓|',
+			'|▓▓▓▓▓╰─╯▓▓▓▓▓|',
+			' \\▓▓▓▓▓▓▓▓▓▓▓/ ',
+			"  '-.▓▓▓▓▓.-'  "
+		],
+		paint: [
+			'      +v+      ',
+			'    +++        ',
+			'  +          - ',
+			'   m       m   ',
+			'   c  mmm  c   ',
+			'  k    k    k- ',
+			'     -----     '
+		]
+	}
+];
+
+/**
+ * The Astral Manta: a broad starlit ray with a kind face. Frame 0 glides wings up, frame 1 flaps
+ * them down, frame 2 is the brood tell (its wing pods glow), frame 3 the sting tell (squint, lit tail).
+ */
+export const MANTA: Sheet = [
+	{
+		glyphs: [
+			'\\._          .-.          _./',
+			" \\▓▓-._    .'▓▓▓'.    _.-▓▓/ ",
+			'  \\▓▓▓▓▓-.(▓●▓▓▓●▓).-▓▓▓▓▓/  ',
+			"   '-.▓▓▓▓(▓▓▓ᴗ▓▓▓)▓▓▓▓.-'   ",
+			"      '-._ '.▓▓▓.' _.-'      ",
+			'             \\|/             '
+		],
+		paint: [
+			'+t            v            t-',
+			'  +         +             -  ',
+			'    v v     o   o     v v    ',
+			'      t    c  m  c    t      ',
+			'             ---             ',
+			'              t              '
+		]
+	},
+	{
+		glyphs: [
+			'             .-.             ',
+			"   _.-.._  .'▓▓▓'.  _..-._   ",
+			' /▓▓▓▓▓▓-.(▓●▓▓▓●▓).-▓▓▓▓▓▓\\ ',
+			'/▓▓▓▓▓▓▓▓▓(▓▓▓ᴗ▓▓▓)▓▓▓▓▓▓▓▓▓\\',
+			"'-.__  '-. '.▓▓▓.' .-'  __.-'",
+			'             \\|/             '
+		],
+		paint: [
+			'              v              ',
+			'     +      +          -     ',
+			'  + v v     o   o     v v -  ',
+			' t     t   c  m  c   t     t ',
+			'             ---             ',
+			'              t              '
+		]
+	},
+	{
+		glyphs: [
+			'\\._          .-.          _./',
+			" \\▓▓-._    .'▓▓▓'.    _.-▓▓/ ",
+			'  \\▓◉▓▓▓-.(▓●▓▓▓●▓).-▓▓▓◉▓/  ',
+			"   '-.▓◉▓▓(▓▓▓ᴗ▓▓▓)▓▓◉▓.-'   ",
+			"      '-._ '.▓▓▓.' _.-'      ",
+			'             \\|/             '
+		],
+		paint: [
+			'+t            v            t-',
+			'  +         +             -  ',
+			'    e       o   o       e    ',
+			'       e   c  m  c   e       ',
+			'             ---             ',
+			'              t              '
+		]
+	},
+	{
+		glyphs: [
+			'\\._          .-.          _./',
+			" \\▓▓-._    .'▓▓▓'.    _.-▓▓/ ",
+			'  \\▓▓▓▓▓-.(▓▄▓▓▓▄▓).-▓▓▓▓▓/  ',
+			"   '-.▓▓▓▓(▓▓▓ᴗ▓▓▓)▓▓▓▓.-'   ",
+			"      '-._ '.▓▓▓.' _.-'      ",
+			'             \\|/             '
+		],
+		paint: [
+			'+t            v            t-',
+			'  +         +             -  ',
+			'    v v     m   m     v v    ',
+			'      t    c  m  c    t      ',
+			'             ---             ',
+			'             eee             '
+		]
+	}
+];
+
+/**
+ * A manta fry: a tiny finned blob the Manta lets loose. Two frames of fin flutter.
+ */
+export const FRY: Sheet = [
+	{
+		glyphs: [
+			' .-^-. ',
+			'<(●ᴗ●)>',
+			"  ' '  "
+		],
+		paint: [
+			'   v   ',
+			' +omo- ',
+			'  e e  '
+		]
+	},
+	{
+		glyphs: [
+			' .-^-. ',
+			'((●ᴗ●))',
+			"  ' '  "
+		],
+		paint: [
+			'   v   ',
+			'++omo--',
+			'  e    '
+		]
+	}
+];

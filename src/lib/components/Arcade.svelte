@@ -1,9 +1,9 @@
 <script lang="ts">
 	import { onMount, tick } from 'svelte';
-	import { createGame, step, STEP, END_DELAY, LORE, newcomers, type Game, type Input, type Outcome, type Power, type Reached, type Round } from '#lib/arcade/sim.ts';
+	import { createGame, step, STEP, END_DELAY, LORE, BOSS_NAME, BOSS_LORE, WAVES, newcomers, type Game, type Input, type Outcome, type Power, type Reached, type Round, type BossId } from '#lib/arcade/sim.ts';
 	import { createView, fit, draw, drawAttract, type View } from '#lib/arcade/render.ts';
 	import { createAudio, soundSettings, type SoundSettings } from '#lib/arcade/audio.ts';
-	import { insert, loadBoard, qualifies, saveBoard, toInitials, type Board, type ScoreEntry } from '#lib/arcade/scores.ts';
+	import { checkpoint, insert, loadBoard, qualifies, reachLabel, saveBoard, toInitials, type Board, type ScoreEntry } from '#lib/arcade/scores.ts';
 
 	let { open = $bindable(false) }: { open?: boolean } = $props();
 
@@ -330,7 +330,14 @@
 			initialsError = 'Use three letters or numbers.';
 			return;
 		}
-		const entry: ScoreEntry = { initials: tag, score: result.score, reached: result.reached, victory: result.outcome === 'victory', at: Date.now() };
+		const entry: ScoreEntry = {
+			initials: tag,
+			score: result.score,
+			reached: checkpoint(result.reached),
+			victory: result.outcome === 'victory',
+			at: Date.now(),
+			run: 9
+		};
 		const next = insert(loadBoard().entries, entry);
 		board = saveBoard(next.entries);
 		audio.play('select');
@@ -412,9 +419,14 @@
 
 	const POWER_NAME: Record<Power, string> = { rapid: 'Rapid fire', spread: 'Spread shot', dash: 'Dash' };
 
+	function guardianStatus(id: BossId) {
+		if (id === 'unwritten') return 'Warning. The Unwritten approaches.';
+		return `Warning. ${BOSS_NAME[id]} approaches. ${BOSS_LORE[id][0].toUpperCase()}${BOSS_LORE[id].slice(1)}.`;
+	}
+
 	function roundStatus(round: Round) {
 		const fresh = newcomers(round).map((kind) => ` New: ${kind}, ${LORE[kind]}.`).join('');
-		return `Wave ${round.wave} of 5, formation ${round.formation} of 2.${fresh}`;
+		return `Wave ${round.wave} of ${WAVES.length}, formation ${round.formation} of 2.${fresh}`;
 	}
 
 	/** One step can clear a wave and announce the next, so every message from a drain is kept. */
@@ -433,7 +445,7 @@
 					break;
 				case 'banner':
 					audio.play('banner');
-					said.push(e.next === 'boss' ? 'Warning. The Unwritten approaches.' : roundStatus(e.next));
+					said.push(typeof e.next === 'string' ? guardianStatus(e.next) : roundStatus(e.next));
 					break;
 				case 'cleared':
 					audio.play('cleared');
@@ -441,11 +453,15 @@
 					break;
 				case 'bossPhase':
 					audio.play('bossPhase');
-					said.push('The Unwritten shifts.');
+					said.push(`${BOSS_NAME[e.boss]} shifts.`);
 					break;
 				case 'bossDown':
 					audio.play('bossDown');
-					said.push('The Unwritten falls.');
+					said.push(`${BOSS_NAME[e.boss]} falls.`);
+					break;
+				case 'felled':
+					audio.play('cleared');
+					said.push(`Bonus ${e.bonus}. ${e.lives} ${e.lives === 1 ? 'life' : 'lives'}. The run goes on.`);
 					break;
 				case 'power':
 					said.push(`${POWER_NAME[e.power]} level ${e.level}, 40 seconds.`);
@@ -639,7 +655,8 @@
 		initialsError = '';
 	}
 
-	const reachedLabel = (r: number) => (r === 6 ? 'the unwritten' : `wave ${r}`);
+	/** A run that has not ended in victory, named by where it stopped. */
+	const stoppedAt = (r: Reached) => (typeof r === 'string' ? BOSS_NAME[r].toLowerCase() : `wave ${r}`);
 	const pad = (n: number) => String(n).padStart(6, '0');
 
 	onMount(() => {
@@ -739,7 +756,7 @@
 						<span>COSMIC</span>
 						<span>ARCADE</span>
 					</h2>
-					<p class="tag">five waves. one unwritten thing.</p>
+					<p class="tag">nine waves. three guardians.</p>
 					<ul class="menu">
 						<li><button type="button" data-autofocus onclick={start}>start</button></li>
 						<li><button type="button" onclick={() => showScores()}>high scores</button></li>
@@ -770,7 +787,7 @@
 									<span class="rank">{String(i + 1).padStart(2, '0')}</span>
 									<span>{entry.initials}</span>
 									<span class="pts">{pad(entry.score)}</span>
-									<span class="reach">{entry.victory ? '★' : reachedLabel(entry.reached)}</span>
+									<span class="reach">{reachLabel(entry)}</span>
 								</li>
 							{/each}
 						</ol>
@@ -834,7 +851,7 @@
 					</h2>
 					<p class="score">{pad(r.score)}</p>
 					<p class="tag">
-						{r.outcome === 'victory' ? 'all five waves and the boss.' : `reached ${reachedLabel(r.reached)}.`}
+						{r.outcome === 'victory' ? 'all nine waves and three guardians.' : `reached ${stoppedAt(r.reached)}.`}
 						{#if experience.place >= 0}rank {experience.place + 1}.{/if}
 					</p>
 					{@render storageNote()}

@@ -526,3 +526,75 @@ export const BOSS: Sheet = [
 		]
 	})
 ];
+
+/** Belt rocks, two tumble frames each: a lit upper left, craters pressed in shadow. */
+export const ROCK_LARGE: Sheet = [
+	{
+		glyphs: [
+			'   _.-~-._ ',
+			" .'▓▓▓▓▓▓'.",
+			'(▓▓o▓▓▓▓▓▓)',
+			'|▓▓▓▓▓▒o▓▓|',
+			'(▓▒▓▓▓▓▓▒▓)',
+			" '.▓▓o▓▓.' ",
+			"   '~--~'  "
+		],
+		paint: [
+			'   ++      ',
+			' ++++      ',
+			'++ -      -',
+			'+      -  -',
+			'          -',
+			'     -  -- ',
+			'   -----   '
+		]
+	},
+	{
+		glyphs: [
+			'  _.-~~-._ ',
+			' /▓▓▓▓o▓▓▓\\',
+			'(▓o▓▓▓▓▓▒▓)',
+			'(▓▓▓▒▓▓▓o▓)',
+			'|▓▒▓▓o▓▓▓▓)',
+			' \\▓▓▓▓▓▓▓/ ',
+			"  '-.__.-' "
+		],
+		paint: [
+			'  +++      ',
+			' ++   -   -',
+			'+ -       -',
+			'+       - -',
+			'     -    -',
+			'         - ',
+			'  ------   '
+		]
+	}
+];
+
+export const ROCK_MEDIUM: Sheet = [
+	{
+		glyphs: [' .-~-. ', '(▓o▓▓▓)', '|▓▓▓▒o|', '(▓▒▓▓▓)', " '~-~' "],
+		paint: [' ++    ', '+ -   -', '+    --', '      -', '  ---  ']
+	},
+	{
+		glyphs: [' _.-._ ', '/▓▓▓o▓\\', '(o▓▓▓▓)', '\\▓▓▒▓▓/', " '--.' "],
+		paint: [' ++    ', '+   - -', '+-    -', '      -', '  ---  ']
+	}
+];
+
+export const ROCK_SMALL: Sheet = [
+	{ glyphs: ['.-~-.', '(▓o▓)', "'-~-'"], paint: ['++   ', '+ - -', ' --- '] },
+	{ glyphs: [' .-. ', '(o▓▓)', " '-' "], paint: [' ++  ', '+-  -', ' --- '] }
+];
+
+/** A falling comet: an icy head under a flickering iridescent tail. Not the comet enemy. */
+export const STREAK: Sheet = [
+	{
+		glyphs: [" ' | ' ", '  \\|/  ', ' (▓█▓) ', "  '▀'  "],
+		paint: [' v v v ', '  vvv  ', ' +w  - ', '  -w-  ']
+	},
+	{
+		glyphs: ["  '|'  ", ' \\ | / ', ' (▓█▓) ', "  '▀'  "],
+		paint: ['  vvv  ', ' v v v ', ' +w  - ', '  -w-  ']
+	}
+];

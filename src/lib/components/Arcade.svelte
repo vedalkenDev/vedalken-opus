@@ -2,6 +2,7 @@
 	import { onMount, tick } from 'svelte';
 	import { createGame, step, STEP, END_DELAY, LORE, newcomers, type Game, type Input, type Outcome, type Power, type Reached, type Round } from '#lib/arcade/sim.ts';
 	import { createView, fit, draw, drawAttract, type View } from '#lib/arcade/render.ts';
+	import { SECTOR_LORE, SECTOR_NAME, sectorBegins } from '#lib/arcade/hazards.ts';
 	import { createAudio, soundSettings, type SoundSettings } from '#lib/arcade/audio.ts';
 	import { insert, loadBoard, qualifies, saveBoard, toInitials, type Board, type ScoreEntry } from '#lib/arcade/scores.ts';
 
@@ -417,6 +418,12 @@
 		return `Wave ${round.wave} of 5, formation ${round.formation} of 2.${fresh}`;
 	}
 
+	/** Announces a hazardous sector on its first round. */
+	function sectorStatus(round: Round) {
+		const sector = sectorBegins(round);
+		return sector ? `Entering ${SECTOR_NAME[sector]}: ${SECTOR_LORE[sector].join(', ')}.` : '';
+	}
+
 	/** One step can clear a wave and announce the next, so every message from a drain is kept. */
 	function drain(g: Game) {
 		const said: string[] = [];
@@ -434,6 +441,7 @@
 				case 'banner':
 					audio.play('banner');
 					said.push(e.next === 'boss' ? 'Warning. The Unwritten approaches.' : roundStatus(e.next));
+					if (e.next !== 'boss' && sectorBegins(e.next)) said.push(sectorStatus(e.next));
 					break;
 				case 'cleared':
 					audio.play('cleared');

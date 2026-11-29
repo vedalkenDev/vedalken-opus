@@ -69,9 +69,15 @@ test('unlocked nodes join the pool, and maxed upgrades leave it', () => {
 	for (let i = 0; i < 400; i++) for (const id of offer(ALL, {}, random)) seen.add(id);
 	assert.deepEqual([...seen].sort(), [...STARTER, ...ALL].sort());
 
-	assert.deepEqual(offer([], { thrusters: 3, trigger: 3 }, random), ['magazine']);
+	const remaining = offer([], { thrusters: 3, trigger: 3 }, random);
+	assert.equal(remaining[0], 'magazine');
+	assert.equal(new Set(remaining).size, 3);
+	assert.ok(remaining.slice(1).every((id) => UPGRADES[id].max === null));
 	const maxed = Object.fromEntries([...STARTER, ...ALL].map((id) => [id, UPGRADES[id].max]));
-	assert.deepEqual(offer(ALL, maxed, random), []);
+	assert.deepEqual(pool(ALL, maxed), []);
+	const fallback = offer(ALL, maxed, random);
+	assert.equal(new Set(fallback).size, 3);
+	assert.ok(fallback.every((id) => UPGRADES[id].max === null));
 	assert.ok(!pool(['twin'], { twin: 1 }).includes('twin'));
 });
 
@@ -127,6 +133,16 @@ test('a piercing shot passes through one enemy into the next', () => {
 	};
 	assert.equal(shoot(0), 1);
 	assert.equal(shoot(1), 2);
+});
+
+test('two levels of piercing cannot hit the same warden again while it overlaps another', () => {
+	const at = { x: 120, y: 100 };
+	const g = quiet([1, 2].map((id): Enemy => ({ ...drone(id, at.x, at.y), kind: 'warden', hp: 2 })));
+	const picks = take(g, {}, 'pierce');
+	take(g, picks, 'pierce');
+	g.bullets.push({ ...at, vx: 0, vy: 0, from: 'player', spent: false, pierce: g.mods.pierce });
+	assert.deepEqual(play(g, 4), [{ kind: 'hit' }, { kind: 'hit' }]);
+	assert.deepEqual(g.enemies.map((enemy) => enemy.hp), [1, 1]);
 });
 
 test('a deflector charge takes one hit, then recharges when the wave is cleared', () => {
@@ -231,7 +247,9 @@ test('every tree node is reachable and costs more deeper in its branch', () => {
 test('a finished run earns stardust from score, depth and victory', () => {
 	assert.equal(earned({ score: 0, reached: 1, outcome: 'defeat' }), 0);
 	assert.equal(earned({ score: 1234, reached: 3, outcome: 'defeat' }), 32);
-	assert.equal(earned({ score: 20000, reached: 6, outcome: 'victory' }), 300);
+	assert.equal(earned({ score: 1234, reached: 'sentinel', outcome: 'defeat' }), 42);
+	assert.equal(earned({ score: 1234, reached: 'manta', outcome: 'defeat' }), 82);
+	assert.equal(earned({ score: 20000, reached: 'unwritten', outcome: 'victory' }), 360);
 });
 
 test('progress rejects malformed storage and drops nodes whose prerequisite is missing', () => {

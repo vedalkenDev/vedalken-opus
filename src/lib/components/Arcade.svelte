@@ -1,10 +1,10 @@
 <script lang="ts">
 	import { onMount, tick } from 'svelte';
-	import { createGame, step, STEP, END_DELAY, LORE, newcomers, type Game, type Input, type Outcome, type Power, type Reached, type Round } from '#lib/arcade/sim.ts';
+	import { checkpoint, createGame, step, STEP, END_DELAY, LORE, BOSS_NAME, BOSS_LORE, WAVES, newcomers, type Game, type Input, type Outcome, type Power, type Reached, type Round, type BossId, type Next } from '#lib/arcade/sim.ts';
 	import { createView, fit, draw, drawAttract, type View } from '#lib/arcade/render.ts';
 	import { SECTOR_LORE, SECTOR_NAME, sectorBegins } from '#lib/arcade/hazards.ts';
 	import { createAudio, soundSettings, type SoundSettings } from '#lib/arcade/audio.ts';
-	import { insert, loadBoard, qualifies, saveBoard, toInitials, type Board, type ScoreEntry } from '#lib/arcade/scores.ts';
+	import { insert, loadBoard, qualifies, reachLabel, saveBoard, toInitials, type Board, type ScoreEntry } from '#lib/arcade/scores.ts';
 	import {
 		BRANCHES,
 		TREE,
@@ -36,7 +36,7 @@
 		| { kind: 'scores'; highlight: number }
 		| { kind: 'tree' }
 		| { kind: 'playing' }
-		/** Between waves: the run waits while the pilot picks one of `choices`. */
+		/** Between formations: the run waits while the pilot picks one of `choices`. */
 		| { kind: 'upgrade' }
 		| { kind: 'paused' }
 		| { kind: 'initials'; result: Result }
@@ -68,8 +68,8 @@
 	/** This run's picks and the offer waiting on the pilot, if any. Both reset with every run. */
 	let picks = $state<Picks>({});
 	let choices = $state<UpgradeId[]>([]);
-	let offerWave = $state(0);
-	/** Keys held through the wave's last shot must not pick a card the moment it appears. */
+	let offerRound = $state<Round>({ wave: 1, formation: 1 });
+	/** Keys held through the formation's last shot must not pick a card the moment it appears. */
 	let offerAt = 0;
 	const OFFER_ARM = 450;
 
@@ -345,19 +345,17 @@
 		screenEl?.focus({ preventScroll: true });
 	}
 
-	/** Draws the offer for a cleared wave. With nothing left to offer, the run just carries on. */
-	function openOffer(wave: number) {
+	function openOffer(round: Round) {
 		choices = offer(progress.unlocked, picks, Math.random);
-		if (!choices.length) return;
-		offerWave = wave;
-		const names = choices.map((id) => UPGRADES[id].name);
-		status = `Wave ${wave} cleared. Choose an upgrade: ${names.slice(0, -1).join(', ')}${names.length > 1 ? ' or ' : ''}${names.at(-1)}.`;
+		offerRound = round;
 		showOffer();
 	}
 
 	function showOffer() {
 		clearInput();
 		releaseStick();
+		const names = choices.map((id) => UPGRADES[id].name);
+		status = `Wave ${offerRound.wave}, formation ${offerRound.formation} cleared. Choose ${names.slice(0, -1).join(', ')} or ${names.at(-1)}.`;
 		offerAt = performance.now();
 		experience = { kind: 'upgrade' };
 		void focusPanel();
@@ -369,7 +367,9 @@
 		picks = take(game, picks, id);
 		choices = [];
 		const level = picks[id] ?? 1;
-		status = `${UPGRADES[id].name}${UPGRADES[id].max > 1 ? ` level ${level}` : ''} taken.`;
+		const upgrade = UPGRADES[id];
+		status = `${upgrade.name}${upgrade.max !== 1 ? ` level ${level}` : ''} taken.`;
+		if (game.stage.kind === 'banner') status += ` ${encounterStatus(game.stage.next)}`;
 		audio.play('select');
 		last = performance.now();
 		acc = 0;
@@ -407,7 +407,14 @@
 			initialsError = 'Use three letters or numbers.';
 			return;
 		}
-		const entry: ScoreEntry = { initials: tag, score: result.score, reached: result.reached, victory: result.outcome === 'victory', at: Date.now() };
+		const entry: ScoreEntry = {
+			initials: tag,
+			score: result.score,
+			reached: checkpoint(result.reached),
+			victory: result.outcome === 'victory',
+			at: Date.now(),
+			run: 9
+		};
 		const next = insert(loadBoard().entries, entry);
 		board = saveBoard(next.entries);
 		audio.play('select');
@@ -445,7 +452,7 @@
 		}
 		progress = saveProgress(unlock(loadProgress(), skill.id));
 		audio.play('select');
-		status = `${nodeName(skill.id)} unlocked. It can now be offered between waves. ${progress.dust} stardust left.`;
+		status = `${nodeName(skill.id)} unlocked. It can now be offered after formations. ${progress.dust} stardust left.`;
 	}
 
 	function refundAll() {
@@ -532,15 +539,20 @@
 
 	const POWER_NAME: Record<Power, string> = { rapid: 'Rapid fire', spread: 'Spread shot', dash: 'Dash' };
 
-	function roundStatus(round: Round) {
-		const fresh = newcomers(round).map((kind) => ` New: ${kind}, ${LORE[kind]}.`).join('');
-		return `Wave ${round.wave} of 5, formation ${round.formation} of 2.${fresh}`;
+	function guardianStatus(id: BossId) {
+		if (id === 'unwritten') return 'Warning. The Unwritten approaches.';
+		return `Warning. ${BOSS_NAME[id]} approaches. ${BOSS_LORE[id][0].toUpperCase()}${BOSS_LORE[id].slice(1)}.`;
 	}
 
-	/** Announces a hazardous sector on its first round. */
-	function sectorStatus(round: Round) {
-		const sector = sectorBegins(round);
-		return sector ? `Entering ${SECTOR_NAME[sector]}: ${SECTOR_LORE[sector].join(', ')}.` : '';
+	function roundStatus(round: Round) {
+		const fresh = newcomers(round).map((kind) => ` New: ${kind}, ${LORE[kind]}.`).join('');
+		return `Wave ${round.wave} of ${WAVES.length}, formation ${round.formation} of 2.${fresh}`;
+	}
+
+	function encounterStatus(next: Next) {
+		if (typeof next === 'string') return guardianStatus(next);
+		const sector = sectorBegins(next);
+		return roundStatus(next) + (sector ? ` Entering ${SECTOR_NAME[sector]}. ${SECTOR_LORE[sector].join(', ')}.` : '');
 	}
 
 	/** One step can clear a wave and announce the next, so every message from a drain is kept. */
@@ -559,8 +571,9 @@
 					break;
 				case 'banner':
 					audio.play('banner');
-					said.push(e.next === 'boss' ? 'Warning. The Unwritten approaches.' : roundStatus(e.next));
-					if (e.next !== 'boss' && sectorBegins(e.next)) said.push(sectorStatus(e.next));
+					said.push(encounterStatus(e.next));
+					break;
+				case 'formationCleared':
 					break;
 				case 'cleared':
 					audio.play('cleared');
@@ -568,11 +581,15 @@
 					break;
 				case 'bossPhase':
 					audio.play('bossPhase');
-					said.push('The Unwritten shifts.');
+					said.push(`${BOSS_NAME[e.boss]} shifts.`);
 					break;
 				case 'bossDown':
 					audio.play('bossDown');
-					said.push('The Unwritten falls.');
+					said.push(`${BOSS_NAME[e.boss]} falls.`);
+					break;
+				case 'felled':
+					audio.play('cleared');
+					said.push(`Bonus ${e.bonus}. ${e.lives} ${e.lives === 1 ? 'life' : 'lives'}. The run goes on.`);
 					break;
 				case 'power':
 					said.push(`${POWER_NAME[e.power]} level ${e.level}, ${Math.round(e.seconds)} seconds.`);
@@ -605,15 +622,15 @@
 		const x = experience;
 		if (x.kind === 'playing' && game) {
 			acc = Math.min(acc + dt, 0.25);
-			let cleared = 0;
+			let cleared: Round | undefined;
 			while (acc >= STEP && !cleared) {
 				step(game, { ...input(), dash: pendingDash }, STEP);
 				pendingDash = undefined;
 				acc -= STEP;
-				for (const e of game.events) if (e.kind === 'cleared') cleared = e.wave;
+				cleared = game.events.findLast((e) => e.kind === 'formationCleared')?.round;
 			}
 			drain(game);
-			if (cleared) openOffer(cleared);
+			if (cleared && game.stage.kind === 'banner') openOffer(cleared);
 			audio.music(game.stage.kind === 'boss' ? 'boss' : 'waves');
 			draw(view, game);
 			if (game.stage.kind === 'ended' && game.stage.t >= END_DELAY) finish(game);
@@ -787,7 +804,8 @@
 		initialsError = '';
 	}
 
-	const reachedLabel = (r: number) => (r === 6 ? 'the unwritten' : `wave ${r}`);
+	/** A run that has not ended in victory, named by where it stopped. */
+	const stoppedAt = (r: Reached) => (typeof r === 'string' ? BOSS_NAME[r].toLowerCase() : `wave ${r}`);
 	const pad = (n: number) => String(n).padStart(6, '0');
 
 	onMount(() => {
@@ -891,7 +909,7 @@
 						<span>COSMIC</span>
 						<span>ARCADE</span>
 					</h2>
-					<p class="tag">five waves. one unwritten thing.</p>
+					<p class="tag">nine waves. three guardians.</p>
 					<ul class="menu">
 						<li><button type="button" data-autofocus onclick={start}>start</button></li>
 						<li><button type="button" onclick={showTree}>skill tree</button></li>
@@ -925,7 +943,7 @@
 									<span class="rank">{String(i + 1).padStart(2, '0')}</span>
 									<span>{entry.initials}</span>
 									<span class="pts">{pad(entry.score)}</span>
-									<span class="reach">{entry.victory ? '★' : reachedLabel(entry.reached)}</span>
+									<span class="reach">{reachLabel(entry)}</span>
 								</li>
 							{/each}
 						</ol>
@@ -939,7 +957,7 @@
 				<section class="panel tree" aria-labelledby="arcade-tree">
 					<h2 id="arcade-tree">SKILL TREE</h2>
 					{@render dustLine()}
-					<p class="note">unlocks join the upgrades offered between waves. every run still starts as the basic ship.</p>
+					<p class="note">unlocks join the upgrades offered after each formation. every run starts as the basic ship.</p>
 					{#each BRANCHES as branch (branch)}
 						<h3 id="arcade-branch-{branch}">{branch}</h3>
 						<ul class="menu nodes" aria-labelledby="arcade-branch-{branch}">
@@ -973,8 +991,8 @@
 				</section>
 			{:else if experience.kind === 'upgrade'}
 				<section class="panel upgrade" aria-labelledby="arcade-upgrade" aria-describedby="arcade-upgrade-help">
-					<h2 id="arcade-upgrade">WAVE {offerWave} CLEARED</h2>
-					<p class="tag" id="arcade-upgrade-help">choose one upgrade for this run</p>
+					<h2 id="arcade-upgrade">FORMATION {offerRound.formation} CLEARED</h2>
+					<p class="tag" id="arcade-upgrade-help">wave {offerRound.wave} · choose one upgrade for this run</p>
 					<ul class="menu choices">
 						{#each choices as id, i (id)}
 							{@const up = UPGRADES[id]}
@@ -982,7 +1000,9 @@
 							<li>
 								<button type="button" data-autofocus={i === 0 ? true : undefined} onclick={() => choose(id)}>
 									<span class="key" aria-hidden="true">{i + 1}</span>
-									<span class="name">{up.name}{#if up.max > 1}<span class="level"> lv {level}/{up.max}</span>{/if}</span>
+									<span class="name">
+										{up.name}{#if up.max !== 1}<span class="level"> lv {level}{up.max === null ? '' : `/${up.max}`}</span>{/if}
+									</span>
 									<span class="what">{up.text}</span>
 								</button>
 							</li>
@@ -1047,7 +1067,7 @@
 					</h2>
 					<p class="score">{pad(r.score)}</p>
 					<p class="tag">
-						{r.outcome === 'victory' ? 'all five waves and the boss.' : `reached ${reachedLabel(r.reached)}.`}
+						{r.outcome === 'victory' ? 'all nine waves and three guardians.' : `reached ${stoppedAt(r.reached)}.`}
 						{#if experience.place >= 0}rank {experience.place + 1}.{/if}
 					</p>
 					<p class="dust">+{r.dust} stardust · <span aria-hidden="true">✦</span> {progress.dust} banked</p>

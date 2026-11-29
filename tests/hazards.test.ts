@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createGame, step, STEP, W, ZONE_TOP, ZONE_BOTTOM, SHIP_EDGE, SHIP_SPEED, type Game, type GameEvent, type Vec } from '../src/lib/arcade/sim.ts';
+import { createGame, step, STEP, W, ZONE_TOP, ZONE_BOTTOM, SHIP_EDGE, SHIP_SPEED, type Game, type Vec } from '../src/lib/arcade/sim.ts';
 import {
 	createHazards,
 	enterWave,
@@ -31,6 +31,7 @@ import {
 	type RockSize
 } from '../src/lib/arcade/hazards.ts';
 import { ROCK_LARGE, ROCK_MEDIUM, ROCK_SMALL, STREAK } from '../src/lib/arcade/art.ts';
+import { take } from '../src/lib/arcade/progress.ts';
 
 const rock = (size: RockSize, x: number, y: number, id = 0): Rock => ({ id, size, x, y, vx: 0, vy: 0, hp: size === 'large' ? 2 : 1, flash: 0, spin: 0 });
 const live = (h: Hazards) => h.rocks.filter((r) => r.hp > 0);
@@ -264,7 +265,7 @@ test('a rock that meets the ship takes a life and breaks', () => {
 
 test('a shield absorbs an asteroid impact', () => {
 	const g = createGame(1);
-	g.shield = 1;
+	take(g, {}, 'shield');
 	g.hazards.rocks.push(rock('medium', g.ship.x, g.ship.y, 99));
 	step(g, { x: 0, y: 0, fire: false }, STEP);
 	assert.equal(g.lives, 3);
@@ -281,6 +282,17 @@ test('a burning wake takes a life; a marked one does not', () => {
 	g.hazards.comets[0].t = COMET_WARN + (s.y + 14) / COMET_SPEED + 0.1;
 	step(g, { x: 0, y: 0, fire: false }, STEP);
 	assert.equal(g.lives, 2);
+});
+
+test('a deflector charge absorbs a burning wake', () => {
+	const g = createGame(1);
+	const s = g.ship;
+	take(g, {}, 'shield');
+	g.hazards.comets.push({ id: 1, x0: s.x, x1: s.x, t: COMET_WARN + (s.y + 14) / COMET_SPEED + 0.1 });
+	step(g, { x: 0, y: 0, fire: false }, STEP);
+	assert.equal(g.lives, 3);
+	assert.equal(g.shield, 0);
+	assert.ok(g.events.some((e) => e.kind === 'shielded'));
 });
 
 test('player shots chip and split rocks for points; enemy shots stop on them', () => {
@@ -310,33 +322,90 @@ test('player shots chip and split rocks for points; enemy shots stop on them', (
 	assert.equal(g.hazards.rocks[0].hp, 2, 'cover is not damaged by enemy fire');
 });
 
-test('a full run keeps waves 1 to 3 clear, brings rocks from wave 4, and eases them for the boss', () => {
-	const g: Game = createGame(7);
-	const rocksIn = new Map<string, Set<number>>();
-	const seconds = new Map<string, number>();
-	const events: GameEvent[] = [];
-	for (let t = 0; t < 600 && g.stage.kind !== 'ended'; t += STEP) {
-		if (g.ship.kind === 'alive') g.ship.invuln = 1;
-		const st = g.stage;
-		const tx = st.kind === 'boss' ? st.boss.x : (g.enemies.find((e) => e.y > 0)?.x ?? W / 2);
-		step(g, { x: Math.max(-1, Math.min(1, (tx - g.ship.x) / 6)), y: 0, fire: true }, STEP);
-		events.push(...g.events);
-		g.events.length = 0;
-		const key = g.stage.kind === 'wave' ? `wave ${g.stage.wave}` : g.stage.kind;
-		seconds.set(key, (seconds.get(key) ?? 0) + STEP);
-		const ids = rocksIn.get(key) ?? new Set();
-		for (const r of g.hazards.rocks) if (r.vx === 0) ids.add(r.id);
-		rocksIn.set(key, ids);
-		assert.ok(live(g.hazards).length <= ROCK_LIMIT);
-		assert.equal(g.hazards.comets.length, 0, 'no comets before wave 7');
+for (const [wave, id, rocks, comets] of [[3, 'sentinel', 0, 0], [6, 'manta', 4, 0], [9, 'unwritten', 0, 1]] as const) {
+	test(`wave ${wave} hands off to ${id} with its lighter sector hazards and active pickups`, () => {
+		const g: Game = createGame(7);
+		g.stage = { kind: 'banner', next: { wave, formation: 2 }, t: 0 };
+		const idle = { x: 0, y: 0, fire: false };
+		const advance = () => {
+			if (g.ship.kind === 'alive') g.ship.invuln = 1;
+			step(g, idle, STEP);
+		};
+		for (let i = 0; i < 5 / STEP; i++) advance();
+		assert.equal(g.stage.kind, 'wave');
+		assert.equal(g.hazards.rocks.length > 0, rocks > 0);
+		assert.equal(g.hazards.comets.length > 0, comets > 0);
+		g.enemies = [];
+		g.events = [];
+		take(g, {}, 'linger');
+		g.drops.push({ x: g.ship.x, y: g.ship.y, power: 'spread' });
+		advance();
+		assert.ok(g.events.some((e) => e.kind === 'formationCleared'));
+		assert.ok(g.events.some((e) => e.kind === 'power' && e.power === 'spread' && e.seconds === 55));
+
+		for (let i = 0; i < 4 / STEP && g.stage.kind !== 'boss'; i++) advance();
+		assert.ok(g.stage.kind === 'boss' && g.stage.boss.id === id);
+		assert.equal(g.hazards.rocks.length + g.hazards.comets.length, 0, 'the guardian arrives with a clear field');
+		const boss = g.stage.boss;
+		let peakRocks = 0;
+		let peakComets = 0;
+		for (let i = 0; i < 14 / STEP; i++) {
+			advance();
+			peakRocks = Math.max(peakRocks, g.hazards.rocks.length);
+			peakComets = Math.max(peakComets, g.hazards.comets.length);
+		}
+		assert.equal(peakRocks > 0, rocks > 0);
+		assert.equal(peakComets > 0, comets > 0);
+		assert.ok(peakRocks <= rocks);
+		assert.ok(peakComets <= comets);
+		assert.equal(boss.mood.kind, 'fighting');
+		assert.equal(g.powers.spread.level, 1);
+	});
+}
+
+function mantaFight() {
+	const g = createGame(7);
+	g.stage = { kind: 'banner', next: 'manta', t: 0 };
+	const idle = { x: 0, y: 0, fire: false };
+	for (let i = 0; i < 10 / STEP; i++) {
+		step(g, idle, STEP);
+		if (g.stage.kind === 'boss' && g.stage.boss.mood.kind === 'fighting') break;
 	}
-	assert.equal(g.stage.kind === 'ended' && g.stage.outcome, 'victory');
-	for (const wave of [1, 2, 3]) assert.equal(rocksIn.get(`wave ${wave}`)?.size ?? 0, 0, `wave ${wave} is open space`);
-	const rate = (key: string) => (rocksIn.get(key)?.size ?? 0) / (seconds.get(key) ?? 1);
-	assert.ok(rate('wave 4') > 0 && rate('wave 5') > 0, 'the belt has rocks');
-	assert.ok(rate('boss') > 0, 'the boss fight keeps a little of the belt');
-	assert.ok(rate('boss') < rate('wave 5'), `boss ${rate('boss').toFixed(2)}/s under wave 5 ${rate('wave 5').toFixed(2)}/s`);
-	assert.ok(events.some((e) => e.kind === 'kill' && e.points === ROCK_POINTS.large || e.kind === 'kill' && e.points === ROCK_POINTS.medium));
+	assert.ok(g.stage.kind === 'boss' && g.stage.boss.id === 'manta');
+	return { g, boss: g.stage.boss };
+}
+
+test('a piercing shot can hit the Manta through a fry unless an asteroid absorbs it', () => {
+	const shoot = (piercing: boolean, cover: boolean) => {
+		const { g, boss } = mantaFight();
+		if (piercing) take(g, {}, 'pierce');
+		const at = { x: boss.x, y: boss.y + 5 };
+		g.enemies.push({ ...at, id: g.nextId++, hp: 1, slot: null, flash: 0, kind: 'fry', motion: { kind: 'formation' } });
+		if (cover) g.hazards.rocks.push(rock('large', at.x, at.y));
+		g.bullets.push({ ...at, vx: 0, vy: 0, from: 'player', spent: false, pierce: g.mods.pierce });
+		const hp = boss.hp;
+		step(g, { x: 0, y: 0, fire: false }, STEP);
+		assert.equal(g.enemies.length, 0, 'the shot hit the fry');
+		if (cover) assert.equal(g.hazards.rocks[0].hp, 1);
+		return hp - boss.hp;
+	};
+	assert.equal(shoot(false, false), 0);
+	assert.equal(shoot(true, false), 1);
+	assert.equal(shoot(true, true), 0);
+});
+
+test('a fatal shot on the Manta clears an asteroid before it can take the pilot’s last life', () => {
+	const { g, boss } = mantaFight();
+	boss.hp = 1;
+	g.events = [];
+	g.lives = 1;
+	g.hazards.rocks.push(rock('large', g.ship.x, g.ship.y));
+	g.bullets.push({ x: boss.x, y: boss.y, vx: 0, vy: 0, from: 'player', spent: false });
+	step(g, { x: 0, y: 0, fire: false }, STEP);
+	assert.ok(g.events.some((e) => e.kind === 'bossDown' && e.boss === 'manta'));
+	assert.equal(g.hazards.rocks.length, 0);
+	assert.equal(g.lives, 1);
+	assert.equal(g.ship.kind, 'alive');
 });
 
 test('rock and comet art frames are rectangles with paint only on drawn cells', () => {

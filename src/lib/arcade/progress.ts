@@ -4,7 +4,7 @@
  * themselves last only for the run they are picked in. Storage is untrusted, as with the scoreboard.
  */
 
-import type { Game, Outcome, Reached } from './sim.ts';
+import { checkpoint, type Game, type Outcome, type Reached } from './sim.ts';
 
 export const PROGRESS_KEY = 'cosmic-arcade:progress:v1';
 export const CHOICES = 3;
@@ -21,15 +21,18 @@ export type UpgradeId =
 	| 'reserve'
 	| 'magnet'
 	| 'linger'
-	| 'lucky';
+	| 'lucky'
+	| 'vernier'
+	| 'recoil'
+	| 'lining';
 
 export type Upgrade = {
 	id: UpgradeId;
 	name: string;
 	/** What one level does, in words. */
 	text: string;
-	/** Levels a single run can stack. */
-	max: number;
+	/** Levels a single run can stack. Null for repeatable upgrades. */
+	max: number | null;
 	apply: (g: Game) => void;
 };
 
@@ -53,11 +56,17 @@ export const UPGRADES: Record<UpgradeId, Upgrade> = {
 	reserve: { id: 'reserve', name: 'reserve hull', text: 'one extra life', max: 1, apply: (g) => void (g.lives += 1) },
 	magnet: { id: 'magnet', name: 'tractor beam', text: 'pickups drift to the ship from further away', max: 2, apply: (g) => void (g.mods.magnet += 40) },
 	linger: { id: 'linger', name: 'slow burn', text: 'pickups last 15s longer', max: 2, apply: (g) => void (g.mods.linger += 15) },
-	lucky: { id: 'lucky', name: 'salvager', text: 'carriers drop their pickup 20% more often', max: 2, apply: (g) => void (g.mods.luck += 0.2) }
+	lucky: { id: 'lucky', name: 'salvager', text: 'carriers drop their pickup 20% more often', max: 2, apply: (g) => void (g.mods.luck += 0.2) },
+	vernier: { id: 'vernier', name: 'vernier jets', text: 'fly 4% faster', max: null, apply: (g) => void (g.mods.speed += 0.04) },
+	recoil: { id: 'recoil', name: 'recoil damper', text: 'fire 3% faster', max: null, apply: (g) => void (g.mods.fireRate += 0.03) },
+	lining: { id: 'lining', name: 'hull lining', text: 'stay untouchable 0.2s longer after a hit', max: null, apply: (g) => void (g.mods.guard += 0.2) }
 };
 
 /** In every run's pool from the first. */
 export const STARTER: readonly UpgradeId[] = ['thrusters', 'trigger', 'magazine'];
+
+/** Repeatable upgrades fill any slots left after the available starter and unlocked upgrades. */
+const FALLBACK: readonly UpgradeId[] = ['vernier', 'recoil', 'lining'];
 
 export type Branch = 'weapons' | 'hull' | 'salvage';
 export const BRANCHES: readonly Branch[] = ['weapons', 'hull', 'salvage'];
@@ -104,7 +113,7 @@ export function refund(p: Progress): Progress {
 
 /** Stardust a finished run earns: a share of the score, more for getting further, a prize for winning. */
 export function earned(result: { score: number; reached: Reached; outcome: Outcome }): number {
-	return Math.floor(result.score / 100) + (result.reached - 1) * 10 + (result.outcome === 'victory' ? 50 : 0);
+	return Math.floor(result.score / 100) + (checkpoint(result.reached) - 1) * 10 + (result.outcome === 'victory' ? 50 : 0);
 }
 
 export const deposit = (p: Progress, dust: number): Progress => ({ ...p, dust: Math.min(MAX_DUST, p.dust + Math.max(0, Math.floor(dust))) });
@@ -114,14 +123,21 @@ export type Picks = Partial<Record<UpgradeId, number>>;
 
 /** The run's pool: starter upgrades plus every unlocked node, less anything already at its cap. */
 export function pool(unlocked: readonly UpgradeId[], picks: Picks): UpgradeId[] {
-	return [...STARTER, ...TREE.map((s) => s.id).filter((id) => unlocked.includes(id))].filter((id) => (picks[id] ?? 0) < UPGRADES[id].max);
+	return [...STARTER, ...TREE.map((s) => s.id).filter((id) => unlocked.includes(id))].filter((id) => {
+		const cap = UPGRADES[id].max;
+		return cap !== null && (picks[id] ?? 0) < cap;
+	});
 }
 
-/** Up to three distinct upgrades from the pool. `random` returns [0, 1). */
+/** Three distinct upgrades, with repeatable upgrades filling any gaps. `random` returns [0, 1). */
 export function offer(unlocked: readonly UpgradeId[], picks: Picks, random: () => number): UpgradeId[] {
 	const left = pool(unlocked, picks);
+	const fallback = [...FALLBACK];
 	const out: UpgradeId[] = [];
-	while (out.length < CHOICES && left.length) out.push(left.splice(Math.floor(random() * left.length), 1)[0]);
+	while (out.length < CHOICES) {
+		const options = left.length ? left : fallback;
+		out.push(options.splice(Math.floor(random() * options.length), 1)[0]);
+	}
 	return out;
 }
 

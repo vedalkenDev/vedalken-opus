@@ -171,11 +171,12 @@ export function stepHazards(h: Hazards, plan: HazardPlan | null, ship: Vec | nul
 	h.spawnIn = spawned ? plan.every * (0.8 + rand(h) * 0.4) : RETRY;
 }
 
-/** Clears everything at once, as when a boss falls. Returns what was on screen so the caller can burst it. */
+/** Clears the field and restarts the spawn clock. Returns the rocks for debris effects. */
 export function clearHazards(h: Hazards): Rock[] {
 	const rocks = h.rocks.filter((r) => r.hp > 0);
 	h.rocks = [];
 	h.comets = [];
+	h.spawnIn = FIRST;
 	return rocks;
 }
 

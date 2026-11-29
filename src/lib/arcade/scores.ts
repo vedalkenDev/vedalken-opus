@@ -3,6 +3,8 @@
  * falls back to memory for the rest of the page session.
  */
 
+import { BOSS_SHORT, RUN } from './sim.ts';
+
 export const SCORES_KEY = 'cosmic-arcade:scores:v1';
 export const MAX_SCORES = 8;
 
@@ -10,7 +12,14 @@ declare const initialsBrand: unique symbol;
 /** Three characters, A–Z or 0–9. A skipped entry is stored as "---". */
 export type Initials = string & { readonly [initialsBrand]: true };
 
-export type ScoreEntry = { initials: Initials; score: number; reached: number; victory: boolean; at: number };
+/**
+ * Which run an entry was set in. The classic run was five waves and the Unwritten, and its entries
+ * carry no `run` field; `reached` there is 1 to 5 for a wave and 6 for the boss. In the nine-wave run
+ * `reached` is a 1-based checkpoint in RUN, so a guardian counts as a step of its own.
+ */
+export type RunKind = 5 | 9;
+
+export type ScoreEntry = { initials: Initials; score: number; reached: number; victory: boolean; at: number; run: RunKind };
 
 export type Board = { entries: ScoreEntry[]; persistent: boolean };
 
@@ -27,10 +36,24 @@ function parseEntry(raw: unknown): ScoreEntry | null {
 	const initials = r.initials === ANONYMOUS ? ANONYMOUS : typeof r.initials === 'string' ? toInitials(r.initials) : null;
 	if (!initials || r.initials !== initials) return null;
 	const { score, reached, victory, at } = r;
+	const run = r.run === undefined ? 5 : r.run;
+	if (run !== 5 && run !== 9) return null;
 	if (typeof score !== 'number' || !Number.isInteger(score) || score < 0 || score > 1e8) return null;
-	if (typeof reached !== 'number' || !Number.isInteger(reached) || reached < 1 || reached > 6) return null;
+	const last = run === 5 ? 6 : RUN.length;
+	if (typeof reached !== 'number' || !Number.isInteger(reached) || reached < 1 || reached > last) return null;
 	if (typeof victory !== 'boolean' || typeof at !== 'number' || !Number.isFinite(at)) return null;
-	return { initials, score, reached, victory, at };
+	return { initials, score, reached, victory, at, run };
+}
+
+/** How far an entry got, in a word or two. Classic entries say so, since their waves were different. */
+export function reachLabel(entry: ScoreEntry): string {
+	if (entry.run === 5) {
+		if (entry.victory) return '★ classic';
+		return entry.reached === 6 ? 'classic boss' : `classic w${entry.reached}`;
+	}
+	if (entry.victory) return '★';
+	const at = RUN[entry.reached - 1];
+	return typeof at === 'string' ? BOSS_SHORT[at] : `wave ${at}`;
 }
 
 const rank = (a: ScoreEntry, b: ScoreEntry) => b.score - a.score || a.at - b.at;

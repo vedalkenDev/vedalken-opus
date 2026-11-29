@@ -2,12 +2,27 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
 	createGame,
+	checkpoint,
 	step,
 	slotPos,
 	newcomers,
 	bannerLength,
 	formationSpec,
 	ROUNDS,
+	RUN,
+	BOSS_HP,
+	LIVES,
+	SENTINEL_Y,
+	RING_R,
+	BRACE,
+	AIM,
+	LANCE,
+	LANCE_HALF,
+	MARK,
+	BROOD,
+	SWEEP_HALF,
+	sentinelOpen,
+	mantaLane,
 	POISE,
 	DODGE_SHIFT,
 	DODGE_REST,
@@ -18,22 +33,46 @@ import {
 	ZONE_BOTTOM,
 	SHIP_EDGE,
 	W,
+	type BossId,
 	type Enemy,
 	type EnemyKind,
 	type Game,
 	type GameEvent,
 	type Round,
+	type Reached,
+	type Manta,
+	type Sentinel,
 	type Vec
 } from '../src/lib/arcade/sim.ts';
-import { SHIP, DRONE, WISP, WARDEN, COMET, MOTH, PRISM, RAPID, SPREAD, DASH, BOSS } from '../src/lib/arcade/art.ts';
-import { parseScores, qualifies, insert, toInitials, ANONYMOUS, MAX_SCORES, type ScoreEntry } from '../src/lib/arcade/scores.ts';
+import { SHIP, DRONE, WISP, WARDEN, COMET, MOTH, PRISM, RAPID, SPREAD, DASH, BOSS, SENTINEL, MANTA, FRY } from '../src/lib/arcade/art.ts';
+import {
+	parseScores,
+	qualifies,
+	insert,
+	loadBoard,
+	saveBoard,
+	toInitials,
+	reachLabel,
+	ANONYMOUS,
+	MAX_SCORES,
+	SCORES_KEY,
+	type ScoreEntry
+} from '../src/lib/arcade/scores.ts';
+import { offer, take, type Picks } from '../src/lib/arcade/progress.ts';
 
 /** Steers under the nearest target and holds fire. */
 function aim(g: Game) {
 	const s = g.ship;
 	let tx = W / 2;
-	if (g.stage.kind === 'boss') tx = g.stage.boss.x;
-	else {
+	if (g.stage.kind === 'boss') {
+		const boss = g.stage.boss;
+		tx = boss.x;
+		if (boss.id === 'sentinel') {
+			// Line up under whichever opening faces down, so shots go through the ring instead of off it.
+			const down = Math.sin(boss.spin) >= 0 ? boss.spin : boss.spin + Math.PI;
+			tx = boss.x + Math.cos(down) * RING_R * 0.8;
+		}
+	} else {
 		let best = Infinity;
 		for (const e of g.enemies) {
 			const d = Math.abs(e.x - s.x) + (e.y < 0 ? 999 : 0);
@@ -57,17 +96,25 @@ function run(g: Game, seconds: number, shielded: boolean, idle = false) {
 	return events;
 }
 
-test('a shielded pilot clears five waves, both boss phases, and wins', () => {
+test('a shielded pilot clears nine waves, fells both guardians, and beats the Unwritten', () => {
 	const g = createGame(7);
-	const events = run(g, 900, true);
+	const events = run(g, 3000, true);
 	const cleared = events.filter((e) => e.kind === 'cleared').map((e) => (e.kind === 'cleared' ? e.wave : 0));
-	assert.deepEqual(cleared, [1, 2, 3, 4, 5]);
-	assert.ok(events.some((e) => e.kind === 'banner' && e.next === 'boss'));
-	assert.ok(events.some((e) => e.kind === 'bossPhase'));
-	assert.ok(events.some((e) => e.kind === 'bossDown'));
+	assert.deepEqual(cleared, [1, 2, 3, 4, 5, 6, 7, 8, 9]);
+	const guardians = events.flatMap((e) => (e.kind === 'banner' && typeof e.next === 'string' ? [e.next] : []));
+	assert.deepEqual(guardians, ['sentinel', 'manta', 'unwritten']);
+	assert.deepEqual(
+		events.flatMap((e) => (e.kind === 'bossPhase' ? [e.boss] : [])),
+		['sentinel', 'manta', 'unwritten']
+	);
+	assert.deepEqual(
+		events.flatMap((e) => (e.kind === 'felled' ? [e.boss] : [])),
+		['sentinel', 'manta']
+	);
 	assert.equal(g.stage.kind, 'ended');
 	assert.equal(g.stage.kind === 'ended' && g.stage.outcome, 'victory');
-	assert.equal(g.reached, 6);
+	assert.equal(g.reached, 'unwritten');
+	assert.equal(checkpoint(g.reached), RUN.length);
 	assert.ok(g.score > 5000 + 3 * 1000, `score ${g.score}`);
 });
 
@@ -215,13 +262,25 @@ function wipe(g: Game) {
 	return tick(g);
 }
 
-test('all ten formations fly in order with their own enemies and the boss follows the fifth wave', () => {
+test('all eighteen formations fly in order, each offers three upgrades, and a guardian follows every third wave', () => {
 	const g = createGame(7);
-	const flown: { round: Round; kinds: string[]; reached: number }[] = [];
+	const flown: { round: Round; kinds: string[]; reached: Reached }[] = [];
+	const offered: Round[] = [];
+	let picks: Picks = {};
 	const events: GameEvent[] = [];
-	for (let t = 0; t < 900 && g.stage.kind !== 'ended'; t += STEP) {
+	for (let t = 0; t < 3000 && g.stage.kind !== 'ended'; t += STEP) {
 		const before = g.stage.kind;
-		events.push(...tick(g, aim(g)));
+		const frame = tick(g, aim(g));
+		events.push(...frame);
+		for (const event of frame) {
+			if (event.kind !== 'formationCleared') continue;
+			const choices = offer([], picks, () => 0);
+			assert.equal(new Set(choices).size, 3);
+			assert.equal(g.stage.kind, 'banner');
+			assert.equal(g.reached, event.round.wave);
+			offered.push(event.round);
+			picks = take(g, picks, choices[0]);
+		}
 		if (before === 'banner' && g.stage.kind === 'wave') {
 			flown.push({
 				round: { wave: g.stage.wave, formation: g.stage.formation },
@@ -231,6 +290,8 @@ test('all ten formations fly in order with their own enemies and the boss follow
 		}
 	}
 	assert.deepEqual(flown.map((f) => f.round), ROUNDS);
+	assert.deepEqual(offered, ROUNDS);
+	assert.equal(Object.values(picks).reduce((sum, level) => sum + level, 0), 18);
 	for (const { round, kinds, reached } of flown) {
 		const spec = formationSpec(round);
 		const expected = spec.rows.flatMap((kind) => Array<string>(spec.cols).fill(kind)).sort();
@@ -238,9 +299,15 @@ test('all ten formations fly in order with their own enemies and the boss follow
 		assert.equal(reached, round.wave);
 	}
 	const banners = events.flatMap((e) => (e.kind === 'banner' ? [e.next] : []));
-	assert.deepEqual(banners.slice(-2), [{ wave: 5, formation: 2 }, 'boss']);
+	assert.equal(flown.length, 18);
+	assert.deepEqual(banners.slice(-2), [{ wave: 9, formation: 2 }, 'unwritten']);
+	for (const [wave, id] of [[3, 'sentinel'], [6, 'manta'], [9, 'unwritten']] as const) {
+		const at = banners.indexOf(id);
+		assert.deepEqual(banners[at - 1], { wave, formation: 2 }, `${id} follows wave ${wave}`);
+		if (id !== 'unwritten') assert.deepEqual(banners[at + 1], { wave: wave + 1, formation: 1 }, `the run goes on after ${id}`);
+	}
 	const cleared = events.flatMap((e) => (e.kind === 'cleared' ? [[e.wave, e.bonus]] : []));
-	assert.deepEqual(cleared, [1, 2, 3, 4, 5].map((wave) => [wave, 250 * wave]));
+	assert.deepEqual(cleared, [1, 2, 3, 4, 5, 6, 7, 8, 9].map((wave) => [wave, 250 * wave]));
 	assert.equal(g.stage.kind === 'ended' && g.stage.outcome, 'victory');
 });
 
@@ -256,8 +323,11 @@ test('a formation wiped in one step regroups once, pays the wave bonus once, and
 	events.push(...settle(g));
 	assert.equal(g.score - score, 10 * 50, 'formation one pays no wave bonus');
 	assert.deepEqual(
-		events.filter((e) => e.kind === 'banner' || e.kind === 'cleared'),
-		[{ kind: 'banner', next: { wave: 1, formation: 2 } }]
+		events.filter((e) => e.kind === 'banner' || e.kind === 'cleared' || e.kind === 'formationCleared'),
+		[
+			{ kind: 'formationCleared', round: { wave: 1, formation: 1 } },
+			{ kind: 'banner', next: { wave: 1, formation: 2 } }
+		]
 	);
 	const regroup = g.stage;
 	assert.ok(regroup.kind === 'wave' && regroup.formation === 2);
@@ -269,8 +339,9 @@ test('a formation wiped in one step regroups once, pays the wave bonus once, and
 	events = wipe(g);
 	for (let i = 0; i < 4; i++) events.push(...tick(g));
 	assert.deepEqual(
-		events.filter((e) => e.kind === 'banner' || e.kind === 'cleared'),
+		events.filter((e) => e.kind === 'banner' || e.kind === 'cleared' || e.kind === 'formationCleared'),
 		[
+			{ kind: 'formationCleared', round: { wave: 1, formation: 2 } },
 			{ kind: 'cleared', wave: 1, bonus: 250 },
 			{ kind: 'banner', next: { wave: 2, formation: 1 } }
 		]
@@ -279,23 +350,25 @@ test('a formation wiped in one step regroups once, pays the wave bonus once, and
 	assert.equal(g.reached, 1);
 });
 
-test('wiping formation 5.2 in one step summons the boss once, with no stall', () => {
-	const g = createGame(9);
-	arrive(g, { wave: 5, formation: 2 });
-	const events = wipe(g);
-	let steps = 0;
-	while (g.stage.kind !== 'boss' && steps++ < 600) events.push(...tick(g));
-	assert.equal(g.stage.kind, 'boss');
-	assert.ok(steps * STEP <= bannerLength('boss') + 2 * STEP, `stalled ${steps * STEP}s`);
-	assert.deepEqual(
-		events.filter((e) => e.kind === 'banner' || e.kind === 'cleared'),
-		[
-			{ kind: 'cleared', wave: 5, bonus: 1250 },
-			{ kind: 'banner', next: 'boss' }
-		]
-	);
-	assert.equal(g.reached, 6);
-});
+for (const [wave, id] of [[3, 'sentinel'], [6, 'manta'], [9, 'unwritten']] as const) {
+	test(`wiping formation ${wave}.2 in one step summons ${id} once, with no stall`, () => {
+		const g = createGame(9);
+		arrive(g, { wave, formation: 2 });
+		const events = wipe(g);
+		let steps = 0;
+		while (g.stage.kind !== 'boss' && steps++ < 600) events.push(...tick(g));
+		assert.equal(g.stage.kind === 'boss' && g.stage.boss.id, id);
+		assert.ok(steps * STEP <= bannerLength(id) + 2 * STEP, `stalled ${steps * STEP}s`);
+		assert.deepEqual(
+			events.filter((e) => e.kind === 'banner' || e.kind === 'cleared'),
+			[
+				{ kind: 'cleared', wave, bonus: 250 * wave },
+				{ kind: 'banner', next: id }
+			]
+		);
+		assert.equal(g.reached, id);
+	});
+}
 
 test('new kinds arrive one per round, each with a longer introduction', () => {
 	const intro = ROUNDS.map((round) => [`${round.wave}.${round.formation}`, newcomers(round)]).filter(([, kinds]) => kinds.length);
@@ -469,12 +542,224 @@ test('every enemy kind can carry a power and drop it', () => {
 	}
 });
 
+/** Plays a guardian's banner and arrival through, shielded, until it is ready to fight. */
+function guardian<T extends BossId>(id: T, seed = 1) {
+	const g = createGame(seed);
+	g.events.length = 0;
+	g.stage = { kind: 'banner', next: id, t: 0 };
+	for (let i = 0; i < 1200 && !(g.stage.kind === 'boss' && g.stage.boss.mood.kind === 'fighting'); i++) tick(g);
+	assert.ok(g.stage.kind === 'boss' && g.stage.boss.id === id && g.stage.boss.mood.kind === 'fighting');
+	return { g, boss: g.stage.boss as Extract<typeof g.stage.boss, { id: T }> };
+}
+
+/** A still player shot on the Sentinel's ring at `angle` from its core. */
+const onRing = (boss: Sentinel, angle: number) => pellet({ x: boss.x + Math.cos(angle) * RING_R * 0.9, y: boss.y + Math.sin(angle) * RING_R * 0.9 });
+
+/** Steps once unshielded, holding the ship where it is put, with every enemy shot cleared. Returns that step's events. */
+function exposed(g: Game, at: Partial<Vec>) {
+	if (g.ship.kind !== 'alive') return [];
+	g.ship.invuln = 0;
+	Object.assign(g.ship, at);
+	for (const b of g.bullets) if (b.from === 'enemy') b.spent = true;
+	g.enemies.length = 0;
+	step(g, idle, STEP);
+	const events = [...g.events];
+	g.events.length = 0;
+	return events;
+}
+
+test('the Sentinel turns shots on its plates and only takes damage through an opening', () => {
+	const { g, boss } = guardian('sentinel');
+	assert.equal(boss.y > SENTINEL_Y - 5 && boss.y < SENTINEL_Y + 5, true);
+	const hp = boss.hp;
+	g.bullets.push(onRing(boss, boss.spin + Math.PI / 2));
+	assert.deepEqual(tick(g).filter((e) => e.kind === 'blocked' || e.kind === 'hit'), [{ kind: 'blocked' }]);
+	assert.equal(boss.hp, hp);
+	assert.equal(g.bullets.filter((b) => b.from === 'player').length, 0, 'a blocked shot is spent');
+
+	for (const side of [0, Math.PI]) {
+		const angle = boss.spin + side;
+		assert.ok(sentinelOpen(boss, angle));
+		g.bullets.push(onRing(boss, angle));
+		assert.ok(tick(g).some((e) => e.kind === 'hit'));
+	}
+	assert.equal(boss.hp, hp - 2);
+});
+
+test('the Sentinel only reverses its ring in phase two, and always braces first', () => {
+	const { g, boss } = guardian('sentinel', 2);
+	let last = boss.spin;
+	for (let i = 0; i < 15 / STEP; i++) {
+		tick(g);
+		assert.ok(boss.spin > last, 'phase one turns one way only');
+		last = boss.spin;
+	}
+	boss.hp = BOSS_HP.sentinel / 2 + 1;
+	g.bullets.push(onRing(boss, boss.spin));
+	assert.ok(tick(g).some((e) => e.kind === 'bossPhase' && e.boss === 'sentinel'));
+	while (boss.mood.kind !== 'fighting') tick(g);
+	assert.equal(boss.phase, 2);
+
+	let still = 0;
+	let reversals = 0;
+	let dir = Math.sign(boss.turn);
+	last = boss.spin;
+	for (let i = 0; i < 30 / STEP; i++) {
+		tick(g);
+		const d = boss.spin - last;
+		last = boss.spin;
+		if (d === 0) {
+			still += STEP;
+			continue;
+		}
+		if (Math.sign(d) !== dir) {
+			reversals++;
+			assert.ok(Math.abs(still - BRACE) <= 2 * STEP, `braced ${still}s before reversing`);
+			dir = Math.sign(d);
+		} else assert.equal(still, 0, 'it only stops to reverse');
+		still = 0;
+	}
+	assert.ok(reversals >= 4, `reversals ${reversals}`);
+});
+
+test('the Sentinel marks its lance for AIM, and the lance only burns inside its column', () => {
+	const watch = () => {
+		const { g, boss } = guardian('sentinel', 3);
+		let aimed = 0;
+		for (let i = 0; i < 20 / STEP && boss.move.kind !== 'aim'; i++) tick(g);
+		assert.equal(boss.move.kind, 'aim');
+		const lanes = (boss.move as Extract<Sentinel['move'], { kind: 'aim' }>).lanes;
+		while (boss.move.kind === 'aim') {
+			// Sitting right in the marked column is safe until the lance falls, which it does on the last step of the aim.
+			if (boss.move.t + STEP < AIM - 1e-9) assert.deepEqual(exposed(g, { x: lanes[0] }).filter((e) => e.kind === 'down'), []);
+			else tick(g);
+			aimed += STEP;
+		}
+		assert.equal(boss.move.kind, 'lance');
+		assert.ok(Math.abs(aimed - AIM) <= 2 * STEP, `aimed ${aimed}s`);
+		return { g, boss, lanes };
+	};
+	const near = watch();
+	const lane = near.lanes[0];
+	const beside = lane + (lane < W / 2 ? 1 : -1) * (LANCE_HALF + 8);
+	let burned = 0;
+	while (near.boss.move.kind === 'lance') {
+		assert.deepEqual(exposed(near.g, { x: beside }).filter((e) => e.kind === 'down'), [], 'a ship beside the column is safe');
+		burned += STEP;
+	}
+	assert.ok(Math.abs(burned - LANCE) <= 2 * STEP, `burned ${burned}s`);
+
+	const inside = watch();
+	assert.deepEqual(inside.lanes, near.lanes, 'the run is seeded');
+	assert.ok(exposed(inside.g, { x: lane }).some((e) => e.kind === 'down'), 'a ship in the column is hit');
+});
+
+test('the Manta marks its lane for MARK before it sweeps, and the sweep only hits ships in that lane', () => {
+	const watch = () => {
+		const { g, boss } = guardian('manta', 4);
+		for (let i = 0; i < 20 / STEP && boss.move.kind !== 'mark'; i++) tick(g);
+		assert.equal(boss.move.kind, 'mark');
+		const lane = (boss.move as Extract<Manta['move'], { kind: 'mark' }>).lane;
+		assert.equal(lane, mantaLane(g.ship.y));
+		let warned = 0;
+		while (boss.move.kind === 'mark' || boss.move.kind === 'dive') {
+			// The lane is marked and empty: nothing is in it yet.
+			assert.deepEqual(exposed(g, { x: boss.x < W / 2 ? 20 : W - 20, y: lane }).filter((e) => e.kind === 'down'), []);
+			warned += STEP;
+		}
+		assert.equal(boss.move.kind, 'sweep');
+		assert.ok(warned >= MARK, `warned ${warned}s`);
+		return { g, boss, lane };
+	};
+	const above = watch();
+	const clear = above.lane - SWEEP_HALF - 4;
+	assert.ok(clear >= ZONE_TOP);
+	while (above.boss.move.kind === 'sweep') {
+		assert.deepEqual(exposed(above.g, { x: Math.max(SHIP_EDGE, Math.min(W - SHIP_EDGE, above.boss.x)), y: clear }).filter((e) => e.kind === 'down'), []);
+	}
+
+	const inLane = watch();
+	assert.equal(inLane.lane, above.lane, 'the run is seeded');
+	let hit = false;
+	while (inLane.boss.move.kind === 'sweep' && !hit) {
+		hit = exposed(inLane.g, { x: W / 2, y: inLane.lane }).some((e) => e.kind === 'down');
+	}
+	assert.ok(hit, 'a ship in the lane is hit');
+});
+
+test('deflector charges absorb the Sentinel lance, Manta sweep, and Unwritten lash', () => {
+	const sentinel = guardian('sentinel');
+	sentinel.boss.move = { kind: 'lance', t: 0, lanes: [W / 2] };
+	const manta = guardian('manta');
+	manta.boss.move = { kind: 'sweep', t: 0.75, lane: manta.g.ship.y, dir: 1 };
+	const unwritten = guardian('unwritten');
+	unwritten.boss.tentacles[0].lash = { kind: 'strike', t: 0.25, targetX: W / 2 };
+
+	for (const { g, boss } of [sentinel, manta, unwritten]) {
+		take(g, {}, 'shield');
+		const events = exposed(g, { x: W / 2 });
+		assert.deepEqual(events.filter((e) => e.kind === 'shielded' || e.kind === 'down'), [{ kind: 'shielded', left: 0 }], boss.id);
+		assert.equal(g.lives, LIVES, boss.id);
+		assert.equal(g.ship.kind, 'alive', boss.id);
+	}
+});
+
+test('the Manta glows for BROOD, then deploys fry that each fly one dive', () => {
+	const { g, boss } = guardian('manta', 5);
+	for (let i = 0; i < 30 / STEP && boss.move.kind !== 'brood'; i++) tick(g);
+	assert.equal(boss.move.kind, 'brood');
+	g.enemies.length = 0;
+	let glow = 0;
+	while (boss.move.kind === 'brood') {
+		assert.equal(g.enemies.length, 0, 'nothing leaves before the glow ends');
+		tick(g);
+		glow += STEP;
+	}
+	assert.ok(Math.abs(glow - BROOD) <= 2 * STEP, `glowed ${glow}s`);
+	assert.equal(g.enemies.length, 2);
+	for (const e of g.enemies) {
+		assert.equal(e.kind, 'fry');
+		assert.equal(e.slot, null);
+		assert.equal(e.motion.kind, 'diving');
+	}
+	for (let i = 0; i < 10 / STEP && g.enemies.some((e) => e.kind === 'fry'); i++) tick(g);
+	assert.ok(!g.enemies.some((e) => e.kind === 'fry'), 'fry leave after their dive');
+});
+
+for (const [id, lives, wave, expectedLives] of [['sentinel', 1, 4, 2], ['manta', 3, 7, 3], ['manta', 4, 7, 4]] as const) {
+	test(`felling the ${id} with ${lives} lives pays its bonus and enters wave ${wave} with ${expectedLives} lives`, () => {
+		const { g, boss } = guardian(id, 6);
+		if (lives > LIVES) take(g, {}, 'reserve');
+		else g.lives = lives;
+		boss.hp = 1;
+		const score = g.score;
+		g.bullets.push(boss.id === 'sentinel' ? onRing(boss, boss.spin) : pellet(boss));
+		const events = tick(g);
+		assert.ok(events.some((e) => e.kind === 'bossDown' && e.boss === id));
+		let steps = 0;
+		while (g.stage.kind === 'boss' && steps++ < 600) {
+			if (g.ship.kind === 'alive') g.ship.invuln = 0;
+			events.push(...tick(g));
+		}
+		assert.ok(!events.some((e) => e.kind === 'down'), 'a burning guardian strikes nothing');
+		const felled = events.find((e) => e.kind === 'felled');
+		const bonus = (id === 'sentinel' ? 2000 : 3000) + lives * 500;
+		assert.deepEqual(felled, { kind: 'felled', boss: id, bonus, lives: expectedLives });
+		assert.equal(g.lives, expectedLives);
+		assert.equal(g.score - score, 10 + bonus);
+		assert.deepEqual(g.stage, { kind: 'banner', next: { wave, formation: 1 }, t: 0 });
+		assert.ok(events.some((e) => e.kind === 'banner' && typeof e.next === 'object' && e.next.wave === wave));
+		assert.equal(g.reached, id, 'the board counts the guardian until the next wave flies');
+	});
+}
+
 const entry = (score: number, at: number, initials = 'ABC'): ScoreEntry => ({
 	initials: toInitials(initials) ?? ANONYMOUS,
 	score,
 	reached: 3,
 	victory: false,
-	at
+	at,
+	run: 9
 });
 
 test('scores reject malformed storage and keep the best entries', () => {
@@ -500,6 +785,68 @@ test('scores reject malformed storage and keep the best entries', () => {
 	);
 });
 
+test('classic five-wave scores still load beside nine-wave ones, and each says how far it got', () => {
+	const legacy = (reached: number, victory = false) => ({ initials: 'OLD', score: 100 + reached + (victory ? 50 : 0), reached, victory, at: reached });
+	const parsed = parseScores([
+		legacy(3),
+		legacy(6),
+		legacy(6, true),
+		legacy(7),
+		{ ...legacy(2), run: 5 },
+		{ initials: 'NEW', score: 900, reached: RUN.length, victory: true, at: 1, run: 9 },
+		{ initials: 'NEW', score: 800, reached: checkpoint('sentinel'), victory: false, at: 2, run: 9 },
+		{ initials: 'NEW', score: 700, reached: checkpoint(5), victory: false, at: 3, run: 9 },
+		{ initials: 'BAD', score: 600, reached: RUN.length + 1, victory: false, at: 4, run: 9 },
+		{ initials: 'BAD', score: 600, reached: 2, victory: false, at: 4, run: 7 },
+		{ initials: 'BAD', score: 600, reached: 2, victory: false, at: 4, run: '9' }
+	]);
+	assert.deepEqual(
+		parsed.map((e) => [e.initials, e.run, reachLabel(e)]),
+		[
+			['NEW', 9, '★'],
+			['NEW', 9, 'sentinel'],
+			['NEW', 9, 'wave 5'],
+			['OLD', 5, '★ classic'],
+			['OLD', 5, 'classic boss'],
+			['OLD', 5, 'classic w3'],
+			['OLD', 5, 'classic w2']
+		]
+	);
+	assert.deepEqual(
+		RUN.map((at) => checkpoint(at)),
+		RUN.map((_, i) => i + 1)
+	);
+	assert.deepEqual(RUN, [1, 2, 3, 'sentinel', 4, 5, 6, 'manta', 7, 8, 9, 'unwritten']);
+});
+
+test('saving a nine-wave score preserves an existing five-wave entry under the same storage key', () => {
+	const legacy = { initials: 'OLD', score: 15000, reached: 6, victory: true, at: 1 };
+	let stored = JSON.stringify([legacy]);
+	const previous = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
+	Object.defineProperty(globalThis, 'localStorage', {
+		configurable: true,
+		value: {
+			getItem(key: string) {
+				assert.equal(key, SCORES_KEY);
+				return stored;
+			},
+			setItem(key: string, value: string) {
+				assert.equal(key, SCORES_KEY);
+				stored = value;
+			}
+		}
+	});
+	try {
+		const latest = { ...entry(20000, 2, 'NEW'), reached: checkpoint('manta') };
+		const { entries } = insert(loadBoard().entries, latest);
+		assert.equal(saveBoard(entries).persistent, true);
+		assert.deepEqual(loadBoard().entries, [latest, { ...legacy, run: 5 }]);
+	} finally {
+		if (previous) Object.defineProperty(globalThis, 'localStorage', previous);
+		else Reflect.deleteProperty(globalThis, 'localStorage');
+	}
+});
+
 test('initials accept three letters or digits only', () => {
 	assert.equal(toInitials(' a1z '), 'A1Z');
 	assert.equal(toInitials('ab'), null);
@@ -520,7 +867,7 @@ test('a full board only admits a better score', () => {
 });
 
 test('every art frame is a rectangle with paint that only marks drawn cells', () => {
-	const sheets = { SHIP, DRONE, WISP, WARDEN, COMET, MOTH, PRISM, RAPID, SPREAD, DASH, BOSS };
+	const sheets = { SHIP, DRONE, WISP, WARDEN, COMET, MOTH, PRISM, RAPID, SPREAD, DASH, BOSS, SENTINEL, MANTA, FRY };
 	for (const [name, sheet] of Object.entries(sheets)) {
 		const cols = [...sheet[0].glyphs[0]].length;
 		sheet.forEach((frame, f) => {

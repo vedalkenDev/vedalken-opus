@@ -2,6 +2,7 @@
  * Cosmic arcade simulation. Plain data plus a fixed-step update: no DOM, no clocks, no randomness
  * outside the seeded generator. The overlay owns one Game, steps it, and drains `events`.
  */
+import { chipRock, clearHazards, createHazards, enterWave, hazardPlan, rockAt, smashRock, stepHazards, touchHazard, ROCK_R, type Hazards } from './hazards.ts';
 
 export const W = 240;
 export const H = 320;
@@ -17,8 +18,8 @@ export const ZONE_BOTTOM = H - 24;
 /** Half the ship's width: its centre stays this far from the side walls. */
 export const SHIP_EDGE = 15;
 
-const SHIP_SPEED = 118;
-const SHIP_R = 4.5;
+export const SHIP_SPEED = 118;
+export const SHIP_R = 4.5;
 const SHOT_SPEED = 290;
 const SHOT_COOLDOWN = 0.19;
 const MAX_SHOTS = 3;
@@ -296,6 +297,8 @@ export type Game = {
 	stage: Stage;
 	shake: number;
 	nextId: number;
+	/** Sector hazards: asteroids and comets. See hazards.ts. */
+	hazards: Hazards;
 	/** Drained by the overlay after each frame. */
 	events: GameEvent[];
 };
@@ -352,6 +355,7 @@ export function createGame(seed = 1, mods: Mods = baseMods()): Game {
 		stage: { kind: 'banner', next: ROUNDS[0], t: 0 },
 		shake: 0,
 		nextId: 1,
+		hazards: createHazards(seed),
 		events: [{ kind: 'banner', next: ROUNDS[0] }]
 	};
 }
@@ -469,6 +473,7 @@ export function step(g: Game, input: Input, dt: number): void {
 			if (st.boss) st.boss.clock += dt;
 			break;
 	}
+	hazardsStep(g, dt);
 	if (g.stage.kind !== 'ended') shipStep(g, input, dt);
 	enemiesStep(g, dt);
 	for (const b of g.bullets) {
@@ -833,6 +838,59 @@ function damage(g: Game, e: Enemy) {
 	g.events.push({ kind: 'kill', points });
 }
 
+/**
+ * Hazards spawn from the wave being flown, or lightly from the last wave while a boss fights. They
+ * hold off while the ship is down, and a falling boss takes them with it.
+ */
+function hazardsStep(g: Game, dt: number) {
+	const h = g.hazards;
+	const st = g.stage;
+	if (st.kind === 'wave') enterWave(h, st.wave);
+	if (st.kind === 'boss' && st.boss.mood.kind === 'dying' && h.rocks.length + h.comets.length > 0) {
+		for (const r of clearHazards(h)) burst(g, r.x, r.y, 'amber', 6, 50, ROCK_SPARKS);
+	}
+	const plan =
+		st.kind === 'wave' ? hazardPlan(st.wave, false) : st.kind === 'boss' && st.boss.mood.kind === 'fighting' ? hazardPlan(h.wave, true) : null;
+	stepHazards(h, plan, g.ship.kind === 'alive' ? g.ship : null, dt);
+}
+
+const ROCK_SPARKS = ['·', '.', ',', '°', '*'];
+
+function hitRock(g: Game, b: Bullet) {
+	const rock = rockAt(g.hazards, b, 2);
+	if (!rock) return;
+	b.spent = true;
+	const points = chipRock(g.hazards, rock);
+	if (points === 0) {
+		burst(g, b.x, b.y, 'cream', 3, 30, ROCK_SPARKS);
+		g.events.push({ kind: 'hit' });
+		return;
+	}
+	g.score += points;
+	burst(g, rock.x, rock.y, 'amber', Math.round(ROCK_R[rock.size]), 55, ROCK_SPARKS);
+	g.events.push({ kind: 'kill', points });
+}
+
+/** Rocks are cover: enemy shots that meet one stop there. */
+function absorbShots(g: Game) {
+	if (g.hazards.rocks.length === 0) return;
+	for (const b of g.bullets) {
+		if (b.from === 'enemy' && !b.spent && rockAt(g.hazards, b, 1)) b.spent = true;
+	}
+}
+
+/** A rock or a burning wake takes the ship down. The rock breaks with it. */
+function hazardStrike(g: Game): boolean {
+	const hit = touchHazard(g.hazards, g.ship, SHIP_R);
+	if (!hit) return false;
+	if (hit.kind === 'rock') {
+		smashRock(hit.rock);
+		burst(g, hit.rock.x, hit.rock.y, 'amber', 10, 60, ROCK_SPARKS);
+	}
+	struck(g);
+	return true;
+}
+
 const live = (e: Enemy) => e.hp > 0 && !(e.motion.kind === 'entering' && e.motion.t < 0);
 
 function collide(g: Game) {
@@ -853,8 +911,10 @@ function collide(g: Game) {
 			} else b.spent = true;
 			break;
 		}
+		if (!b.spent) hitRock(g, b);
 		if (!b.spent && boss) hitBoss(g, boss, b);
 	}
+	absorbShots(g);
 	if (g.stage.kind === 'ended') return;
 
 	let s = g.ship;
@@ -872,6 +932,7 @@ function collide(g: Game) {
 		struck(g);
 		return;
 	}
+	if (hazardStrike(g)) return;
 	if (!boss) return;
 	const a: Vec = { x: 0, y: 0 };
 	const c: Vec = { x: 0, y: 0 };

@@ -10,6 +10,7 @@ import {
 	W,
 	H,
 	ZONE_TOP,
+	ZONE_BOTTOM,
 	SEGMENTS,
 	BOSS_HP,
 	LORE,
@@ -30,6 +31,19 @@ import {
 	type Ward
 } from './sim.ts';
 import {
+	COMET_WARN,
+	SECTOR_LORE,
+	SECTOR_NAME,
+	WAKE_BURN,
+	WAKE_FADE,
+	cometHeadY,
+	cometX,
+	sectorBegins,
+	wakeAge,
+	type Comet,
+	type RockSize
+} from './hazards.ts';
+import {
 	SHIP,
 	DRONE,
 	WISP,
@@ -42,6 +56,10 @@ import {
 	DASH,
 	BOSS,
 	BOSS_EYES,
+	ROCK_LARGE,
+	ROCK_MEDIUM,
+	ROCK_SMALL,
+	STREAK,
 	type Frame,
 	type Sheet
 } from './art.ts';
@@ -107,7 +125,9 @@ const SKINS = {
 	dash: ramp(TONES.teal, 0.6, 0.6),
 	boss: [rgb('#1a1238'), rgb('#4a5fa0'), rgb('#b9cde6')],
 	rage: [rgb('#24123c'), rgb('#99467a'), rgb('#f6c4ac')],
-	flash: [rgb('#8a897f'), rgb('#f4f3e8'), rgb('#ffffff')]
+	flash: [rgb('#8a897f'), rgb('#f4f3e8'), rgb('#ffffff')],
+	rock: ramp('#86705a', 0.7, 0.5),
+	ice: ramp(TONES.teal, 0.45, 0.8)
 } satisfies Record<string, Ramp>;
 type Skin = keyof typeof SKINS;
 
@@ -137,8 +157,12 @@ const SHEETS = {
 	rapid: RAPID,
 	spread: SPREAD,
 	dash: DASH,
-	boss: BOSS
-} satisfies Record<EnemyKind | Power | 'ship' | 'boss', Sheet>;
+	boss: BOSS,
+	large: ROCK_LARGE,
+	medium: ROCK_MEDIUM,
+	small: ROCK_SMALL,
+	streak: STREAK
+} satisfies Record<EnemyKind | Power | RockSize | 'ship' | 'boss' | 'streak', Sheet>;
 type SheetName = keyof typeof SHEETS;
 
 /**
@@ -574,6 +598,88 @@ function drawSlots(view: View, g: Game) {
 	ctx.globalAlpha = 1;
 }
 
+function drawHazards(view: View, g: Game) {
+	const { ctx } = view;
+	for (const c of g.hazards.comets) drawComet(view, c, g.time);
+	for (const r of g.hazards.rocks) {
+		if (r.hp <= 0) continue;
+		sprite(view, r.size, view.reduced ? 0 : Math.floor(r.spin) & 1, r.flash > 0 ? 'flash' : 'rock', r.x, r.y, g.time);
+	}
+	ctx.globalAlpha = 1;
+}
+
+/** Burning wake cools from coral to amber, then smoulders as harmless cream dots. */
+const WAKE_GLYPHS = ['█', '▓', '▒'];
+
+/**
+ * A comet's lane is marked for COMET_WARN before it falls: a dotted path that firms up, with arrows
+ * at the top and on the zone line so the warning stays readable above a thumb on a phone. Then the
+ * head falls and leaves a short wake that burns, then fades.
+ */
+function drawComet(view: View, c: Comet, time: number) {
+	const { ctx } = view;
+	const headY = cometHeadY(c);
+	const warning = c.t < COMET_WARN;
+	const u = Math.min(1, c.t / COMET_WARN);
+	ctx.font = `7px ${FONT}`;
+	ctx.fillStyle = TONES.coral;
+	for (let y = 2; y < H; y += 8) {
+		if (y <= headY) continue;
+		const inZone = y > ZONE_TOP - 10 && y < ZONE_BOTTOM + 8;
+		ctx.globalAlpha = warning ? (0.12 + 0.4 * u) * (inZone ? 1.4 : 1) : 0.18;
+		ctx.fillText(':', cometX(c, y), y);
+	}
+	if (warning) {
+		const blink = view.reduced || Math.floor(c.t * 8) % 2 === 0;
+		ctx.globalAlpha = blink ? 0.95 : 0.4;
+		text(ctx, '▼', cometX(c, 6), 6, TONES.coral, 8);
+		text(ctx, '▼', cometX(c, ZONE_TOP - 18), ZONE_TOP - 18, TONES.coral, 8);
+		ctx.globalAlpha = 1;
+		return;
+	}
+	ctx.font = `7px ${FONT}`;
+	for (let y = Math.min(H + 4, Math.floor(headY / 4) * 4); y > -8; y -= 4) {
+		const age = wakeAge(c, y);
+		if (age < 0) continue;
+		const x = cometX(c, y);
+		if (age > WAKE_BURN) {
+			if (age > WAKE_BURN + WAKE_FADE) break;
+			ctx.globalAlpha = 0.5 * (1 - (age - WAKE_BURN) / WAKE_FADE);
+			ctx.fillStyle = TONES.cream;
+			ctx.fillText('·', x, y);
+			continue;
+		}
+		const heat = 1 - age / WAKE_BURN;
+		const flicker = view.reduced ? 0 : (Math.floor(time * 24 + y * 0.37) & 1) * 0.15;
+		ctx.globalAlpha = 0.45 + 0.5 * heat - flicker;
+		ctx.fillStyle = heat > 0.5 ? TONES.coral : TONES.amber;
+		const glyph = WAKE_GLYPHS[heat > 0.66 ? 0 : heat > 0.33 ? 1 : 2];
+		ctx.fillText(glyph, x - 3.5, y);
+		ctx.fillText(glyph, x, y);
+		ctx.fillText(glyph, x + 3.5, y);
+	}
+	ctx.globalAlpha = 1;
+	if (headY < H + 8) sprite(view, 'streak', view.reduced ? 0 : Math.floor(time * 10) & 1, 'ice', cometX(c, headY), headY - 3, view.reduced ? 0 : time);
+}
+
+/** On the first banner of a hazardous sector, a card below the title says what the sector does. */
+function drawSectorCard(view: View, g: Game) {
+	const st = g.stage;
+	if (st.kind !== 'banner' || st.next === 'boss') return;
+	const sector = sectorBegins(st.next);
+	if (!sector) return;
+	const { ctx } = view;
+	ctx.globalAlpha = Math.max(0, Math.min(1, st.t * 3, (bannerLength(st.next) - st.t) * 3));
+	const y = ZONE_TOP + 8;
+	if (sector === 'belt') {
+		sprite(view, 'large', 0, 'rock', W / 2 - 14, y, g.time);
+		sprite(view, 'small', 0, 'rock', W / 2 + 12, y + 2, g.time);
+	} else sprite(view, 'streak', 0, 'ice', W / 2, y, view.reduced ? 0 : g.time);
+	text(ctx, `entering ${SECTOR_NAME[sector]}`, W / 2, y + 20, TONES.amber, 8);
+	text(ctx, SECTOR_LORE[sector].join(' · '), W / 2, y + 32, TONES.cream, 7);
+	ctx.globalAlpha = 1;
+}
+
 function drawShip(view: View, g: Game) {
 	const s = g.ship;
 	if (s.kind !== 'alive' || g.stage.kind === 'ended') return;
@@ -827,12 +933,14 @@ export function draw(view: View, g: Game): void {
 	drawZone(ctx);
 	const boss = g.stage.kind === 'boss' ? g.stage.boss : null;
 	if (boss) drawBoss(view, g, boss);
+	drawHazards(view, g);
 	drawSlots(view, g);
 	drawEnemies(view, g);
 	drawBullets(view, g);
 	drawShip(view, g);
 	drawParticles(view, g);
 	drawBanner(view, g);
+	drawSectorCard(view, g);
 	ctx.setTransform(scale, 0, 0, scale, 0, 0);
 	if (boss) drawBossBar(view, boss);
 	drawHud(view, g);

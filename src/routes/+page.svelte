@@ -4,7 +4,6 @@
 	import type Arcade from '#lib/components/Arcade.svelte';
 	import Contact from '#lib/components/Contact.svelte';
 	import Helmet from '#lib/components/Helmet.svelte';
-	import Preloader from '#lib/components/Preloader.svelte';
 	import WordVideo from '#lib/components/WordVideo.svelte';
 	import { projects } from '#lib/projects.ts';
 
@@ -59,8 +58,6 @@
 		}
 	}
 </script>
-
-<Preloader />
 
 <section id="about">
 	<p>I design and build websites in Durban, from first sketch to launch. I’m also building <a class="intro-link" href="/work/plancheck">PlanCheck</a>, a tool for checking architectural drawings against SANS 10400.</p>

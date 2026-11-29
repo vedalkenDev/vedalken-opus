@@ -4,9 +4,9 @@
 	let { id }: { id: UpgradeId } = $props();
 
 	const icons = {
-		thrusters: { ink: 'coral', art: [' ╔═╗ ╔═╗ ', ' ║█║ ║█║ ', ' ╚╤╝ ╚╤╝ ', '  ▓   ▓  ', '  ░   ░  '] },
-		trigger: { ink: 'amber', art: [' ┏━━━━╗  ', ' ┗━━┳━╝  ', '   ╭┘  » ', '   ┃   » ', '   ╹     '] },
-		magazine: { ink: 'teal', art: ['  ╔═══╗  ', '  ║▲▲▲║  ', '  ║│││║  ', '  ║▓▓▓║  ', '  ╚═══╝  '] },
+		thrusters: { ink: 'coral', art: [' ╭┬╮ ╭┬╮ ', ' ╞█╡ ╞█╡ ', ' ╰╨╯ ╰╨╯ ', '  ▓╲ ╱▓  ', '   ░ ░   '] },
+		trigger: { ink: 'amber', art: [' ╭┬━━╤╮  ', ' ╰╨╥═╧╯╸ ', '  ╱▓╲  · ', ' ╱▓╱  ·  ', ' ╰╯      '] },
+		magazine: { ink: 'teal', art: ['  ╭┬┬┬╮  ', ' ╔╡▲▲▲╞╗ ', ' ║╡│││╞║ ', ' ╚╡▓▓▓╞╝ ', '  ╰╨╨╨╯  '] },
 		twin: { ink: 'coral', art: [' ┃     ┃ ', ' ┃  ·  ┃ ', ' ▟█   █▙ ', ' ╚╤═╦═╤╝ ', '    ╹    '] },
 		pierce: { ink: 'amber', art: ['    ▲    ', ' ╶──│──╴ ', '    █    ', ' ╶──│──╴ ', '    ▾    '] },
 		shield: { ink: 'teal', art: [' ╔═════╗ ', ' ║  ◆  ║ ', ' ║ ░▓░ ║ ', ' ╚╗   ╔╝ ', '  ╚═╩═╝  '] },
@@ -48,15 +48,15 @@
 		aspect-ratio: 1;
 		inline-size: var(--upgrade-icon-size, 4.3em);
 		color: color-mix(in srgb, var(--ink) 47%, #f2e9d3);
-		background: radial-gradient(ellipse, color-mix(in srgb, var(--ink) 18%, #131a29), #0a101a 85%);
-		border: 1px solid color-mix(in srgb, var(--ink) 64%, #131a29);
+		background: var(--upgrade-icon-ground, radial-gradient(ellipse, color-mix(in srgb, var(--ink) 18%, #191424), #130f18 86%));
+		border: 1px solid var(--upgrade-icon-frame, color-mix(in srgb, var(--ink) 60%, #201725));
 		box-sizing: border-box;
 		text-shadow: none;
 	}
 
 	.icon span {
 		font-family: ui-monospace, Menlo, monospace;
-		font-size: var(--upgrade-icon-glyph, 0.72em);
+		font-size: min(var(--upgrade-icon-glyph, 0.72em), calc(var(--upgrade-icon-size, 4.3em) / 5.7));
 		font-weight: 400;
 		letter-spacing: 0;
 		line-height: 0.8;

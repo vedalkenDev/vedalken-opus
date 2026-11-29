@@ -1,12 +1,12 @@
 <script lang="ts">
 	import { onMount, tick } from 'svelte';
 	import UpgradeIcon from './UpgradeIcon.svelte';
+	import ArcadeEmblem from './ArcadeEmblem.svelte';
 	import { checkpoint, createGame, step, STEP, END_DELAY, LORE, BOSS_NAME, BOSS_LORE, WAVES, newcomers, type Game, type Input, type Outcome, type Power, type Reached, type Round, type BossId, type Next } from '#lib/arcade/sim.ts';
-	import { createView, fit, draw, drawAttract, type View } from '#lib/arcade/render.ts';
+	import { createView, fit, draw, drawAttract, paintHull, type View } from '#lib/arcade/render.ts';
 	import { SECTOR_LORE, SECTOR_NAME, sectorBegins } from '#lib/arcade/hazards.ts';
 	import { CACHE_TELL, GUARDIAN_CACHE, ROUND_MODIFIERS, roundModifier } from '#lib/arcade/rounds.ts';
 	import { SHIPS, SHIP_IDS, type ShipId } from '#lib/arcade/ships.ts';
-	import { HULL_ART } from '#lib/arcade/art.ts';
 	import { createAudio, soundSettings, type SoundSettings } from '#lib/arcade/audio.ts';
 	import { insert, loadBoard, qualifies, reachLabel, saveBoard, toInitials, type Board, type ScoreEntry } from '#lib/arcade/scores.ts';
 	import {
@@ -75,7 +75,27 @@
 	let progress = $state<Progress>({ dust: 0, unlocked: [], persistent: true });
 	let selectedSkill = $state<Skill>(TREE[0]);
 	let selectedBranch = $state<Branch>(TREE[0].branch);
-	let hoveredSkill = $state<Skill | null>(null);
+	const WORDMARK = [
+		[
+			'╭███╸ ╭███╮ ╭████ █╲ ╱█ ╺███╸ ╭███╸',
+			'██    ██ ██ ╰███╮ ██╳██   █   ██   ',
+			'██    ██ ██     █ ██ ██   █   ██   ',
+			'╰███╸ ╰███╯ ████╯ ██ ██ ╺███╸ ╰███╸'
+		],
+		[
+			'╭███╮ ╭███╮ ╭███╸ ╭███╮ ████╮ ╺████',
+			'██ ██ ██ ██ ██    ██ ██ ██ ██ ██━━╸',
+			'██━██ ██╲╯  ██    ██━██ ██ ██ ██   ',
+			'██ ██ ██ ╲╸ ╰███╸ ██ ██ ████╯ ╺████'
+		]
+	] as const;
+	const HULL_ROLE: Record<ShipId, string> = {
+		basic: 'Balanced fighter', heavy: 'Heavy gunship', swift: 'Interceptor',
+		twin: 'Split fighter', dodger: 'Phase fighter'
+	};
+	const BRANCH_ICON: Record<Branch, UpgradeId> = {
+		weapons: 'twin', hull: 'shield', salvage: 'magnet', flight: 'boost'
+	};
 	let inspectedShip = $state<ShipId>('basic');
 	let selectedShip = $derived(progress.fleet?.selected ?? 'basic');
 	let splitActive = $state(false);
@@ -449,7 +469,6 @@
 		progress = loadProgress();
 		selectedSkill = TREE[0];
 		selectedBranch = selectedSkill.branch;
-		hoveredSkill = null;
 		experience = { kind: 'tree' };
 		status = `Skill tree. ${progress.dust} stardust.`;
 		void focusPanel();
@@ -460,7 +479,6 @@
 		if (!first || selectedBranch === branch) return;
 		selectedBranch = branch;
 		selectedSkill = first;
-		hoveredSkill = null;
 	}
 
 	function showHangar() {
@@ -483,6 +501,7 @@
 		progress = saveProgress(next);
 		status = bought !== current ? `${SHIPS[id].name} unlocked and selected. ${progress.dust} stardust left.` : `${SHIPS[id].name} selected.`;
 		audio.play('select');
+		void focusPanel();
 	}
 
 	const nodeName = (id: UpgradeId) => UPGRADES[id].name;
@@ -501,6 +520,11 @@
 		}
 	}
 
+	async function focusSelectedSkill() {
+		await tick();
+		screenEl?.querySelector<HTMLButtonElement>('.node button[aria-pressed="true"]')?.focus();
+	}
+
 	function buy(skill: Skill) {
 		const state = skillState(progress, skill.id);
 		if (state !== 'open') {
@@ -510,6 +534,7 @@
 		progress = saveProgress(unlock(loadProgress(), skill.id));
 		audio.play('select');
 		status = `${nodeName(skill.id)} unlocked. It can now be offered after formations. ${progress.dust} stardust left.`;
+		void focusSelectedSkill();
 	}
 
 	function refundAll() {
@@ -517,6 +542,7 @@
 		progress = saveProgress(refund(loadProgress()));
 		audio.play('select');
 		status = `Skill tree refunded. ${progress.dust} stardust.`;
+		void focusSelectedSkill();
 	}
 
 	function showScores(highlight = -1) {
@@ -700,9 +726,9 @@
 		if (!view || !canvasEl) return;
 		const dt = Math.min(0.1, Math.max(0, (now - last) / 1000));
 		last = now;
-		fit(view, canvasEl);
 		const x = experience;
 		if (x.kind === 'playing' && game) {
+			fit(view, canvasEl);
 			acc = Math.min(acc + dt, 0.25);
 			let cleared: Round | undefined;
 			while (acc >= STEP && !cleared) {
@@ -719,9 +745,13 @@
 			draw(view, game);
 			if (game.stage.kind === 'ended' && game.stage.t >= END_DELAY) finish(game);
 		} else if ((x.kind === 'paused' || x.kind === 'upgrade') && game) {
+			fit(view, canvasEl);
 			draw(view, game);
 		} else {
-			drawAttract(view, now / 1000, x.kind === 'title' ? titleReach : 0);
+			if (x.kind === 'title' || x.kind === 'reveal') {
+				fit(view, canvasEl);
+				drawAttract(view, now / 1000, x.kind === 'title' ? titleReach : 0);
+			}
 			if (x.kind === 'title' || x.kind === 'scores' || x.kind === 'tree' || x.kind === 'hangar') audio.music('title');
 			if (x.kind === 'reveal' && feedEl?.width) feedEl.getContext('2d')?.drawImage(canvasEl, 0, 0, feedEl.width, feedEl.height);
 		}
@@ -760,7 +790,8 @@
 		const rows = [...(screenEl?.querySelectorAll<HTMLButtonElement>('.panel .menu button:not(:disabled)') ?? [])];
 		if (rows.length === 0) return;
 		const i = rows.findIndex((row) => row === document.activeElement);
-		rows[(i + dir + rows.length) % rows.length]?.focus();
+		const next = i < 0 ? (dir > 0 ? 0 : rows.length - 1) : (i + dir + rows.length) % rows.length;
+		rows[next]?.focus();
 		audio.play('move');
 	}
 
@@ -821,6 +852,17 @@
 			if (k !== 'fire' && !e.repeat && !held.has(k)) directionTap(k);
 			held.add(k);
 			return;
+		}
+		if (experience.kind === 'hangar' && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) {
+			const buttons = [...(screenEl?.querySelectorAll<HTMLButtonElement>('.hull-list button') ?? [])];
+			const index = buttons.findIndex((button) => button === document.activeElement);
+			if (index >= 0) {
+				e.preventDefault();
+				const direction = e.key === 'ArrowRight' ? 1 : -1;
+				buttons[(index + direction + buttons.length) % buttons.length]?.focus();
+				audio.play('move');
+				return;
+			}
 		}
 		if (!typing && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) {
 			e.preventDefault();
@@ -980,20 +1022,13 @@
 					aria-pressed={selectedSkill.id === skill.id}
 					aria-controls="arcade-skill-detail"
 					aria-describedby="arcade-node-{skill.id}"
-					onfocus={() => {
-						hoveredSkill = null;
-						selectedSkill = skill;
-					}}
-					onpointermove={(event) => {
-						if (event.pointerType === 'mouse' && hoveredSkill?.id !== skill.id) hoveredSkill = skill;
-					}}
-					onpointerleave={() => (hoveredSkill = null)}
+					onfocus={() => (selectedSkill = skill)}
 					onclick={() => (selectedSkill = skill)}
 				>
-					<UpgradeIcon id={skill.id} />
-					<span>{nodeName(skill.id)}</span>
+					<span class="node-icon"><UpgradeIcon id={skill.id} /></span>
+					<span class="node-name">{nodeName(skill.id)}</span>
 					<span class="cost" aria-hidden="true">
-						{state === 'owned' ? 'unlocked' : state === 'locked' ? 'locked' : `✦ ${skill.cost}`}
+						{state === 'owned' ? 'Unlocked' : state === 'locked' ? 'Locked' : `${skill.cost} ✦`}
 					</span>
 				</button>
 				<span class="sr-only" id="arcade-node-{skill.id}">{UPGRADES[skill.id].text}. {nodeState(skill)}.</span>
@@ -1015,7 +1050,7 @@
 	onclose={onClose}
 >
 	<header class="bar">
-		<span class="brand" aria-hidden="true">:: cosmic arcade ::</span>
+		<span class="brand" aria-hidden="true">COSMIC ARCADE</span>
 		<div class="actions">
 			{#if experience.kind === 'playing' && shipAction && !touch}
 				<span class="action-hint">X {shipAction.toLowerCase()}{!actionReady ? ' · cooling' : ''}</span>
@@ -1034,125 +1069,162 @@
 
 			{#if experience.kind === 'title'}
 				<section class="panel title" aria-labelledby="arcade-title" bind:this={titleEl}>
-					<h2 id="arcade-title" class="logo">
-						<span>COSMIC</span>
-						<span>ARCADE</span>
+					<h2 id="arcade-title" class="logo" aria-label="Cosmic Arcade">
+						{#each WORDMARK as word}
+							<span class="logo-word" aria-hidden="true">{#each word as row}<span>{row}</span>{/each}</span>
+						{/each}
 					</h2>
-					<p class="tag">nine waves. three guardians.</p>
-					<ul class="menu">
-						<li><button type="button" data-autofocus onclick={start}>start</button></li>
-						<li><button type="button" onclick={showTree}>skill tree</button></li>
-						<li><button type="button" onclick={showHangar}>hangar · {SHIPS[selectedShip].name}</button></li>
-						<li><button type="button" onclick={() => showScores()}>high scores</button></li>
-						{@render soundRows()}
-						<li><button type="button" onclick={exit}>exit</button></li>
-					</ul>
-					{#if best}
-						<p class="best">best <strong>{pad(best.score)}</strong> {best.initials} · ✦ {progress.dust}</p>
-					{:else if progress.dust}
-						<p class="best">✦ {progress.dust} stardust</p>
-					{/if}
-					<p class="hint">
-						{#if touch}
-							drag to fly · fire is automatic · double-flick to dash with D.
-						{:else}
-							arrows or wasd fly · space fires · double-tap to dash with D
-						{/if}
-					</p>
-					<p class="hint">collect R rapid fire · P spread shot · D dash</p>
-					{#if selectedShip === 'twin' || selectedShip === 'dodger'}
-						<p class="hint">{touch ? 'tap' : 'X'} · {SHIPS[selectedShip].action.toLowerCase()}</p>
-					{/if}
-					<p class="hint">! warns of a dive · dash breaks asteroids</p>
+					<div class="title-art"><ArcadeEmblem kind="eye" /></div>
+					<nav class="title-nav" aria-label="Arcade menu">
+						<ul class="menu launch-menu">
+							<li><button class="primary" type="button" data-autofocus onclick={start}>Start <span class="play-mark" aria-hidden="true"></span></button></li>
+							<li><button type="button" onclick={showHangar}>Hangar <small>{SHIPS[selectedShip].name}</small></button></li>
+							<li><button type="button" onclick={showTree}>Skill tree</button></li>
+							<li><button type="button" onclick={() => showScores()}>High scores{#if best}<small>{pad(best.score)} · {best.initials}</small>{/if}</button></li>
+						</ul>
+						<ul class="menu title-settings" aria-label="Sound and exit">
+							{@render soundRows()}
+							<li><button type="button" onclick={exit}>Exit</button></li>
+						</ul>
+					</nav>
+					<aside class="title-controls" aria-label="Stardust and flight controls">
+						{#if progress.dust}{@render dustLine()}{/if}
+						<details class="flight-note" open={!touch}>
+							<summary>Flight controls</summary>
+							{#if touch}
+								<p>Drag to fly · Auto-fire</p>
+								<p>Collect D, then double-flick to dash.</p>
+							{:else}
+								<p>Arrows or WASD to fly · Space to fire</p>
+								<p>Collect D, then double-tap a direction to dash.</p>
+							{/if}
+							<p>R rapid fire · P spread shot · ! dive warning<br />Dash breaks asteroids.</p>
+							{#if selectedShip === 'twin' || selectedShip === 'dodger'}
+								<p>{touch ? 'Tap' : 'X'} · {SHIPS[selectedShip].action}</p>
+							{/if}
+						</details>
+					</aside>
 				</section>
 			{:else if experience.kind === 'scores'}
-				<section class="panel" aria-labelledby="arcade-scores">
-					<h2 id="arcade-scores">HIGH SCORES</h2>
+				<section class="panel ledger" aria-labelledby="arcade-scores">
+					<header class="ledger-head">
+						<h2 id="arcade-scores">High scores</h2>
+						<ArcadeEmblem kind="relay" />
+					</header>
 					{#if board.entries.length === 0}
-						<p class="tag">no signals recorded yet.</p>
+						<p class="tag empty-board">No scores recorded yet.</p>
 					{:else}
-						<ol class="board">
+						<div class="rank-head" aria-hidden="true"><span>Rank</span><span>Pilot</span><span>Score</span><span>Reached</span></div>
+						<ol class="board" role="list">
 							{#each board.entries as entry, i (entry.at + entry.initials + i)}
-								<li class:mine={i === experience.highlight}>
-									<span class="rank">{String(i + 1).padStart(2, '0')}</span>
-									<span>{entry.initials}</span>
-									<span class="pts">{pad(entry.score)}</span>
-									<span class="reach">{reachLabel(entry)}</span>
+								<li class:mine={i === experience.highlight} aria-current={i === experience.highlight ? 'true' : undefined}>
+									<span class="rank"><span class="sr-only">Rank </span>{String(i + 1).padStart(2, '0')}</span>
+									<span><span class="sr-only">Pilot </span>{entry.initials}</span>
+									<span class="pts"><span class="sr-only">Score </span>{pad(entry.score)}</span>
+									<span class="reach"><span class="sr-only">Reached </span>{reachLabel(entry)}</span>
 								</li>
 							{/each}
 						</ol>
 					{/if}
 					{@render storageNote()}
 					<ul class="menu">
-						<li><button type="button" data-autofocus onclick={() => toTitle()}>back</button></li>
+						<li><button class="back" type="button" data-autofocus onclick={() => toTitle()}><span aria-hidden="true">←</span> Back</button></li>
 					</ul>
 				</section>
 			{:else if experience.kind === 'tree'}
-				{@const shownSkill = hoveredSkill ?? selectedSkill}
 				{@const selection = skillState(progress, selectedSkill.id)}
 				<section class="panel tree" aria-labelledby="arcade-tree">
-					<h2 id="arcade-tree">SKILL TREE</h2>
-					{@render dustLine()}
+					<header class="menu-head"><h2 id="arcade-tree">Skill tree</h2>{@render dustLine()}</header>
 					<ul class="menu branch-tabs" aria-label="Skill branches">
 						{#each BRANCHES as branch (branch)}
-							<li><button type="button" aria-pressed={selectedBranch === branch} aria-controls="arcade-branch-panel" onclick={() => showBranch(branch)}>{branch}</button></li>
+							<li><button type="button" aria-pressed={selectedBranch === branch} aria-controls="arcade-branch-panel" onclick={() => showBranch(branch)}>
+								<UpgradeIcon id={BRANCH_ICON[branch]} />
+								{branch}
+							</button></li>
 						{/each}
 					</ul>
-					<div class="tree-scroll" id="arcade-branch-panel" role="group" aria-label={selectedBranch + ' skill paths'}>
+					<div class="tree-map" id="arcade-branch-panel" role="group" aria-label={selectedBranch + ' skill paths'}>
 						<div class="tree-branches menu">
 							{@render skillLine(TREE.filter((skill) => skill.branch === selectedBranch && skill.needs === null), true)}
 						</div>
 					</div>
 					<div class="skill-details" id="arcade-skill-detail">
-						<h3>{nodeName(shownSkill.id)}</h3>
-						<p>{UPGRADES[shownSkill.id].text}</p>
-						<p class="skill-status">{nodeState(shownSkill)}</p>
-						<ul class="menu">
-							<li><button type="button" aria-disabled={selection !== 'open'} onclick={() => buy(selectedSkill)}>unlock {nodeName(selectedSkill.id)}</button></li>
-							{#if progress.unlocked.length}
-								<li><button type="button" onclick={refundAll}>refund all</button></li>
-							{/if}
-							<li><button type="button" onclick={() => toTitle()}>back</button></li>
-						</ul>
+						<div class="skill-reading">
+							<UpgradeIcon id={selectedSkill.id} />
+							<div>
+								<h3>{nodeName(selectedSkill.id)}</h3>
+								<p>{UPGRADES[selectedSkill.id].text}</p>
+								<p class="skill-status">{nodeState(selectedSkill)}</p>
+							</div>
+						</div>
+						{#if selection === 'open'}
+							<ul class="menu skill-unlock">
+								<li><button class="primary" type="button" onclick={() => buy(selectedSkill)}>Unlock · {selectedSkill.cost} ✦</button></li>
+							</ul>
+						{/if}
 						{@render storageNote()}
 					</div>
+					<ul class="menu panel-controls">
+						<li><button class="back" type="button" onclick={() => toTitle()}><span aria-hidden="true">←</span> Back</button></li>
+						{#if progress.unlocked.length}
+							<li><button type="button" onclick={refundAll}>Refund all</button></li>
+						{/if}
+					</ul>
 				</section>
 			{:else if experience.kind === 'hangar'}
 				{@const hull = SHIPS[inspectedShip]}
 				{@const owned = shipOwned(inspectedShip)}
 				{@const equipped = selectedShip === inspectedShip}
 				<section class="panel hangar" aria-labelledby="arcade-hangar">
-					<h2 id="arcade-hangar">HANGAR</h2>
-					{@render dustLine()}
+					<header class="menu-head"><h2 id="arcade-hangar">Hangar</h2>{@render dustLine()}</header>
+					<div class="hull-bay" data-hull={inspectedShip} aria-hidden="true">
+						<canvas class="hull-portrait" use:paintHull={inspectedShip}></canvas>
+					</div>
 					<ul class="menu hull-list" aria-label="Ships">
 						{#each SHIP_IDS as id (id)}
-							<li><button type="button" data-autofocus={id === selectedShip ? true : undefined} aria-pressed={inspectedShip === id} aria-controls="arcade-hull-detail"
-								onfocus={() => (inspectedShip = id)} onclick={() => (inspectedShip = id)}>
-								<span>{SHIPS[id].name}</span>
-								<small>{id === selectedShip ? 'selected' : shipOwned(id) ? 'unlocked' : `${SHIPS[id].cost} stardust`}</small>
-							</button></li>
+							{@const inService = id === selectedShip}
+							{@const inFleet = shipOwned(id)}
+							<li>
+								<button type="button" data-hull={id} data-autofocus={inService ? true : undefined}
+									aria-pressed={inspectedShip === id} aria-controls="arcade-hull-detail" aria-describedby="arcade-hull-{id}"
+									onfocus={() => (inspectedShip = id)} onclick={() => (inspectedShip = id)}>
+									<canvas class="hull-thumb" use:paintHull={id} aria-hidden="true"></canvas>
+									<span class="hull-label">{SHIPS[id].name}</span>
+									<small aria-hidden="true">{inService ? 'Equipped' : inFleet ? 'Owned' : `${SHIPS[id].cost} ✦`}</small>
+								</button>
+								<span class="sr-only" id="arcade-hull-{id}">
+									{HULL_ROLE[id]}. {inService ? 'Equipped' : inFleet ? 'Unlocked' : `Locked. ${SHIPS[id].cost} stardust`}.
+								</span>
+							</li>
 						{/each}
 					</ul>
-					<div class="skill-details hull-detail" id="arcade-hull-detail">
-						<pre class="hull-art" data-hull={inspectedShip} aria-hidden="true">{HULL_ART[inspectedShip][0].glyphs.join('\n')}</pre>
-						<h3>{hull.name}</h3>
+					<div class="hull-detail" id="arcade-hull-detail" data-hull={inspectedShip}>
+						<div class="hull-name">
+							<div>
+								<h3>{hull.name}</h3>
+								<p class="hull-role">{HULL_ROLE[inspectedShip]}</p>
+							</div>
+							{#if equipped}<span class="active-hull"><span aria-hidden="true">◆</span> Equipped</span>{/if}
+						</div>
 						<p>{hull.description}</p>
 						{#if 'action' in hull}
-							<p class="skill-status">{touch ? 'tap' : 'X'} · {hull.action.toLowerCase()}{inspectedShip === 'dodger' ? ' · 2.8s recharge' : ''}</p>
+							<p class="skill-status">{touch ? 'Tap' : 'X'} · {hull.action}{inspectedShip === 'dodger' ? ' · 2.8s recharge' : ''}</p>
 						{/if}
-						<ul class="menu">
-							<li><button type="button" disabled={equipped || (!owned && progress.dust < hull.cost)} onclick={() => equipShip(inspectedShip)}>
-								{equipped ? 'selected' : owned ? 'select ship' : progress.dust < hull.cost ? `need ${hull.cost - progress.dust} more` : `unlock · ${hull.cost} ✦`}
-							</button></li>
-							<li><button type="button" onclick={() => toTitle()}>back</button></li>
-						</ul>
 						{@render storageNote()}
 					</div>
+					<ul class="menu panel-controls">
+						<li><button class="back" type="button" onclick={() => toTitle()}><span aria-hidden="true">←</span> Back</button></li>
+						{#if !equipped}
+							<li><button class="primary" type="button" disabled={!owned && progress.dust < hull.cost} onclick={() => equipShip(inspectedShip)}>
+								{owned ? 'Equip ship' : progress.dust < hull.cost ? `Need ${hull.cost - progress.dust} more stardust` : `Unlock · ${hull.cost} ✦`}
+							</button></li>
+						{/if}
+					</ul>
 				</section>
 			{:else if experience.kind === 'upgrade'}
 				<section class="panel upgrade" aria-labelledby="arcade-upgrade" aria-describedby="arcade-upgrade-help">
-					<h2 id="arcade-upgrade">FORMATION {offerRound.formation} CLEARED</h2>
-					<p class="tag" id="arcade-upgrade-help">wave {offerRound.wave} · choose one upgrade for this run</p>
+					<h2 id="arcade-upgrade">Choose an upgrade</h2>
+					<p class="tag" id="arcade-upgrade-help">Wave {offerRound.wave} · Formation {offerRound.formation} cleared</p>
 					<ul class="menu choices">
 						{#each choices as id, i (id)}
 							{@const up = UPGRADES[id]}
@@ -1160,24 +1232,28 @@
 							<li>
 								<button type="button" data-autofocus={i === 0 ? true : undefined} onclick={() => choose(id)}>
 									<span class="choice-icon"><UpgradeIcon {id} /></span>
-									<span class="choice-name">
-										{up.name}{#if up.max !== 1}<span class="level">lv {level}{up.max === null ? '' : `/${up.max}`}</span>{/if}
+									<span class="choice-copy">
+										<span class="choice-name">{up.name}</span>
+										{#if up.max !== 1}<span class="level">Level {level}{up.max === null ? '' : `/${up.max}`}</span>{/if}
+										<span class="what">{up.text}</span>
 									</span>
-									<span class="what">{up.text}</span>
-									{#if !touch}<span class="key" aria-hidden="true">{i + 1}</span>{/if}
+									{#if !touch}<kbd class="key" aria-hidden="true">{i + 1}</kbd>{/if}
 								</button>
 							</li>
 						{/each}
 					</ul>
 					{#if !touch}
-						<p class="hint">press 1–{choices.length} or pick with arrows and enter</p>
+						<p class="hint"><kbd>1</kbd>–<kbd>{choices.length}</kbd> to choose · Arrow keys and Enter</p>
 					{/if}
 				</section>
 			{:else if experience.kind === 'paused'}
-				<section class="panel" aria-labelledby="arcade-paused">
-					<h2 id="arcade-paused">PAUSED</h2>
-					<ul class="menu">
-						<li><button type="button" data-autofocus onclick={resume}>resume</button></li>
+				<section class="panel interruption" aria-labelledby="arcade-paused">
+					<header class="pause-head">
+						<h2 id="arcade-paused">Paused</h2>
+						<ArcadeEmblem kind="pause" />
+					</header>
+					<ul class="menu outcome-menu">
+						<li class="wide"><button class="primary" type="button" data-autofocus onclick={resume}>Resume <span class="play-mark" aria-hidden="true"></span></button></li>
 						<li><button type="button" onclick={start}>restart</button></li>
 						{@render soundRows()}
 						<li><button type="button" onclick={() => toTitle()}>quit to title</button></li>
@@ -1185,10 +1261,13 @@
 					</ul>
 				</section>
 			{:else if experience.kind === 'initials'}
-				<section class="panel" aria-labelledby="arcade-initials">
-					<h2 id="arcade-initials">NEW HIGH SCORE</h2>
-					<p class="score">{pad(experience.result.score)}</p>
-					<p class="dust">+{experience.result.dust} stardust · <span aria-hidden="true">✦</span> {progress.dust} banked</p>
+				<section class="panel transmission" aria-labelledby="arcade-initials">
+					<div class="report-content">
+						<h2 id="arcade-initials">New high score</h2>
+						<p class="score">{pad(experience.result.score)}</p>
+						<p class="dust">+{experience.result.dust} stardust · {progress.dust} banked</p>
+					</div>
+					<div class="report-art"><ArcadeEmblem kind="relay" /></div>
 					<form
 						class="initials"
 						onsubmit={(e) => {
@@ -1196,7 +1275,7 @@
 							saveInitials(initials);
 						}}
 					>
-						<label for="arcade-initials-input">your initials</label>
+						<label for="arcade-initials-input">Your initials</label>
 						<input
 							id="arcade-initials-input"
 							data-autofocus
@@ -1211,30 +1290,31 @@
 							aria-invalid={initialsError !== ''}
 						/>
 						<p id="arcade-initials-help" class="note" class:error={initialsError !== ''}>
-							{initialsError || 'three letters or numbers'}
+							{initialsError || 'Three letters or numbers.'}
 						</p>
 						<ul class="menu">
-							<li><button type="submit" disabled={toInitials(initials) === null}>save</button></li>
-							<li><button type="button" onclick={() => saveInitials(null)}>skip</button></li>
+							<li><button class="primary" type="submit" disabled={toInitials(initials) === null}>Save</button></li>
+							<li><button type="button" onclick={() => saveInitials(null)}>Skip</button></li>
 						</ul>
 					</form>
 					{@render storageNote()}
 				</section>
 			{:else if experience.kind === 'results'}
 				{@const r = experience.result}
-				<section class="panel" aria-labelledby="arcade-results">
-					<h2 id="arcade-results" class:win={r.outcome === 'victory'}>
-						{r.outcome === 'victory' ? 'THE UNWRITTEN IS UNMADE' : 'SIGNAL LOST'}
-					</h2>
-					<p class="score">{pad(r.score)}</p>
-					<p class="tag">
-						{r.outcome === 'victory' ? 'all nine waves and three guardians.' : `reached ${stoppedAt(r.reached)}.`}
-						{#if experience.place >= 0}rank {experience.place + 1}.{/if}
-					</p>
-					<p class="dust">+{r.dust} stardust · <span aria-hidden="true">✦</span> {progress.dust} banked</p>
-					{@render storageNote()}
-					<ul class="menu">
-						<li><button type="button" data-autofocus onclick={start}>play again</button></li>
+				<section class="panel transmission" class:win={r.outcome === 'victory'} aria-labelledby="arcade-results">
+					<div class="report-content">
+						<h2 id="arcade-results">{r.outcome === 'victory' ? 'The Unwritten is unmade' : 'Signal lost'}</h2>
+						<p class="score">{pad(r.score)}</p>
+						<p class="tag">
+							{r.outcome === 'victory' ? 'All nine waves and three guardians.' : `Reached ${stoppedAt(r.reached)}.`}
+							{#if experience.place >= 0}Rank {experience.place + 1}.{/if}
+						</p>
+						<p class="dust">+{r.dust} stardust · {progress.dust} banked</p>
+						{@render storageNote()}
+					</div>
+					<div class="report-art"><ArcadeEmblem kind={r.outcome === 'victory' ? 'victory' : 'lost'} /></div>
+					<ul class="menu outcome-menu">
+						<li class="wide"><button class="primary" type="button" data-autofocus onclick={start}>Play again <span class="play-mark" aria-hidden="true"></span></button></li>
 						<li><button type="button" onclick={showTree}>skill tree</button></li>
 						<li><button type="button" onclick={showHangar}>hangar</button></li>
 						<li><button type="button" onclick={() => showScores(experience.kind === 'results' ? experience.place : -1)}>high scores</button></li>
@@ -1306,8 +1386,15 @@
 	}
 
 	.arcade {
-		--ground: #060a13;
+		--ground: #080b15;
 		--chrome: 1px solid var(--cream);
+		--panel-ink: #171726;
+		--metal: #786681;
+		--signal: #c4a6d4;
+		--bright: #f2d39e;
+		--muted: #c3bfce;
+		--cream: #f1e9df;
+		--display: ui-monospace, 'Cascadia Code', 'SF Mono', Menlo, Consolas, monospace;
 		box-sizing: border-box;
 		width: 100vw;
 		height: 100dvh;
@@ -1322,13 +1409,23 @@
 		font: inherit;
 		overflow: hidden;
 		overscroll-behavior: contain;
-		touch-action: none;
 	}
 
 	.arcade[open] {
 		display: grid;
 		grid-template-rows: auto minmax(0, 1fr) auto;
 		gap: 0.75rem;
+	}
+
+	.arcade.touch[open]:not([data-phase='playing'], [data-phase='reveal']) {
+		grid-template-rows: auto minmax(0, 1fr);
+	}
+
+	.arcade.touch:not([data-phase='playing'], [data-phase='reveal']) .foot { display: none; }
+
+	.arcade ::selection {
+		background: var(--bright);
+		color: var(--ground);
 	}
 
 	.arcade::backdrop {
@@ -1366,18 +1463,17 @@
 		display: flex;
 		align-items: center;
 		justify-content: space-between;
-		gap: 1rem;
+		gap: 0.75rem;
+		width: min(100%, 62rem);
+		margin-inline: auto;
 		font-size: 0.8rem;
-		letter-spacing: 0.08em;
 	}
 
 	.brand {
-		min-width: 0;
-		overflow: hidden;
+		font: 700 0.87rem/1 var(--display);
+		letter-spacing: 0.06em;
 		white-space: nowrap;
-		text-shadow:
-			1px 0 var(--coral),
-			-1px 0 var(--teal);
+		text-shadow: 1px 0 #8b3e4c, -1px 0 #27616b;
 	}
 
 	.actions {
@@ -1386,22 +1482,20 @@
 		gap: 0.5rem;
 	}
 
-	.actions button {
-		white-space: nowrap;
-	}
+	.actions button { white-space: nowrap; }
 
 	.touch .actions button {
+		min-width: 2.75rem;
 		min-height: 2.75rem;
 	}
 
 	@media (max-width: 26rem) {
-		.brand {
-			display: none;
-		}
-
-		.bar {
-			justify-content: flex-end;
-		}
+		.bar { gap: 0.35rem; }
+		.brand { font-size: 0.7rem; letter-spacing: 0.02em; }
+		.actions { gap: 0.3rem; }
+		.actions button { font-size: 0.72rem; }
+		.arcade[data-phase='playing']:not(.touch) .brand { display: none; }
+		.arcade[data-phase='playing']:not(.touch) .actions { margin-inline-start: auto; }
 	}
 
 	.actions button,
@@ -1457,12 +1551,53 @@
 		z-index: 3;
 	}
 
-	.screen canvas {
+	.screen > canvas {
 		display: block;
 		width: 100%;
 		height: 100%;
 		cursor: default;
 		image-rendering: auto;
+	}
+
+	/* The menu can use the cabinet's full height on a phone. The playfield keeps its 3:4 scale. */
+	.arcade:is([data-phase='reveal'], [data-phase='title'], [data-phase='hangar'], [data-phase='tree'], [data-phase='scores'], [data-phase='initials'], [data-phase='results']) .screen {
+		width: min(100cqw, 42rem, 106cqh);
+		height: min(100cqh, 52rem);
+		aspect-ratio: auto;
+		border-color: var(--metal);
+		box-shadow: none;
+	}
+
+	.arcade:is([data-phase='hangar'], [data-phase='tree']) .screen {
+		width: min(100cqw, 58rem);
+	}
+
+	.arcade[data-phase='title'] .screen {
+		width: min(100cqw, 46rem);
+		height: min(100cqh, 49rem);
+		overflow: hidden;
+		border-color: #665579;
+		box-shadow: 2px 0 #542c44, -2px 0 #254553;
+		isolation: isolate;
+	}
+
+	.arcade:is([data-phase='paused'], [data-phase='upgrade']) .screen {
+		border-color: var(--metal);
+		box-shadow: none;
+	}
+
+	.arcade:is([data-phase='reveal'], [data-phase='title']) .screen > canvas {
+		position: absolute;
+		bottom: 0;
+		left: 50%;
+		width: min(100%, 75cqh);
+		height: auto;
+		aspect-ratio: 3 / 4;
+		transform: translateX(-50%);
+	}
+
+	.arcade:is([data-phase='hangar'], [data-phase='tree'], [data-phase='scores'], [data-phase='initials'], [data-phase='results']) .screen > canvas {
+		visibility: hidden;
 	}
 
 	.panel {
@@ -1471,100 +1606,126 @@
 		display: flex;
 		flex-direction: column;
 		align-items: center;
-		justify-content: center;
-		gap: 0.6em;
-		padding: 1.2em;
+		justify-content: safe center;
+		gap: 0.75rem;
+		padding: clamp(0.75rem, 4cqw, 1.75rem);
+		overflow: auto;
+		overscroll-behavior: contain;
+		touch-action: pan-y;
+		scrollbar-color: var(--metal) var(--ground);
 		text-align: center;
-		font-size: clamp(11px, 4.4cqw, 16px);
-		line-height: 1.45;
-		background: color-mix(in srgb, var(--ground) 72%, transparent);
+		font-size: clamp(13px, 3.6cqw, 16px);
+		line-height: 1.4;
+		background: radial-gradient(ellipse at 50% 20%, #241926, var(--ground) 75%);
 	}
 
+	.panel > * { flex-shrink: 0; }
+
 	.panel.title {
-		justify-content: flex-start;
-		gap: 0.5em;
-		padding-top: 8%;
-		font-size: clamp(11px, 4cqw, 16px);
-		background: linear-gradient(
-			180deg,
-			color-mix(in srgb, var(--ground) 82%, transparent) 55%,
-			transparent
-		);
+		--signal: #c697c7;
+		display: grid;
+		grid-template-areas: 'logo' 'art' 'menu' 'controls';
+		grid-template-columns: minmax(0, 1fr);
+		align-content: safe center;
+		justify-content: normal;
+		justify-items: center;
+		gap: clamp(0.65rem, 2.5cqw, 1.25rem);
+		padding: clamp(0.75rem, 4.3cqw, 2.25rem);
+		text-align: center;
+		background:
+			radial-gradient(ellipse at 50% 31%, #432747f2 0%, #231a35ea 42%, #0b1021ec 75%),
+			linear-gradient(#080b15, #080b1550);
+	}
+
+	.title-art {
+		grid-area: art;
+		max-width: 100%;
+		--eye-glyph: clamp(6.5px, 2.72cqw, 17px);
+	}
+
+	.title-nav {
+		grid-area: menu;
+		width: min(100%, 31rem);
+		min-width: 0;
 	}
 
 	.panel h2 {
 		margin: 0;
-		font-size: 1.25em;
-		font-weight: 400;
-		letter-spacing: 0.16em;
-		text-shadow:
-			1px 0 var(--coral),
-			-1px 0 var(--teal);
+		font: 700 clamp(1.3rem, 5.5cqw, 2.28rem)/1.08 var(--display);
+		letter-spacing: 0.055em;
+		text-transform: uppercase;
+		text-wrap: balance;
 	}
 
-	.panel h2.win {
-		font-size: 1em;
+	.panel h2.logo {
+		grid-area: logo;
+		display: grid;
+		justify-items: center;
+		gap: 0.42em;
+		font: 700 clamp(9px, 3.6cqw, 20px)/0.76 var(--display);
+		letter-spacing: 0;
+		text-wrap: nowrap;
 	}
 
-	.logo {
-		display: flex;
-		flex-direction: column;
-		line-height: 1.05;
+	.logo-word {
+		display: grid;
+		color: var(--cream);
+		text-shadow: 1px 0 #b86481, -1px 0 #458390;
+		white-space: pre;
 	}
 
-	.logo span {
-		font-size: 2.1em;
-		letter-spacing: 0.22em;
-		text-indent: 0.22em;
-		background: var(--visor);
-		-webkit-background-clip: text;
-		background-clip: text;
-		color: transparent;
-		text-shadow: none;
-		filter: drop-shadow(1px 0 var(--coral)) drop-shadow(-1px 0 var(--teal));
-	}
+	.logo-word:last-child { color: var(--bright); }
 
 	.tag,
 	.hint,
-	.best,
 	.note {
 		margin: 0;
-		color: var(--sage);
+		color: var(--muted);
 	}
 
 	.hint,
 	.note {
-		font-size: 0.78em;
+		font-size: 0.82em;
 	}
 
-	.panel.title .menu {
-		margin: 0.2em 0;
+	.title-controls {
+		grid-area: controls;
+		width: min(100%, 31rem);
+		color: var(--muted);
+		font: 400 0.75rem/1.4 var(--display);
 	}
 
-	/* A landscape phone leaves the screen too short for a stacked logo and the tag line. */
-	@container (max-width: 16rem) {
-		.panel.title {
-			gap: 0.35em;
-			padding-top: 5%;
-		}
+	.title-controls > .dust { margin-block-end: 0.18rem; }
 
-		.panel.title .logo {
-			flex-direction: row;
-			gap: 0.6em;
-		}
-
-		.panel.title .logo span {
-			font-size: 1.25em;
-		}
-
-		.panel.title .tag {
-			display: none;
-		}
-	}
-
-	.best strong {
+	.flight-note summary {
+		width: fit-content;
+		margin-inline: auto;
 		color: var(--cream);
-		font-weight: 400;
+		cursor: pointer;
+	}
+
+	.touch .flight-note summary { min-height: 2.75rem; line-height: 2.75rem; }
+	.flight-note summary:focus-visible { outline: 2px solid var(--cream); outline-offset: 3px; }
+	.flight-note p { margin: 0.23rem 0 0; }
+
+	.menu-head {
+		display: flex;
+		align-items: baseline;
+		justify-content: space-between;
+		gap: 0.4em 0.8em;
+		width: 100%;
+		text-align: left;
+		flex-wrap: wrap;
+	}
+
+	.menu-head .dust {
+		font-size: 0.83em;
+		white-space: nowrap;
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.arcade[data-phase='title'] .panel { animation: none; }
+		.bar, .foot { transition: none; }
 	}
 
 	.note.error {
@@ -1573,84 +1734,72 @@
 
 	.dust {
 		margin: 0;
-		color: var(--amber);
+		color: var(--bright);
 	}
 
 	.dust span {
 		color: var(--cream);
 	}
 
-	.panel.tree,
-	.panel.hangar {
-		justify-content: flex-start;
-		gap: 0.4em;
-		padding: 0.8em;
-		font-size: clamp(11px, 3.6cqw, 15px);
-		background: color-mix(in srgb, var(--ground) 94%, transparent);
+	.panel.tree {
+		--signal: #aad1c5;
+		display: grid;
+		grid-template-areas: 'heading' 'branches' 'paths' 'skill' 'actions';
+		grid-template-columns: minmax(0, 1fr);
+		align-content: safe center;
+		align-items: stretch;
+		justify-content: normal;
+		gap: clamp(0.65rem, 2.6cqw, 1.4rem);
+		text-align: left;
+		background: radial-gradient(ellipse at 14% 32%, #211a36, var(--ground) 72%);
 	}
 
-	.tree-scroll {
-		width: 100%;
-		min-block-size: 0;
-		flex: 0 1 auto;
-		overflow-y: auto;
-		overscroll-behavior: contain;
-		touch-action: pan-y;
-		scrollbar-color: var(--sage) transparent;
-	}
+	.tree .menu-head { grid-area: heading; }
 
-	.branch-tabs.menu,
-	.hull-list.menu {
+	.branch-tabs.menu {
+		grid-area: branches;
 		display: grid;
 		grid-template-columns: repeat(4, minmax(0, 1fr));
-		width: 100%;
 		min-width: 0;
-		gap: 0.25em;
+		gap: 0.2rem;
 		margin: 0;
 	}
 
-	.branch-tabs.menu button,
-	.hull-list.menu button {
-		min-height: 2.5rem;
-		padding: 0.3em 0.14em;
-		border: 1px solid #55606d;
-		background: #111a26;
-		color: var(--cream);
-		font-size: 0.86em;
+	.branch-tabs.menu button {
+		--upgrade-icon-size: 1.8rem;
+		--upgrade-icon-glyph: 0.52rem;
+		--upgrade-icon-frame: transparent;
+		--upgrade-icon-ground: transparent;
+		display: grid;
+		place-items: center;
+		gap: 0.1rem;
+		height: 100%;
+		padding: 0.25rem 0.1rem;
+		border-block-end: 1px solid var(--metal);
+		font: 650 clamp(0.73rem, 3.35cqw, 1rem)/1.1 var(--display);
 		text-align: center;
+		text-transform: capitalize;
 	}
 
-	.branch-tabs.menu button[aria-pressed='true'],
-	.hull-list.menu button[aria-pressed='true'] {
-		border-color: var(--teal);
-		background: #1a2733;
+	.branch-tabs.menu button[aria-pressed='true'] {
+		border-color: var(--bright);
+		background: #29213d;
+		color: var(--bright);
 	}
 
-	.branch-tabs.menu button::before,
-	.hull-list.menu button::before {
-		display: none;
-	}
+	.tree-map { grid-area: paths; min-width: 0; }
 
 	.tree-branches.menu {
 		display: block;
 		min-width: 0;
 		margin: 0;
+		--path-gap: clamp(0.4rem, 1.8cqw, 0.9rem);
 	}
 
 	.tree-branches > .node-line {
 		display: grid;
 		grid-template-columns: repeat(2, minmax(0, 1fr));
-		gap: 0.4em;
-		padding: 0 0.2em 0.2em;
-	}
-
-	.node .node::before {
-		content: '';
-		position: absolute;
-		bottom: 100%;
-		left: 50%;
-		height: 0.65em;
-		border-left: 1px solid var(--sage);
+		gap: clamp(0.55rem, 2.6cqw, 1.2rem);
 	}
 
 	.node-line {
@@ -1661,252 +1810,432 @@
 
 	.node {
 		position: relative;
-		margin-top: 0.62em;
+		min-width: 0;
+	}
+
+	.node .node { margin-block-start: var(--path-gap); }
+
+	.node .node::before {
+		content: '';
+		position: absolute;
+		bottom: 100%;
+		left: 50%;
+		height: var(--path-gap);
+		border-left: 1px solid var(--signal);
 	}
 
 	.node .node[data-state='locked']::before {
+		border-color: var(--metal);
 		border-left-style: dashed;
 	}
 
-	.node .node[data-state='owned']::before {
-		border-color: var(--teal);
+	.tree-branches .node button {
+		--upgrade-icon-size: clamp(1.8rem, 7.6cqw, 2.8rem);
+		--upgrade-icon-glyph: clamp(0.46rem, 1.85cqw, 0.73rem);
+		--upgrade-icon-frame: transparent;
+		--upgrade-icon-ground: transparent;
+		display: grid;
+		grid-template-columns: auto minmax(0, 1fr);
+		align-items: center;
+		column-gap: 0.4em;
+		min-height: 3.2rem;
+		padding: 0.32rem 0.42rem;
+		border: 1px solid #554861;
+		background: #1b182b;
+		font: 650 clamp(0.75rem, 3.4cqw, 1rem)/1.06 var(--display);
 	}
 
-	.tree-branches .node button {
-		--upgrade-icon-size: 2.65em;
-		--upgrade-icon-glyph: 0.44em;
-		display: grid;
-		justify-items: center;
-		gap: 0.25em;
-		min-height: 4.1rem;
-		padding: 0.4em 0.16em;
-		border: 1px solid #46555c;
-		background: #10171d;
-		color: var(--cream);
-		font-size: 0.9em;
-		line-height: 1.15;
-		letter-spacing: 0;
-		text-align: center;
-		overflow-wrap: anywhere;
-	}
+	.node-icon { grid-row: 1 / 3; }
+	.node-name { overflow-wrap: anywhere; }
 
 	.node .cost {
-		color: var(--amber);
-		font-size: 0.78em;
+		grid-column: 2;
+		color: var(--bright);
+		font: 500 0.8em/1.3 var(--display);
 	}
 
-	.node[data-state='locked'] > button > .cost {
-		color: #a7b0b8;
-	}
-
-	.node[data-state='owned'] > button > .cost {
-		color: var(--teal);
-	}
+	.node[data-state='locked'] > button > .cost { color: var(--muted); }
+	.node[data-state='owned'] > button > .cost { color: var(--signal); }
+	.node[data-state='locked'] > button { border-style: dashed; }
 
 	.node button[aria-pressed='true'] {
-		border-color: var(--teal);
-		background: #142526;
+		border-color: var(--signal);
+		border-style: solid;
+		background: #203638;
 	}
 
 	.skill-details {
-		box-sizing: border-box;
-		width: 100%;
-		flex-shrink: 0;
-		padding: 0.5em 0.65em;
-		border: 1px solid #46555c;
-		background: #10171d;
-		text-align: left;
+		grid-area: skill;
+		display: grid;
+		align-content: center;
+		gap: 0.75em;
+		min-width: 0;
+		padding: clamp(0.65rem, 2.7cqw, 1.3rem);
+		background: #17192a;
+		color: var(--muted);
+		font: 400 clamp(0.86rem, 3.9cqw, 1rem)/1.4 var(--display);
 	}
 
-	.skill-details h3,
-	.skill-details p {
-		margin: 0;
+	.skill-reading {
+		--upgrade-icon-size: clamp(3rem, 13cqw, 5rem);
+		--upgrade-icon-glyph: clamp(0.73rem, 2.8cqw, 1.12rem);
+		display: grid;
+		grid-template-columns: auto minmax(0, 1fr);
+		align-items: center;
+		gap: 0.85em;
 	}
 
 	.skill-details h3 {
-		font-size: 1em;
+		margin: 0;
 		color: var(--cream);
+		font: 750 clamp(1.17rem, 5cqw, 2.05rem)/1.08 var(--display);
 	}
 
-	.skill-details p {
-		font-size: 0.87em;
-		color: #d5dfda;
+	.skill-details p { margin: 0.3em 0 0; }
+
+	.skill-details .skill-status,
+	.hull-detail .skill-status {
+		color: var(--bright);
+		font-size: 0.9em;
 	}
 
-	.skill-details .skill-status {
-		color: var(--amber);
+	.menu.skill-unlock { margin: 0; }
+
+	@container (min-width: 40rem) {
+		.panel.tree {
+			grid-template-areas: 'heading heading' 'branches branches' 'paths skill' 'actions actions';
+			grid-template-columns: minmax(0, 1.22fr) minmax(0, 0.78fr);
+			column-gap: clamp(1rem, 3.8cqw, 2.2rem);
+		}
+
+		.branch-tabs.menu button {
+			grid-auto-flow: column;
+			justify-content: center;
+			gap: 0.42em;
+		}
+
+		.tree-branches .node button { min-height: 4.75rem; }
+		.skill-reading { grid-template-columns: minmax(0, 1fr); }
 	}
 
-	.skill-details .menu {
-		flex-flow: row wrap;
-		gap: 0.25em 0.7em;
-		min-width: 0;
-		margin: 0.3em 0 0;
-		font-size: 0.86em;
-	}
-
-	.skill-details .menu button {
-		padding-left: 0.5em;
-		border: 1px solid #526468;
-	}
-
-	.skill-details .menu button::before,
-	.tree-branches .node button::before,
-	.choices li button::before {
-		display: none;
-	}
-
-	.skill-details button[aria-disabled='true'] {
-		color: #a7b0b8;
-	}
+	[data-hull='basic'] { --signal: #acd6c9; }
+	[data-hull='heavy'] { --signal: #e9b584; }
+	[data-hull='swift'] { --signal: #a5d6e7; }
+	[data-hull='twin'] { --signal: #e2aac9; }
+	[data-hull='dodger'] { --signal: #c7b8f3; }
 
 	.panel.hangar {
-		overflow-y: auto;
-		touch-action: pan-y;
+		display: grid;
+		grid-template-areas: 'heading' 'bay' 'roster' 'details' 'actions';
+		grid-template-columns: minmax(0, 1fr);
+		align-content: safe center;
+		justify-content: normal;
+		gap: clamp(0.65rem, 2.6cqw, 1.4rem);
+		text-align: left;
+		background: radial-gradient(ellipse at 26% 28%, #261c3a, var(--ground) 74%);
+	}
+
+	.hangar .menu-head { grid-area: heading; }
+
+	.hull-bay {
+		grid-area: bay;
+		position: relative;
+		isolation: isolate;
+		display: grid;
+		place-items: center;
+		min-width: 0;
+		min-height: clamp(9.8rem, 48cqw, 19rem);
+		overflow: hidden;
+		background: radial-gradient(ellipse at center, color-mix(in srgb, var(--signal) 19%, #17182a), #0c1020 71%);
+	}
+
+	.hull-bay::before {
+		content: '';
+		position: absolute;
+		z-index: -1;
+		width: min(67%, 16rem);
+		aspect-ratio: 1;
+		border: 1px solid color-mix(in srgb, var(--signal) 30%, transparent);
+		border-radius: 50%;
+		background:
+			linear-gradient(90deg, transparent calc(50% - 0.5px), #b9adc838 50%, transparent calc(50% + 0.5px)),
+			linear-gradient(transparent calc(50% - 0.5px), #b9adc838 50%, transparent calc(50% + 0.5px));
+	}
+
+	.hull-portrait {
+		display: block;
+		width: clamp(10rem, 47cqw, 19rem);
+		aspect-ratio: 1;
+		filter: drop-shadow(0 0.5rem 0.7rem #080b15b8);
 	}
 
 	.hull-list.menu {
-		grid-template-columns: repeat(3, minmax(0, 1fr));
+		grid-area: roster;
+		display: grid;
+		grid-template-columns: repeat(5, minmax(0, 1fr));
+		min-width: 0;
+		margin: 0;
+		gap: 0.15rem;
 	}
 
 	.hull-list.menu button {
 		display: grid;
-		place-content: center;
-		gap: 0.2em;
-		min-height: 3.1rem;
+		grid-template-rows: auto 1fr auto;
+		justify-items: center;
+		gap: 0.22rem;
+		height: 100%;
+		padding: 0.38rem 0.06rem;
+		border-block-end: 1px solid var(--metal);
+		font: 650 clamp(0.67rem, 3cqw, 0.94rem)/1.05 var(--display);
+		text-align: center;
+	}
+
+	.hull-list.menu button[aria-pressed='true'] {
+		border-color: var(--signal);
+		background: color-mix(in srgb, var(--signal) 17%, var(--ground));
+	}
+
+	.hull-thumb {
+		display: block;
+		width: clamp(1.65rem, 9.5cqw, 3.6rem);
+		aspect-ratio: 1;
+	}
+
+	.hull-label {
+		text-wrap: balance;
+		overflow-wrap: anywhere;
 	}
 
 	.hull-list small {
-		color: var(--amber);
-		font-size: 0.78em;
+		color: var(--muted);
+		font: 500 clamp(0.6rem, 2.6cqw, 0.76rem)/1.15 var(--display);
+	}
+
+	.hull-list [aria-pressed='true'] small { color: var(--signal); }
+
+	@container (max-width: 19rem) {
+		.hull-list.menu { grid-template-columns: 1.16fr 1.08fr 0.9fr 0.96fr 0.9fr; }
+		.hull-list [data-hull='basic'] .hull-label {
+			font-size: 0.62rem;
+			white-space: nowrap;
+		}
 	}
 
 	.hull-detail {
+		grid-area: details;
 		display: grid;
-		gap: 0.25em;
+		align-content: center;
+		gap: 0.45em;
+		min-width: 0;
+		color: var(--muted);
+		font: 400 clamp(0.86rem, 3.9cqw, 1rem)/1.45 var(--display);
 	}
 
-	.hull-art {
-		box-sizing: border-box;
-		display: grid;
-		place-items: center;
-		height: 8em;
-		margin: 0 0 0.3em;
-		border-bottom: 1px solid #46555c;
-		background: radial-gradient(ellipse, #292239 0%, #101820 56%, #0b111a 86%);
-		color: #ecdfc5;
-		font: 1.18em/0.77 ui-monospace, Menlo, monospace;
-		text-shadow: -1px 0 #377a80, 1px 0 #754657;
-		white-space: pre;
+	.hull-name {
+		display: flex;
+		align-items: baseline;
+		justify-content: space-between;
+		gap: 0.25em 0.5em;
+		flex-wrap: wrap;
 	}
 
-	.hull-art[data-hull='swift'] { color: #c9e9e4; }
-	.hull-art[data-hull='heavy'] { color: #efd4a3; }
-	.hull-art[data-hull='twin'] { color: #dfbdca; }
-	.hull-art[data-hull='dodger'] { color: #d6c3ee; }
+	.hull-detail h3 {
+		margin: 0;
+		color: var(--cream);
+		font: 750 clamp(1.5rem, 6.2cqw, 3.25rem)/1 var(--display);
+		letter-spacing: -0.027em;
+	}
 
-	.skill-details button:disabled {
-		color: #a7b0b8;
+	.hull-detail p { margin: 0; }
+
+	.hull-role, .active-hull {
+		color: var(--signal);
+		font-size: 0.86em;
+	}
+
+	.hull-detail .hull-role { margin-block-start: 0.35em; }
+	.hull-detail > p { max-width: 34ch; }
+
+	.menu.panel-controls {
+		grid-area: actions;
+		flex-direction: row;
+		flex-wrap: wrap;
+		justify-content: space-between;
+		min-width: 0;
+		margin: 0;
+	}
+
+	@container (min-width: 40rem) {
+		.panel.hangar {
+			grid-template-areas: 'heading heading' 'bay details' 'roster roster' 'actions actions';
+			grid-template-columns: minmax(0, 1.22fr) minmax(0, 0.78fr);
+			column-gap: clamp(1.6rem, 5cqw, 3rem);
+		}
+
+		.hull-name {
+			align-items: flex-start;
+			flex-direction: column;
+			gap: 0.7em;
+		}
+
+		.hull-bay { min-height: clamp(17rem, 39cqw, 24rem); }
+		.hull-portrait { width: clamp(16rem, 36cqw, 22rem); }
+	}
+
+	.panel.interruption {
+		background: radial-gradient(ellipse at 50% 30%, #211a34f5, #080b15eb 75%);
 	}
 
 	.panel.upgrade {
-		justify-content: safe center;
-		overflow-y: auto;
-		touch-action: pan-y;
-		background: color-mix(in srgb, var(--ground) 90%, transparent);
+		--signal: #f3c096;
+		gap: 0.65rem;
+		background: radial-gradient(ellipse at 50% 42%, #30233cf5, #080b15ee 76%);
 	}
 
-	.choices {
-		align-self: stretch;
-		gap: 0.45em;
-		min-width: 0;
+	.upgrade .tag {
+		color: var(--muted);
+		font: 400 0.88rem/1.3 var(--display);
 	}
+
+	.menu.choices {
+		align-self: stretch;
+		gap: 0.45rem;
+		min-width: 0;
+		margin: 0.5rem 0;
+	}
+
+	.choices li { min-width: 0; }
 
 	.choices li button {
 		display: grid;
 		grid-template-columns: auto minmax(0, 1fr) auto;
-		grid-template-rows: auto auto;
 		align-items: center;
-		gap: 0.05em 0.65em;
-		padding: 0.55em;
-		border: 1px solid #526468;
-		background: #10171d;
+		gap: 0.65rem;
+		height: 100%;
+		min-height: 4.85rem;
+		padding: 0.65rem;
+		border: 1px solid #715776;
+		background: #201b31;
 		color: var(--cream);
 	}
 
-	.choices .choice-icon {
-		grid-column: 1;
-		grid-row: 1 / 3;
+	.choice-icon {
+		--upgrade-icon-size: clamp(2.25rem, 10cqw, 3.4rem);
+		--upgrade-icon-glyph: clamp(0.58rem, 2.5cqw, 0.92rem);
+		--upgrade-icon-frame: transparent;
+		--upgrade-icon-ground: transparent;
 	}
 
-	.choices .choice-name {
-		grid-column: 2;
-		align-self: end;
-		font-weight: 700;
-		line-height: 1.2;
+	.choice-copy {
+		display: flex;
+		flex-direction: column;
+		align-items: flex-start;
+		gap: 0.18em;
+		font: 400 0.87rem/1.32 var(--display);
+	}
+
+	.choice-name {
+		font: 750 clamp(1rem, 4cqw, 1.27rem)/1.05 var(--display);
+		text-wrap: balance;
 	}
 
 	.choices .key {
-		grid-column: 3;
-		grid-row: 1;
 		align-self: start;
-		padding-inline: 0.35em;
-		border: 1px solid #526468;
-		color: var(--amber);
-		font-size: 0.8em;
+		display: grid;
+		place-items: center;
+		min-width: 1.45rem;
+		min-height: 1.45rem;
+		border: 1px solid var(--metal);
+		color: var(--bright);
+		font: 650 0.75rem/1 var(--display);
 	}
 
-	.choices .level {
-		margin-inline-start: 0.55em;
-		color: var(--amber);
-		font-size: 0.8em;
-		font-weight: 400;
-		white-space: nowrap;
-	}
+	.choices .level { color: var(--bright); font-size: 0.83em; }
+	.choices .what { color: var(--muted); }
 
-	.choices .what {
-		grid-column: 2 / -1;
-		align-self: start;
-		font-size: 0.85em;
-		color: #d5dfda;
-	}
+	.touch .menu button { min-height: 2.75rem; }
 
-	.touch .menu button {
-		min-height: 2.75rem;
-	}
-
-	@container (max-width: 24rem) {
-		.tree-branches .node button {
-			grid-template-columns: auto minmax(0, 1fr);
-			align-items: center;
-			justify-items: start;
-			gap: 0.12em 0.4em;
-			padding-inline: 0.4em;
-			min-height: 3.4rem;
-			text-align: left;
-		}
-
-		.node .cost {
-			grid-column: 2;
-		}
-	}
-
-	@container (max-width: 19rem) {
-		.hull-art {
-			height: 7em;
-			font-size: 1.07em;
+	@container (min-width: 31rem) {
+		.menu.choices {
+			display: grid;
+			grid-template-columns: repeat(3, minmax(0, 1fr));
 		}
 
 		.choices li button {
-			--upgrade-icon-size: 3.3em;
-			--upgrade-icon-glyph: 0.55em;
+			grid-template-columns: minmax(0, 1fr);
+			grid-template-rows: auto 1fr;
+			align-items: start;
+			padding: 0.85rem;
+		}
+
+		.choice-icon {
+			--upgrade-icon-size: 5.1rem;
+			--upgrade-icon-glyph: 1.05rem;
+			justify-self: center;
+		}
+
+		.choices .key {
+			position: absolute;
+			inset: 0.5em 0.5em auto auto;
 		}
 	}
 
+	.panel.transmission {
+		--signal: #eca297;
+		display: grid;
+		grid-template-areas: 'report' 'art' 'options';
+		grid-template-columns: minmax(0, 1fr);
+		align-content: safe center;
+		align-items: center;
+		justify-content: normal;
+		gap: clamp(0.75rem, 4cqw, 1.8rem);
+		text-align: left;
+		background: radial-gradient(ellipse at 76% 38%, #3f263d, var(--ground) 73%);
+	}
+
+	.panel.transmission.win {
+		--signal: #acd9cc;
+		background: radial-gradient(ellipse at 76% 38%, #1c3540, var(--ground) 73%);
+	}
+
+	.report-content {
+		grid-area: report;
+		display: grid;
+		gap: 0.42em;
+		min-width: 0;
+		color: var(--muted);
+		font: 400 0.88rem/1.35 var(--display);
+	}
+
+	.report-content .tag { color: var(--muted); }
+
+	.report-art {
+		grid-area: art;
+		--emblem-glyph: clamp(7px, 2.5cqw, 13px);
+		display: grid;
+		place-items: center;
+		min-width: 0;
+		padding-block: 0.4rem;
+	}
+
+	.transmission > .menu,
+	.transmission > .initials { grid-area: options; }
+
 	.score {
-		margin: 0;
-		font-size: 1.7em;
-		letter-spacing: 0.12em;
+		margin: 0.15em 0 0;
+		color: var(--bright);
+		font: 700 clamp(2.25rem, 10cqw, 4.1rem)/0.95 var(--display);
+		font-variant-numeric: tabular-nums;
+		letter-spacing: -0.025em;
+	}
+
+	@container (min-width: 34rem) {
+		.panel.transmission {
+			grid-template-areas: 'report art' 'options options';
+			grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+		}
+
+		.report-art { --emblem-glyph: min(1.9cqw, 12px); }
 	}
 
 	.menu {
@@ -1922,128 +2251,385 @@
 
 	.menu button {
 		width: 100%;
+		min-height: 2.35rem;
 		text-align: left;
-		padding: 0.15em 0.6em 0.15em 1.6em;
+		padding: 0.35em 0.6em;
 		position: relative;
+		cursor: pointer;
 	}
 
-	.menu button::before {
-		content: '>';
-		position: absolute;
-		left: 0.5em;
-		opacity: 0;
-	}
-
-	.menu button:hover,
-	.menu button:focus-visible {
-		outline: none;
-		background: color-mix(in srgb, var(--cream) 8%, transparent);
-		text-shadow:
-			1px 0 var(--coral),
-			-1px 0 var(--teal);
-	}
-
-	.menu button:hover::before,
-	.menu button:focus-visible::before {
-		opacity: 1;
-	}
-
-	.tree-branches .node button:hover,
-	.skill-details .menu button:hover,
-	.choices li button:hover {
-		border-color: var(--teal);
-		background: #142526;
-		text-shadow: none;
-	}
-
-	.tree-branches .node button:focus-visible,
-	.skill-details .menu button:focus-visible,
-	.choices li button:focus-visible {
-		border-color: var(--cream);
-		outline: 2px solid var(--cream);
-		outline-offset: -2px;
-		text-shadow: none;
-	}
-
-	.menu button:disabled {
-		opacity: 0.4;
-	}
-
-	.board {
-		margin: 0;
-		padding: 0;
-		list-style: none;
-		width: min(100%, 17em);
-	}
-
-	.board li {
+	.menu.launch-menu {
 		display: grid;
-		grid-template-columns: 2em 3em 1fr auto;
-		gap: 0.6em;
-		padding: 0.05em 0.4em;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		width: 100%;
+		min-width: 0;
+		gap: 0 0.5rem;
+		margin: 0;
+	}
+
+	.launch-menu li:is(:first-child, :last-child) { grid-column: 1 / -1; }
+
+	.menu.title-settings {
+		flex-direction: row;
+		flex-wrap: wrap;
+		justify-content: center;
+		min-width: 0;
+		gap: 0.15em 0.5em;
+		margin: 0.2em 0 0;
+	}
+
+	.title-settings button {
+		color: var(--muted);
+		font: 550 0.8rem/1.2 var(--display);
+		text-transform: capitalize;
+	}
+
+	.menu.outcome-menu {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		width: min(100%, 32rem);
+		min-width: 0;
+		gap: 0.2rem 0.6rem;
+		margin: 0;
+	}
+
+	.transmission .menu.outcome-menu { width: min(100%, 35rem); }
+
+	.pause-head {
+		--emblem-glyph: clamp(6px, 2cqw, 12px);
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 0.4em;
+		width: min(100%, 32rem);
 		text-align: left;
+		margin-block-end: 0.4rem;
 	}
 
-	.board li.mine {
-		color: var(--ground);
-		background: var(--teal);
+	.menu .wide { grid-column: 1 / -1; }
+
+	.panel-controls button {
+		border: 1px solid var(--metal);
+		background: var(--panel-ink);
 	}
 
-	.rank,
-	.reach {
-		color: var(--sage);
+	.outcome-menu button {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		height: 100%;
+		gap: 0.5em;
+		border-bottom: 1px solid var(--metal);
+		font: 650 clamp(0.85rem, 3.7cqw, 1rem)/1.15 var(--display);
+		text-transform: capitalize;
 	}
 
-	.mine .rank,
-	.mine .reach {
-		color: inherit;
+	.outcome-menu .primary { min-height: 3rem; }
+
+	.launch-menu button {
+		display: flex;
+		justify-content: space-between;
+		align-items: center;
+		gap: 0.4rem;
+		min-height: 2.8rem;
+		padding-inline: 0.6rem;
+		border-bottom: 1px solid #675476;
+		font: 650 clamp(0.83rem, 4cqw, 1.05rem)/1.15 var(--display);
 	}
 
-	.pts {
+	.launch-menu button.primary {
+		min-height: 3rem;
+		font-size: 1.12rem;
+		text-transform: uppercase;
+		letter-spacing: 0.08em;
+	}
+
+	.launch-menu li:nth-child(2) button {
+		flex-wrap: wrap;
+		align-content: center;
+		gap: 0.14em 0.5em;
+	}
+
+	@container (max-width: 29rem) {
+		.launch-menu li:nth-child(2) small { flex-basis: 100%; text-align: left; }
+	}
+
+	.launch-menu button small {
+		color: var(--muted);
+		font: 400 clamp(0.65rem, 3cqw, 0.78rem)/1.2 var(--display);
 		text-align: right;
 	}
 
-	.initials {
-		display: flex;
-		flex-direction: column;
-		align-items: center;
-		gap: 0.35em;
+	.play-mark {
+		width: 0;
+		height: 0;
+		border-block: 0.38em solid transparent;
+		border-left: 0.55em solid currentColor;
 	}
 
-	.initials label {
-		color: var(--sage);
+	.menu button.primary {
+		border: 1px solid var(--bright);
+		background: var(--bright);
+		color: #251925;
+		font-weight: 700;
 	}
+
+	.menu .back span { margin-inline-end: 0.25em; }
+
+	.menu button.primary:hover,
+	.menu button.primary:focus-visible {
+		background: var(--cream);
+		color: #251925;
+		text-shadow: none;
+	}
+
+	.menu button:hover {
+		border-color: var(--signal);
+		background: color-mix(in srgb, var(--panel-ink) 80%, var(--signal));
+	}
+
+	.arcade button { -webkit-tap-highlight-color: transparent; }
+
+	.menu button:focus-visible, .actions button:focus-visible {
+		outline: 2px solid var(--cream);
+		outline-offset: -3px;
+		text-shadow: none;
+	}
+
+	.menu button.primary:focus-visible { outline-color: #362532; }
+
+	.tree-branches .node button:hover {
+		border-color: var(--signal);
+		background: #23313a;
+	}
+
+	.choices li button:is(:hover, :focus-visible) {
+		border-color: var(--signal);
+		background: #30233d;
+	}
+
+	.menu button:disabled,
+	.menu button.primary:disabled {
+		color: var(--muted);
+		border-color: var(--metal);
+		background: var(--panel-ink);
+		cursor: default;
+	}
+
+	.ledger {
+		--rank-columns: 2.2rem 2.8rem minmax(4.25rem, 1fr) minmax(5rem, 0.82fr);
+		gap: 0.55rem;
+		text-align: left;
+		background: radial-gradient(ellipse at 68% 25%, #28223b, var(--ground) 71%);
+	}
+
+	.ledger-head {
+		--emblem-glyph: clamp(6px, 2cqw, 12px);
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 0.45em;
+		width: min(100%, 32rem);
+		margin-block-end: 0.55rem;
+	}
+
+	.board,
+	.rank-head,
+	.empty-board {
+		box-sizing: border-box;
+		width: min(100%, 32rem);
+		margin: 0;
+		padding: 0;
+		list-style: none;
+		font-variant-numeric: tabular-nums;
+	}
+
+	.board li,
+	.rank-head {
+		display: grid;
+		grid-template-columns: var(--rank-columns);
+		align-items: baseline;
+		gap: 0.28rem;
+		padding: 0.65em 0.5em;
+		text-align: left;
+	}
+
+	.rank-head {
+		color: var(--bright);
+		border-block-end: 1px solid var(--metal);
+		font: 600 0.76rem/1.2 var(--display);
+	}
+
+	.rank-head :nth-child(3), .pts, .reach, .rank-head :last-child { text-align: right; }
+	.board li { border-block-end: 1px solid #4f435f; }
+	.board li.mine { color: var(--ground); background: var(--bright); }
+	.rank, .reach { color: var(--muted); }
+	.mine .rank, .mine .reach { color: inherit; }
+	.pts { font-weight: 700; }
+	.reach { font: 450 0.86em/1.15 var(--display); }
+
+	.empty-board {
+		padding-block: 1rem;
+		border-block: 1px solid var(--metal);
+		font-family: var(--display);
+	}
+
+	.ledger .menu {
+		width: min(100%, 32rem);
+		min-width: 0;
+		margin: 0;
+	}
+
+	.ledger .menu button { width: auto; }
+
+	.initials {
+		display: grid;
+		justify-items: start;
+		gap: 0.5rem;
+		font: 500 0.9rem/1.3 var(--display);
+	}
+
+	.initials label { color: var(--cream); }
 
 	.initials input {
-		width: 4.2em;
+		width: 6.3em;
+		min-height: 2.75rem;
 		padding: 0.15em 0;
-		border: 1px solid var(--cream);
-		background: var(--ground);
+		border: 1px solid var(--metal);
+		caret-color: var(--bright);
+		background: var(--panel-ink);
 		color: var(--cream);
-		font: inherit;
-		font-size: 1.6em;
-		letter-spacing: 0.4em;
-		text-indent: 0.4em;
+		font: 700 1.5rem/1 var(--display);
+		letter-spacing: 0.28em;
+		text-indent: 0.28em;
 		text-align: center;
 		text-transform: uppercase;
 	}
 
 	.initials input:focus-visible {
-		outline: none;
-		box-shadow:
-			2px 0 var(--coral),
-			-2px 0 var(--teal);
+		outline: 2px solid var(--bright);
+		outline-offset: 2px;
 	}
 
-	.foot {
-		display: flex;
-		justify-content: center;
-		min-height: 1.5rem;
+	.initials .menu {
+		flex-direction: row;
+		gap: 0.6rem;
+		min-width: 0;
+		margin: 0.25em 0 0;
+	}
+
+	.initials .menu button { min-width: 6rem; }
+
+	@media (max-width: 26rem) and (max-height: 43rem) {
+		.arcade {
+			padding-inline: max(0.6rem, env(safe-area-inset-left)) max(0.6rem, env(safe-area-inset-right));
+		}
+
+		.arcade[open] { gap: 0.45rem; }
+		.panel { padding: 0.65rem; }
+
+		.panel.title { gap: 0.55rem; }
+		.panel h2.logo { font-size: clamp(9px, 3.45cqw, 14px); }
+		.title-art { --eye-glyph: clamp(6.5px, 2.5cqw, 10px); }
+
+		.panel.hangar, .panel.tree, .panel.transmission { gap: 0.55rem; }
+
+		.hull-bay { min-height: 8.3rem; }
+		.hull-portrait { width: 9rem; }
+		.hull-thumb { width: 1.8rem; }
+		.hull-list.menu button { letter-spacing: -0.035em; }
+		.hull-list small { font-size: 0.58rem; }
+		.hull-detail { font-size: 0.79rem; }
+
+		.tree-branches.menu { --path-gap: 0.34rem; }
+		.tree-branches .node button { min-height: 2.75rem; }
+		.skill-details { padding: 0.55rem; font-size: 0.78rem; }
+	}
+
+	@media (max-height: 31rem) and (min-width: 31rem) {
+		.arcade[data-phase='title'] .screen { width: min(100cqw, 55rem); }
+		.panel.title {
+			grid-template-areas: 'logo art' 'menu art' 'controls art';
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+			align-items: center;
+			gap: 0.5rem;
+			padding: 0.75rem;
+		}
+		.panel h2.logo { font-size: min(1.92cqw, 15px); }
+		.title-art { --eye-glyph: min(1.36cqw, 11px); }
+
+		.panel.hangar, .panel.tree { padding: 0.7rem; gap: 0.45rem; }
+		.panel.hangar {
+			grid-template-areas: 'heading heading' 'bay details' 'roster actions';
+			grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+			align-items: center;
+		}
+		.hull-bay { min-height: 8.25rem; }
+		.hull-portrait { width: 8.25rem; }
+		.hull-thumb { width: 1.8rem; }
+		.hull-list.menu button { font-size: 0.67rem; }
+		.hull-detail { font-size: 0.78rem; }
+		.hull-name { align-items: baseline; gap: 0.3rem; }
+		.hull-detail h3 { font-size: 1.5rem; }
+
+		.panel.tree {
+			grid-template-areas: 'heading heading' 'branches branches' 'paths skill' 'actions actions';
+			grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+		}
+		.branch-tabs.menu button { grid-auto-flow: column; justify-content: center; }
+		.tree-branches.menu { --path-gap: 0.3rem; }
+		.tree-branches .node button { min-height: 2.75rem; }
+		.skill-reading {
+			--upgrade-icon-size: 3.2rem;
+			grid-template-columns: auto minmax(0, 1fr);
+		}
+		.skill-details { padding: 0.6rem; font-size: 0.77rem; }
+		.skill-details h3 { font-size: 1.15rem; overflow-wrap: anywhere; }
+
+		.arcade:is([data-phase='scores'], [data-phase='initials'], [data-phase='results']) .screen {
+			width: min(100cqw, 39rem);
+		}
+		.panel.transmission { gap: 0.6rem; padding: 0.85rem; }
+		.panel.transmission h2 { font-size: 1.4rem; }
+		.transmission .score { font-size: 2.6rem; }
+		.transmission .menu.outcome-menu { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+
+		.arcade:is([data-phase='paused'], [data-phase='upgrade']) .screen {
+			width: min(100cqw, 38rem);
+			height: 100cqh;
+			aspect-ratio: auto;
+		}
+		.arcade:is([data-phase='paused'], [data-phase='upgrade']) .screen > canvas {
+			position: absolute;
+			inset-inline: 0;
+			width: min(100%, 75cqh);
+			margin-inline: auto;
+		}
+		.panel.upgrade { gap: 0.4rem; padding: 0.8rem; }
+		.panel.upgrade h2 { font-size: 1.55rem; }
+		.panel.upgrade .choices button { padding: 0.55rem; }
+		.panel.upgrade .choice-icon { --upgrade-icon-size: 3.2rem; }
+		.panel.upgrade .choice-copy { font-size: 0.78rem; }
+
+		.arcade.touch[open][data-phase='playing'] {
+			grid-template-columns: minmax(0, 1fr) 7.5rem;
+			grid-template-rows: auto minmax(0, 1fr);
+		}
+		.arcade.touch[data-phase='playing'] .bar { grid-column: 1 / -1; }
+		.arcade.touch[data-phase='playing'] .foot { flex-direction: column; gap: 0.6rem; }
+		.arcade.touch[data-phase='playing'] .ship-action {
+			position: static;
+			max-width: 100%;
+			transform: none;
+		}
 	}
 
 	.foot {
 		position: relative;
+		display: flex;
+		justify-content: center;
 		align-items: center;
+		min-height: 1.5rem;
 	}
 
 	.ship-action {
@@ -2080,7 +2666,7 @@
 	.stick {
 		display: none;
 		position: relative;
-		width: 7.5rem;
+		width: clamp(4.75rem, 22dvh, 7.5rem);
 		aspect-ratio: 1;
 		border: 1px dashed color-mix(in srgb, var(--cream) 45%, transparent);
 		border-radius: 50%;

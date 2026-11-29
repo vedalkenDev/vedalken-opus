@@ -80,7 +80,7 @@ Other helmet rules already in the component:
 
 - Shell fill even `▓` (no full-block `█` on cream). PNG/letters stay on silhouette and visor opening.
 - One-cell lip shift on glass only. No second offset glyph on the glass.
-- After the preloader: visor blocks fade in from the center of the glass, then the shell grows outward (~1s). Reduced motion draws the finished helmet.
+- The homepage renders a still of the helmet before JavaScript starts. The live canvas takes over once it has drawn a full frame. Reduced motion uses a still frame throughout.
 - Durban weather via Open-Meteo, Celsius only, ~3h cache (`src/lib/weather.ts`). Cues draw in **front of the shell, never on the visor**, and wait until the shell is in.
 
 Disqualified (do not retry): depth-jump rims that brighten or thicken glyphs; rewriting glyph weight or size from depth; full-block `█` on the cream shell. Those flattened the shell into one blob around the visor.
@@ -154,7 +154,7 @@ Helmet look-at is not done unless proof shows the visor **facing** the pointer�
 | Path | Role |
 |---|---|
 | `src/routes/+layout.svelte` | chrome, palette, XP cursors, stars, command palette |
-| `src/routes/+page.svelte` | homepage: preloader, helmet, about, carts, contact |
+| `src/routes/+page.svelte` | homepage: helmet, about, carts, contact |
 | `src/lib/components/Helmet.svelte` | look-at, visor flow, weather |
 | `src/lib/helmet-cells.ts` | `COLS` 100, `ROWS` 68, `DEPTH_LEVELS` 35, cell glyphs |
 | `src/lib/projects.ts` | cart list — edit here for homepage work |

@@ -86,6 +86,7 @@ import {
 	type Sheet
 } from './art.ts';
 import { CACHE_TELL, GUARDIAN_CACHE, ROUND_MODIFIERS, roundModifier } from './rounds.ts';
+import type { ShipId } from './ships.ts';
 
 const FONT = 'ui-monospace, "Cascadia Code", "SF Mono", Menlo, Consolas, monospace';
 const GROUND = '#060a13';
@@ -301,6 +302,7 @@ export type View = {
 	baked: Map<string, HTMLCanvasElement>;
 	bakedAt: number;
 };
+type SpriteView = Pick<View, 'ctx' | 'scale' | 'reduced' | 'baked' | 'bakedAt'>;
 
 export function createView(canvas: HTMLCanvasElement, reduced: boolean): View | null {
 	const ctx = canvas.getContext('2d');
@@ -329,7 +331,7 @@ export function fit(view: View, canvas: HTMLCanvasElement): void {
 }
 
 /** An offscreen canvas `w` by `h` logical units, painted once per scale and key. */
-function cached(view: View, key: string, w: number, h: number, paint: (ctx: CanvasRenderingContext2D) => void) {
+function cached(view: SpriteView, key: string, w: number, h: number, paint: (ctx: CanvasRenderingContext2D) => void) {
 	if (view.bakedAt !== view.scale) {
 		view.baked.clear();
 		view.bakedAt = view.scale;
@@ -377,7 +379,7 @@ function cell(ctx: CanvasRenderingContext2D, g: string, x: number, y: number) {
 	ctx.restore();
 }
 
-function bake(view: View, name: SheetName, frame: number, skin: Skin) {
+function bake(view: SpriteView, name: SheetName, frame: number, skin: Skin) {
 	const s = SHAPES[name][frame];
 	return cached(view, `${name}:${frame}:${skin}`, s.cols * CW + PAD * 2, s.rows * CH + PAD * 2, (ctx) => {
 		ctx.translate(PAD, PAD);
@@ -426,7 +428,7 @@ function ember(t: number, x: number): string {
 }
 
 /** Top-left corner of a sheet centred on (x, y), snapped to device pixels so bakes stay crisp. */
-function origin(view: View, s: Shape, x: number, y: number): Vec {
+function origin(view: SpriteView, s: Shape, x: number, y: number): Vec {
 	const { scale } = view;
 	return {
 		x: Math.round((x - (s.cols * CW) / 2) * scale) / scale,
@@ -460,7 +462,7 @@ function eye(ctx: CanvasRenderingContext2D, c: Cell, x: number, y: number, t: nu
 
 /** Draws a sheet frame centred on (x, y): the baked body, then its live cells. */
 function sprite(
-	view: View,
+	view: SpriteView,
 	name: SheetName,
 	frame: number,
 	skin: Skin,
@@ -487,6 +489,35 @@ function sprite(
 		ctx.fillStyle = flat ? TONES.cream : c.pin === 'v' ? visor(time * 0.45 + c.x * 0.012 + c.y * 0.02) : ember(time, c.x);
 		cell(ctx, c.glyph, cx, cy);
 	}
+}
+
+function drawHull(view: SpriteView, id: ShipId, x: number, y: number, time: number) {
+	const name = id === 'basic' ? 'ship' : id;
+	sprite(view, name, 0, name, x, y, time);
+}
+
+const PORTRAIT_SCALE = 7;
+const PORTRAIT_SIZE = 32;
+const portraitBakes: SpriteView['baked'] = new Map();
+
+/** The hangar takes a still from the same renderer that paints the ship in flight. */
+export function paintHull(canvas: HTMLCanvasElement, id: ShipId) {
+	const ctx = canvas.getContext('2d');
+	if (!ctx) return;
+	canvas.width = canvas.height = PORTRAIT_SCALE * PORTRAIT_SIZE;
+	const view: SpriteView = {
+		ctx, scale: PORTRAIT_SCALE, reduced: true, baked: portraitBakes, bakedAt: PORTRAIT_SCALE
+	};
+	ctx.scale(view.scale, view.scale);
+	ctx.textAlign = 'center';
+	ctx.textBaseline = 'middle';
+	const center = PORTRAIT_SIZE / 2;
+	const paint = (ship: ShipId) => {
+		ctx.clearRect(0, 0, PORTRAIT_SIZE, PORTRAIT_SIZE);
+		drawHull(view, ship, center, center, 0);
+	};
+	paint(id);
+	return { update: paint };
 }
 
 /** Eyes follow the ship a little, and each critter blinks on its own beat unless motion is reduced. */
@@ -787,10 +818,7 @@ function drawShip(view: View, g: Game) {
 		text(ctx, '···', s.x, s.y, TONES.violet, 7);
 		sprite(view, 'split', 0, 'twin', s.x - split, s.y, g.time);
 		sprite(view, 'split', 0, 'twin', s.x + split, s.y, g.time);
-	} else {
-		const id = frame.id === 'basic' ? 'ship' : frame.id;
-		sprite(view, id, 0, id, s.x, s.y, g.time);
-	}
+	} else drawHull(view, frame.id, s.x, s.y, g.time);
 	if (frame.id === 'dodger') {
 		const active = frame.evade > 0;
 		text(ctx, active ? '≪   ≫' : frame.cooldown <= 0 ? '‹   ›' : '·   ·', s.x, s.y + 14, active ? TONES.cream : TONES.violet, active ? 14 : 8);
@@ -1230,6 +1258,6 @@ export function drawAttract(view: View, time: number, above = 0): void {
 			sprite(view, 'drone', frame ^ (i & 1), 'drone', at.x, at.y, t, gazeAt(view, at, ship, t, i + 5));
 		}
 	}
-	sprite(view, 'ship', 0, 'ship', ship.x, ship.y, t);
+	drawHull(view, 'basic', ship.x, ship.y, t);
 	ctx.textAlign = 'start';
 }

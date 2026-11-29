@@ -100,6 +100,7 @@
 	let docked = $state(false);
 	let moving = $state(false);
 	let canvas: HTMLCanvasElement | undefined;
+	let painted = $state(false);
 
 	const hexRgb = (hex: string) => {
 		const n = parseInt(hex.slice(1), 16);
@@ -253,7 +254,7 @@
 	const punchUy = new Float64Array(N);
 	const punchLen = new Float64Array(N);
 	const punchMix = new Float64Array(N);
-	/** Reveal timing in seconds after the preloader lifts. */
+	/** Reveal timing in seconds when the helmet docks. */
 	const appearStart = new Float64Array(N);
 	const appearDur = new Float64Array(N);
 	/** Resolved glyph per cell. */
@@ -398,9 +399,8 @@
 		let prevNow = 0;
 		let raf = 0;
 		let weatherTimer = 0;
-		let start = performance.now();
-		let revealAt = 0;
-		let revealWatch: MutationObserver | undefined;
+		const start = performance.now();
+		let revealAt = start - revealEnd * 1000;
 		let onScreen = true;
 		let stageW = stage?.clientWidth ?? 0;
 		let fontPx = 8;
@@ -522,28 +522,6 @@
 			if (raf === 0) raf = requestAnimationFrame(draw);
 		};
 		wake = kick;
-
-		const armReveal = () => {
-			if (revealAt !== 0) return;
-			revealAt = performance.now();
-			kick();
-		};
-
-		if (reduce.matches) {
-			revealAt = performance.now() - 4000;
-		} else {
-			const pre = document.querySelector('.preloader');
-			if (!pre || pre.classList.contains('out')) armReveal();
-			else {
-				revealWatch = new MutationObserver(() => {
-					if (pre.classList.contains('out')) {
-						revealWatch?.disconnect();
-						armReveal();
-					}
-				});
-				revealWatch.observe(pre, { attributes: true, attributeFilter: ['class'] });
-			}
-		}
 
 		const rest = () => {
 			tx = 0;
@@ -668,8 +646,8 @@
 			// Glass last: overlapping shell/rim glyphs stay behind the visor (painter layers).
 			sortOrder();
 
-			const elapsed = revealAt === 0 ? -1 : (now - revealAt) / 1000;
-			const revealed = elapsed >= revealEnd;
+			const elapsed = (now - revealAt) / 1000;
+			const revealed = reduce.matches || elapsed >= revealEnd;
 			fillFlow(flowT, flow0);
 			fillFlow(flowT * 0.85 + 1.7, flow1);
 			const gx = yaw / MAX_YAW;
@@ -677,46 +655,45 @@
 			const mag = Math.min(1, Math.hypot(gx, gy));
 			const punchOn = mag > 0.04;
 
-			if (revealAt !== 0) {
-				let lastAlpha = -1;
-				let lastFill = '';
-				for (let k = 0; k < N; k++) {
-					const i = order[k];
-					if (!visible[i]) continue;
-					let alpha = 1;
-					if (!revealed) {
-						const x = (elapsed - appearStart[i]) / appearDur[i];
-						if (x <= 0) continue;
-						if (x < 1) alpha = x * x * (3 - 2 * x);
-					}
-					if (alpha !== lastAlpha) {
-						ctx.globalAlpha = alpha;
-						lastAlpha = alpha;
-					}
-					let fill: string;
-					if (glass[i]) {
-						visorRgb(i);
-						let punch = 0;
-						if (punchOn) {
-							const along = (punchUx[i] * gx + punchUy[i] * gy) / (mag * punchLen[i]);
-							const lobe = Math.max(0, along);
-							punch = mag * RIM_PUNCH * lobe * punchMix[i];
-						}
-						const s = 1 - punch;
-						fill = fillFor((visR * s) | 0, (visG * s) | 0, (visB * s) | 0);
-					} else {
-						fill = staticFill[i];
-					}
-					if (fill !== lastFill) {
-						ctx.fillStyle = fill;
-						lastFill = fill;
-					}
-					ctx.fillText(glyphs[i], px[i], py[i]);
+			let lastAlpha = -1;
+			let lastFill = '';
+			for (let k = 0; k < N; k++) {
+				const i = order[k];
+				if (!visible[i]) continue;
+				let alpha = 1;
+				if (!revealed) {
+					const x = (elapsed - appearStart[i]) / appearDur[i];
+					if (x <= 0) continue;
+					if (x < 1) alpha = x * x * (3 - 2 * x);
 				}
-				ctx.globalAlpha = 1;
+				if (alpha !== lastAlpha) {
+					ctx.globalAlpha = alpha;
+					lastAlpha = alpha;
+				}
+				let fill: string;
+				if (glass[i]) {
+					visorRgb(i);
+					let punch = 0;
+					if (punchOn) {
+						const along = (punchUx[i] * gx + punchUy[i] * gy) / (mag * punchLen[i]);
+						const lobe = Math.max(0, along);
+						punch = mag * RIM_PUNCH * lobe * punchMix[i];
+					}
+					const s = 1 - punch;
+					fill = fillFor((visR * s) | 0, (visG * s) | 0, (visB * s) | 0);
+				} else {
+					fill = staticFill[i];
+				}
+				if (fill !== lastFill) {
+					ctx.fillStyle = fill;
+					lastFill = fill;
+				}
+				ctx.fillText(glyphs[i], px[i], py[i]);
 			}
+			ctx.globalAlpha = 1;
+			if (!painted && stageW > 0) painted = true;
 
-			const settled = reduce.matches || (revealAt > 0 && (now - revealAt) / 1000 > 1.05);
+			const settled = revealed;
 			const reach2 = (fontPx * 0.62) ** 2;
 			if (settled && (cue === 'sun' || cue === 'rain')) {
 				buildGrid(fontPx * 0.62, canvas.width, canvas.height);
@@ -819,7 +796,6 @@
 				docked = desiredDock;
 				onScreen = docked || (rect.bottom > 0 && rect.top < window.innerHeight);
 				if (docked && !reduce.matches) revealAt = performance.now();
-				else if (reduce.matches) revealAt = performance.now() - 4000;
 				moving = false;
 				kick();
 			};
@@ -848,7 +824,6 @@
 		document.documentElement.addEventListener('mouseleave', rest);
 
 		return () => {
-			revealWatch?.disconnect();
 			resize.disconnect();
 			visibility.disconnect();
 			window.clearTimeout(moveTimer);
@@ -871,7 +846,8 @@
 
 <div bind:this={home} class="home" style:aspect-ratio="{COLS * CELL_W} / {ROWS * CELL_H}">
 	<div bind:this={stage} class="stage" class:docked class:moving>
-		<canvas bind:this={canvas} class="helmet" aria-hidden="true"></canvas>
+		<canvas bind:this={canvas} class="helmet" width="384" height="388" aria-hidden="true"></canvas>
+		<img class="helmet-still" class:painted src="/helmet-still.webp" width="384" height="388" alt="" fetchpriority="high" />
 		{#if onactivate}
 			<button type="button" class="activate" aria-label="Helmet" onclick={() => canvas && onactivate(canvas)}></button>
 		{/if}
@@ -915,8 +891,21 @@
 
 	@media (max-width: 900px) { .stage.docked { display: none; } }
 
+	.helmet-still {
+		position: absolute;
+		inset: 0;
+		width: 100%;
+		height: auto;
+		transition: opacity 160ms ease-out, visibility 0s linear 160ms;
+	}
+
+	.helmet-still.painted {
+		opacity: 0;
+		visibility: hidden;
+	}
+
 	@media (prefers-reduced-motion: reduce) {
-		.stage { transition: none; }
+		.stage, .helmet-still { transition: none; }
 	}
 
 	.helmet {

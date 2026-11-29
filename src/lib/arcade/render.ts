@@ -745,6 +745,11 @@ function drawHud(view: View, g: Game) {
 	ctx.textAlign = 'right';
 	const lives = '^'.repeat(Math.max(0, g.lives)) + '·'.repeat(Math.max(0, 3 - g.lives));
 	text(ctx, lives, W - 6, H - 4, TONES.teal, 8);
+	// Shield charges sit above the lives; the overlay announces each one spent.
+	if (g.mods.shields > 0) {
+		const pips = '◆'.repeat(Math.max(0, g.shield)) + '◇'.repeat(Math.max(0, g.mods.shields - g.shield));
+		text(ctx, pips, W - 6, H - 14, TONES.blue, 7);
+	}
 	ctx.textAlign = 'center';
 	ctx.globalAlpha = 0.8;
 	text(ctx, roundLabel(g), W / 2, H - 4, TONES.sage, 7);

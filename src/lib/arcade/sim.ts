@@ -174,7 +174,17 @@ export type Enemy = EnemyCore &
 
 export type EnemyKind = Enemy['kind'];
 
-export type Bullet = { x: number; y: number; vx: number; vy: number; from: 'player' | 'enemy'; spent: boolean };
+export type Bullet = {
+	x: number;
+	y: number;
+	vx: number;
+	vy: number;
+	from: 'player' | 'enemy';
+	spent: boolean;
+	/** Further enemies a piercing shot passes through, and the last one it struck so it never hits twice. */
+	pierce?: number;
+	struck?: number;
+};
 
 export type Particle = { x: number; y: number; vx: number; vy: number; life: number; max: number; glyph: string; tone: Tone };
 
@@ -231,9 +241,41 @@ export type GameEvent =
 	| { kind: 'blocked' }
 	| { kind: 'bossPhase' }
 	| { kind: 'bossDown' }
-	| { kind: 'power'; power: Power; level: number }
+	| { kind: 'power'; power: Power; level: number; seconds: number }
+	| { kind: 'shielded'; left: number }
 	| { kind: 'faded'; power: Power }
 	| { kind: 'ended'; outcome: Outcome };
+
+/**
+ * Run-only modifiers from the upgrades picked between waves. Every run starts from `baseMods()`,
+ * the basic ship; nothing here outlives the run.
+ */
+export type Mods = {
+	/** Ship speed and fire rate multipliers. */
+	speed: number;
+	fireRate: number;
+	/** Extra player shots allowed on screen. */
+	shotCap: number;
+	/** Each lane fires a parallel pair. */
+	twin: boolean;
+	/** Enemies a shot passes through after its first. */
+	pierce: number;
+	/** Shield charges restored after every cleared wave. */
+	shields: number;
+	/** Extra invulnerable seconds after any hit. */
+	guard: number;
+	/** Radius at which falling pickups drift to the ship. */
+	magnet: number;
+	/** Extra seconds on every timed pickup. */
+	linger: number;
+	/** Added chance that a carrier drops its pickup. */
+	luck: number;
+};
+
+export const baseMods = (): Mods => ({ speed: 1, fireRate: 1, shotCap: 0, twin: false, pierce: 0, shields: 0, guard: 0, magnet: 0, linger: 0, luck: 0 });
+
+/** Seconds a timed pickup lasts before upgrades. */
+export const POWER_TIME = 40;
 
 export type Game = {
 	seed: number;
@@ -248,6 +290,9 @@ export type Game = {
 	powers: Record<Power, { level: number; remaining: number }>;
 	drops: (Vec & { power: Power })[];
 	dash: { direction: Vec; remaining: number; cooldown: number };
+	mods: Mods;
+	/** Shield charges left this wave. */
+	shield: number;
 	stage: Stage;
 	shake: number;
 	nextId: number;
@@ -288,7 +333,7 @@ const segDist2 = (p: Vec, a: Vec, b: Vec) => {
 	return (p.x - a.x - dx * u) ** 2 + (p.y - a.y - dy * u) ** 2;
 };
 
-export function createGame(seed = 1): Game {
+export function createGame(seed = 1, mods: Mods = baseMods()): Game {
 	return {
 		seed,
 		time: 0,
@@ -302,6 +347,8 @@ export function createGame(seed = 1): Game {
 		powers: { rapid: { level: 0, remaining: 0 }, spread: { level: 0, remaining: 0 }, dash: { level: 0, remaining: 0 } },
 		drops: [],
 		dash: { direction: { x: 0, y: 0 }, remaining: 0, cooldown: 0 },
+		mods,
+		shield: mods.shields,
 		stage: { kind: 'banner', next: ROUNDS[0], t: 0 },
 		shake: 0,
 		nextId: 1,
@@ -386,11 +433,19 @@ export function step(g: Game, input: Input, dt: number): void {
 		g.dash.cooldown = Math.max(0, g.dash.cooldown - dt);
 		for (const drop of g.drops) {
 			drop.y += 38 * dt;
-			if (g.ship.kind === 'alive' && dist2(drop, g.ship) < 14 ** 2) {
+			if (g.ship.kind !== 'alive') continue;
+			const near = dist2(drop, g.ship);
+			if (g.mods.magnet > 0 && near < g.mods.magnet ** 2 && near > 0) {
+				const d = Math.sqrt(near);
+				const pull = Math.min(d, 120 * dt);
+				drop.x += ((g.ship.x - drop.x) / d) * pull;
+				drop.y += ((g.ship.y - drop.y) / d) * pull;
+			}
+			if (dist2(drop, g.ship) < 14 ** 2) {
 				const effect = g.powers[drop.power];
 				effect.level = Math.min(3, effect.level + 1);
-				effect.remaining = 40;
-				g.events.push({ kind: 'power', power: drop.power, level: effect.level });
+				effect.remaining = POWER_TIME + g.mods.linger;
+				g.events.push({ kind: 'power', power: drop.power, level: effect.level, seconds: effect.remaining });
 				drop.y = H + 20;
 			}
 		}
@@ -496,6 +551,7 @@ function waveStep(g: Game, st: Extract<Stage, { kind: 'wave' }>, dt: number) {
 		}
 		const bonus = 250 * st.wave;
 		g.score += bonus;
+		g.shield = g.mods.shields;
 		g.events.push({ kind: 'cleared', wave: st.wave, bonus });
 		announce(g, st.wave === 5 ? 'boss' : { wave: (st.wave + 1) as WaveNumber, formation: 1 });
 		return;
@@ -671,7 +727,7 @@ function shipStep(g: Game, input: Input, dt: number) {
 	if (s.kind === 'down') {
 		s.t += dt;
 		if (s.t >= RESPAWN) {
-			g.ship = { kind: 'alive', x: W / 2, y: ZONE_BOTTOM - 6, invuln: INVULN, cooldown: 0.3 };
+			g.ship = { kind: 'alive', x: W / 2, y: ZONE_BOTTOM - 6, invuln: INVULN + g.mods.guard, cooldown: 0.3 };
 			for (const b of g.bullets) if (b.from === 'enemy') b.spent = true;
 		}
 		return;
@@ -692,7 +748,8 @@ function shipStep(g: Game, input: Input, dt: number) {
 		}
 	}
 	const dashing = g.dash.remaining > 0;
-	const speed = dashing ? SHIP_SPEED * (2 + g.powers.dash.level * 0.35) : SHIP_SPEED;
+	const cruise = SHIP_SPEED * g.mods.speed;
+	const speed = dashing ? cruise * (2 + g.powers.dash.level * 0.35) : cruise;
 	s.x = clamp(s.x + (dashing ? g.dash.direction.x : ix) * speed * dt, SHIP_EDGE, W - SHIP_EDGE);
 	s.y = clamp(s.y + (dashing ? g.dash.direction.y : iy) * speed * dt, ZONE_TOP, ZONE_BOTTOM);
 	g.dash.remaining = Math.max(0, g.dash.remaining - dt);
@@ -702,11 +759,14 @@ function shipStep(g: Game, input: Input, dt: number) {
 	let mine = 0;
 	for (const b of g.bullets) if (b.from === 'player') mine++;
 	const spread = g.powers.spread.level;
-	if (mine >= MAX_SHOTS * (1 + spread * 2) * (1 + g.powers.rapid.level)) return;
+	const { twin, pierce, shotCap, fireRate } = g.mods;
+	if (mine >= (MAX_SHOTS + shotCap) * (1 + spread * 2) * (1 + g.powers.rapid.level) * (twin ? 2 : 1)) return;
 	for (let i = -spread; i <= spread; i++) {
-		g.bullets.push({ x: s.x, y: s.y - 14, vx: i * 38, vy: -SHOT_SPEED, from: 'player', spent: false });
+		for (const off of twin ? [-3.5, 3.5] : [0]) {
+			g.bullets.push({ x: s.x + off, y: s.y - 14, vx: i * 38, vy: -SHOT_SPEED, from: 'player', spent: false, pierce });
+		}
 	}
-	s.cooldown = SHOT_COOLDOWN / (1 + g.powers.rapid.level * 0.35);
+	s.cooldown = SHOT_COOLDOWN / (1 + g.powers.rapid.level * 0.35) / fireRate;
 	g.events.push({ kind: 'shot' });
 }
 
@@ -747,6 +807,18 @@ function shipDown(g: Game) {
 	if (g.lives <= 0) end(g, 'defeat');
 }
 
+/** A hit on the ship: a shield charge takes it if one is left, otherwise the ship goes down. */
+function struck(g: Game) {
+	const s = g.ship;
+	if (s.kind !== 'alive') return;
+	if (g.shield <= 0) return shipDown(g);
+	g.shield--;
+	s.invuln = 1.2 + g.mods.guard;
+	g.shake = 0.5;
+	burst(g, s.x, s.y, 'blue', 12, 50, ['◇', '+', '·']);
+	g.events.push({ kind: 'shielded', left: g.shield });
+}
+
 function damage(g: Game, e: Enemy) {
 	e.hp--;
 	e.flash = 0.12;
@@ -755,7 +827,7 @@ function damage(g: Game, e: Enemy) {
 		return;
 	}
 	const points = POINTS[e.kind] * (e.motion.kind === 'diving' ? 2 : 1);
-	if (e.power && rand(g) < 0.5) g.drops.push({ x: e.x, y: e.y, power: e.power });
+	if (e.power && rand(g) < 0.5 + g.mods.luck) g.drops.push({ x: e.x, y: e.y, power: e.power });
 	g.score += points;
 	burst(g, e.x, e.y, ENEMY_TONE[e.kind], 14);
 	g.events.push({ kind: 'kill', points });
@@ -768,12 +840,17 @@ function collide(g: Game) {
 	for (const b of g.bullets) {
 		if (b.from !== 'player' || b.spent) continue;
 		for (const e of g.enemies) {
-			if (!live(e) || dist2(b, e) >= (ENEMY_R[e.kind] + 2) ** 2) continue;
-			b.spent = true;
-			if (e.kind === 'prism' && e.ward.kind === 'shut') {
+			if (!live(e) || e.id === b.struck || dist2(b, e) >= (ENEMY_R[e.kind] + 2) ** 2) continue;
+			const shut = e.kind === 'prism' && e.ward.kind === 'shut';
+			if (shut) {
 				burst(g, b.x, b.y, 'cream', 4, 40, ['+', '×']);
 				g.events.push({ kind: 'blocked' });
 			} else damage(g, e);
+			// A shut prism stops even a piercing shot.
+			if (!shut && b.pierce) {
+				b.pierce--;
+				b.struck = e.id;
+			} else b.spent = true;
 			break;
 		}
 		if (!b.spent && boss) hitBoss(g, boss, b);
@@ -785,14 +862,14 @@ function collide(g: Game) {
 	for (const b of g.bullets) {
 		if (b.from !== 'enemy' || b.spent || dist2(b, s) >= (SHIP_R + 1.5) ** 2) continue;
 		b.spent = true;
-		shipDown(g);
+		struck(g);
 		return;
 	}
 	for (const e of g.enemies) {
 		if (!live(e) || e.motion.kind !== 'diving' || dist2(e, s) >= (ENEMY_R[e.kind] + SHIP_R - 1) ** 2) continue;
 		e.hp = 1;
 		damage(g, e);
-		shipDown(g);
+		struck(g);
 		return;
 	}
 	if (!boss) return;
@@ -804,7 +881,7 @@ function collide(g: Game) {
 		for (let i = 1; i < SEGMENTS; i++) {
 			tentacleSegment(boss, k, i, c);
 			if (segDist2(s, a, c) < (SHIP_R + 3) ** 2) {
-				shipDown(g);
+				struck(g);
 				return;
 			}
 			a.x = c.x;

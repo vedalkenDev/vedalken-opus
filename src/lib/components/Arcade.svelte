@@ -4,10 +4,28 @@
 	import { createView, fit, draw, drawAttract, type View } from '#lib/arcade/render.ts';
 	import { createAudio, soundSettings, type SoundSettings } from '#lib/arcade/audio.ts';
 	import { insert, loadBoard, qualifies, saveBoard, toInitials, type Board, type ScoreEntry } from '#lib/arcade/scores.ts';
+	import {
+		BRANCHES,
+		TREE,
+		UPGRADES,
+		deposit,
+		earned,
+		loadProgress,
+		offer,
+		refund,
+		saveProgress,
+		skillState,
+		take,
+		unlock,
+		type Picks,
+		type Progress,
+		type Skill,
+		type UpgradeId
+	} from '#lib/arcade/progress.ts';
 
 	let { open = $bindable(false) }: { open?: boolean } = $props();
 
-	type Result = { outcome: Outcome; score: number; reached: Reached };
+	type Result = { outcome: Outcome; score: number; reached: Reached; dust: number };
 
 	/** What the visitor sees. The game simulation lives apart, in `game`. */
 	type Experience =
@@ -15,7 +33,10 @@
 		| { kind: 'reveal' }
 		| { kind: 'title' }
 		| { kind: 'scores'; highlight: number }
+		| { kind: 'tree' }
 		| { kind: 'playing' }
+		/** Between waves: the run waits while the pilot picks one of `choices`. */
+		| { kind: 'upgrade' }
 		| { kind: 'paused' }
 		| { kind: 'initials'; result: Result }
 		| { kind: 'results'; result: Result; place: number };
@@ -42,6 +63,14 @@
 	let initials = $state('');
 	let initialsError = $state('');
 	let knob = $state({ x: 0, y: 0 });
+	let progress = $state<Progress>({ dust: 0, unlocked: [], persistent: true });
+	/** This run's picks and the offer waiting on the pilot, if any. Both reset with every run. */
+	let picks = $state<Picks>({});
+	let choices = $state<UpgradeId[]>([]);
+	let offerWave = $state(0);
+	/** Keys held through the wave's last shot must not pick a card the moment it appears. */
+	let offerAt = 0;
+	const OFFER_ARM = 450;
 
 	let dialog: HTMLDialogElement | undefined;
 	let screenEl: HTMLDivElement | undefined;
@@ -95,6 +124,7 @@
 		};
 		html.style.overflow = 'hidden';
 		board = loadBoard();
+		progress = loadProgress();
 		sound = soundSettings();
 		touch = coarse?.matches ?? false;
 		lit = false;
@@ -264,9 +294,11 @@
 
 	async function toTitle() {
 		game = null;
+		choices = [];
 		clearInput();
 		releaseStick();
 		board = loadBoard();
+		progress = loadProgress();
 		experience = { kind: 'title' };
 		await tick();
 		clearScreenAnimations();
@@ -274,7 +306,11 @@
 	}
 
 	function start() {
+		// The basic ship: upgrades from any earlier run are gone.
 		game = createGame((Math.random() * 2 ** 31) | 0);
+		picks = {};
+		choices = [];
+		progress = loadProgress();
 		acc = 0;
 		last = performance.now();
 		clearInput();
@@ -286,7 +322,7 @@
 	}
 
 	function pause() {
-		if (experience.kind !== 'playing') return;
+		if (experience.kind !== 'playing' && experience.kind !== 'upgrade') return;
 		clearInput();
 		releaseStick();
 		audio.music('none');
@@ -297,6 +333,10 @@
 
 	function resume() {
 		if (experience.kind !== 'paused' || !game) return;
+		if (choices.length) {
+			showOffer();
+			return;
+		}
 		last = performance.now();
 		acc = 0;
 		experience = { kind: 'playing' };
@@ -304,13 +344,49 @@
 		screenEl?.focus({ preventScroll: true });
 	}
 
+	/** Draws the offer for a cleared wave. With nothing left to offer, the run just carries on. */
+	function openOffer(wave: number) {
+		choices = offer(progress.unlocked, picks, Math.random);
+		if (!choices.length) return;
+		offerWave = wave;
+		const names = choices.map((id) => UPGRADES[id].name);
+		status = `Wave ${wave} cleared. Choose an upgrade: ${names.slice(0, -1).join(', ')}${names.length > 1 ? ' or ' : ''}${names.at(-1)}.`;
+		showOffer();
+	}
+
+	function showOffer() {
+		clearInput();
+		releaseStick();
+		offerAt = performance.now();
+		experience = { kind: 'upgrade' };
+		void focusPanel();
+	}
+
+	function choose(id: UpgradeId) {
+		if (experience.kind !== 'upgrade' || !game || !choices.includes(id)) return;
+		if (performance.now() - offerAt < OFFER_ARM) return;
+		picks = take(game, picks, id);
+		choices = [];
+		const level = picks[id] ?? 1;
+		status = `${UPGRADES[id].name}${UPGRADES[id].max > 1 ? ` level ${level}` : ''} taken.`;
+		audio.play('select');
+		last = performance.now();
+		acc = 0;
+		experience = { kind: 'playing' };
+		screenEl?.focus({ preventScroll: true });
+	}
+
 	function finish(g: Game) {
 		if (g.stage.kind !== 'ended') return;
-		const result: Result = { outcome: g.stage.outcome, score: g.score, reached: g.reached };
+		const base = { outcome: g.stage.outcome, score: g.score, reached: g.reached };
+		const result: Result = { ...base, dust: earned(base) };
+		// Banked before initials, so skipping or leaving never loses it.
+		progress = saveProgress(deposit(loadProgress(), result.dust));
 		game = null;
+		choices = [];
 		audio.music('none');
 		board = loadBoard();
-		status = `${result.outcome === 'victory' ? 'Victory' : 'Game over'}. Score ${result.score}.`;
+		status = `${result.outcome === 'victory' ? 'Victory' : 'Game over'}. Score ${result.score}. ${result.dust} stardust earned.`;
 		initials = '';
 		initialsError = '';
 		experience = qualifies(board.entries, result.score) ? { kind: 'initials', result } : { kind: 'results', result, place: -1 };
@@ -338,6 +414,46 @@
 		void focusPanel();
 	}
 
+	function showTree() {
+		progress = loadProgress();
+		experience = { kind: 'tree' };
+		status = `Skill tree. ${progress.dust} stardust.`;
+		void focusPanel();
+	}
+
+	const nodeName = (id: UpgradeId) => UPGRADES[id].name;
+
+	function nodeState(skill: Skill): string {
+		switch (skillState(progress, skill.id)) {
+			case 'owned':
+				return 'unlocked';
+			case 'open':
+				return `${skill.cost} stardust`;
+			case 'short':
+				return `${skill.cost} stardust, need ${skill.cost - progress.dust} more`;
+			case 'locked':
+				return `locked, needs ${nodeName(skill.needs!)}`;
+		}
+	}
+
+	function buy(skill: Skill) {
+		const state = skillState(progress, skill.id);
+		if (state !== 'open') {
+			status = state === 'owned' ? `${nodeName(skill.id)} is already unlocked.` : `${nodeName(skill.id)}: ${nodeState(skill)}.`;
+			return;
+		}
+		progress = saveProgress(unlock(loadProgress(), skill.id));
+		audio.play('select');
+		status = `${nodeName(skill.id)} unlocked. It can now be offered between waves. ${progress.dust} stardust left.`;
+	}
+
+	function refundAll() {
+		if (!progress.unlocked.length) return;
+		progress = saveProgress(refund(loadProgress()));
+		audio.play('select');
+		status = `Skill tree refunded. ${progress.dust} stardust.`;
+	}
+
 	function showScores(highlight = -1) {
 		board = loadBoard();
 		experience = { kind: 'scores', highlight };
@@ -349,6 +465,7 @@
 		revealRun++;
 		experience = { kind: 'closed' };
 		game = null;
+		choices = [];
 		clearInput();
 		releaseStick();
 		audio.music('none');
@@ -372,9 +489,11 @@
 			case 'title':
 				return exit();
 			case 'scores':
+			case 'tree':
 			case 'results':
 				return void toTitle();
 			case 'playing':
+			case 'upgrade':
 				return pause();
 			case 'paused':
 				return resume();
@@ -448,7 +567,11 @@
 					said.push('The Unwritten falls.');
 					break;
 				case 'power':
-					said.push(`${POWER_NAME[e.power]} level ${e.level}, 40 seconds.`);
+					said.push(`${POWER_NAME[e.power]} level ${e.level}, ${Math.round(e.seconds)} seconds.`);
+					break;
+				case 'shielded':
+					audio.play('blocked');
+					said.push(e.left > 0 ? `Shield took the hit. ${e.left} left.` : 'Shield took the hit. Shield down until the wave is cleared.');
 					break;
 				case 'faded':
 					said.push(`${POWER_NAME[e.power]} ended.`);
@@ -474,20 +597,23 @@
 		const x = experience;
 		if (x.kind === 'playing' && game) {
 			acc = Math.min(acc + dt, 0.25);
-			while (acc >= STEP) {
+			let cleared = 0;
+			while (acc >= STEP && !cleared) {
 				step(game, { ...input(), dash: pendingDash }, STEP);
 				pendingDash = undefined;
 				acc -= STEP;
+				for (const e of game.events) if (e.kind === 'cleared') cleared = e.wave;
 			}
 			drain(game);
+			if (cleared) openOffer(cleared);
 			audio.music(game.stage.kind === 'boss' ? 'boss' : 'waves');
 			draw(view, game);
 			if (game.stage.kind === 'ended' && game.stage.t >= END_DELAY) finish(game);
-		} else if (x.kind === 'paused' && game) {
+		} else if ((x.kind === 'paused' || x.kind === 'upgrade') && game) {
 			draw(view, game);
 		} else {
 			drawAttract(view, now / 1000, x.kind === 'title' ? titleReach : 0);
-			if (x.kind === 'title' || x.kind === 'scores') audio.music('title');
+			if (x.kind === 'title' || x.kind === 'scores' || x.kind === 'tree') audio.music('title');
 			if (x.kind === 'reveal' && feedEl?.width) feedEl.getContext('2d')?.drawImage(canvasEl, 0, 0, feedEl.width, feedEl.height);
 		}
 	}
@@ -553,6 +679,20 @@
 		if (!typing && e.code === 'KeyM' && !e.metaKey && !e.ctrlKey && !e.altKey) {
 			toggleMute();
 			return;
+		}
+		if (experience.kind === 'upgrade') {
+			// A key held from the fight would otherwise repeat into the focused card.
+			if (e.repeat) {
+				e.preventDefault();
+				return;
+			}
+			const n = /^(?:Digit|Numpad)([1-9])$/.exec(e.code);
+			const id = n ? choices[Number(n[1]) - 1] : undefined;
+			if (id) {
+				e.preventDefault();
+				choose(id);
+				return;
+			}
 		}
 		if (experience.kind === 'playing') {
 			if (e.code === 'KeyP') {
@@ -703,8 +843,12 @@
 	{/if}
 {/snippet}
 
+{#snippet dustLine()}
+	<p class="dust"><span aria-hidden="true">✦</span> {progress.dust} stardust</p>
+{/snippet}
+
 {#snippet storageNote()}
-	{#if !board.persistent}
+	{#if !board.persistent || !progress.persistent}
 		<p class="note">storage is unavailable. scores last until you leave the page.</p>
 	{/if}
 {/snippet}
@@ -742,12 +886,15 @@
 					<p class="tag">five waves. one unwritten thing.</p>
 					<ul class="menu">
 						<li><button type="button" data-autofocus onclick={start}>start</button></li>
+						<li><button type="button" onclick={showTree}>skill tree</button></li>
 						<li><button type="button" onclick={() => showScores()}>high scores</button></li>
 						{@render soundRows()}
 						<li><button type="button" onclick={exit}>exit</button></li>
 					</ul>
 					{#if best}
-						<p class="best">best <strong>{pad(best.score)}</strong> {best.initials}</p>
+						<p class="best">best <strong>{pad(best.score)}</strong> {best.initials} · ✦ {progress.dust}</p>
+					{:else if progress.dust}
+						<p class="best">✦ {progress.dust} stardust</p>
 					{/if}
 					<p class="hint">
 						{#if touch}
@@ -780,6 +927,63 @@
 						<li><button type="button" data-autofocus onclick={() => toTitle()}>back</button></li>
 					</ul>
 				</section>
+			{:else if experience.kind === 'tree'}
+				<section class="panel tree" aria-labelledby="arcade-tree">
+					<h2 id="arcade-tree">SKILL TREE</h2>
+					{@render dustLine()}
+					<p class="note">unlocks join the upgrades offered between waves. every run still starts as the basic ship.</p>
+					{#each BRANCHES as branch (branch)}
+						<h3 id="arcade-branch-{branch}">{branch}</h3>
+						<ul class="menu nodes" aria-labelledby="arcade-branch-{branch}">
+							{#each TREE.filter((s) => s.branch === branch) as skill, i (skill.id)}
+								{@const state = skillState(progress, skill.id)}
+								<li class="node" data-state={state}>
+									<button
+										type="button"
+										data-autofocus={branch === BRANCHES[0] && i === 0 ? true : undefined}
+										aria-disabled={state !== 'open'}
+										aria-describedby="arcade-node-{skill.id}"
+										onclick={() => buy(skill)}
+									>
+										<span class="name"><span class="mark" aria-hidden="true">{state === 'owned' ? '◆' : state === 'locked' ? '·' : '◇'}</span>{nodeName(skill.id)}</span>
+										<span class="cost">{state === 'owned' ? 'unlocked' : state === 'locked' ? 'locked' : `✦ ${skill.cost}`}</span>
+									</button>
+									<p class="what" id="arcade-node-{skill.id}">
+										{UPGRADES[skill.id].text}{#if state !== 'owned'}<span class="sr-only">. {nodeState(skill)}</span>{/if}
+									</p>
+								</li>
+							{/each}
+						</ul>
+					{/each}
+					{@render storageNote()}
+					<ul class="menu">
+						{#if progress.unlocked.length}
+							<li><button type="button" onclick={refundAll}>refund all</button></li>
+						{/if}
+						<li><button type="button" onclick={() => toTitle()}>back</button></li>
+					</ul>
+				</section>
+			{:else if experience.kind === 'upgrade'}
+				<section class="panel upgrade" aria-labelledby="arcade-upgrade" aria-describedby="arcade-upgrade-help">
+					<h2 id="arcade-upgrade">WAVE {offerWave} CLEARED</h2>
+					<p class="tag" id="arcade-upgrade-help">choose one upgrade for this run</p>
+					<ul class="menu choices">
+						{#each choices as id, i (id)}
+							{@const up = UPGRADES[id]}
+							{@const level = (picks[id] ?? 0) + 1}
+							<li>
+								<button type="button" data-autofocus={i === 0 ? true : undefined} onclick={() => choose(id)}>
+									<span class="key" aria-hidden="true">{i + 1}</span>
+									<span class="name">{up.name}{#if up.max > 1}<span class="level"> lv {level}/{up.max}</span>{/if}</span>
+									<span class="what">{up.text}</span>
+								</button>
+							</li>
+						{/each}
+					</ul>
+					{#if !touch}
+						<p class="hint">press 1–{choices.length} or pick with arrows and enter</p>
+					{/if}
+				</section>
 			{:else if experience.kind === 'paused'}
 				<section class="panel" aria-labelledby="arcade-paused">
 					<h2 id="arcade-paused">PAUSED</h2>
@@ -795,6 +999,7 @@
 				<section class="panel" aria-labelledby="arcade-initials">
 					<h2 id="arcade-initials">NEW HIGH SCORE</h2>
 					<p class="score">{pad(experience.result.score)}</p>
+					<p class="dust">+{experience.result.dust} stardust · <span aria-hidden="true">✦</span> {progress.dust} banked</p>
 					<form
 						class="initials"
 						onsubmit={(e) => {
@@ -837,9 +1042,11 @@
 						{r.outcome === 'victory' ? 'all five waves and the boss.' : `reached ${reachedLabel(r.reached)}.`}
 						{#if experience.place >= 0}rank {experience.place + 1}.{/if}
 					</p>
+					<p class="dust">+{r.dust} stardust · <span aria-hidden="true">✦</span> {progress.dust} banked</p>
 					{@render storageNote()}
 					<ul class="menu">
 						<li><button type="button" data-autofocus onclick={start}>play again</button></li>
+						<li><button type="button" onclick={showTree}>skill tree</button></li>
 						<li><button type="button" onclick={() => showScores(experience.kind === 'results' ? experience.place : -1)}>high scores</button></li>
 						<li><button type="button" onclick={() => toTitle()}>title</button></li>
 						<li><button type="button" onclick={exit}>exit</button></li>
@@ -1166,6 +1373,126 @@
 
 	.note.error {
 		color: var(--coral);
+	}
+
+	.dust {
+		margin: 0;
+		color: var(--amber);
+	}
+
+	.dust span {
+		color: var(--cream);
+	}
+
+	/* Eight nodes and their lines outgrow a short screen, so the tree scrolls inside it. */
+	.panel.tree {
+		justify-content: flex-start;
+		gap: 0.3em;
+		overflow-y: auto;
+		overscroll-behavior: contain;
+		touch-action: pan-y;
+		font-size: clamp(10px, 3.9cqw, 15px);
+	}
+
+	.panel.tree .note {
+		max-width: 22em;
+	}
+
+	.panel h3 {
+		margin: 0.5em 0 0;
+		align-self: stretch;
+		font-size: 0.78em;
+		font-weight: 400;
+		letter-spacing: 0.2em;
+		text-transform: uppercase;
+		text-align: left;
+		color: var(--sage);
+		border-bottom: 1px solid color-mix(in srgb, var(--cream) 18%, transparent);
+	}
+
+	.panel.tree .menu {
+		align-self: stretch;
+		margin: 0.15em 0;
+	}
+
+	.node button,
+	.choices button {
+		display: grid;
+		grid-template-columns: 1fr auto;
+		gap: 0 0.8em;
+	}
+
+	.node .mark {
+		display: inline-block;
+		width: 1.1em;
+		color: var(--amber);
+	}
+
+	.node .cost {
+		color: var(--amber);
+	}
+
+	.node[data-state='owned'] .mark,
+	.node[data-state='owned'] .cost {
+		color: var(--teal);
+	}
+
+	.node[data-state='short'] .cost {
+		color: var(--sage);
+	}
+
+	.node[data-state='locked'] button {
+		color: color-mix(in srgb, var(--cream) 50%, transparent);
+	}
+
+	.node[data-state='locked'] .cost,
+	.node[data-state='locked'] .mark {
+		color: inherit;
+	}
+
+	.node .what {
+		margin: 0 0 0.2em 2.7em;
+		font-size: 0.78em;
+		text-align: left;
+		color: var(--sage);
+	}
+
+	.choices {
+		align-self: stretch;
+		gap: 0.45em;
+	}
+
+	.choices button {
+		grid-template-columns: auto 1fr;
+		align-items: baseline;
+		padding: 0.45em 0.7em 0.45em 1.6em;
+		border: 1px solid color-mix(in srgb, var(--cream) 30%, transparent);
+	}
+
+	.choices button:hover,
+	.choices button:focus-visible {
+		border-color: var(--cream);
+	}
+
+	.choices .key {
+		grid-row: span 2;
+		color: var(--amber);
+	}
+
+	.choices .level {
+		color: var(--sage);
+	}
+
+	.choices .what {
+		grid-column: 2;
+		font-size: 0.8em;
+		color: var(--sage);
+	}
+
+	.touch .choices button,
+	.touch .node button,
+	.touch .menu button {
+		min-height: 2.75rem;
 	}
 
 	.score {

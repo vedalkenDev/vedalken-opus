@@ -263,6 +263,20 @@ test('a rock that meets the ship takes a life and breaks', () => {
 	assert.equal(live(g.hazards).length, 0);
 });
 
+test('dash breaks a rock during its burst, but a rock at the end of cooldown can still hit', () => {
+	const g = createGame(3);
+	g.powers.dash = { level: 1, remaining: 8 };
+	g.hazards.rocks.push(rock('large', g.ship.x + 10, g.ship.y));
+	step(g, { x: 0, y: 0, fire: false, dash: { x: 1, y: 0 } }, STEP);
+	assert.equal(g.lives, 3);
+	assert.equal(live(g.hazards).length, 0, 'the burst cleared the rock without spawning fragments');
+	assert.equal(g.score, 0, 'ramming is for escape');
+	while (g.dash.remaining > 0) step(g, { x: 0, y: 0, fire: false }, STEP);
+	g.hazards.rocks.push(rock('medium', g.ship.x, g.ship.y));
+	step(g, { x: 0, y: 0, fire: false, dash: { x: 1, y: 0 } }, STEP);
+	assert.equal(g.lives, 2, 'trying to dash again before cooldown ends leaves the pilot exposed');
+});
+
 test('a shield absorbs an asteroid impact', () => {
 	const g = createGame(1);
 	take(g, {}, 'shield');

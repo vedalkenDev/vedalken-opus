@@ -2,6 +2,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
 	createGame,
+	enemyArmor,
+	POWER_TIME,
 	checkpoint,
 	step,
 	slotPos,
@@ -59,6 +61,7 @@ import {
 	type ScoreEntry
 } from '../src/lib/arcade/scores.ts';
 import { offer, take, type Picks } from '../src/lib/arcade/progress.ts';
+import { drawDash } from '../src/lib/arcade/render.ts';
 
 /** Steers under the nearest target and holds fire. */
 function aim(g: Game) {
@@ -153,20 +156,34 @@ test('respawn grants invulnerability', () => {
 	assert.ok(sawShield);
 });
 
-test('power pickups stack to three, refresh and expire during active play', () => {
+test('repeat pickups stack to three on the original timer and restart at level one after expiry', () => {
 	const g = createGame(1);
-	for (let i = 0; i < 4; i++) {
-		g.drops.push({ x: g.ship.x, y: g.ship.y, power: 'rapid' });
-		step(g, { x: 0, y: 0, fire: false }, STEP);
+	const atShip = (power: keyof Game['powers']) => ({ x: g.ship.x, y: g.ship.y, power });
+	const pickup = () => {
+		g.drops.push(atShip('rapid'));
+		return tick(g);
+	};
+	pickup();
+	assert.deepEqual(g.powers.rapid, { level: 1, remaining: POWER_TIME });
+	take(g, {}, 'linger');
+	for (const level of [2, 3, 3]) {
+		const remaining = g.powers.rapid.remaining - STEP;
+		assert.ok(pickup().some((event) => event.kind === 'power' && event.level === level && event.seconds === remaining));
+		assert.deepEqual(g.powers.rapid, { level, remaining });
 	}
-	assert.equal(g.powers.rapid.level, 3);
-	assert.equal(g.powers.rapid.remaining, 40);
-	step(g, { x: 0, y: 0, fire: false }, 20);
-	g.drops.push({ x: g.ship.x, y: g.ship.y, power: 'rapid' });
-	step(g, { x: 0, y: 0, fire: false }, STEP);
-	assert.equal(g.powers.rapid.remaining, 40);
-	step(g, { x: 0, y: 0, fire: false }, 40);
-	assert.equal(g.powers.rapid.level, 0);
+	g.powers.rapid.remaining = STEP * 2;
+	g.drops.push(atShip('spread'), atShip('rapid'));
+	tick(g);
+	assert.deepEqual(g.powers.rapid, { level: 3, remaining: STEP });
+	assert.deepEqual(g.powers.spread, { level: 1, remaining: POWER_TIME + 15 });
+	assert.deepEqual(pickup(), [
+		{ kind: 'faded', power: 'rapid' },
+		{ kind: 'power', power: 'rapid', level: 1, seconds: POWER_TIME + 15 }
+	]);
+	assert.deepEqual(g.powers.rapid, { level: 1, remaining: POWER_TIME + 15 });
+	g.powers.rapid.remaining = STEP;
+	assert.deepEqual(tick(g), [{ kind: 'faded', power: 'rapid' }]);
+	assert.deepEqual(g.powers.rapid, { level: 0, remaining: 0 });
 });
 
 test('spread adds projectiles and dash requires its power and respects cooldown', () => {
@@ -185,6 +202,32 @@ test('spread adds projectiles and dash requires its power and respects cooldown'
 	assert.equal(g.dash.direction.x, 1);
 });
 
+test('reduced motion keeps the dash cues and suppresses the moving trail', () => {
+	const g = createGame(1);
+	const paint = (reduced: boolean) => {
+		const marks: [string, number, number][] = [];
+		drawDash({ font: '', fillStyle: '', fillText: (glyph, x, y) => marks.push([glyph, x, y]) }, g, reduced);
+		return marks;
+	};
+	assert.deepEqual(paint(false), []);
+	assert.deepEqual(paint(true), []);
+	g.drops.push({ x: g.ship.x, y: g.ship.y, power: 'dash' });
+	tick(g);
+	const steady = paint(true);
+	const animated = paint(false);
+	assert.equal(steady.length, 2, 'the power has a visible indicator');
+	g.time += 0.15;
+	assert.deepEqual(paint(true), steady);
+	assert.notDeepEqual(paint(false), animated);
+	tick(g, { ...idle, dash: { x: 1, y: 0 } });
+	const active = paint(true);
+	assert.equal(active.length, 3, 'the direction cue is visible during the dash');
+	assert.ok(active[2][1] > g.ship.x, 'the cue appears in the direction of travel');
+	assert.ok(paint(false).some(([, x]) => x < g.ship.x - 18), 'the normal rendering draws a trail behind the ship');
+	g.time += 0.15;
+	assert.deepEqual(paint(true), active);
+});
+
 test('power timers keep running while the ship respawns', () => {
 	const g = createGame(1);
 	g.powers.dash = { level: 2, remaining: 20 };
@@ -195,7 +238,7 @@ test('power timers keep running while the ship respawns', () => {
 	assert.equal(g.powers.dash.remaining, 18.5);
 });
 
-test('powered enemies produce seeded drops at a roughly even rate', () => {
+test('eligible carriers drop their own pickup approximately 10% of the time', () => {
 	let drops = 0;
 	for (let seed = 1; seed <= 1000; seed++) {
 		const g = createGame(seed);
@@ -208,7 +251,7 @@ test('powered enemies produce seeded drops at a roughly even rate', () => {
 			drops++;
 		}
 	}
-	assert.ok(drops > 450 && drops < 550, `drops: ${drops}`);
+	assert.ok(drops > 75 && drops < 125, `drops: ${drops}`);
 });
 
 const idle = { x: 0, y: 0, fire: false };
@@ -253,11 +296,12 @@ const arrive = (g: Game, round: Round) => {
 	return settle(g);
 };
 
-/** Still bullets on every enemy, one per hit point, so the whole formation dies in one step. */
+/** Still bullets on every enemy, enough to remove its hull through any armour in one step. */
 function wipe(g: Game) {
 	for (const e of g.enemies) {
 		if (e.kind === 'prism') e.ward = { kind: 'open', t: 1 };
-		for (let i = 0; i < e.hp; i++) g.bullets.push(pellet(e));
+		const hits = Math.ceil(e.hp / (1 - enemyArmor(e, g.reached)));
+		for (let i = 0; i < hits; i++) g.bullets.push(pellet(e));
 	}
 	return tick(g);
 }
@@ -315,7 +359,8 @@ test('a formation wiped in one step regroups once, pays the wave bonus once, and
 	const g = createGame(5);
 	arrive(g, { wave: 1, formation: 1 });
 	g.powers.rapid = { level: 2, remaining: 30 };
-	g.drops.push({ x: 40, y: 20, power: 'dash' });
+	const carried = { x: 40, y: 20, power: 'dash' } as const;
+	g.drops.push({ ...carried });
 	const start = g.time;
 	const score = g.score;
 	let events = wipe(g);
@@ -333,8 +378,7 @@ test('a formation wiped in one step regroups once, pays the wave bonus once, and
 	assert.ok(regroup.kind === 'wave' && regroup.formation === 2);
 	assert.equal(g.powers.rapid.level, 2);
 	assert.ok(Math.abs(g.powers.rapid.remaining - (30 - (g.time - start))) < 1e-6);
-	assert.equal(g.drops.length, 1);
-	assert.equal(g.drops[0].power, 'dash');
+	assert.ok(g.drops.some(({ x, y, power }) => x === carried.x && y > carried.y && power === carried.power));
 
 	events = wipe(g);
 	for (let i = 0; i < 4; i++) events.push(...tick(g));
@@ -346,7 +390,7 @@ test('a formation wiped in one step regroups once, pays the wave bonus once, and
 			{ kind: 'banner', next: { wave: 2, formation: 1 } }
 		]
 	);
-	assert.equal(g.score - score, 10 * 50 + 5 * 100 + 5 * 50 + 250);
+	assert.equal(g.score - score, 20 * 50 + 5 * 100 + 250);
 	assert.equal(g.reached, 1);
 });
 
@@ -374,6 +418,7 @@ test('new kinds arrive one per round, each with a longer introduction', () => {
 	const intro = ROUNDS.map((round) => [`${round.wave}.${round.formation}`, newcomers(round)]).filter(([, kinds]) => kinds.length);
 	assert.deepEqual(intro, [
 		['1.2', ['comet']],
+		['2.1', ['wisp']],
 		['2.2', ['moth']],
 		['4.1', ['warden']],
 		['4.2', ['prism']]
@@ -390,26 +435,48 @@ test('a comet flares in its slot for a fixed beat, then dives faster than a dron
 		g.enemies = [{ ...base, motion: { kind: 'formation' }, kind, power }];
 		const e = g.enemies[0];
 		const slot: Vec = { x: 0, y: 0 };
+		const warnedAt = g.ship.x;
 		let held = 0;
 		while (e.motion.kind !== 'diving' && held < 600) {
-			tick(g);
+			tick(g, { ...idle, x: held > 0 ? 1 : 0 });
 			if (e.motion.kind !== 'poised') continue;
+			assert.equal(e.motion.targetX, warnedAt, 'the warning commits the dive to its original target');
 			held++;
 			slotPos(g, e.slot!, slot);
 			assert.deepEqual({ x: e.x, y: e.y }, slot, 'a poised comet holds its slot');
 		}
 		assert.equal(e.motion.kind, 'diving');
+		assert.equal(Math.abs(e.motion.path.c.x - warnedAt), 60, 'the ship can move away without the dive retargeting');
 		return { held: held * STEP, motion: e.motion };
 	};
 	const comet = flight('comet');
 	const drone = flight('drone');
-	assert.equal(drone.held, 0, 'drones dive without a tell');
+	assert.ok(drone.held >= 0.3 && drone.held < comet.held, 'drones give a shorter warning before they dive');
 	assert.ok(comet.held >= POISE - 1e-9 && comet.held <= POISE + 2 * STEP, `poised ${comet.held}`);
 	assert.ok(comet.motion.kind === 'diving' && drone.motion.kind === 'diving');
 	assert.ok(comet.motion.path.dur < drone.motion.path.dur * 0.75, `${comet.motion.path.dur} vs ${drone.motion.path.dur}`);
 	assert.equal(comet.motion.shots, drone.motion.shots - 1, 'speed costs the comet a shot');
 	const fastest = flight('comet', 'dash', 5);
 	assert.ok(fastest.motion.kind === 'diving' && fastest.motion.path.dur >= 1.1, 'even a dash comet in wave 5 gives a second to react');
+});
+
+test('divers launch shots far enough above the ship zone to give the pilot reaction time', () => {
+	const shoot = (y: number) => {
+		const e: Enemy = {
+			...base, kind: 'drone', slot: null, x: 60, y,
+			motion: {
+				kind: 'diving', t: 0.5, shots: 1, nextShot: 0.49, speed: 1,
+				path: { a: { x: 60, y }, b: { x: 60, y }, c: { x: 60, y }, d: { x: 60, y }, dur: 1 }
+			}
+		};
+		const g = createGame(1);
+		g.stage = { kind: 'wave', wave: 1, formation: 1, diveIn: Infinity };
+		g.enemies = [e];
+		tick(g);
+		return g.bullets.filter(({ from }) => from === 'enemy');
+	};
+	assert.equal(shoot(ZONE_TOP - 40).length, 1);
+	assert.equal(shoot(ZONE_TOP - 5).length, 0);
 });
 
 test('a moth sidesteps the first shot, then rests long enough for the next shot to land', () => {
@@ -538,8 +605,34 @@ test('every enemy kind can carry a power and drop it', () => {
 			assert.equal(g.enemies.length, 0, kind);
 			drops += g.drops.length;
 		}
-		assert.ok(drops > 70 && drops < 130, `${kind} drops ${drops}`);
+		assert.ok(drops > 15 && drops < 45, `${kind} drops ${drops}`);
 	}
+});
+
+test('late wardens have more hull and armour, and returning wardens take full damage', () => {
+	const shoot = (wave: 4 | 9) => {
+		const g = createGame(11);
+		arrive(g, { wave, formation: 1 });
+		const e = g.enemies.find(({ kind }) => kind === 'warden');
+		assert.ok(e);
+		const startingHp = e.hp;
+		g.bullets.push(pellet(e));
+		assert.ok(tick(g).some((event) => event.kind === 'hit'));
+		const guardedHit = startingHp - e.hp;
+		e.motion = { kind: 'returning' };
+		e.y -= 6;
+		const before = e.hp;
+		g.bullets.push(pellet(e));
+		assert.ok(tick(g).some((event) => event.kind === 'hit'));
+		assert.ok(Math.abs(before - e.hp - 1) < 1e-8);
+		return { startingHp, guardedHit };
+	};
+	const early = shoot(4);
+	const late = shoot(9);
+	assert.equal(early.startingHp, 4);
+	assert.equal(late.startingHp, 6);
+	assert.ok(Math.abs(early.guardedHit - 0.62) < 1e-8);
+	assert.ok(Math.abs(late.guardedHit - 0.56) < 1e-8);
 });
 
 /** Plays a guardian's banner and arrival through, shielded, until it is ready to fight. */
@@ -594,7 +687,7 @@ test('the Sentinel only reverses its ring in phase two, and always braces first'
 		assert.ok(boss.spin > last, 'phase one turns one way only');
 		last = boss.spin;
 	}
-	boss.hp = BOSS_HP.sentinel / 2 + 1;
+	boss.hp = BOSS_HP.sentinel / 2 + 0.5;
 	g.bullets.push(onRing(boss, boss.spin));
 	assert.ok(tick(g).some((e) => e.kind === 'bossPhase' && e.boss === 'sentinel'));
 	while (boss.mood.kind !== 'fighting') tick(g);
@@ -620,6 +713,37 @@ test('the Sentinel only reverses its ring in phase two, and always braces first'
 		still = 0;
 	}
 	assert.ok(reversals >= 4, `reversals ${reversals}`);
+});
+
+test('a guardian mitigates damage during its attack and opens up during recovery', () => {
+	const { g, boss } = guardian('manta');
+	boss.move = { kind: 'sting', t: 0 };
+	const full = boss.hp;
+	g.bullets.push(pellet(boss));
+	tick(g);
+	assert.ok(Math.abs(full - boss.hp - 0.7) < 1e-8);
+	boss.move = { kind: 'glide', t: 1 };
+	const guarded = boss.hp;
+	g.bullets.push(pellet(boss));
+	tick(g);
+	assert.equal(guarded - boss.hp, 1);
+});
+
+test('stacked spread and twin cannons share one guardian damage allowance per volley', () => {
+	const { g, boss } = guardian('manta');
+	boss.move = { kind: 'glide', t: 10 };
+	g.ship.y = ZONE_TOP;
+	g.powers.spread = { level: 3, remaining: POWER_TIME };
+	g.powers.rapid = { level: 3, remaining: POWER_TIME };
+	take(g, {}, 'twin');
+	const full = boss.hp;
+	for (let volley = 1; volley <= 2; volley++) {
+		g.ship.x = boss.x;
+		tick(g, { x: 0, y: 0, fire: true });
+		assert.equal(g.bullets.filter(({ from }) => from === 'player').length, 14);
+		for (let i = 0; i < 60; i++) tick(g);
+		assert.equal(full - boss.hp, 1.5 * volley);
+	}
 });
 
 test('the Sentinel marks its lance for AIM, and the lance only burns inside its column', () => {

@@ -2,7 +2,9 @@
  * Cosmic arcade simulation. Plain data plus a fixed-step update: no DOM, no clocks, no randomness
  * outside the seeded generator. The overlay owns one Game, steps it, and drains `events`.
  */
-import { chipRock, clearHazards, createHazards, enterWave, hazardPlan, rockAt, smashRock, stepHazards, touchHazard, ROCK_R, type Hazards } from './hazards.ts';
+import { chipRock, clearHazards, createHazards, enterWave, hazardPlan, rockAt, sectorBegins, smashRock, stepHazards, touchHazard, ROCK_R, type Hazards } from './hazards.ts';
+import { planEncounters, roundModifier, type EncounterPlan } from './rounds.ts';
+import { EVADE_COOLDOWN, EVADE_TIME, FUSE_COOLDOWN, SHIPS, SPLIT_OFFSET, shipFrame, type ShipFrame, type ShipId } from './ships.ts';
 
 export const W = 240;
 export const H = 320;
@@ -35,6 +37,7 @@ const REGROUP = 1.2;
 const INTRO = 2.6;
 /** A comet flares in its slot for this long before it dives. */
 export const POISE = 0.45;
+const DIVE_TELL = 0.32;
 const COMET_PACE = 1.55;
 /** Upper bound on any dive's path speed, so carrier and kind bonuses never stack into an unreadable dive. */
 const MAX_DIVE = 2.2;
@@ -90,7 +93,7 @@ export const BROOD = 0.8;
 export const STING = 0.6;
 
 export type Vec = { x: number; y: number };
-export type Input = { x: number; y: number; fire: boolean; dash?: Vec };
+export type Input = { x: number; y: number; fire: boolean; dash?: Vec; special?: boolean };
 export type Power = 'rapid' | 'spread' | 'dash';
 export const POWERS: readonly Power[] = ['rapid', 'spread', 'dash'];
 export type Outcome = 'victory' | 'defeat';
@@ -127,7 +130,7 @@ export const WAVES: readonly WaveSpec[] = [
 		name: 'Outer drift',
 		formations: [
 			{ rows: ['drone', 'drone'], cols: 5, diveEvery: 2.6, divers: 1, shots: 1, speed: 1 },
-			{ rows: ['comet', 'drone'], cols: 5, diveEvery: 2.4, divers: 1, shots: 1, speed: 1.04 }
+			{ rows: ['comet', 'drone', 'drone'], cols: 5, diveEvery: 2.4, divers: 1, shots: 1, speed: 1.04 }
 		]
 	},
 	{
@@ -168,22 +171,22 @@ export const WAVES: readonly WaveSpec[] = [
 	{
 		name: 'Tidal dark',
 		formations: [
-			{ rows: ['moth', 'warden', 'comet', 'moth'], cols: 6, diveEvery: 1.3, divers: 3, shots: 2, speed: 1.38 },
-			{ rows: ['prism', 'comet', 'wisp', 'prism'], cols: 6, diveEvery: 1.25, divers: 4, shots: 2, speed: 1.4 }
+			{ rows: ['moth', 'warden', 'comet', 'moth'], cols: 6, diveEvery: 1.4, divers: 3, shots: 2, speed: 1.38 },
+			{ rows: ['prism', 'comet', 'wisp', 'prism'], cols: 6, diveEvery: 1.35, divers: 3, shots: 2, speed: 1.4 }
 		]
 	},
 	{
 		name: 'Unlit choir',
 		formations: [
-			{ rows: ['warden', 'moth', 'prism', 'comet'], cols: 6, diveEvery: 1.2, divers: 4, shots: 3, speed: 1.42 },
-			{ rows: ['prism', 'warden', 'comet', 'moth', 'drone'], cols: 6, diveEvery: 1.15, divers: 4, shots: 3, speed: 1.44 }
+			{ rows: ['warden', 'moth', 'prism', 'comet'], cols: 6, diveEvery: 1.3, divers: 3, shots: 2, speed: 1.42 },
+			{ rows: ['prism', 'warden', 'comet', 'moth', 'drone'], cols: 6, diveEvery: 1.25, divers: 3, shots: 3, speed: 1.44 }
 		]
 	},
 	{
 		name: 'Last light',
 		formations: [
-			{ rows: ['warden', 'prism', 'moth', 'comet', 'wisp'], cols: 6, diveEvery: 1.1, divers: 4, shots: 3, speed: 1.46 },
-			{ rows: ['prism', 'warden', 'moth', 'comet', 'warden'], cols: 6, diveEvery: 1.05, divers: 4, shots: 3, speed: 1.5 }
+			{ rows: ['warden', 'prism', 'moth', 'comet', 'wisp'], cols: 6, diveEvery: 1.25, divers: 3, shots: 3, speed: 1.46 },
+			{ rows: ['prism', 'warden', 'moth', 'comet', 'warden'], cols: 6, diveEvery: 1.2, divers: 4, shots: 3, speed: 1.5 }
 		]
 	}
 ];
@@ -199,12 +202,13 @@ export const checkpoint = (reached: Reached): number => RUN.indexOf(reached) + 1
 export const BOSS_NAME: Record<BossId, string> = { sentinel: 'Starforged Sentinel', manta: 'Astral Manta', unwritten: 'The Unwritten' };
 /** How the HUD and the scoreboard name a guardian in a word or two. */
 export const BOSS_SHORT: Record<BossId, string> = { sentinel: 'sentinel', manta: 'manta', unwritten: 'the unwritten' };
-export const BOSS_HP: Record<BossId, number> = { sentinel: 48, manta: 64, unwritten: 90 };
+export const BOSS_HP: Record<BossId, number> = { sentinel: 68, manta: 100, unwritten: 134 };
+const BOSS_HIT_SCORES: Record<BossId, number> = { sentinel: 480, manta: 640, unwritten: 900 };
 /** What each guardian asks of the pilot, shown and announced on its warning banner. */
 export const BOSS_LORE: Record<BossId, string> = {
-	sentinel: 'shoot through the gaps in its turning armour',
-	manta: 'leave the marked lane before it sweeps',
-	unwritten: 'something unwritten stirs'
+	sentinel: 'aim for the ring gaps. strike while it braces',
+	manta: 'leave the marked lane. strike as it climbs',
+	unwritten: 'leave the lash mark. strike as it retracts'
 };
 /** Paid when a guardian other than the last burns out, plus 500 a life. One lost life comes back. */
 const GUARDIAN_BONUS: Record<BossId, number> = { sentinel: 2000, manta: 3000, unwritten: 5000 };
@@ -221,12 +225,14 @@ export const ENEMY_TONE: Record<EnemyKind, Tone> = {
 	fry: 'teal'
 };
 const POINTS: Record<EnemyKind, number> = { drone: 50, wisp: 80, warden: 150, comet: 100, moth: 120, prism: 130, fry: 40 };
-const HP: Record<EnemyKind, number> = { drone: 1, wisp: 1, warden: 2, comet: 1, moth: 1, prism: 1, fry: 1 };
+const HP: Record<EnemyKind, number> = { drone: 1, wisp: 2, warden: 3, comet: 1, moth: 2, prism: 2, fry: 1 };
+const ARMOR = { wisp: 0.16, warden: 0.32 };
 /** What a newcomer does, shown and announced the first round it flies. */
 export const LORE: Partial<Record<EnemyKind, string>> = {
 	comet: 'flares, then dives fast',
 	moth: 'sidesteps one shot, then rests',
-	warden: 'takes two hits',
+	wisp: 'armour drops during a dive',
+	warden: 'heavy armour drops during a dive',
 	prism: 'shuts for half a second, then opens'
 };
 const SPARKS = ['*', '+', '·', 'x', '°', '.'];
@@ -238,9 +244,9 @@ type Path = { a: Vec; b: Vec; c: Vec; d: Vec; dur: number };
 export type EnemyMotion =
 	| { kind: 'entering'; path: Path; t: number }
 	| { kind: 'formation' }
-	/** A comet's tell: it holds its slot and flares before diving. */
-	| { kind: 'poised'; t: number; shots: number; speed: number }
-	| { kind: 'diving'; path: Path; t: number; shots: number; nextShot: number; speed: number }
+	/** The attacker flares in its slot before diving. */
+	| { kind: 'poised'; t: number; shots: number; speed: number; targetX: number; aim?: Vec }
+	| { kind: 'diving'; path: Path; t: number; shots: number; nextShot: number; speed: number; aim?: Vec }
 	| { kind: 'returning' };
 
 /** A moth's sidestep. `t` counts up while evading and down while resting. */
@@ -274,9 +280,14 @@ export type Bullet = {
 	vy: number;
 	from: 'player' | 'enemy';
 	spent: boolean;
+	/** Player bolts fired together share their guardian damage allowance. */
+	volley?: { bossDamageLeft: number };
 	/** Further enemies a piercing shot passes through, and the ones it has already struck. */
 	pierce?: number;
 	struck?: number[];
+	/** Extra hit radius against ordinary enemies. */
+	caliber?: number;
+	damage?: number;
 };
 
 export type Particle = { x: number; y: number; vx: number; vy: number; life: number; max: number; glyph: string; tone: Tone };
@@ -374,6 +385,12 @@ export type GameEvent =
 	| { kind: 'banner'; next: Next }
 	| { kind: 'formationCleared'; round: Round }
 	| { kind: 'cleared'; wave: WaveNumber; bonus: number }
+	| { kind: 'lockedAim' }
+	| { kind: 'cometMarked' }
+	| { kind: 'cache'; power: Power }
+	| { kind: 'intercepted' }
+	| { kind: 'split'; active: boolean }
+	| { kind: 'evade' }
 	| { kind: 'blocked' }
 	| { kind: 'bossPhase'; boss: BossId }
 	| { kind: 'bossDown'; boss: BossId }
@@ -408,12 +425,38 @@ export type Mods = {
 	linger: number;
 	/** Added chance that a carrier drops its pickup. */
 	luck: number;
+	boltSpeed: number;
+	caliber: number;
+	pursuit: number;
+	armorCut: number;
+	pointDefense: boolean;
+	slim: number;
+	reboot: number;
+	scoop: number;
+	dropSlow: number;
+	vent: boolean;
+	climb: number;
+	skim: number;
+	breakaway: number;
+	boost: boolean;
+	dashLength: number;
+	phase: boolean;
 };
 
-export const baseMods = (): Mods => ({ speed: 1, fireRate: 1, shotCap: 0, twin: false, pierce: 0, shields: 0, guard: 0, magnet: 0, linger: 0, luck: 0 });
+export const baseMods = (): Mods => ({
+	speed: 1, fireRate: 1, shotCap: 0, twin: false, pierce: 0, shields: 0, guard: 0, magnet: 0, linger: 0, luck: 0,
+	boltSpeed: 1, caliber: 0, pursuit: 0, armorCut: 0, pointDefense: false, slim: 0, reboot: 0,
+	scoop: 0, dropSlow: 0, vent: false, climb: 0, skim: 0, breakaway: 0, boost: false, dashLength: 0, phase: false
+});
 
 /** Seconds a timed pickup lasts before upgrades. */
 export const POWER_TIME = 40;
+const POWER_CAP = 3;
+const DROP_CHANCE = 0.10;
+const MAX_DROP_CHANCE = 0.15;
+const BOSS_VOLLEY_DAMAGE = 1.5;
+export const DASH_TIME = 0.16;
+export const FRONT_LINE = (ZONE_TOP + ZONE_BOTTOM) / 2;
 
 export type Game = {
 	seed: number;
@@ -422,6 +465,7 @@ export type Game = {
 	lives: number;
 	reached: Reached;
 	ship: Ship;
+	frame: ShipFrame;
 	enemies: Enemy[];
 	bullets: Bullet[];
 	particles: Particle[];
@@ -431,6 +475,8 @@ export type Game = {
 	mods: Mods;
 	/** Shield charges left this wave. */
 	shield: number;
+	intercept: boolean;
+	encounters: EncounterPlan;
 	stage: Stage;
 	shake: number;
 	nextId: number;
@@ -473,7 +519,7 @@ const segDist2 = (p: Vec, a: Vec, b: Vec) => {
 	return (p.x - a.x - dx * u) ** 2 + (p.y - a.y - dy * u) ** 2;
 };
 
-export function createGame(seed = 1, mods: Mods = baseMods()): Game {
+export function createGame(seed = 1, mods: Mods = baseMods(), id: ShipId = 'basic'): Game {
 	return {
 		seed,
 		time: 0,
@@ -481,6 +527,7 @@ export function createGame(seed = 1, mods: Mods = baseMods()): Game {
 		lives: LIVES,
 		reached: 1,
 		ship: { kind: 'alive', x: W / 2, y: ZONE_BOTTOM - 6, invuln: 0, cooldown: 0 },
+		frame: shipFrame(id),
 		enemies: [],
 		bullets: [],
 		particles: [],
@@ -489,6 +536,8 @@ export function createGame(seed = 1, mods: Mods = baseMods()): Game {
 		dash: { direction: { x: 0, y: 0 }, remaining: 0, cooldown: 0 },
 		mods,
 		shield: mods.shields,
+		intercept: mods.pointDefense,
+		encounters: planEncounters(seed, ROUNDS, (round) => newcomers(round).length > 0 || sectorBegins(round) !== null),
 		stage: { kind: 'banner', next: ROUNDS[0], t: 0 },
 		shake: 0,
 		nextId: 1,
@@ -529,7 +578,9 @@ export function dodgeShift(dodge: Dodge): number {
 /** World position of a formation slot. The grid sways and breathes. */
 export function slotPos(g: Game, slot: Vec, out: Vec): void {
 	const breathe = 1 + Math.sin(g.time * 1.4) * 0.03;
-	out.x = W / 2 + Math.sin(g.time * 0.5) * 8 + slot.x * PITCH_X * breathe;
+	const opposing = g.stage.kind === 'wave' && roundModifier(g.encounters, g.stage) === 'drift';
+	const sway = opposing ? Math.sin(g.time * 0.9) * (slot.y % 2 ? -16 : 16) : Math.sin(g.time * 0.5) * 8;
+	out.x = W / 2 + sway + slot.x * PITCH_X * breathe;
 	out.y = 42 + slot.y * PITCH_Y * breathe;
 }
 
@@ -573,7 +624,7 @@ export function step(g: Game, input: Input, dt: number): void {
 		}
 		g.dash.cooldown = Math.max(0, g.dash.cooldown - dt);
 		for (const drop of g.drops) {
-			drop.y += 38 * dt;
+			drop.y += 38 * (1 - g.mods.dropSlow) * dt;
 			if (g.ship.kind !== 'alive') continue;
 			const near = dist2(drop, g.ship);
 			if (g.mods.magnet > 0 && near < g.mods.magnet ** 2 && near > 0) {
@@ -582,11 +633,21 @@ export function step(g: Game, input: Input, dt: number): void {
 				drop.x += ((g.ship.x - drop.x) / d) * pull;
 				drop.y += ((g.ship.y - drop.y) / d) * pull;
 			}
-			if (dist2(drop, g.ship) < 14 ** 2) {
+			if (hullDistance(g.ship, drop, splitOffset(g.frame)) < (14 + g.mods.scoop) ** 2) {
 				const effect = g.powers[drop.power];
-				effect.level = Math.min(3, effect.level + 1);
-				effect.remaining = POWER_TIME + g.mods.linger;
+				if (effect.remaining <= 0) {
+					effect.level = 1;
+					effect.remaining = POWER_TIME + g.mods.linger;
+				} else {
+					effect.level = Math.min(POWER_CAP, effect.level + 1);
+				}
 				g.events.push({ kind: 'power', power: drop.power, level: effect.level, seconds: effect.remaining });
+				if (g.mods.vent) {
+					for (const bullet of g.bullets) {
+						if (bullet.from === 'enemy' && dist2(bullet, g.ship) < 38 ** 2) bullet.spent = true;
+					}
+					burst(g, g.ship.x, g.ship.y, 'teal', 12, 75, ['·', '+']);
+				}
 				drop.y = H + 20;
 			}
 		}
@@ -618,6 +679,8 @@ export function step(g: Game, input: Input, dt: number): void {
 		b.y += b.vy * dt;
 	}
 	collide(g);
+	g.dash.remaining = Math.max(0, g.dash.remaining - dt);
+	if (g.frame.id === 'dodger') g.frame.evade = Math.max(0, g.frame.evade - dt);
 	g.bullets = g.bullets.filter((b) => !b.spent && b.y > -12 && b.y < H + 12 && b.x > -12 && b.x < W + 12);
 	g.enemies = g.enemies.filter((e) => e.hp > 0);
 	for (const p of g.particles) {
@@ -631,6 +694,10 @@ export function step(g: Game, input: Input, dt: number): void {
 }
 
 function announce(g: Game, next: Next) {
+	if (typeof next !== 'string') {
+		const modifier = roundModifier(g.encounters, next);
+		if (modifier === 'clear' || modifier === 'debris' || modifier === 'comet') clearHazards(g.hazards);
+	}
 	g.stage = { kind: 'banner', next, t: 0 };
 	g.events.push({ kind: 'banner', next });
 }
@@ -640,10 +707,10 @@ function announceAfter(g: Game, reached: Exclude<Reached, 'unwritten'>) {
 	announce(g, typeof next === 'number' ? { wave: next, formation: 1 } : next);
 }
 
-function spawn(g: Game, kind: EnemyKind, slot: Vec, at: Vec, motion: EnemyMotion): Enemy {
+function spawn(g: Game, kind: EnemyKind, slot: Vec, at: Vec, motion: EnemyMotion, wave: WaveNumber): Enemy {
 	const core: EnemyCore = {
 		id: g.nextId++,
-		hp: HP[kind],
+		hp: HP[kind] + Math.floor(wave / 3),
 		slot,
 		x: at.x,
 		y: at.y,
@@ -686,7 +753,7 @@ function begin(g: Game, next: Next) {
 				d: { x: 0, y: 0 },
 				dur: 1.9 / spec.speed
 			};
-			g.enemies.push(spawn(g, kind, slot, a, { kind: 'entering', t: -(r * 0.7 + order * 0.11), path }));
+			g.enemies.push(spawn(g, kind, slot, a, { kind: 'entering', t: -(r * 0.7 + order * 0.11), path }, next.wave));
 		}
 	});
 }
@@ -701,6 +768,7 @@ function waveStep(g: Game, st: Extract<Stage, { kind: 'wave' }>, dt: number) {
 		const bonus = 250 * st.wave;
 		g.score += bonus;
 		g.shield = g.mods.shields;
+		g.intercept = g.mods.pointDefense;
 		g.events.push({ kind: 'cleared', wave: st.wave, bonus });
 		announceAfter(g, st.wave);
 		return;
@@ -709,46 +777,49 @@ function waveStep(g: Game, st: Extract<Stage, { kind: 'wave' }>, dt: number) {
 	st.diveIn -= dt;
 	if (st.diveIn > 0) return;
 	const spec = formationSpec(st);
+	const modifier = roundModifier(g.encounters, st);
+	const relay = modifier === 'relay';
 	// Stragglers dive harder so a formation never stalls.
 	const urgency = g.enemies.length <= 4 ? 0.5 : 1;
-	st.diveIn = spec.diveEvery * urgency * (0.75 + rand(g) * 0.5);
+	st.diveIn = spec.diveEvery * urgency * (relay ? 0.72 : 1) * (0.75 + rand(g) * 0.5);
 	const busy = g.enemies.filter((e) => e.motion.kind === 'diving' || e.motion.kind === 'poised').length;
 	const ready = g.enemies.filter((e) => e.motion.kind === 'formation' && !(e.kind === 'moth' && e.dodge.kind === 'evading'));
-	let n = Math.min(spec.divers - busy, ready.length);
+	let n = Math.min((relay ? 1 : spec.divers) - busy, ready.length);
+	const aim = modifier === 'lock' && n > 0 ? { x: g.ship.x, y: g.ship.y } : undefined;
+	if (aim) g.events.push({ kind: 'lockedAim' });
 	while (n-- > 0) {
 		const [e] = ready.splice(Math.floor(rand(g) * ready.length), 1);
-		if (e.kind === 'comet') e.motion = { kind: 'poised', t: 0, shots: spec.shots, speed: spec.speed };
-		else dive(g, e, spec.shots, spec.speed);
+		e.motion = { kind: 'poised', t: 0, shots: spec.shots, speed: spec.speed, targetX: g.ship.x, aim };
 	}
 }
 
-function dive(g: Game, e: Enemy, shots: number, speed: number) {
+function dive(g: Game, e: Enemy, shots: number, speed: number, targetX = g.ship.x, aim?: Vec) {
 	if (e.power === 'dash') speed *= 1.4;
 	// A comet trades a shot for speed; its bullets fly at the formation's pace.
 	if (e.kind === 'comet') shots = Math.max(0, shots - 1);
 	if (e.power === 'rapid') shots += 2;
 	const pace = Math.min(MAX_DIVE, speed * (e.kind === 'comet' ? COMET_PACE : 1));
 	const side = e.x < W / 2 ? -1 : 1;
-	const sx = g.ship.x;
 	e.motion = {
 		kind: 'diving',
 		t: 0,
 		shots,
 		speed,
+		aim,
 		nextShot: 0.3 + rand(g) * 0.15,
 		path: {
 			a: { x: e.x, y: e.y },
 			b: { x: e.x + side * 38, y: e.y - 34 },
-			c: { x: sx - side * 60, y: H * 0.66 },
-			d: { x: clamp(sx + side * (20 + rand(g) * 30), 10, W - 10), y: H + 24 },
+			c: { x: targetX - side * 60, y: H * 0.66 },
+			d: { x: clamp(targetX + side * (20 + rand(g) * 30), 10, W - 10), y: H + 24 },
 			dur: (2.5 + rand(g) * 0.4) / pace
 		}
 	};
 }
 
-function enemyShot(g: Game, x: number, y: number, speed: number) {
-	const dx = g.ship.x + (rand(g) - 0.5) * 24 - x;
-	const dy = Math.max(40, g.ship.y - y);
+function enemyShot(g: Game, x: number, y: number, speed: number, aim?: Vec) {
+	const dx = (aim?.x ?? g.ship.x + (rand(g) - 0.5) * 24) - x;
+	const dy = Math.max(40, aim ? aim.y - (y + 8) : g.ship.y - y);
 	const len = Math.hypot(dx, dy);
 	const v = 100 * speed;
 	g.bullets.push({ x, y: y + 8, vx: (dx / len) * v, vy: (dy / len) * v, from: 'enemy', spent: false });
@@ -790,7 +861,7 @@ function dodgeStep(g: Game, e: Extract<Enemy, { kind: 'moth' }>, dt: number): Do
 		return t >= DODGE_OUT + DODGE_HOLD + DODGE_BACK ? { kind: 'resting', t: DODGE_REST } : { kind: 'evading', t, dir: d.dir };
 	}
 	if (d.kind === 'resting') return d.t - dt > 0 ? { kind: 'resting', t: d.t - dt } : { kind: 'ready' };
-	if ((e.motion.kind !== 'formation' && e.motion.kind !== 'diving') || e.y > ZONE_TOP - 30) return d;
+	if (e.motion.kind !== 'formation' || e.y > ZONE_TOP - 30) return d;
 	for (const b of g.bullets) {
 		if (b.from !== 'player' || b.spent || b.vy >= 0) continue;
 		const dy = b.y - e.y;
@@ -824,17 +895,17 @@ function move(g: Game, e: Enemy, dt: number) {
 		case 'poised':
 			if (e.slot) slotPos(g, e.slot, e);
 			m.t += dt;
-			if (m.t >= POISE && g.ship.kind === 'alive') dive(g, e, m.shots, m.speed);
+			if (m.t >= (e.kind === 'comet' ? POISE : DIVE_TELL) && g.ship.kind === 'alive') dive(g, e, m.shots, m.speed, m.targetX, m.aim);
 			break;
 		case 'diving': {
 			m.t += dt;
 			const u = m.t / m.path.dur;
 			bez(m.path, Math.min(1, u), e);
-			if (m.shots > 0 && u >= m.nextShot && g.stage.kind !== 'ended') {
+			if (m.shots > 0 && u >= m.nextShot && e.y < ZONE_TOP - 28 && g.stage.kind !== 'ended') {
 				m.shots--;
 				m.nextShot += e.power === 'rapid' ? 0.10 : 0.18;
-				enemyShot(g, e.x, e.y, m.speed);
-				if (e.power === 'spread') enemyShot(g, e.x + 7, e.y, m.speed);
+				enemyShot(g, e.x, e.y, m.speed, m.aim);
+				if (e.power === 'spread') enemyShot(g, e.x + 7, e.y, m.speed, m.aim ? { x: m.aim.x + 12, y: m.aim.y } : undefined);
 			}
 			if (u < 1) break;
 			if (!e.slot) {
@@ -873,9 +944,11 @@ function move(g: Game, e: Enemy, dt: number) {
 
 function shipStep(g: Game, input: Input, dt: number) {
 	const s = g.ship;
+	const frame = g.frame;
+	if (frame.id === 'dodger' || frame.id === 'twin') frame.cooldown = Math.max(0, frame.cooldown - dt);
 	if (s.kind === 'down') {
 		s.t += dt;
-		if (s.t >= RESPAWN) {
+		if (s.t >= RESPAWN - g.mods.reboot) {
 			g.ship = { kind: 'alive', x: W / 2, y: ZONE_BOTTOM - 6, invuln: INVULN + g.mods.guard, cooldown: 0.3 };
 			for (const b of g.bullets) if (b.from === 'enemy') b.spent = true;
 		}
@@ -888,20 +961,34 @@ function shipStep(g: Game, input: Input, dt: number) {
 		ix /= m;
 		iy /= m;
 	}
-	if (input.dash && g.powers.dash.level && g.dash.cooldown === 0) {
+	if (input.special) {
+		if (frame.id === 'twin' && frame.cooldown === 0) {
+			frame.split = !frame.split;
+			if (!frame.split) frame.cooldown = FUSE_COOLDOWN;
+			g.events.push({ kind: 'split', active: frame.split });
+		} else if (frame.id === 'dodger' && frame.cooldown === 0 && g.dash.remaining === 0) {
+			frame.evade = EVADE_TIME;
+			frame.cooldown = EVADE_COOLDOWN;
+			g.events.push({ kind: 'evade' });
+		}
+	}
+	const evading = frame.id === 'dodger' && frame.evade > 0;
+	if (input.dash && !evading && (g.mods.boost || g.powers.dash.level > 0) && g.dash.cooldown === 0) {
 		const length = Math.hypot(input.dash.x, input.dash.y);
 		if (length > 0) {
 			g.dash.direction = { x: input.dash.x / length, y: input.dash.y / length };
-			g.dash.remaining = 0.16;
-			g.dash.cooldown = 1.2 - g.powers.dash.level * 0.2;
+			g.dash.remaining = DASH_TIME + g.mods.dashLength;
+			g.dash.cooldown = g.powers.dash.level ? 1.2 - g.powers.dash.level * 0.2 : 1.6;
 		}
 	}
 	const dashing = g.dash.remaining > 0;
-	const cruise = SHIP_SPEED * g.mods.speed;
-	const speed = dashing ? cruise * (2 + g.powers.dash.level * 0.35) : cruise;
-	s.x = clamp(s.x + (dashing ? g.dash.direction.x : ix) * speed * dt, SHIP_EDGE, W - SHIP_EDGE);
-	s.y = clamp(s.y + (dashing ? g.dash.direction.y : iy) * speed * dt, ZONE_TOP, ZONE_BOTTOM);
-	g.dash.remaining = Math.max(0, g.dash.remaining - dt);
+	const hull = SHIPS[frame.id];
+	const split = splitOffset(frame);
+	const flight = (s.y < FRONT_LINE ? g.mods.skim : 0) + (s.invuln > 0 ? g.mods.breakaway : 0);
+	const cruise = SHIP_SPEED * hull.speed * (g.mods.speed + flight);
+	const speed = dashing ? cruise * (2 + g.powers.dash.level * 0.35) : evading ? cruise * 1.7 : cruise;
+	s.x = clamp(s.x + (dashing ? g.dash.direction.x : ix) * speed * dt, SHIP_EDGE + split, W - SHIP_EDGE - split);
+	s.y = clamp(s.y + (dashing ? g.dash.direction.y : iy) * speed * (1 + (dashing ? 0 : g.mods.climb)) * dt, ZONE_TOP, ZONE_BOTTOM);
 	s.invuln = Math.max(0, s.invuln - dt);
 	s.cooldown = Math.max(0, s.cooldown - dt);
 	if (!input.fire || s.cooldown > 0) return;
@@ -909,13 +996,16 @@ function shipStep(g: Game, input: Input, dt: number) {
 	for (const b of g.bullets) if (b.from === 'player') mine++;
 	const spread = g.powers.spread.level;
 	const { twin, pierce, shotCap, fireRate } = g.mods;
-	if (mine >= (MAX_SHOTS + shotCap) * (1 + spread * 2) * (1 + g.powers.rapid.level) * (twin ? 2 : 1)) return;
-	for (let i = -spread; i <= spread; i++) {
-		for (const off of twin ? [-3.5, 3.5] : [0]) {
-			g.bullets.push({ x: s.x + off, y: s.y - 14, vx: i * 38, vy: -SHOT_SPEED, from: 'player', spent: false, pierce });
+	if (mine >= (MAX_SHOTS + shotCap) * (1 + spread * 2) * (1 + g.powers.rapid.level) * (twin ? 2 : 1) * (split ? 2 : 1)) return;
+	const volley = spread || twin || split ? { bossDamageLeft: BOSS_VOLLEY_DAMAGE } : undefined;
+	for (const center of split ? [-split, split] : [0]) {
+		for (let i = -spread; i <= spread; i++) {
+			for (const off of twin ? [-3.5, 3.5] : [0]) {
+				g.bullets.push({ x: s.x + center + off, y: s.y - 14, vx: i * 38, vy: -SHOT_SPEED * g.mods.boltSpeed, from: 'player', spent: false, pierce, volley, caliber: g.mods.caliber, damage: hull.damage });
+			}
 		}
 	}
-	s.cooldown = SHOT_COOLDOWN / (1 + g.powers.rapid.level * 0.35) / fireRate;
+	s.cooldown = SHOT_COOLDOWN / ((1 + g.powers.rapid.level * 0.35) * fireRate * hull.rate * (split ? 0.72 : 1));
 	g.events.push({ kind: 'shot' });
 }
 
@@ -950,6 +1040,11 @@ function shipDown(g: Game) {
 	burst(g, s.x, s.y, 'coral', 14, 50);
 	g.lives--;
 	g.dash.remaining = 0;
+	if (g.frame.id === 'twin' && g.frame.split) {
+		g.frame.split = false;
+		g.events.push({ kind: 'split', active: false });
+	}
+	if (g.frame.id === 'dodger') g.frame.evade = 0;
 	g.shake = 1;
 	g.ship = { kind: 'down', x: s.x, y: s.y, t: 0 };
 	g.events.push({ kind: 'down', lives: g.lives });
@@ -968,15 +1063,25 @@ function struck(g: Game) {
 	g.events.push({ kind: 'shielded', left: g.shield });
 }
 
-function damage(g: Game, e: Enemy) {
-	e.hp--;
+export function enemyArmor(e: Enemy, reached: Reached): number {
+	if (e.kind !== 'wisp' && e.kind !== 'warden') return 0;
+	if (e.motion.kind === 'diving' || e.motion.kind === 'returning') return 0;
+	const tier = typeof reached === 'number' ? Math.floor((reached - 1) / 3) : 0;
+	return ARMOR[e.kind] + 0.06 * tier;
+}
+
+function damage(g: Game, e: Enemy, amount: number) {
+	e.hp -= amount;
 	e.flash = 0.12;
-	if (e.hp > 0) {
+	if (e.hp > 1e-8) {
 		g.events.push({ kind: 'hit' });
 		return;
 	}
+	e.hp = 0;
 	const points = POINTS[e.kind] * (e.motion.kind === 'diving' ? 2 : 1);
-	if (e.power && rand(g) < 0.5 + g.mods.luck) g.drops.push({ x: e.x, y: e.y, power: e.power });
+	if (e.power && rand(g) < clamp(DROP_CHANCE + g.mods.luck, DROP_CHANCE, MAX_DROP_CHANCE)) {
+		g.drops.push({ x: e.x, y: e.y, power: e.power });
+	}
 	g.score += points;
 	burst(g, e.x, e.y, ENEMY_TONE[e.kind], 14);
 	g.events.push({ kind: 'kill', points });
@@ -987,9 +1092,12 @@ function hazardsStep(g: Game, dt: number) {
 	const h = g.hazards;
 	const st = g.stage;
 	if (st.kind === 'wave') enterWave(h, st.wave);
+	const modifier = st.kind === 'wave' ? roundModifier(g.encounters, st) : undefined;
 	const plan =
-		st.kind === 'wave' ? hazardPlan(st.wave, false) : st.kind === 'boss' && st.boss.mood.kind === 'fighting' ? hazardPlan(h.wave, true) : null;
+		st.kind === 'wave' ? hazardPlan(st.wave, false, modifier) : st.kind === 'boss' && st.boss.mood.kind === 'fighting' ? hazardPlan(h.wave, true) : null;
+	const nextId = h.nextId;
 	stepHazards(h, plan, g.ship.kind === 'alive' ? g.ship : null, dt);
+	if (modifier === 'comet' && h.nextId !== nextId) g.events.push({ kind: 'cometMarked' });
 }
 
 const ROCK_SPARKS = ['·', '.', ',', '°', '*'];
@@ -1017,9 +1125,18 @@ function absorbShots(g: Game) {
 	}
 }
 
+function ramRocks(g: Game, center: Vec) {
+	let rock = rockAt(g.hazards, center, SHIP_R);
+	while (rock) {
+		smashRock(rock);
+		burst(g, rock.x, rock.y, 'teal', 8, 65, ROCK_SPARKS);
+		rock = rockAt(g.hazards, center, SHIP_R);
+	}
+}
+
 /** A rock or a burning wake hits the ship. The rock breaks on impact. */
-function hazardStrike(g: Game): boolean {
-	const hit = touchHazard(g.hazards, g.ship, SHIP_R);
+function hazardStrike(g: Game, center: Vec): boolean {
+	const hit = touchHazard(g.hazards, center, SHIP_R);
 	if (!hit) return false;
 	if (hit.kind === 'rock') {
 		smashRock(hit.rock);
@@ -1031,17 +1148,28 @@ function hazardStrike(g: Game): boolean {
 
 const live = (e: Enemy) => e.hp > 0 && !(e.motion.kind === 'entering' && e.motion.t < 0);
 
+export const splitOffset = (frame: ShipFrame) => frame.id === 'twin' && frame.split ? SPLIT_OFFSET : 0;
+
+function hullDistance(ship: Vec, point: Vec, split: number): number {
+	const dx = Math.abs(point.x - ship.x) - split;
+	return dx ** 2 + (point.y - ship.y) ** 2;
+}
+
 function collide(g: Game) {
 	const boss = g.stage.kind === 'boss' ? g.stage.boss : null;
 	for (const b of g.bullets) {
 		if (b.from !== 'player' || b.spent) continue;
 		for (const e of g.enemies) {
-			if (!live(e) || b.struck?.includes(e.id) || dist2(b, e) >= (ENEMY_R[e.kind] + 2) ** 2) continue;
+			if (!live(e) || b.struck?.includes(e.id) || dist2(b, e) >= (ENEMY_R[e.kind] + 2 + (b.caliber ?? 0)) ** 2) continue;
 			const shut = e.kind === 'prism' && e.ward.kind === 'shut';
 			if (shut) {
 				burst(g, b.x, b.y, 'cream', 4, 40, ['+', '×']);
 				g.events.push({ kind: 'blocked' });
-			} else damage(g, e);
+			} else {
+				const armor = Math.max(0, enemyArmor(e, g.reached) - g.mods.armorCut);
+				const pursuit = e.motion.kind === 'diving' || e.motion.kind === 'returning' ? g.mods.pursuit : 0;
+				damage(g, e, (b.damage ?? 1) * (1 - armor + pursuit));
+			}
 			// A shut prism stops even a piercing shot.
 			if (!shut && b.pierce) {
 				b.pierce--;
@@ -1056,22 +1184,39 @@ function collide(g: Game) {
 	if (g.stage.kind === 'ended') return;
 
 	const s = g.ship;
-	if (s.kind !== 'alive' || s.invuln > 0) return;
-	for (const b of g.bullets) {
-		if (b.from !== 'enemy' || b.spent || dist2(b, s) >= (SHIP_R + 1.5) ** 2) continue;
-		b.spent = true;
-		struck(g);
-		return;
+	if (s.kind !== 'alive') return;
+	const split = splitOffset(g.frame);
+	const left = split ? { x: s.x - split, y: s.y } : s;
+	const right = split ? { x: s.x + split, y: s.y } : null;
+	if (g.dash.remaining > 0) {
+		ramRocks(g, left);
+		if (right) ramRocks(g, right);
 	}
-	for (const e of g.enemies) {
-		if (!live(e) || e.motion.kind !== 'diving' || dist2(e, s) >= (ENEMY_R[e.kind] + SHIP_R - 1) ** 2) continue;
-		e.hp = 1;
-		damage(g, e);
-		struck(g);
-		return;
+	if (s.invuln > 0) return;
+	const dodging = g.frame.id === 'dodger' && g.frame.evade > 0;
+	if (!dodging && (!g.mods.phase || g.dash.remaining <= 0)) {
+		for (const b of g.bullets) {
+			if (b.from !== 'enemy' || b.spent || hullDistance(s, b, split) >= (SHIP_R + 1.5 - g.mods.slim) ** 2) continue;
+			b.spent = true;
+			if (g.intercept) {
+				g.intercept = false;
+				s.invuln = 0.35;
+				burst(g, s.x, s.y, 'teal', 10, 50, ['◇', '·']);
+				g.events.push({ kind: 'intercepted' });
+			} else struck(g);
+			return;
+		}
 	}
-	if (hazardStrike(g)) return;
-	if (boss && bossStrikes(boss, s)) struck(g);
+	if (!dodging) {
+		for (const e of g.enemies) {
+			if (!live(e) || e.motion.kind !== 'diving' || hullDistance(s, e, split) >= (ENEMY_R[e.kind] + SHIP_R - 1 - g.mods.slim) ** 2) continue;
+			damage(g, e, e.hp);
+			struck(g);
+			return;
+		}
+	}
+	if (hazardStrike(g, left) || (right && hazardStrike(g, right))) return;
+	if (boss && (bossStrikes(boss, left) || (right && bossStrikes(boss, right)))) struck(g);
 }
 
 /** True when a guardian's body or attack touches the ship this step. */
@@ -1168,6 +1313,18 @@ function calm(boss: Boss, rest: number) {
 	}
 }
 
+export function bossGuard(boss: Boss): number {
+	if (boss.mood.kind !== 'fighting') return 0;
+	switch (boss.id) {
+		case 'sentinel':
+			return boss.brace === 0 && boss.move.kind !== 'idle' ? 0.25 : 0;
+		case 'manta':
+			return boss.move.kind !== 'glide' && boss.move.kind !== 'rise' ? 0.3 : 0;
+		case 'unwritten':
+			return boss.tentacles.some(({ lash }) => lash.kind === 'telegraph' || lash.kind === 'strike') ? 0.35 : 0;
+	}
+}
+
 function hitBoss(g: Game, boss: Boss, b: Bullet) {
 	if (!bossTouched(boss, b)) return;
 	b.spent = true;
@@ -1177,9 +1334,15 @@ function hitBoss(g: Game, boss: Boss, b: Bullet) {
 		g.events.push({ kind: 'blocked' });
 		return;
 	}
-	boss.hp--;
+	const hitPower = Math.min(1.25, b.damage ?? 1);
+	const damage = Math.min(hitPower, b.volley?.bossDamageLeft ?? hitPower);
+	if (damage <= 0) return;
+	if (b.volley) b.volley.bossDamageLeft -= damage;
+	const scoreUnitsPerHp = BOSS_HIT_SCORES[boss.id] / 10 / BOSS_HP[boss.id];
+	const before = Math.ceil(boss.hp * scoreUnitsPerHp);
+	boss.hp = Math.max(0, boss.hp - damage * (1 - bossGuard(boss)));
 	boss.flash = 0.08;
-	g.score += 10;
+	g.score += 10 * (before - Math.ceil(boss.hp * scoreUnitsPerHp));
 	burst(g, b.x, b.y, 'cream', 3, 40);
 	g.events.push({ kind: 'hit' });
 	if (boss.hp <= 0) {
@@ -1198,6 +1361,9 @@ function hitBoss(g: Game, boss: Boss, b: Bullet) {
 		boss.mood = { kind: 'shifting', t: 0 };
 		g.shake = 1;
 		g.events.push({ kind: 'bossPhase', boss: boss.id });
+		const power = g.encounters.guardians[boss.id];
+		g.drops.push({ x: W / 2, y: ZONE_TOP - 6, power });
+		g.events.push({ kind: 'cache', power });
 		for (const o of g.bullets) if (o.from === 'enemy') o.spent = true;
 		calm(boss, SHIFT);
 	}

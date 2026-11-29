@@ -1,8 +1,12 @@
 <script lang="ts">
 	import { onMount, tick } from 'svelte';
+	import UpgradeIcon from './UpgradeIcon.svelte';
 	import { checkpoint, createGame, step, STEP, END_DELAY, LORE, BOSS_NAME, BOSS_LORE, WAVES, newcomers, type Game, type Input, type Outcome, type Power, type Reached, type Round, type BossId, type Next } from '#lib/arcade/sim.ts';
 	import { createView, fit, draw, drawAttract, type View } from '#lib/arcade/render.ts';
 	import { SECTOR_LORE, SECTOR_NAME, sectorBegins } from '#lib/arcade/hazards.ts';
+	import { CACHE_TELL, GUARDIAN_CACHE, ROUND_MODIFIERS, roundModifier } from '#lib/arcade/rounds.ts';
+	import { SHIPS, SHIP_IDS, type ShipId } from '#lib/arcade/ships.ts';
+	import { HULL_ART } from '#lib/arcade/art.ts';
 	import { createAudio, soundSettings, type SoundSettings } from '#lib/arcade/audio.ts';
 	import { insert, loadBoard, qualifies, reachLabel, saveBoard, toInitials, type Board, type ScoreEntry } from '#lib/arcade/scores.ts';
 	import {
@@ -13,11 +17,14 @@
 		earned,
 		loadProgress,
 		offer,
+		purchaseShip,
 		refund,
 		saveProgress,
+		selectShip,
 		skillState,
 		take,
 		unlock,
+		type Branch,
 		type Picks,
 		type Progress,
 		type Skill,
@@ -35,6 +42,7 @@
 		| { kind: 'title' }
 		| { kind: 'scores'; highlight: number }
 		| { kind: 'tree' }
+		| { kind: 'hangar' }
 		| { kind: 'playing' }
 		/** Between formations: the run waits while the pilot picks one of `choices`. */
 		| { kind: 'upgrade' }
@@ -65,9 +73,18 @@
 	let initialsError = $state('');
 	let knob = $state({ x: 0, y: 0 });
 	let progress = $state<Progress>({ dust: 0, unlocked: [], persistent: true });
+	let selectedSkill = $state<Skill>(TREE[0]);
+	let selectedBranch = $state<Branch>(TREE[0].branch);
+	let hoveredSkill = $state<Skill | null>(null);
+	let inspectedShip = $state<ShipId>('basic');
+	let selectedShip = $derived(progress.fleet?.selected ?? 'basic');
+	let splitActive = $state(false);
+	let actionReady = $state(true);
+	let shipAction = $derived(selectedShip === 'twin' ? (splitActive ? 'Fuse' : 'Split') : selectedShip === 'dodger' ? 'Evade' : '');
 	/** This run's picks and the offer waiting on the pilot, if any. Both reset with every run. */
 	let picks = $state<Picks>({});
 	let choices = $state<UpgradeId[]>([]);
+	const seenOffers = new Set<UpgradeId>();
 	let offerRound = $state<Round>({ wave: 1, formation: 1 });
 	/** Keys held through the formation's last shot must not pick a card the moment it appears. */
 	let offerAt = 0;
@@ -100,11 +117,13 @@
 	const held = new Set<Held>();
 	let lastTap: { direction: Exclude<Held, 'fire'>; time: number } | null = null;
 	let pendingDash: { x: number; y: number } | undefined;
+	let pendingSpecial = false;
 	let stickDirection: Exclude<Held, 'fire'> | null = null;
 	function clearInput() {
 		held.clear();
 		lastTap = null;
 		pendingDash = undefined;
+		pendingSpecial = false;
 	}
 	const stick = { x: 0, y: 0, id: -1, cx: 0, cy: 0, r: 1 };
 	const audio = createAudio();
@@ -307,16 +326,19 @@
 	}
 
 	function start() {
-		// The basic ship: upgrades from any earlier run are gone.
-		game = createGame((Math.random() * 2 ** 31) | 0);
+		// Each hull starts with its own flight profile and no upgrades from earlier runs.
+		progress = loadProgress();
+		game = createGame((Math.random() * 2 ** 31) | 0, undefined, selectedShip);
 		picks = {};
 		choices = [];
-		progress = loadProgress();
+		seenOffers.clear();
+		splitActive = false;
+		actionReady = true;
 		acc = 0;
 		last = performance.now();
 		clearInput();
 		releaseStick();
-		status = roundStatus({ wave: 1, formation: 1 });
+		status = encounterStatus(game, { wave: 1, formation: 1 });
 		experience = { kind: 'playing' };
 		audio.play('select');
 		screenEl?.focus({ preventScroll: true });
@@ -346,7 +368,8 @@
 	}
 
 	function openOffer(round: Round) {
-		choices = offer(progress.unlocked, picks, Math.random);
+		choices = offer(progress.unlocked, picks, Math.random, seenOffers);
+		for (const id of choices) seenOffers.add(id);
 		offerRound = round;
 		showOffer();
 	}
@@ -369,7 +392,7 @@
 		const level = picks[id] ?? 1;
 		const upgrade = UPGRADES[id];
 		status = `${upgrade.name}${upgrade.max !== 1 ? ` level ${level}` : ''} taken.`;
-		if (game.stage.kind === 'banner') status += ` ${encounterStatus(game.stage.next)}`;
+		if (game.stage.kind === 'banner') status += ` ${encounterStatus(game, game.stage.next)}`;
 		audio.play('select');
 		last = performance.now();
 		acc = 0;
@@ -424,23 +447,57 @@
 
 	function showTree() {
 		progress = loadProgress();
+		selectedSkill = TREE[0];
+		selectedBranch = selectedSkill.branch;
+		hoveredSkill = null;
 		experience = { kind: 'tree' };
 		status = `Skill tree. ${progress.dust} stardust.`;
 		void focusPanel();
 	}
 
+	function showBranch(branch: Branch) {
+		const first = TREE.find((skill) => skill.branch === branch);
+		if (!first || selectedBranch === branch) return;
+		selectedBranch = branch;
+		selectedSkill = first;
+		hoveredSkill = null;
+	}
+
+	function showHangar() {
+		progress = loadProgress();
+		inspectedShip = selectedShip;
+		experience = { kind: 'hangar' };
+		status = `Hangar. ${SHIPS[selectedShip].name} selected. ${progress.dust} stardust.`;
+		void focusPanel();
+	}
+
+	function shipOwned(id: ShipId) {
+		return id === 'basic' || Boolean(progress.fleet?.unlocked.includes(id));
+	}
+
+	function equipShip(id: ShipId) {
+		const current = loadProgress();
+		const bought = purchaseShip(current, id);
+		const next = selectShip(bought, id);
+		if (next === current) return;
+		progress = saveProgress(next);
+		status = bought !== current ? `${SHIPS[id].name} unlocked and selected. ${progress.dust} stardust left.` : `${SHIPS[id].name} selected.`;
+		audio.play('select');
+	}
+
 	const nodeName = (id: UpgradeId) => UPGRADES[id].name;
 
 	function nodeState(skill: Skill): string {
+		const prerequisite = skill.needs ? ` · requires ${nodeName(skill.needs)}` : '';
 		switch (skillState(progress, skill.id)) {
 			case 'owned':
-				return 'unlocked';
+				return 'unlocked' + prerequisite;
 			case 'open':
-				return `${skill.cost} stardust`;
+				return `${skill.cost} stardust` + prerequisite;
 			case 'short':
-				return `${skill.cost} stardust, need ${skill.cost - progress.dust} more`;
+				return `${skill.cost} stardust, need ${skill.cost - progress.dust} more` + prerequisite;
 			case 'locked':
-				return `locked, needs ${nodeName(skill.needs!)}`;
+				return skill.needs ? `requires ${nodeName(skill.needs)}` : 'locked';
 		}
 	}
 
@@ -498,6 +555,7 @@
 				return exit();
 			case 'scores':
 			case 'tree':
+			case 'hangar':
 			case 'results':
 				return void toTitle();
 			case 'playing':
@@ -540,7 +598,6 @@
 	const POWER_NAME: Record<Power, string> = { rapid: 'Rapid fire', spread: 'Spread shot', dash: 'Dash' };
 
 	function guardianStatus(id: BossId) {
-		if (id === 'unwritten') return 'Warning. The Unwritten approaches.';
 		return `Warning. ${BOSS_NAME[id]} approaches. ${BOSS_LORE[id][0].toUpperCase()}${BOSS_LORE[id].slice(1)}.`;
 	}
 
@@ -549,10 +606,15 @@
 		return `Wave ${round.wave} of ${WAVES.length}, formation ${round.formation} of 2.${fresh}`;
 	}
 
-	function encounterStatus(next: Next) {
-		if (typeof next === 'string') return guardianStatus(next);
+	function encounterStatus(g: Game, next: Next) {
+		if (typeof next === 'string') return `${guardianStatus(next)} ${GUARDIAN_CACHE[g.encounters.guardians[next]]}. ${CACHE_TELL}`;
 		const sector = sectorBegins(next);
-		return roundStatus(next) + (sector ? ` Entering ${SECTOR_NAME[sector]}. ${SECTOR_LORE[sector].join(', ')}.` : '');
+		const modifier = ROUND_MODIFIERS[roundModifier(g.encounters, next)];
+		const hull = SHIPS[g.frame.id];
+		const intro = next.wave === 1 && next.formation === 1 && 'action' in hull
+			? `${hull.name}. ${touch ? 'Tap' : 'Press X to'} ${hull.action.toLowerCase()}. `
+			: '';
+		return `${intro}${roundStatus(next)} ${modifier.name}. ${modifier.tell}` + (sector ? ` Entering ${SECTOR_NAME[sector]}. ${SECTOR_LORE[sector].join(', ')}.` : '');
 	}
 
 	/** One step can clear a wave and announce the next, so every message from a drain is kept. */
@@ -571,13 +633,33 @@
 					break;
 				case 'banner':
 					audio.play('banner');
-					said.push(encounterStatus(e.next));
+					said.push(encounterStatus(g, e.next));
 					break;
 				case 'formationCleared':
 					break;
 				case 'cleared':
 					audio.play('cleared');
 					said.push(`Wave ${e.wave} cleared. Bonus ${e.bonus}.`);
+					break;
+				case 'lockedAim':
+					said.push('Aim locked. Leave the marked lane.');
+					break;
+				case 'cometMarked':
+					said.push('Comet marked. Move sideways out of the lane.');
+					break;
+				case 'cache':
+					said.push(`${GUARDIAN_CACHE[e.power]} dropping at center.`);
+					break;
+				case 'intercepted':
+					audio.play('blocked');
+					said.push('Point defence intercepted a bullet. Recharges after the wave.');
+					break;
+				case 'split':
+					splitActive = e.active;
+					said.push(e.active ? 'Twin hulls split. Two guns, shared lives.' : 'Twin hulls fused.');
+					break;
+				case 'evade':
+					said.push('Evading.');
 					break;
 				case 'bossPhase':
 					audio.play('bossPhase');
@@ -624,12 +706,14 @@
 			acc = Math.min(acc + dt, 0.25);
 			let cleared: Round | undefined;
 			while (acc >= STEP && !cleared) {
-				step(game, { ...input(), dash: pendingDash }, STEP);
+				step(game, { ...input(), dash: pendingDash, special: pendingSpecial }, STEP);
 				pendingDash = undefined;
+				pendingSpecial = false;
 				acc -= STEP;
 				cleared = game.events.findLast((e) => e.kind === 'formationCleared')?.round;
 			}
 			drain(game);
+			if (game.frame.id === 'dodger' || game.frame.id === 'twin') actionReady = game.frame.cooldown <= 0;
 			if (cleared && game.stage.kind === 'banner') openOffer(cleared);
 			audio.music(game.stage.kind === 'boss' ? 'boss' : 'waves');
 			draw(view, game);
@@ -638,7 +722,7 @@
 			draw(view, game);
 		} else {
 			drawAttract(view, now / 1000, x.kind === 'title' ? titleReach : 0);
-			if (x.kind === 'title' || x.kind === 'scores' || x.kind === 'tree') audio.music('title');
+			if (x.kind === 'title' || x.kind === 'scores' || x.kind === 'tree' || x.kind === 'hangar') audio.music('title');
 			if (x.kind === 'reveal' && feedEl?.width) feedEl.getContext('2d')?.drawImage(canvasEl, 0, 0, feedEl.width, feedEl.height);
 		}
 	}
@@ -673,9 +757,9 @@
 
 	/** Arrow keys move between menu rows, like the site index. */
 	function moveFocus(dir: 1 | -1) {
-		const rows = [...(screenEl?.querySelectorAll<HTMLElement>('.panel .menu button') ?? [])];
+		const rows = [...(screenEl?.querySelectorAll<HTMLButtonElement>('.panel .menu button:not(:disabled)') ?? [])];
 		if (rows.length === 0) return;
-		const i = rows.indexOf(document.activeElement as HTMLElement);
+		const i = rows.findIndex((row) => row === document.activeElement);
 		rows[(i + dir + rows.length) % rows.length]?.focus();
 		audio.play('move');
 	}
@@ -723,6 +807,11 @@
 			if (e.code === 'KeyP') {
 				e.preventDefault();
 				pause();
+				return;
+			}
+			if (e.code === 'KeyX' && shipAction && !e.metaKey && !e.ctrlKey && !e.altKey) {
+				e.preventDefault();
+				if (!e.repeat) pendingSpecial = true;
 				return;
 			}
 			const k = KEYS[e.code];
@@ -879,6 +968,43 @@
 	{/if}
 {/snippet}
 
+{#snippet skillLine(skills: readonly Skill[], autofocus = false)}
+	<ul class="node-line">
+		{#each skills as skill, i (skill.id)}
+			{@const state = skillState(progress, skill.id)}
+			{@const children = TREE.filter((child) => child.needs === skill.id)}
+			<li class="node" data-state={state}>
+				<button
+					type="button"
+					data-autofocus={autofocus && i === 0 ? true : undefined}
+					aria-pressed={selectedSkill.id === skill.id}
+					aria-controls="arcade-skill-detail"
+					aria-describedby="arcade-node-{skill.id}"
+					onfocus={() => {
+						hoveredSkill = null;
+						selectedSkill = skill;
+					}}
+					onpointermove={(event) => {
+						if (event.pointerType === 'mouse' && hoveredSkill?.id !== skill.id) hoveredSkill = skill;
+					}}
+					onpointerleave={() => (hoveredSkill = null)}
+					onclick={() => (selectedSkill = skill)}
+				>
+					<UpgradeIcon id={skill.id} />
+					<span>{nodeName(skill.id)}</span>
+					<span class="cost" aria-hidden="true">
+						{state === 'owned' ? 'unlocked' : state === 'locked' ? 'locked' : `✦ ${skill.cost}`}
+					</span>
+				</button>
+				<span class="sr-only" id="arcade-node-{skill.id}">{UPGRADES[skill.id].text}. {nodeState(skill)}.</span>
+				{#if children.length}
+					{@render skillLine(children)}
+				{/if}
+			</li>
+		{/each}
+	</ul>
+{/snippet}
+
 <dialog
 	bind:this={dialog}
 	class="arcade"
@@ -891,6 +1017,9 @@
 	<header class="bar">
 		<span class="brand" aria-hidden="true">:: cosmic arcade ::</span>
 		<div class="actions">
+			{#if experience.kind === 'playing' && shipAction && !touch}
+				<span class="action-hint">X {shipAction.toLowerCase()}{!actionReady ? ' · cooling' : ''}</span>
+			{/if}
 			<button type="button" aria-pressed={!sound.muted} onclick={toggleMute}>{sound.muted ? 'sound off' : 'sound on'}</button>
 			{#if experience.kind === 'playing'}
 				<button type="button" onclick={pause}>pause</button>
@@ -913,6 +1042,7 @@
 					<ul class="menu">
 						<li><button type="button" data-autofocus onclick={start}>start</button></li>
 						<li><button type="button" onclick={showTree}>skill tree</button></li>
+						<li><button type="button" onclick={showHangar}>hangar · {SHIPS[selectedShip].name}</button></li>
 						<li><button type="button" onclick={() => showScores()}>high scores</button></li>
 						{@render soundRows()}
 						<li><button type="button" onclick={exit}>exit</button></li>
@@ -930,6 +1060,10 @@
 						{/if}
 					</p>
 					<p class="hint">collect R rapid fire · P spread shot · D dash</p>
+					{#if selectedShip === 'twin' || selectedShip === 'dodger'}
+						<p class="hint">{touch ? 'tap' : 'X'} · {SHIPS[selectedShip].action.toLowerCase()}</p>
+					{/if}
+					<p class="hint">! warns of a dive · dash breaks asteroids</p>
 				</section>
 			{:else if experience.kind === 'scores'}
 				<section class="panel" aria-labelledby="arcade-scores">
@@ -954,40 +1088,66 @@
 					</ul>
 				</section>
 			{:else if experience.kind === 'tree'}
+				{@const shownSkill = hoveredSkill ?? selectedSkill}
+				{@const selection = skillState(progress, selectedSkill.id)}
 				<section class="panel tree" aria-labelledby="arcade-tree">
 					<h2 id="arcade-tree">SKILL TREE</h2>
 					{@render dustLine()}
-					<p class="note">unlocks join the upgrades offered after each formation. every run starts as the basic ship.</p>
-					{#each BRANCHES as branch (branch)}
-						<h3 id="arcade-branch-{branch}">{branch}</h3>
-						<ul class="menu nodes" aria-labelledby="arcade-branch-{branch}">
-							{#each TREE.filter((s) => s.branch === branch) as skill, i (skill.id)}
-								{@const state = skillState(progress, skill.id)}
-								<li class="node" data-state={state}>
-									<button
-										type="button"
-										data-autofocus={branch === BRANCHES[0] && i === 0 ? true : undefined}
-										aria-disabled={state !== 'open'}
-										aria-describedby="arcade-node-{skill.id}"
-										onclick={() => buy(skill)}
-									>
-										<span class="name"><span class="mark" aria-hidden="true">{state === 'owned' ? '◆' : state === 'locked' ? '·' : '◇'}</span>{nodeName(skill.id)}</span>
-										<span class="cost">{state === 'owned' ? 'unlocked' : state === 'locked' ? 'locked' : `✦ ${skill.cost}`}</span>
-									</button>
-									<p class="what" id="arcade-node-{skill.id}">
-										{UPGRADES[skill.id].text}{#if state !== 'owned'}<span class="sr-only">. {nodeState(skill)}</span>{/if}
-									</p>
-								</li>
-							{/each}
-						</ul>
-					{/each}
-					{@render storageNote()}
-					<ul class="menu">
-						{#if progress.unlocked.length}
-							<li><button type="button" onclick={refundAll}>refund all</button></li>
-						{/if}
-						<li><button type="button" onclick={() => toTitle()}>back</button></li>
+					<ul class="menu branch-tabs" aria-label="Skill branches">
+						{#each BRANCHES as branch (branch)}
+							<li><button type="button" aria-pressed={selectedBranch === branch} aria-controls="arcade-branch-panel" onclick={() => showBranch(branch)}>{branch}</button></li>
+						{/each}
 					</ul>
+					<div class="tree-scroll" id="arcade-branch-panel" role="group" aria-label={selectedBranch + ' skill paths'}>
+						<div class="tree-branches menu">
+							{@render skillLine(TREE.filter((skill) => skill.branch === selectedBranch && skill.needs === null), true)}
+						</div>
+					</div>
+					<div class="skill-details" id="arcade-skill-detail">
+						<h3>{nodeName(shownSkill.id)}</h3>
+						<p>{UPGRADES[shownSkill.id].text}</p>
+						<p class="skill-status">{nodeState(shownSkill)}</p>
+						<ul class="menu">
+							<li><button type="button" aria-disabled={selection !== 'open'} onclick={() => buy(selectedSkill)}>unlock {nodeName(selectedSkill.id)}</button></li>
+							{#if progress.unlocked.length}
+								<li><button type="button" onclick={refundAll}>refund all</button></li>
+							{/if}
+							<li><button type="button" onclick={() => toTitle()}>back</button></li>
+						</ul>
+						{@render storageNote()}
+					</div>
+				</section>
+			{:else if experience.kind === 'hangar'}
+				{@const hull = SHIPS[inspectedShip]}
+				{@const owned = shipOwned(inspectedShip)}
+				{@const equipped = selectedShip === inspectedShip}
+				<section class="panel hangar" aria-labelledby="arcade-hangar">
+					<h2 id="arcade-hangar">HANGAR</h2>
+					{@render dustLine()}
+					<ul class="menu hull-list" aria-label="Ships">
+						{#each SHIP_IDS as id (id)}
+							<li><button type="button" data-autofocus={id === selectedShip ? true : undefined} aria-pressed={inspectedShip === id} aria-controls="arcade-hull-detail"
+								onfocus={() => (inspectedShip = id)} onclick={() => (inspectedShip = id)}>
+								<span>{SHIPS[id].name}</span>
+								<small>{id === selectedShip ? 'selected' : shipOwned(id) ? 'unlocked' : `${SHIPS[id].cost} stardust`}</small>
+							</button></li>
+						{/each}
+					</ul>
+					<div class="skill-details hull-detail" id="arcade-hull-detail">
+						<pre class="hull-art" data-hull={inspectedShip} aria-hidden="true">{HULL_ART[inspectedShip][0].glyphs.join('\n')}</pre>
+						<h3>{hull.name}</h3>
+						<p>{hull.description}</p>
+						{#if 'action' in hull}
+							<p class="skill-status">{touch ? 'tap' : 'X'} · {hull.action.toLowerCase()}{inspectedShip === 'dodger' ? ' · 2.8s recharge' : ''}</p>
+						{/if}
+						<ul class="menu">
+							<li><button type="button" disabled={equipped || (!owned && progress.dust < hull.cost)} onclick={() => equipShip(inspectedShip)}>
+								{equipped ? 'selected' : owned ? 'select ship' : progress.dust < hull.cost ? `need ${hull.cost - progress.dust} more` : `unlock · ${hull.cost} ✦`}
+							</button></li>
+							<li><button type="button" onclick={() => toTitle()}>back</button></li>
+						</ul>
+						{@render storageNote()}
+					</div>
 				</section>
 			{:else if experience.kind === 'upgrade'}
 				<section class="panel upgrade" aria-labelledby="arcade-upgrade" aria-describedby="arcade-upgrade-help">
@@ -999,11 +1159,12 @@
 							{@const level = (picks[id] ?? 0) + 1}
 							<li>
 								<button type="button" data-autofocus={i === 0 ? true : undefined} onclick={() => choose(id)}>
-									<span class="key" aria-hidden="true">{i + 1}</span>
-									<span class="name">
-										{up.name}{#if up.max !== 1}<span class="level"> lv {level}{up.max === null ? '' : `/${up.max}`}</span>{/if}
+									<span class="choice-icon"><UpgradeIcon {id} /></span>
+									<span class="choice-name">
+										{up.name}{#if up.max !== 1}<span class="level">lv {level}{up.max === null ? '' : `/${up.max}`}</span>{/if}
 									</span>
 									<span class="what">{up.text}</span>
+									{#if !touch}<span class="key" aria-hidden="true">{i + 1}</span>{/if}
 								</button>
 							</li>
 						{/each}
@@ -1075,6 +1236,7 @@
 					<ul class="menu">
 						<li><button type="button" data-autofocus onclick={start}>play again</button></li>
 						<li><button type="button" onclick={showTree}>skill tree</button></li>
+						<li><button type="button" onclick={showHangar}>hangar</button></li>
 						<li><button type="button" onclick={() => showScores(experience.kind === 'results' ? experience.place : -1)}>high scores</button></li>
 						<li><button type="button" onclick={() => toTitle()}>title</button></li>
 						<li><button type="button" onclick={exit}>exit</button></li>
@@ -1088,6 +1250,11 @@
 		<div class="stick" bind:this={stickEl} class:live={touch && experience.kind === 'playing'} aria-hidden="true">
 			<span class="knob" style:transform="translate({knob.x}px, {knob.y}px)"></span>
 		</div>
+		{#if experience.kind === 'playing' && touch && shipAction}
+			<button class="ship-action" type="button" aria-disabled={!actionReady} onclick={() => { if (actionReady) pendingSpecial = true; }}>
+				{shipAction}{!actionReady ? ' · cooling' : ''}
+			</button>
+		{/if}
 		{#if !touch}
 			<p class="hint">esc {experience.kind === 'playing' ? 'pauses' : 'steps back'}</p>
 		{/if}
@@ -1139,6 +1306,7 @@
 	}
 
 	.arcade {
+		--ground: #060a13;
 		--chrome: 1px solid var(--cream);
 		box-sizing: border-box;
 		width: 100vw;
@@ -1412,115 +1580,327 @@
 		color: var(--cream);
 	}
 
-	/* Eight nodes and their lines outgrow a short screen, so the tree scrolls inside it. */
-	.panel.tree {
+	.panel.tree,
+	.panel.hangar {
 		justify-content: flex-start;
-		gap: 0.3em;
+		gap: 0.4em;
+		padding: 0.8em;
+		font-size: clamp(11px, 3.6cqw, 15px);
+		background: color-mix(in srgb, var(--ground) 94%, transparent);
+	}
+
+	.tree-scroll {
+		width: 100%;
+		min-block-size: 0;
+		flex: 0 1 auto;
 		overflow-y: auto;
 		overscroll-behavior: contain;
 		touch-action: pan-y;
-		font-size: clamp(10px, 3.9cqw, 15px);
+		scrollbar-color: var(--sage) transparent;
 	}
 
-	.panel.tree .note {
-		max-width: 22em;
-	}
-
-	.panel h3 {
-		margin: 0.5em 0 0;
-		align-self: stretch;
-		font-size: 0.78em;
-		font-weight: 400;
-		letter-spacing: 0.2em;
-		text-transform: uppercase;
-		text-align: left;
-		color: var(--sage);
-		border-bottom: 1px solid color-mix(in srgb, var(--cream) 18%, transparent);
-	}
-
-	.panel.tree .menu {
-		align-self: stretch;
-		margin: 0.15em 0;
-	}
-
-	.node button,
-	.choices button {
+	.branch-tabs.menu,
+	.hull-list.menu {
 		display: grid;
-		grid-template-columns: 1fr auto;
-		gap: 0 0.8em;
+		grid-template-columns: repeat(4, minmax(0, 1fr));
+		width: 100%;
+		min-width: 0;
+		gap: 0.25em;
+		margin: 0;
 	}
 
-	.node .mark {
-		display: inline-block;
-		width: 1.1em;
-		color: var(--amber);
+	.branch-tabs.menu button,
+	.hull-list.menu button {
+		min-height: 2.5rem;
+		padding: 0.3em 0.14em;
+		border: 1px solid #55606d;
+		background: #111a26;
+		color: var(--cream);
+		font-size: 0.86em;
+		text-align: center;
+	}
+
+	.branch-tabs.menu button[aria-pressed='true'],
+	.hull-list.menu button[aria-pressed='true'] {
+		border-color: var(--teal);
+		background: #1a2733;
+	}
+
+	.branch-tabs.menu button::before,
+	.hull-list.menu button::before {
+		display: none;
+	}
+
+	.tree-branches.menu {
+		display: block;
+		min-width: 0;
+		margin: 0;
+	}
+
+	.tree-branches > .node-line {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: 0.4em;
+		padding: 0 0.2em 0.2em;
+	}
+
+	.node .node::before {
+		content: '';
+		position: absolute;
+		bottom: 100%;
+		left: 50%;
+		height: 0.65em;
+		border-left: 1px solid var(--sage);
+	}
+
+	.node-line {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+	}
+
+	.node {
+		position: relative;
+		margin-top: 0.62em;
+	}
+
+	.node .node[data-state='locked']::before {
+		border-left-style: dashed;
+	}
+
+	.node .node[data-state='owned']::before {
+		border-color: var(--teal);
+	}
+
+	.tree-branches .node button {
+		--upgrade-icon-size: 2.65em;
+		--upgrade-icon-glyph: 0.44em;
+		display: grid;
+		justify-items: center;
+		gap: 0.25em;
+		min-height: 4.1rem;
+		padding: 0.4em 0.16em;
+		border: 1px solid #46555c;
+		background: #10171d;
+		color: var(--cream);
+		font-size: 0.9em;
+		line-height: 1.15;
+		letter-spacing: 0;
+		text-align: center;
+		overflow-wrap: anywhere;
 	}
 
 	.node .cost {
 		color: var(--amber);
+		font-size: 0.78em;
 	}
 
-	.node[data-state='owned'] .mark,
-	.node[data-state='owned'] .cost {
+	.node[data-state='locked'] > button > .cost {
+		color: #a7b0b8;
+	}
+
+	.node[data-state='owned'] > button > .cost {
 		color: var(--teal);
 	}
 
-	.node[data-state='short'] .cost {
-		color: var(--sage);
+	.node button[aria-pressed='true'] {
+		border-color: var(--teal);
+		background: #142526;
 	}
 
-	.node[data-state='locked'] button {
-		color: color-mix(in srgb, var(--cream) 50%, transparent);
-	}
-
-	.node[data-state='locked'] .cost,
-	.node[data-state='locked'] .mark {
-		color: inherit;
-	}
-
-	.node .what {
-		margin: 0 0 0.2em 2.7em;
-		font-size: 0.78em;
+	.skill-details {
+		box-sizing: border-box;
+		width: 100%;
+		flex-shrink: 0;
+		padding: 0.5em 0.65em;
+		border: 1px solid #46555c;
+		background: #10171d;
 		text-align: left;
-		color: var(--sage);
+	}
+
+	.skill-details h3,
+	.skill-details p {
+		margin: 0;
+	}
+
+	.skill-details h3 {
+		font-size: 1em;
+		color: var(--cream);
+	}
+
+	.skill-details p {
+		font-size: 0.87em;
+		color: #d5dfda;
+	}
+
+	.skill-details .skill-status {
+		color: var(--amber);
+	}
+
+	.skill-details .menu {
+		flex-flow: row wrap;
+		gap: 0.25em 0.7em;
+		min-width: 0;
+		margin: 0.3em 0 0;
+		font-size: 0.86em;
+	}
+
+	.skill-details .menu button {
+		padding-left: 0.5em;
+		border: 1px solid #526468;
+	}
+
+	.skill-details .menu button::before,
+	.tree-branches .node button::before,
+	.choices li button::before {
+		display: none;
+	}
+
+	.skill-details button[aria-disabled='true'] {
+		color: #a7b0b8;
+	}
+
+	.panel.hangar {
+		overflow-y: auto;
+		touch-action: pan-y;
+	}
+
+	.hull-list.menu {
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+	}
+
+	.hull-list.menu button {
+		display: grid;
+		place-content: center;
+		gap: 0.2em;
+		min-height: 3.1rem;
+	}
+
+	.hull-list small {
+		color: var(--amber);
+		font-size: 0.78em;
+	}
+
+	.hull-detail {
+		display: grid;
+		gap: 0.25em;
+	}
+
+	.hull-art {
+		box-sizing: border-box;
+		display: grid;
+		place-items: center;
+		height: 8em;
+		margin: 0 0 0.3em;
+		border-bottom: 1px solid #46555c;
+		background: radial-gradient(ellipse, #292239 0%, #101820 56%, #0b111a 86%);
+		color: #ecdfc5;
+		font: 1.18em/0.77 ui-monospace, Menlo, monospace;
+		text-shadow: -1px 0 #377a80, 1px 0 #754657;
+		white-space: pre;
+	}
+
+	.hull-art[data-hull='swift'] { color: #c9e9e4; }
+	.hull-art[data-hull='heavy'] { color: #efd4a3; }
+	.hull-art[data-hull='twin'] { color: #dfbdca; }
+	.hull-art[data-hull='dodger'] { color: #d6c3ee; }
+
+	.skill-details button:disabled {
+		color: #a7b0b8;
+	}
+
+	.panel.upgrade {
+		justify-content: safe center;
+		overflow-y: auto;
+		touch-action: pan-y;
+		background: color-mix(in srgb, var(--ground) 90%, transparent);
 	}
 
 	.choices {
 		align-self: stretch;
 		gap: 0.45em;
+		min-width: 0;
 	}
 
-	.choices button {
-		grid-template-columns: auto 1fr;
-		align-items: baseline;
-		padding: 0.45em 0.7em 0.45em 1.6em;
-		border: 1px solid color-mix(in srgb, var(--cream) 30%, transparent);
+	.choices li button {
+		display: grid;
+		grid-template-columns: auto minmax(0, 1fr) auto;
+		grid-template-rows: auto auto;
+		align-items: center;
+		gap: 0.05em 0.65em;
+		padding: 0.55em;
+		border: 1px solid #526468;
+		background: #10171d;
+		color: var(--cream);
 	}
 
-	.choices button:hover,
-	.choices button:focus-visible {
-		border-color: var(--cream);
+	.choices .choice-icon {
+		grid-column: 1;
+		grid-row: 1 / 3;
+	}
+
+	.choices .choice-name {
+		grid-column: 2;
+		align-self: end;
+		font-weight: 700;
+		line-height: 1.2;
 	}
 
 	.choices .key {
-		grid-row: span 2;
+		grid-column: 3;
+		grid-row: 1;
+		align-self: start;
+		padding-inline: 0.35em;
+		border: 1px solid #526468;
 		color: var(--amber);
+		font-size: 0.8em;
 	}
 
 	.choices .level {
-		color: var(--sage);
+		margin-inline-start: 0.55em;
+		color: var(--amber);
+		font-size: 0.8em;
+		font-weight: 400;
+		white-space: nowrap;
 	}
 
 	.choices .what {
-		grid-column: 2;
-		font-size: 0.8em;
-		color: var(--sage);
+		grid-column: 2 / -1;
+		align-self: start;
+		font-size: 0.85em;
+		color: #d5dfda;
 	}
 
-	.touch .choices button,
-	.touch .node button,
 	.touch .menu button {
 		min-height: 2.75rem;
+	}
+
+	@container (max-width: 24rem) {
+		.tree-branches .node button {
+			grid-template-columns: auto minmax(0, 1fr);
+			align-items: center;
+			justify-items: start;
+			gap: 0.12em 0.4em;
+			padding-inline: 0.4em;
+			min-height: 3.4rem;
+			text-align: left;
+		}
+
+		.node .cost {
+			grid-column: 2;
+		}
+	}
+
+	@container (max-width: 19rem) {
+		.hull-art {
+			height: 7em;
+			font-size: 1.07em;
+		}
+
+		.choices li button {
+			--upgrade-icon-size: 3.3em;
+			--upgrade-icon-glyph: 0.55em;
+		}
 	}
 
 	.score {
@@ -1566,6 +1946,23 @@
 	.menu button:hover::before,
 	.menu button:focus-visible::before {
 		opacity: 1;
+	}
+
+	.tree-branches .node button:hover,
+	.skill-details .menu button:hover,
+	.choices li button:hover {
+		border-color: var(--teal);
+		background: #142526;
+		text-shadow: none;
+	}
+
+	.tree-branches .node button:focus-visible,
+	.skill-details .menu button:focus-visible,
+	.choices li button:focus-visible {
+		border-color: var(--cream);
+		outline: 2px solid var(--cream);
+		outline-offset: -2px;
+		text-shadow: none;
 	}
 
 	.menu button:disabled {
@@ -1642,6 +2039,38 @@
 		display: flex;
 		justify-content: center;
 		min-height: 1.5rem;
+	}
+
+	.foot {
+		position: relative;
+		align-items: center;
+	}
+
+	.ship-action {
+		position: absolute;
+		inset-inline-end: 0;
+		top: 50%;
+		transform: translateY(-50%);
+		min-height: 3rem;
+		max-width: calc(50% - 4rem);
+		padding: 0.35em 0.7em;
+		border: 1px solid var(--teal);
+		background: #142531;
+		color: var(--cream);
+		font: inherit;
+		font-size: 0.84rem;
+		line-height: 1.15;
+		touch-action: manipulation;
+	}
+
+	.ship-action[aria-disabled='true'] {
+		border-color: var(--sage);
+		color: var(--sage);
+	}
+
+	.action-hint {
+		align-self: center;
+		color: var(--sage);
 	}
 
 	.foot .hint {

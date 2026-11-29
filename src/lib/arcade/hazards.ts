@@ -8,14 +8,15 @@
  *
  * Fairness is built into spawning rather than checked afterwards:
  * - Belt rocks fall straight down at one pace per plan, so a volley keeps its spacing. A volley is
- *   only placed if it leaves a gap of SAFE_GAP, and volleys are spaced so two never share a row.
+ *   only placed if it leaves a reachable gap of SAFE_GAP, and volleys never share a row.
  * - A comet is only launched if the free stretch the ship is in still holds a lane SAFE_GAP wide
  *   that the ship can reach well inside the warning.
  *
  * sim.ts imports this module and this module imports sim.ts, so nothing here reads a sim.ts value
  * at module load: geometry from sim.ts is only read inside functions.
  */
-import { W, H, ZONE_TOP, ZONE_BOTTOM, type Vec } from './sim.ts';
+import { W, H, SHIP_EDGE, ZONE_TOP, ZONE_BOTTOM, type Vec } from './sim.ts';
+import type { RoundModifier } from './rounds.ts';
 
 export type Sector = 'open' | 'belt' | 'wake';
 export type Hazardous = Exclude<Sector, 'open'>;
@@ -43,6 +44,8 @@ export type BeltPlan = {
 	volley: readonly [number, number];
 	/** Chance that a rock in a volley is large rather than medium. */
 	large: number;
+	/** Chance the first rock is aimed at the ship's lane. */
+	aim?: number;
 	/** Fall speed of every primary rock under this plan. */
 	fall: number;
 	/** Most rocks alive at once, fragments included, before a new volley may spawn. */
@@ -92,14 +95,14 @@ const FIRST = 2;
 
 export const SECTOR_NAME: Record<Hazardous, string> = { belt: 'the asteroid belt', wake: 'the comet wake' };
 export const SECTOR_LORE: Record<Hazardous, readonly string[]> = {
-	belt: ['rocks hurt', 'shoot them', 'big ones split'],
+	belt: ['arrows mark incoming rocks', 'shoot or dash through them'],
 	wake: ['marked lanes fall', 'trails burn, then fade']
 };
 
 const BELT: readonly BeltPlan[] = [
-	{ sector: 'belt', every: 2.4, volley: [1, 2], large: 0.35, fall: 32, cap: 6 },
-	{ sector: 'belt', every: 2, volley: [1, 2], large: 0.5, fall: 36, cap: 8 },
-	{ sector: 'belt', every: 1.7, volley: [2, 3], large: 0.6, fall: 40, cap: 10 }
+	{ sector: 'belt', every: 2.25, volley: [2, 2], large: 0.4, aim: 0.35, fall: 43, cap: 8 },
+	{ sector: 'belt', every: 1.95, volley: [2, 3], large: 0.55, aim: 0.45, fall: 49, cap: 10 },
+	{ sector: 'belt', every: 1.7, volley: [3, 4], large: 0.65, aim: 0.6, fall: 55, cap: 12 }
 ];
 
 const WAKE: readonly WakePlan[] = [
@@ -108,17 +111,22 @@ const WAKE: readonly WakePlan[] = [
 	{ sector: 'wake', every: 1.9, cap: 2, aim: 0.6 }
 ];
 
+const DEBRIS: readonly BeltPlan[] = BELT.map((plan) => ({ ...plan, every: plan.every * 0.8, volley: [1, 2], large: 0, aim: 0.45, cap: 6 }));
+const PURSUIT: WakePlan = { sector: 'wake', every: 3, cap: 1, aim: 1 };
+
 export const sectorOf = (wave: number): Sector => (wave >= 7 ? 'wake' : wave >= 4 ? 'belt' : 'open');
 
 /** The plan for a wave, or the lighter one while a boss fights after it. Null in open space. */
-export function hazardPlan(wave: number, boss: boolean): HazardPlan | null {
+export function hazardPlan(wave: number, boss: boolean, modifier?: RoundModifier): HazardPlan | null {
 	const sector = sectorOf(wave);
-	if (sector === 'open') return null;
+	if (sector === 'open' || (!boss && modifier === 'clear')) return null;
 	const tier = Math.min(2, wave - (sector === 'belt' ? 4 : 7));
 	if (sector === 'belt') {
+		if (!boss && modifier === 'debris') return DEBRIS[tier];
 		const p = BELT[tier];
-		return boss ? { ...p, every: p.every * 1.8, volley: [1, 1], large: p.large / 2, cap: 4 } : p;
+		return boss ? { ...p, every: p.every * 1.8, volley: [1, 1], large: p.large / 2, aim: 0, cap: 4 } : p;
 	}
+	if (!boss && modifier === 'comet') return PURSUIT;
 	const p = WAKE[tier];
 	return boss ? { ...p, every: p.every * 1.7, cap: 1, aim: p.aim / 2 } : p;
 }
@@ -167,7 +175,7 @@ export function stepHazards(h: Hazards, plan: HazardPlan | null, ship: Vec | nul
 	if (!plan || !ship) return;
 	h.spawnIn -= dt;
 	if (h.spawnIn > 0) return;
-	const spawned = plan.sector === 'belt' ? spawnVolley(h, plan) : spawnComet(h, plan, ship);
+	const spawned = plan.sector === 'belt' ? spawnVolley(h, plan, ship) : spawnComet(h, plan, ship);
 	h.spawnIn = spawned ? plan.every * (0.8 + rand(h) * 0.4) : RETRY;
 }
 
@@ -199,7 +207,7 @@ export const widestGap = (taken: readonly (readonly [number, number])[]): number
 
 const span = (r: Rock): [number, number] => [r.x - ROCK_R[r.size], r.x + ROCK_R[r.size]];
 
-function spawnVolley(h: Hazards, plan: BeltPlan): boolean {
+function spawnVolley(h: Hazards, plan: BeltPlan, ship: Vec): boolean {
 	const room = plan.cap - h.rocks.length;
 	if (room <= 0) return false;
 	const want = Math.min(room, plan.volley[0] + Math.floor(rand(h) * (plan.volley[1] - plan.volley[0] + 1)));
@@ -208,10 +216,16 @@ function spawnVolley(h: Hazards, plan: BeltPlan): boolean {
 		const size: RockSize = rand(h) < plan.large ? 'large' : 'medium';
 		const r = ROCK_R[size];
 		for (let tries = 0; tries < 6; tries++) {
-			const x = r + 4 + rand(h) * (W - 2 * (r + 4));
+			const edge = r + 4;
+			const aimed = i === 0 && tries === 0 && rand(h) < (plan.aim ?? 0);
+			const x = aimed
+				? Math.max(edge, Math.min(W - edge, ship.x + (rand(h) - 0.5) * 18))
+				: edge + rand(h) * (W - 2 * edge);
 			const rock: Rock = { id: 0, size, x, y: TOP - rand(h) * 8, vx: 0, vy: plan.fall, hp: ROCK_HP[size], flash: 0, spin: rand(h) * 2 };
 			const apart = wall.every((o) => Math.abs(o.x - x) >= ROCK_R[o.size] + r + 2);
-			if (!apart || widestGap([...wall, rock].map(span)) < SAFE_GAP) continue;
+			if (!apart) continue;
+			const lanes = safeLanes([...wall, rock].map(span), [SHIP_EDGE, W - SHIP_EDGE]);
+			if (!lanes.some((lane) => distance(ship.x, lane) <= REACH)) continue;
 			rock.id = h.nextId++;
 			wall.push(rock);
 			break;

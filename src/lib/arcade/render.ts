@@ -13,6 +13,7 @@ import {
 	ZONE_BOTTOM,
 	SEGMENTS,
 	BOSS_HP,
+	DASH_TIME,
 	BOSS_NAME,
 	BOSS_SHORT,
 	BOSS_LORE,
@@ -24,6 +25,8 @@ import {
 	LANCE_HALF,
 	SWEEP_HALF,
 	sentinelOpen,
+	bossGuard,
+	enemyArmor,
 	LORE,
 	slotPos,
 	tentacleSegment,
@@ -31,6 +34,7 @@ import {
 	bannerLength,
 	newcomers,
 	dodgeShift,
+	splitOffset,
 	WARD_WARN,
 	type Game,
 	type Boss,
@@ -77,23 +81,25 @@ import {
 	ROCK_MEDIUM,
 	ROCK_SMALL,
 	STREAK,
+	HULL_ART,
 	type Frame,
 	type Sheet
 } from './art.ts';
+import { CACHE_TELL, GUARDIAN_CACHE, ROUND_MODIFIERS, roundModifier } from './rounds.ts';
 
 const FONT = 'ui-monospace, "Cascadia Code", "SF Mono", Menlo, Consolas, monospace';
-const GROUND = '#050508';
+const GROUND = '#060a13';
 
 export const TONES: Record<Tone, string> = {
-	cream: '#f4f3e8',
-	teal: '#3fb6af',
-	coral: '#d96350',
-	amber: '#c18d5d',
-	sage: '#939e7a',
-	blue: '#4277a2',
-	violet: '#8a6fd1'
+	cream: '#f2e9d3',
+	teal: '#6ed3c1',
+	coral: '#f28272',
+	amber: '#e2b274',
+	sage: '#a5b39d',
+	blue: '#7baada',
+	violet: '#b09ad9'
 };
-const VISOR = ['#592aa4', '#4277a2', '#3fb6af', '#939e7a', '#c18d5d', '#d96350'];
+const VISOR = ['#543567', '#435578', '#68b0a9', '#a5b39d', '#cc9d69', '#bd6b6f'];
 
 /** One art cell in logical units. The helmet's cells have the same 2:3 proportion. */
 const CW = 2;
@@ -116,6 +122,7 @@ const mix = (a: Rgb, b: Rgb, u: number): Rgb => [
 ];
 const css = (c: Rgb) => `rgb(${c[0] | 0},${c[1] | 0},${c[2] | 0})`;
 const clamp01 = (u: number) => (u < 0 ? 0 : u > 1 ? 1 : u);
+const VISOR_RGB = VISOR.map(rgb);
 
 /** Shadow, body and highlight of one material. */
 type Ramp = readonly [Rgb, Rgb, Rgb];
@@ -129,31 +136,35 @@ const lit = (r: Ramp, light: number): Rgb => {
 };
 
 const SKINS = {
-	ship: [rgb('#2e3a48'), rgb('#c3cdd1'), rgb('#fbfaf2')],
-	drone: ramp(TONES.teal),
-	wisp: ramp(TONES.amber),
-	warden: ramp(TONES.sage),
-	comet: ramp(TONES.coral),
-	moth: ramp(TONES.violet),
-	prism: ramp(TONES.blue, 0.6, 0.72),
+	ship: [rgb('#273643'), rgb('#a0b5b3'), rgb('#f5ecdb')],
+	heavy: [rgb('#2f2533'), rgb('#b49479'), rgb('#f4dec2')],
+	swift: [rgb('#283044'), rgb('#8ab1c3'), rgb('#d8f5ec')],
+	twin: [rgb('#372941'), rgb('#a080ab'), rgb('#f1dccd')],
+	dodger: [rgb('#27223e'), rgb('#8876b1'), rgb('#e5d8ff')],
+	drone: [rgb('#172936'), rgb('#699f9d'), rgb('#c4dbbe')],
+	wisp: [rgb('#342b36'), rgb('#b39176'), rgb('#efcf9f')],
+	warden: [rgb('#2c353b'), rgb('#849984'), rgb('#d1ccb4')],
+	comet: [rgb('#33223d'), rgb('#ba6d66'), rgb('#f2ba9a')],
+	moth: [rgb('#261f3a'), rgb('#8175a6'), rgb('#d3bde2')],
+	prism: [rgb('#17263d'), rgb('#6a91b2'), rgb('#c9d6da')],
 	hurt: ramp(TONES.coral),
 	rapid: ramp(TONES.coral, 0.6, 0.6),
 	spread: ramp(TONES.amber, 0.6, 0.6),
 	dash: ramp(TONES.teal, 0.6, 0.6),
-	boss: [rgb('#1a1238'), rgb('#4a5fa0'), rgb('#b9cde6')],
-	rage: [rgb('#24123c'), rgb('#99467a'), rgb('#f6c4ac')],
-	sentinel: [rgb('#2e1d12'), rgb('#c18d5d'), rgb('#f8e6c4')],
+	boss: [rgb('#180e2c'), rgb('#6b5b8a'), rgb('#d6c5d8')],
+	rage: [rgb('#281338'), rgb('#a05470'), rgb('#f6c4ac')],
+	sentinel: [rgb('#291e29'), rgb('#a38466'), rgb('#eed9af')],
 	forge: [rgb('#33120e'), rgb('#d96350'), rgb('#f8d6b4')],
-	manta: [rgb('#0c1830'), rgb('#33689a'), rgb('#b3dde8')],
+	manta: [rgb('#111b33'), rgb('#53768c'), rgb('#c9d7c7')],
 	tide: [rgb('#180f34'), rgb('#5c45a0'), rgb('#d8c8f4')],
 	fry: ramp('#5aa7c9', 0.6, 0.7),
 	flash: [rgb('#8a897f'), rgb('#f4f3e8'), rgb('#ffffff')],
-	rock: ramp('#86705a', 0.7, 0.5),
-	ice: ramp(TONES.teal, 0.45, 0.8)
+	rock: [rgb('#322934'), rgb('#8b7467'), rgb('#d4b892')],
+	ice: [rgb('#263e56'), rgb('#769ca8'), rgb('#d4f0e3')]
 } satisfies Record<string, Ramp>;
 type Skin = keyof typeof SKINS;
 
-/** Pupil ink: the ground with a little violet in it, so eyes read soft rather than as holes. */
+/** Violet ink anchors eyes and etched seams on the colder hulls. */
 const INK = '#120c22';
 
 /** Paint letters that pin a material. `k` is a panel line and `m` is ink, so neither takes much light. */
@@ -165,11 +176,16 @@ const PINS: Record<string, Ramp> = {
 	c: ramp(TONES.coral),
 	a: ramp(TONES.amber),
 	s: ramp(TONES.sage),
-	p: ramp(VISOR[0], 0.5, 0.4)
+	p: ramp('#73578c', 0.5, 0.4)
 };
 
 const SHEETS = {
 	ship: SHIP,
+	heavy: HULL_ART.heavy,
+	swift: HULL_ART.swift,
+	twin: HULL_ART.twin,
+	dodger: HULL_ART.dodger,
+	split: HULL_ART.split,
 	drone: DRONE,
 	wisp: WISP,
 	warden: WARDEN,
@@ -187,7 +203,7 @@ const SHEETS = {
 	medium: ROCK_MEDIUM,
 	small: ROCK_SMALL,
 	streak: STREAK
-} satisfies Record<EnemyKind | Power | RockSize | 'ship' | 'boss' | 'sentinel' | 'manta' | 'streak', Sheet>;
+} satisfies Record<EnemyKind | Power | RockSize | Exclude<keyof typeof HULL_ART, 'basic'> | 'ship' | 'boss' | 'sentinel' | 'manta' | 'streak', Sheet>;
 type SheetName = keyof typeof SHEETS;
 
 /**
@@ -374,7 +390,7 @@ function bake(view: View, name: SheetName, frame: number, skin: Skin) {
 			cell(ctx, '█', c.x, c.y);
 		}
 		// The house chromatic split rides the silhouette: teal off the left edge, coral off the right.
-		ctx.globalAlpha = 0.45;
+	ctx.globalAlpha = 0.3;
 		for (const c of [...s.baked, ...s.live]) {
 			if (c.edgeL) {
 				ctx.fillStyle = TONES.teal;
@@ -400,7 +416,7 @@ function bake(view: View, name: SheetName, frame: number, skin: Skin) {
 function visor(u: number): string {
 	const f = (((u % 1) + 1) % 1) * VISOR.length;
 	const i = Math.floor(f);
-	return css(mix(rgb(VISOR[i]), rgb(VISOR[(i + 1) % VISOR.length]), f - i));
+	return css(mix(VISOR_RGB[i], VISOR_RGB[(i + 1) % VISOR.length], f - i));
 }
 
 const EMBER = [rgb(TONES.coral), rgb(TONES.amber), rgb(TONES.cream)] as const;
@@ -460,6 +476,7 @@ function sprite(
 	ctx.drawImage(img, o.x - PAD, o.y - PAD, img.width / scale, img.height / scale);
 	if (s.live.length === 0) return;
 	const flat = skin === 'flash';
+	const time = view.reduced ? 0 : t;
 	for (const c of s.live) {
 		const cx = o.x + c.x;
 		const cy = o.y + c.y;
@@ -467,7 +484,7 @@ function sprite(
 			eye(ctx, c, cx, cy, t, flat, gaze);
 			continue;
 		}
-		ctx.fillStyle = flat ? TONES.cream : c.pin === 'v' ? visor(t * 0.45 + c.x * 0.012 + c.y * 0.02) : ember(t, c.x);
+		ctx.fillStyle = flat ? TONES.cream : c.pin === 'v' ? visor(time * 0.45 + c.x * 0.012 + c.y * 0.02) : ember(time, c.x);
 		cell(ctx, c.glyph, cx, cy);
 	}
 }
@@ -481,7 +498,7 @@ function gazeAt(view: View, from: Vec, to: Vec, t: number, seed: number): Gaze {
 	};
 }
 
-function text(ctx: CanvasRenderingContext2D, s: string, x: number, y: number, color: string, size = 9) {
+function text(ctx: Pick<CanvasRenderingContext2D, 'font' | 'fillStyle' | 'fillText'>, s: string, x: number, y: number, color: string, size = 9) {
 	ctx.font = `${size}px ${FONT}`;
 	ctx.fillStyle = color;
 	ctx.fillText(s, x, y);
@@ -502,11 +519,27 @@ function drawStars(view: View, t: number, speed: number) {
 	const { ctx, stars } = view;
 	ctx.font = `7px ${FONT}`;
 	for (const st of stars) {
-		ctx.globalAlpha = 0.18 + st.z * 0.4;
-		ctx.fillStyle = st.z > 0.85 ? TONES.teal : TONES.cream;
+		ctx.globalAlpha = 0.12 + st.z * 0.35;
+		ctx.fillStyle = st.z > 0.85 ? TONES.violet : TONES.sage;
 		ctx.fillText(st.glyph, st.x, (st.y + t * speed * (0.3 + st.z)) % H);
 	}
 	ctx.globalAlpha = 1;
+}
+
+/** Static residue above the flight zone. Threat marks use the brighter HUD colours. */
+function drawOrbit(view: View) {
+	const orbit = cached(view, 'orbit', W, 132, (ctx) => {
+		for (const [edge, rx, ry] of [[0, 77, 29], [1, 90, 33], [2, 98, 39]]) {
+			for (let i = 0; i < 76; i++) {
+				if ((i + edge * 3) % 17 < 5) continue;
+				const angle = i * Math.PI * 2 / 76;
+				const x = Math.cos(angle) * rx;
+				const y = Math.sin(angle) * ry;
+				text(ctx, i % 11 === 0 ? '┊' : '·', 155 + x, 70 + y - x * 0.26, edge === 1 ? '#263148' : '#1e2738', 6);
+			}
+		}
+	});
+	view.ctx.drawImage(orbit, 0, 0, W, 132);
 }
 
 function drawZone(ctx: CanvasRenderingContext2D) {
@@ -553,13 +586,20 @@ function drawEnemies(view: View, g: Game) {
 			sprite(view, 'moth', frame, skin, e.x - dodgeShift(e.dodge), e.y, g.time, gaze);
 			ctx.globalAlpha = 1;
 		}
-		if (e.kind === 'comet' && e.motion.kind === 'poised') {
+		if (e.motion.kind === 'poised') {
 			if (!view.reduced) x += Math.sin(g.time * 70) * 0.7;
-			ctx.font = `bold 8px ${FONT}`;
-			ctx.fillStyle = TONES.cream;
-			ctx.fillText('!', e.x, e.y - 14);
+			text(ctx, '!', e.x, e.y - 14, TONES.cream, 9);
+			if (e.motion.aim) {
+				const { x, y } = e.motion.aim;
+				text(ctx, '⌄', x, ZONE_TOP + 8, TONES.coral, 10);
+				text(ctx, '[   ]', x, y - 15, TONES.coral, 9);
+			} else text(ctx, '⌄', e.motion.targetX, ZONE_TOP + 8, TONES.coral, 10);
 		}
 		sprite(view, e.kind, frame, skin, x, e.y, g.time, gaze);
+		if (enemyArmor(e, g.reached) > 0) {
+			text(ctx, '‹', x - 11, e.y + 3, TONES.amber, 8);
+			text(ctx, '›', x + 11, e.y + 3, TONES.amber, 8);
+		}
 		if (e.kind === 'prism') drawWard(view, e.ward, e.x, e.y);
 		if (e.power) drawPower(view, e.power, e.x + 10, e.y - 8, g.time, BADGE);
 	}
@@ -629,6 +669,10 @@ function drawHazards(view: View, g: Game) {
 	for (const r of g.hazards.rocks) {
 		if (r.hp <= 0) continue;
 		sprite(view, r.size, view.reduced ? 0 : Math.floor(r.spin) & 1, r.flash > 0 ? 'flash' : 'rock', r.x, r.y, g.time);
+		const distance = ZONE_TOP - r.y;
+		if (distance < 16 || distance > r.vy * 1.2) continue;
+		const x = r.x + r.vx * distance / r.vy;
+		if (x > 3 && x < W - 3) text(ctx, '▼', x, ZONE_TOP - 3, TONES.amber, r.size === 'large' ? 8 : 6);
 	}
 	ctx.globalAlpha = 1;
 }
@@ -651,7 +695,7 @@ function drawComet(view: View, c: Comet, time: number) {
 	for (let y = 2; y < H; y += 8) {
 		if (y <= headY) continue;
 		const inZone = y > ZONE_TOP - 10 && y < ZONE_BOTTOM + 8;
-		ctx.globalAlpha = warning ? (0.12 + 0.4 * u) * (inZone ? 1.4 : 1) : 0.18;
+		ctx.globalAlpha = warning ? 0.14 + 0.4 * u + (inZone ? 0.12 : 0) : 0.18;
 		ctx.fillText(':', cometX(c, y), y);
 	}
 	if (warning) {
@@ -705,11 +749,53 @@ function drawSectorCard(view: View, g: Game) {
 	ctx.globalAlpha = 1;
 }
 
+export function drawDash(
+	ctx: Parameters<typeof text>[0],
+	g: Pick<Game, 'ship' | 'frame' | 'dash' | 'powers' | 'time' | 'mods'>,
+	reduced: boolean
+): void {
+	const s = g.ship;
+	if (s.kind !== 'alive') return;
+	const { remaining, cooldown, direction: { x, y } } = g.dash;
+	if (remaining <= 0 && g.powers.dash.level <= 0 && !g.mods.boost) return;
+	const sweep = reduced ? 0 : (g.time * 14) % 6;
+	const ready = cooldown <= 0 || remaining > 0;
+	const split = splitOffset(g.frame);
+	const edge = split ? split + 11 : 17;
+	text(ctx, ready ? '‹' : '[', s.x - edge, s.y + sweep - 3, ready ? TONES.teal : TONES.amber);
+	text(ctx, ready ? '›' : ']', s.x + edge, s.y + sweep - 3, ready ? TONES.teal : TONES.amber);
+	if (remaining <= 0) return;
+	const head = Math.abs(x) >= Math.abs(y) ? (x > 0 ? '›' : '‹') : (y > 0 ? '↓' : '↑');
+	text(ctx, head, s.x + x * 20, s.y + y * 20, TONES.cream, 12);
+	if (reduced) return;
+	const length = 15 + 18 * (1 - remaining / (DASH_TIME + g.mods.dashLength));
+	for (let i = 0; i < 3; i++) {
+		const offset = length + i * 7;
+		text(ctx, i < 2 ? head : '·', s.x - x * offset, s.y - y * offset, TONES.teal, 11 - i * 2);
+	}
+}
+
 function drawShip(view: View, g: Game) {
 	const s = g.ship;
 	if (s.kind !== 'alive' || g.stage.kind === 'ended') return;
-	if (s.invuln > 0 && Math.floor(s.invuln * 12) % 2 === 0) return;
-	sprite(view, 'ship', 0, 'ship', s.x, s.y, g.time);
+	drawDash(view.ctx, g, view.reduced);
+	if (!view.reduced && s.invuln > 0 && Math.floor(s.invuln * 12) % 2 === 0) return;
+	const { ctx } = view;
+	const frame = g.frame;
+	const split = splitOffset(frame);
+	if (split) {
+		text(ctx, '···', s.x, s.y, TONES.violet, 7);
+		sprite(view, 'split', 0, 'twin', s.x - split, s.y, g.time);
+		sprite(view, 'split', 0, 'twin', s.x + split, s.y, g.time);
+	} else {
+		const id = frame.id === 'basic' ? 'ship' : frame.id;
+		sprite(view, id, 0, id, s.x, s.y, g.time);
+	}
+	if (frame.id === 'dodger') {
+		const active = frame.evade > 0;
+		text(ctx, active ? '≪   ≫' : frame.cooldown <= 0 ? '‹   ›' : '·   ·', s.x, s.y + 14, active ? TONES.cream : TONES.violet, active ? 14 : 8);
+	}
+	if (view.reduced && s.invuln > 0) text(view.ctx, '+', s.x, s.y - 16, TONES.blue, 8);
 }
 
 function drawBullets(view: View, g: Game) {
@@ -717,7 +803,7 @@ function drawBullets(view: View, g: Game) {
 	for (const drop of g.drops) drawPower(view, drop.power, drop.x, drop.y, g.time);
 	for (const b of g.bullets) {
 		if (b.from === 'player') {
-			text(ctx, '|', b.x, b.y, TONES.teal, 9);
+			text(ctx, b.caliber ? '╫' : (b.damage ?? 1) > 1 ? '┃' : '|', b.x, b.y, TONES.teal, 9);
 			text(ctx, '|', b.x, b.y - 1, TONES.cream, 5);
 		} else {
 			text(ctx, '•', b.x, b.y, TONES.coral, 9);
@@ -771,7 +857,7 @@ function drawTentacles(view: View, boss: Unwritten, fade: number) {
 	for (let k = 0; k < boss.tentacles.length; k++) {
 		const lash = boss.tentacles[k].lash;
 		let tint: Tint = p2 ? 'rage' : 'calm';
-		if (lash.kind === 'telegraph' && Math.floor(boss.clock * 14) % 2 === 0) tint = 'warn';
+		if (lash.kind === 'telegraph' && (view.reduced || Math.floor(boss.clock * 14) % 2 === 0)) tint = 'warn';
 		if (lashReach(lash) > 0) tint = 'strike';
 		// Tip first, so each bead overlaps the one further out.
 		for (let i = SEGMENTS - 1; i >= 0; i--) {
@@ -784,7 +870,7 @@ function drawTentacles(view: View, boss: Unwritten, fade: number) {
 		text(ctx, '@', seg.x, seg.y + 2.4, tint === 'calm' ? TONES.teal : TONES.coral, 4.5);
 		if (lash.kind === 'telegraph') {
 			// A dotted line where the lash will land.
-			ctx.globalAlpha = fade * (0.25 + 0.25 * Math.sin(boss.clock * 30));
+			ctx.globalAlpha = fade * (view.reduced ? 0.55 : 0.35 + 0.2 * Math.sin(boss.clock * 30));
 			for (let y = ZONE_TOP - 20; y < H; y += 10) text(ctx, ':', lash.targetX, y, TONES.coral, 9);
 			ctx.globalAlpha = fade;
 		}
@@ -920,7 +1006,7 @@ function drawManta(view: View, g: Game, boss: Manta, fade: number) {
 	sprite(view, 'manta', face, skin, boss.x, boss.y, boss.clock, gazeAt(view, boss, g.ship, boss.clock, 4));
 }
 
-/** Both pupils look toward the ship, kept inside the whites and under the lids. */
+/** A narrow light follows the ship from each socket. */
 function drawBossPupils(view: View, g: Game, boss: Unwritten, lidded: boolean) {
 	const { ctx } = view;
 	const o = origin(view, SHAPES.boss[0], boss.x, boss.y);
@@ -931,14 +1017,14 @@ function drawBossPupils(view: View, g: Game, boss: Unwritten, lidded: boolean) {
 		const ey = o.y + (e.row + 0.5) * CH;
 		ctx.save();
 		ctx.beginPath();
-		// The whites span the eye's three rows; a lid covers everything above the middle row's centre.
+		// The iris stays inside the carved socket even when the lid is down.
 		const top = lidded ? ey : ey - CH * 1.5;
 		ctx.rect(ex - CW * 2.5, top, CW * 5, ey + CH * 1.5 - top);
 		ctx.clip();
 		const px = ex + lx;
 		const py = ey + ly + (lidded ? 1.2 : 0);
-		text(ctx, '●', px, py, INK, 8);
-		text(ctx, '●', px - 1.3, py - 1.4, TONES.cream, 2.6);
+		text(ctx, lidded ? '─' : '◆', px, py, boss.phase === 2 ? TONES.coral : TONES.amber, 7);
+		if (!lidded) text(ctx, '╎', px, py, TONES.cream, 6);
 		ctx.restore();
 	}
 }
@@ -949,11 +1035,14 @@ function drawBossBar(view: View, boss: Boss) {
 	const x1 = W - 22;
 	const y = 22;
 	const n = 30;
+	const guard = bossGuard(boss);
 	const filled = Math.ceil((Math.max(0, boss.hp) / BOSS_HP[boss.id]) * n);
 	ctx.textAlign = 'left';
 	text(ctx, BOSS_NAME[boss.id].toUpperCase(), x0, y - 7, TONES.cream, 7);
 	ctx.textAlign = 'right';
-	text(ctx, boss.phase === 2 ? 'phase ii' : 'phase i', x1, y - 7, boss.phase === 2 ? TONES.coral : TONES.sage, 7);
+	const phase = boss.phase === 2 ? 'II' : 'I';
+	const stance = boss.mood.kind === 'fighting' ? (guard > 0 ? 'guarded' : 'open') : '';
+	text(ctx, [phase, stance].filter(Boolean).join(' · '), x1, y - 7, guard > 0 ? TONES.amber : TONES.teal, 7);
 	ctx.textAlign = 'left';
 	const cell = (x1 - x0) / n;
 	ctx.font = `8px ${FONT}`;
@@ -992,9 +1081,11 @@ function drawHud(view: View, g: Game) {
 		const pips = '◆'.repeat(Math.max(0, g.shield)) + '◇'.repeat(Math.max(0, g.mods.shields - g.shield));
 		text(ctx, pips, W - 6, H - 14, TONES.blue, 7);
 	}
+	if (g.mods.pointDefense) text(ctx, g.intercept ? '⊙' : '⊘', W - 6, H - 24, TONES.teal, 8);
 	ctx.textAlign = 'center';
 	ctx.globalAlpha = 0.8;
 	text(ctx, roundLabel(g), W / 2, H - 4, TONES.sage, 7);
+	if (g.stage.kind === 'wave') text(ctx, ROUND_MODIFIERS[roundModifier(g.encounters, g.stage)].name, W / 2, 15, TONES.amber, 8);
 	ctx.globalAlpha = 1;
 }
 
@@ -1010,6 +1101,7 @@ function roundLabel(g: Game): string {
 const TELLS: Partial<Record<EnemyKind, { frame: number; skin: Skin }>> = {
 	comet: { frame: 2, skin: 'comet' },
 	moth: { frame: 2, skin: 'moth' },
+	wisp: { frame: 0, skin: 'hurt' },
 	warden: { frame: 0, skin: 'hurt' },
 	prism: { frame: 3, skin: 'prism' }
 };
@@ -1023,6 +1115,8 @@ function drawBanner(view: View, g: Game) {
 	if (st.next === 'unwritten') {
 		split(ctx, 'WARNING', W / 2, H * 0.4, 16, TONES.coral);
 		text(ctx, BOSS_LORE.unwritten, W / 2, H * 0.4 + 16, TONES.cream, 8);
+		text(ctx, GUARDIAN_CACHE[g.encounters.guardians.unwritten], W / 2, H * 0.4 + 30, TONES.amber, 8);
+		text(ctx, CACHE_TELL, W / 2, H * 0.4 + 42, TONES.cream, 7);
 		ctx.globalAlpha = 1;
 		return;
 	}
@@ -1034,6 +1128,8 @@ function drawBanner(view: View, g: Game) {
 		text(ctx, BOSS_NAME[id].toLowerCase(), W / 2, y + 16, TONES.cream, 9);
 		sprite(view, id, 0, id, W / 2, y + 50, g.time);
 		text(ctx, BOSS_LORE[id], W / 2, y + 84, TONES.sage, 7);
+		text(ctx, GUARDIAN_CACHE[g.encounters.guardians[id]], W / 2, y + 99, TONES.amber, 8);
+		text(ctx, CACHE_TELL, W / 2, y + 111, TONES.cream, 7);
 		ctx.globalAlpha = 1;
 		return;
 	}
@@ -1054,6 +1150,10 @@ function drawBanner(view: View, g: Game) {
 		}
 		text(ctx, `new: ${kind} · ${LORE[kind]}`, W / 2, at + 17, TONES.cream, 7);
 	});
+	const modifier = ROUND_MODIFIERS[roundModifier(g.encounters, st.next)];
+	const note = fresh.length ? y + 82 : y + 47;
+	text(ctx, modifier.name, W / 2, note, TONES.amber, 9);
+	text(ctx, modifier.tell, W / 2, note + 11, TONES.cream, 7);
 	ctx.globalAlpha = 1;
 }
 
@@ -1075,6 +1175,7 @@ export function draw(view: View, g: Game): void {
 	ctx.textAlign = 'center';
 	ctx.textBaseline = 'middle';
 	drawStars(view, view.reduced ? 0 : g.time, g.stage.kind === 'banner' ? 34 : 14);
+	drawOrbit(view);
 	drawZone(ctx);
 	const boss = g.stage.kind === 'boss' ? g.stage.boss : null;
 	if (boss) drawBoss(view, g, boss);

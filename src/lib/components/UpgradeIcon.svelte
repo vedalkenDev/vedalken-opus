@@ -1,0 +1,65 @@
+<script lang="ts">
+	import type { UpgradeId } from '#lib/arcade/progress.ts';
+
+	let { id }: { id: UpgradeId } = $props();
+
+	const icons = {
+		thrusters: { ink: 'coral', art: [' ╔═╗ ╔═╗ ', ' ║█║ ║█║ ', ' ╚╤╝ ╚╤╝ ', '  ▓   ▓  ', '  ░   ░  '] },
+		trigger: { ink: 'amber', art: [' ┏━━━━╗  ', ' ┗━━┳━╝  ', '   ╭┘  » ', '   ┃   » ', '   ╹     '] },
+		magazine: { ink: 'teal', art: ['  ╔═══╗  ', '  ║▲▲▲║  ', '  ║│││║  ', '  ║▓▓▓║  ', '  ╚═══╝  '] },
+		twin: { ink: 'coral', art: [' ┃     ┃ ', ' ┃  ·  ┃ ', ' ▟█   █▙ ', ' ╚╤═╦═╤╝ ', '    ╹    '] },
+		pierce: { ink: 'amber', art: ['    ▲    ', ' ╶──│──╴ ', '    █    ', ' ╶──│──╴ ', '    ▾    '] },
+		shield: { ink: 'teal', art: [' ╔═════╗ ', ' ║  ◆  ║ ', ' ║ ░▓░ ║ ', ' ╚╗   ╔╝ ', '  ╚═╩═╝  '] },
+		afterimage: { ink: 'violet', art: ['   ◇  ╱▌ ', ' ◇   ╱█▌ ', '   ◇ ◀█▌ ', ' ◇   ╲█▌ ', '   ◇  ╲▌ '] },
+		reserve: { ink: 'teal', art: ['  ┌───┐  ', ' ┌┴─┬─┴┐ ', ' │ ─┼─ │ ', ' └┬─┴─┬┘ ', '  └───┘  '] },
+		magnet: { ink: 'teal', art: [' ┏━━━┓ · ', ' ┃   ┗╸◇ ', ' ┃    ·◆ ', ' ┃   ┏╸◇ ', ' ┗━━━┛ · '] },
+		linger: { ink: 'amber', art: ['  ╔═══╗  ', '   ╲▓╱   ', '    ·    ', '   ╱░╲   ', '  ╚═══╝  '] },
+		lucky: { ink: 'amber', art: ['  · ✦    ', '   ╭╮ ◆  ', '  ╭╯╰╮   ', '  ╰╮╭╯ · ', '    ✧    '] },
+		rail: { ink: 'coral', art: ['  ║ ▲ ║  ', '  ║ █ ║  ', ' ═╬═█═╬═ ', '  ║ │ ║  ', '  ╙─╨─╜  '] },
+		caliber: { ink: 'coral', art: ['  ╱███╲  ', '  ▌▓◆▓▐  ', ' ╶╢▓█▓╟╴ ', '  ▌░█░▐  ', '   ▾ ▾   '] },
+		pursuit: { ink: 'coral', art: ['    ◇    ', ' ╲  ╎  ╱ ', '  ╲ ◈ ╱  ', '   ◆ ◆   ', '   ▾ ▾   '] },
+		sunder: { ink: 'coral', art: [' ╔══╗╔═╗ ', ' ║▓╱ ◆▓║ ', ' ║╱▓╲▓▓║ ', ' ╱▓░╱░╲╣ ', ' ╚══╧══╝ '] },
+		intercept: { ink: 'teal', art: ['    ◇    ', '   ╱ ╲   ', '  ║ ⊙ ║  ', '   ╲ ╱   ', ' ═══╧═══ '] },
+		profile: { ink: 'teal', art: [' ╷  ▲  ╷ ', ' │ ╱█╲ │ ', ' ›  ◆  ‹ ', ' │  █  │ ', ' ╵  ▾  ╵ '] },
+		reboot: { ink: 'teal', art: ['  ╭─▲─╮  ', '  │╱ ╲│  ', '  │ ◈ │  ', '  │╲ ╱│  ', '  ╰─╨─╯  '] },
+		scoop: { ink: 'amber', art: ['    ◆    ', '  ·   ·  ', ' ╲ ◇ ◇ ╱ ', '  ╲▒▓▒╱  ', '   ╚═╝   '] },
+		brake: { ink: 'amber', art: ['  ╔═══╗  ', ' ▒║ ▼ ║▒ ', '  ╠═╫═╣  ', ' ░║ ◇ ║░ ', '  ╚═══╝  '] },
+		vent: { ink: 'amber', art: ['  ╲ ╎ ╱  ', ' ╶─┌┼┐─╴ ', ' ←[ ◈ ]→ ', ' ╶─└┼┘─╴ ', '  ╱ ╎ ╲  '] },
+		climb: { ink: 'violet', art: ['    ▲    ', '  ╱ ╎ ╲  ', ' ╞══╬══╡ ', '  ╲ ╎ ╱  ', '    ▼    '] },
+		skim: { ink: 'violet', art: [' ─────── ', '    ▲    ', '  ╱▓◆▓╲  ', ' ╶╨─┴─╨╴ ', '  ·   ·  '] },
+		breakaway: { ink: 'violet', art: ['  ╲ ▲ ╱  ', '  ╱▓◆▓╲  ', ' ▽═╩═╩═▽ ', '  ╎   ╎  ', '  ⇣   ⇣  '] },
+		boost: { ink: 'violet', art: ['  ╔▲ ▲╗  ', '  ║█ █║  ', '  ╚╤═╤╝  ', '   ▓ ▓   ', '   · ·   '] },
+		longdash: { ink: 'violet', art: [' ╭─────╮ ', ' ╞═╸ › ╡ ', ' ╞════›╡ ', ' ╞═╸ › ╡ ', ' ╰─────╯ '] },
+		phase: { ink: 'violet', art: ['    ◆    ', '  ╱   ╲  ', ' ▒‹ ◇ ›▒ ', '  ╲   ╱  ', '    ◇    '] },
+		vernier: { ink: 'coral', art: ['  ┌┐ ┌┐  ', ' ┌┘└─┘└┐ ', ' └┬───┬┘ ', '  ▾ · ▾  ', '  ·   ·  '] },
+		recoil: { ink: 'violet', art: ['  ━━━━╸  ', '  ╱╲╱╲   ', '  ╲╱╲╱   ', '  ╱╲╱╲   ', '  ╺━━━━  '] },
+		lining: { ink: 'violet', art: ['   ╱╲    ', '  ╱╱╲╲   ', '  ╲╲╱╱   ', '   ╲╱    ', '  ════   '] }
+	} satisfies Record<UpgradeId, { ink: string; art: string[] }>;
+</script>
+
+<span class="icon" style:--ink={'var(--' + icons[id].ink + ')'} aria-hidden="true">
+	<span>{icons[id].art.join('\n')}</span>
+</span>
+
+<style>
+	.icon {
+		display: grid;
+		place-items: center;
+		aspect-ratio: 1;
+		inline-size: var(--upgrade-icon-size, 4.3em);
+		color: color-mix(in srgb, var(--ink) 47%, #f2e9d3);
+		background: radial-gradient(ellipse, color-mix(in srgb, var(--ink) 18%, #131a29), #0a101a 85%);
+		border: 1px solid color-mix(in srgb, var(--ink) 64%, #131a29);
+		box-sizing: border-box;
+		text-shadow: none;
+	}
+
+	.icon span {
+		font-family: ui-monospace, Menlo, monospace;
+		font-size: var(--upgrade-icon-glyph, 0.72em);
+		font-weight: 400;
+		letter-spacing: 0;
+		line-height: 0.8;
+		white-space: pre;
+	}
+</style>

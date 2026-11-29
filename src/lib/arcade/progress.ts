@@ -5,6 +5,7 @@
  */
 
 import { checkpoint, type Game, type Outcome, type Reached } from './sim.ts';
+import { isUnlockableShip, SHIPS, type ShipId, type UnlockableShip } from './ships.ts';
 
 export const PROGRESS_KEY = 'cosmic-arcade:progress:v1';
 export const CHOICES = 3;
@@ -22,6 +23,10 @@ export type UpgradeId =
 	| 'magnet'
 	| 'linger'
 	| 'lucky'
+	| 'rail' | 'caliber' | 'pursuit' | 'sunder'
+	| 'intercept' | 'profile' | 'reboot'
+	| 'scoop' | 'brake' | 'vent'
+	| 'climb' | 'skim' | 'breakaway' | 'boost' | 'longdash' | 'phase'
 	| 'vernier'
 	| 'recoil'
 	| 'lining';
@@ -56,7 +61,23 @@ export const UPGRADES: Record<UpgradeId, Upgrade> = {
 	reserve: { id: 'reserve', name: 'reserve hull', text: 'one extra life', max: 1, apply: (g) => void (g.lives += 1) },
 	magnet: { id: 'magnet', name: 'tractor beam', text: 'pickups drift to the ship from further away', max: 2, apply: (g) => void (g.mods.magnet += 40) },
 	linger: { id: 'linger', name: 'slow burn', text: 'pickups last 15s longer', max: 2, apply: (g) => void (g.mods.linger += 15) },
-	lucky: { id: 'lucky', name: 'salvager', text: 'carriers drop their pickup 20% more often', max: 2, apply: (g) => void (g.mods.luck += 0.2) },
+	lucky: { id: 'lucky', name: 'salvager', text: 'add 2.5 percentage points to carrier drop odds, up to 15%', max: 2, apply: (g) => void (g.mods.luck += 0.025) },
+	rail: { id: 'rail', name: 'rail accelerator', text: 'bolts reach the target 30% faster', max: 1, apply: (g) => void (g.mods.boltSpeed += 0.3) },
+	caliber: { id: 'caliber', name: 'broad bolts', text: 'a larger bolt catches ordinary enemies near either edge', max: 1, apply: (g) => void (g.mods.caliber += 2.5) },
+	pursuit: { id: 'pursuit', name: 'pursuit fire', text: 'deal 50% more damage to diving and returning enemies', max: 1, apply: (g) => void (g.mods.pursuit += 0.5) },
+	sunder: { id: 'sunder', name: 'sunder rounds', text: 'ignore up to 15 percentage points of wisp and warden armour', max: 1, apply: (g) => void (g.mods.armorCut += 0.15) },
+	intercept: { id: 'intercept', name: 'point defence', text: 'intercept one bullet per wave and gain brief cover', max: 1, apply: (g) => { g.mods.pointDefense = true; g.intercept = true; } },
+	profile: { id: 'profile', name: 'narrow profile', text: 'bullets and diving ships need a closer hit to reach you', max: 1, apply: (g) => void (g.mods.slim += 1.5) },
+	reboot: { id: 'reboot', name: 'quick reboot', text: 'respawn half a second sooner after losing a life', max: 1, apply: (g) => void (g.mods.reboot += 0.5) },
+	scoop: { id: 'scoop', name: 'wide scoop', text: 'collect falling pickups from farther away', max: 1, apply: (g) => void (g.mods.scoop += 8) },
+	brake: { id: 'brake', name: 'salvage brake', text: 'uncollected pickups fall 30% slower', max: 1, apply: (g) => void (g.mods.dropSlow += 0.3) },
+	vent: { id: 'vent', name: 'vent pulse', text: 'collecting a pickup clears nearby enemy bullets', max: 1, apply: (g) => void (g.mods.vent = true) },
+	climb: { id: 'climb', name: 'vertical trim', text: 'move 18% faster up and down', max: 1, apply: (g) => void (g.mods.climb += 0.18) },
+	skim: { id: 'skim', name: 'frontline jets', text: 'fly faster near the top of the flight zone', max: 1, apply: (g) => void (g.mods.skim += 0.18) },
+	breakaway: { id: 'breakaway', name: 'breakaway', text: 'fly faster during the cover you get after a hit', max: 1, apply: (g) => void (g.mods.breakaway += 0.22) },
+	boost: { id: 'boost', name: 'flight boost', text: 'double-tap or double-flick to dash without a pickup, with a 1.6s recharge', max: 1, apply: (g) => void (g.mods.boost = true) },
+	longdash: { id: 'longdash', name: 'long burn', text: 'a dash from a pickup or flight boost lasts 25% longer', max: 1, apply: (g) => void (g.mods.dashLength += 0.04) },
+	phase: { id: 'phase', name: 'phase drive', text: 'dash through enemy bullets with a pickup or flight boost', max: 1, apply: (g) => void (g.mods.phase = true) },
 	vernier: { id: 'vernier', name: 'vernier jets', text: 'fly 4% faster', max: null, apply: (g) => void (g.mods.speed += 0.04) },
 	recoil: { id: 'recoil', name: 'recoil damper', text: 'fire 3% faster', max: null, apply: (g) => void (g.mods.fireRate += 0.03) },
 	lining: { id: 'lining', name: 'hull lining', text: 'stay untouchable 0.2s longer after a hit', max: null, apply: (g) => void (g.mods.guard += 0.2) }
@@ -68,8 +89,8 @@ export const STARTER: readonly UpgradeId[] = ['thrusters', 'trigger', 'magazine'
 /** Repeatable upgrades fill any slots left after the available starter and unlocked upgrades. */
 const FALLBACK: readonly UpgradeId[] = ['vernier', 'recoil', 'lining'];
 
-export type Branch = 'weapons' | 'hull' | 'salvage';
-export const BRANCHES: readonly Branch[] = ['weapons', 'hull', 'salvage'];
+export type Branch = 'weapons' | 'hull' | 'salvage' | 'flight';
+export const BRANCHES: readonly Branch[] = ['weapons', 'hull', 'salvage', 'flight'];
 
 /** A skill-tree node unlocks the upgrade of the same id. */
 export type Skill = { id: UpgradeId; branch: Branch; cost: number; needs: UpgradeId | null };
@@ -77,17 +98,44 @@ export type Skill = { id: UpgradeId; branch: Branch; cost: number; needs: Upgrad
 export const TREE: readonly Skill[] = [
 	{ id: 'twin', branch: 'weapons', cost: 40, needs: null },
 	{ id: 'pierce', branch: 'weapons', cost: 90, needs: 'twin' },
+	{ id: 'rail', branch: 'weapons', cost: 135, needs: 'pierce' },
+	{ id: 'caliber', branch: 'weapons', cost: 35, needs: null },
+	{ id: 'pursuit', branch: 'weapons', cost: 75, needs: 'caliber' },
+	{ id: 'sunder', branch: 'weapons', cost: 115, needs: 'pursuit' },
 	{ id: 'shield', branch: 'hull', cost: 40, needs: null },
 	{ id: 'afterimage', branch: 'hull', cost: 70, needs: 'shield' },
 	{ id: 'reserve', branch: 'hull', cost: 120, needs: 'afterimage' },
+	{ id: 'intercept', branch: 'hull', cost: 45, needs: null },
+	{ id: 'profile', branch: 'hull', cost: 85, needs: 'intercept' },
+	{ id: 'reboot', branch: 'hull', cost: 125, needs: 'profile' },
 	{ id: 'magnet', branch: 'salvage', cost: 30, needs: null },
 	{ id: 'linger', branch: 'salvage', cost: 60, needs: 'magnet' },
-	{ id: 'lucky', branch: 'salvage', cost: 100, needs: 'linger' }
+	{ id: 'lucky', branch: 'salvage', cost: 100, needs: 'linger' },
+	{ id: 'scoop', branch: 'salvage', cost: 30, needs: null },
+	{ id: 'brake', branch: 'salvage', cost: 65, needs: 'scoop' },
+	{ id: 'vent', branch: 'salvage', cost: 110, needs: 'brake' },
+	{ id: 'climb', branch: 'flight', cost: 35, needs: null },
+	{ id: 'skim', branch: 'flight', cost: 70, needs: 'climb' },
+	{ id: 'breakaway', branch: 'flight', cost: 110, needs: 'skim' },
+	{ id: 'boost', branch: 'flight', cost: 50, needs: null },
+	{ id: 'longdash', branch: 'flight', cost: 90, needs: 'boost' },
+	{ id: 'phase', branch: 'flight', cost: 135, needs: 'longdash' }
 ];
 
 const SKILL = new Map(TREE.map((s) => [s.id, s]));
 
-export type Progress = { dust: number; unlocked: UpgradeId[]; persistent: boolean };
+type Fleet = { unlocked: UnlockableShip[]; selected: ShipId };
+export type Progress = { dust: number; unlocked: UpgradeId[]; persistent: boolean; fleet?: Fleet };
+
+export function purchaseShip(p: Progress, id: ShipId): Progress {
+	if (id === 'basic' || p.fleet?.unlocked.includes(id) || p.dust < SHIPS[id].cost) return p;
+	return { ...p, dust: p.dust - SHIPS[id].cost, fleet: { unlocked: [...(p.fleet?.unlocked ?? []), id], selected: p.fleet?.selected ?? 'basic' } };
+}
+
+export function selectShip(p: Progress, id: ShipId): Progress {
+	if (id === (p.fleet?.selected ?? 'basic') || (id !== 'basic' && !p.fleet?.unlocked.includes(id))) return p;
+	return { ...p, fleet: { unlocked: p.fleet?.unlocked ?? [], selected: id } };
+}
 
 export type SkillState = 'owned' | 'open' | 'short' | 'locked';
 
@@ -130,35 +178,47 @@ export function pool(unlocked: readonly UpgradeId[], picks: Picks): UpgradeId[] 
 }
 
 /** Three distinct upgrades, with repeatable upgrades filling any gaps. `random` returns [0, 1). */
-export function offer(unlocked: readonly UpgradeId[], picks: Picks, random: () => number): UpgradeId[] {
+export function offer(unlocked: readonly UpgradeId[], picks: Picks, random: () => number, seen?: ReadonlySet<UpgradeId>): UpgradeId[] {
 	const left = pool(unlocked, picks);
 	const fallback = [...FALLBACK];
 	const out: UpgradeId[] = [];
 	while (out.length < CHOICES) {
-		const options = left.length ? left : fallback;
-		out.push(options.splice(Math.floor(random() * options.length), 1)[0]);
+		const fresh = seen && out.length < CHOICES - 1 ? left.filter((id) => SKILL.has(id) && !seen.has(id)) : [];
+		const options = fresh.length ? fresh : left.length ? left : fallback;
+		const id = options[Math.floor(random() * options.length)];
+		const source = left.length ? left : fallback;
+		source.splice(source.indexOf(id), 1);
+		out.push(id);
 	}
 	return out;
 }
 
 /** Applies a picked upgrade to the run and returns the new pick counts. */
 export function take(g: Game, picks: Picks, id: UpgradeId): Picks {
-	UPGRADES[id].apply(g);
-	return { ...picks, [id]: (picks[id] ?? 0) + 1 };
+	const upgrade = UPGRADES[id];
+	const level = picks[id] ?? 0;
+	if (upgrade.max !== null && level >= upgrade.max) return picks;
+	upgrade.apply(g);
+	return { ...picks, [id]: level + 1 };
 }
 
-const isUpgrade = (v: unknown): v is UpgradeId => typeof v === 'string' && SKILL.has(v as UpgradeId);
+const STORED_SKILLS = new Set<unknown>(TREE.map(({ id }) => id));
+const isUpgrade = (v: unknown): v is UpgradeId => STORED_SKILLS.has(v);
 
 /** Accepts anything. Keeps only known nodes whose prerequisite is also kept. */
 export function parseProgress(raw: unknown): Omit<Progress, 'persistent'> {
 	if (typeof raw !== 'object' || raw === null) return { dust: 0, unlocked: [] };
-	const r = raw as Record<string, unknown>;
-	const dust = typeof r.dust === 'number' && Number.isInteger(r.dust) && r.dust >= 0 ? Math.min(MAX_DUST, r.dust) : 0;
-	const listed = new Set(Array.isArray(r.unlocked) ? r.unlocked.filter(isUpgrade) : []);
+	const r = raw;
+	const dust = 'dust' in r && typeof r.dust === 'number' && Number.isInteger(r.dust) && r.dust >= 0 ? Math.min(MAX_DUST, r.dust) : 0;
+	const listed = new Set('unlocked' in r && Array.isArray(r.unlocked) ? r.unlocked.filter(isUpgrade) : []);
 	// Tree order puts every prerequisite before its dependents.
 	const unlocked: UpgradeId[] = [];
 	for (const s of TREE) if (listed.has(s.id) && (!s.needs || unlocked.includes(s.needs))) unlocked.push(s.id);
-	return { dust, unlocked };
+	if (!('fleet' in r) || typeof r.fleet !== 'object' || r.fleet === null) return { dust, unlocked };
+	const f = r.fleet;
+	const ships = 'unlocked' in f && Array.isArray(f.unlocked) ? [...new Set(f.unlocked.filter(isUnlockableShip))] : [];
+	const selected = 'selected' in f && isUnlockableShip(f.selected) && ships.includes(f.selected) ? f.selected : 'basic';
+	return { dust, unlocked, fleet: { unlocked: ships, selected } };
 }
 
 let memory: Omit<Progress, 'persistent'> = { dust: 0, unlocked: [] };
@@ -188,7 +248,7 @@ export function loadProgress(): Progress {
 }
 
 export function saveProgress(p: Progress): Progress {
-	memory = { dust: p.dust, unlocked: [...p.unlocked] };
+	memory = parseProgress(p);
 	const s = storage();
 	if (!s) return { ...memory, persistent: false };
 	try {

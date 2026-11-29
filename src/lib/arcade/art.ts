@@ -27,7 +27,7 @@ export const SHIP: Sheet = [
 			'  ,  |▓▀▓|  ,  ',
 			' /|  /▓█▓\\  |\\ ',
 			'/▓▓\\/▒▓█▓▒\\/▓▓\\',
-			'▓▓▓▓▓▓▓█▓▓▓▓▓▓▓',
+			'▓╥▓╎▓▓▓█▓▓▓╎▓╥▓',
 			"'▀▀ \\▓▀ ▀▓/ ▀▀'",
 			"     '   '     "
 		],
@@ -46,14 +46,14 @@ export const SHIP: Sheet = [
 	}
 ];
 
-/** A puff saucer: a teal dome, two eyes, a little smile, ember jets. */
+/** A ribbed scout with paired apertures and embers under its shell. */
 export const DRONE: Sheet = [
 	{
 		glyphs: [
 			'  _.-._  ',
-			' /▓▓▓▓▓\\ ',
-			'(▓●▓▓▓●▓)',
-			'(▓▓▓ᴗ▓▓▓)',
+			' /▒▓█▓▒\\ ',
+			'(▓●╎█╎●▓)',
+			'(▓╥▓▿▓╥▓)',
 			" '▀▀▀▀▀' ",
 			"  ' ' '  "
 		],
@@ -69,9 +69,9 @@ export const DRONE: Sheet = [
 	{
 		glyphs: [
 			'  _.-._  ',
-			' /▓▓▓▓▓\\ ',
-			'(▓●▓▓▓●▓)',
-			'(▓▓▓ᴗ▓▓▓)',
+			' /▒▓█▓▒\\ ',
+			'(▓●╎█╎●▓)',
+			'(▓╥▓▿▓╥▓)',
 			" '▀▀▀▀▀' ",
 			"   ' '   "
 		],
@@ -86,14 +86,14 @@ export const DRONE: Sheet = [
 	}
 ];
 
-/** A star sprite: a round amber face under an iridescent tuft, on gossamer wings. */
+/** A winged signal wisp under an iridescent relay. */
 export const WISP: Sheet = [
 	{
 		glyphs: [
 			'    _*_    ',
 			' .-./▓\\.-. ',
-			'(░░(●▓●)░░)',
-			" '-(▓ᴗ▓)-' ",
+			'(░░(●╎●)░░)',
+			" '-(▓▿▓)-' ",
 			'    \\▓/    ',
 			'     °     '
 		],
@@ -110,8 +110,8 @@ export const WISP: Sheet = [
 		glyphs: [
 			'    _*_    ',
 			'    /▓\\    ',
-			'.-.(●▓●).-.',
-			'(░░(▓ᴗ▓)░░)',
+			'.-.(●╎●).-.',
+			'(░░(▓▿▓)░░)',
 			" '-'\\▓/'-' ",
 			'     °     '
 		],
@@ -126,14 +126,14 @@ export const WISP: Sheet = [
 	}
 ];
 
-/** A little helmet: a sage dome whose iridescent visor carries its eyes, like the site's own. */
+/** An armoured warden sealed behind a barred visor. */
 export const WARDEN: Sheet = [
 	{
 		glyphs: [
 			'     *     ',
 			"  .-'▓'-.  ",
 			' /▓▄▄▄▄▄▓\\ ',
-			'|(█●███●█)|',
+			'|(█●╎█╎●█)|',
 			'|▓\\▀▀▀▀▀/▓|',
 			' \\▓▓▓▓▓▓▓/ ',
 			"  '-' '-'  "
@@ -153,7 +153,7 @@ export const WARDEN: Sheet = [
 			'     +     ',
 			"  .-'▓'-.  ",
 			' /▓▄▄▄▄▄▓\\ ',
-			'|(█●███●█)|',
+			'|(█●╎█╎●█)|',
 			'|▓\\▀▀▀▀▀/▓|',
 			' \\▓▓▓▓▓▓▓/ ',
 			"   '-'-'   "
@@ -181,7 +181,7 @@ export const COMET: Sheet = [
 			'  \\ | /  ',
 			'  /▓▓▓\\  ',
 			' (●▓▓▓●) ',
-			'  \\▓ᴗ▓/  ',
+			'  \\▓▿▓/  ',
 			'   \\▓/   '
 		],
 		paint: [
@@ -199,7 +199,7 @@ export const COMET: Sheet = [
 			'  \\ |/   ',
 			'  /▓▓▓\\  ',
 			' (●▓▓▓●) ',
-			'  \\▓ᴗ▓/  ',
+			'  \\▓▿▓/  ',
 			'   \\▓/   '
 		],
 		paint: [
@@ -240,8 +240,8 @@ export const MOTH: Sheet = [
 		glyphs: [
 			'  \\     /  ',
 			'/▒▒\\.-./▒▒\\',
-			'\\▒▒(●▓●)▒▒/',
-			" '▒(▓ᴗ▓)▒' ",
+			'\\▒▒(●╎●)▒▒/',
+			" '▒(▓▿▓)▒' ",
 			'   /▓▓▓\\   ',
 			"    ' '    "
 		],
@@ -258,8 +258,8 @@ export const MOTH: Sheet = [
 		glyphs: [
 			"  '     '  ",
 			' .\\ .-. /. ',
-			'/▒▒(●▓●)▒▒\\',
-			'\\▒▒(▓ᴗ▓)▒▒/',
+			'/▒▒(●╎●)▒▒\\',
+			'\\▒▒(▓▿▓)▒▒/',
 			'   /▓▓▓\\   ',
 			"    ' '    "
 		],
@@ -277,7 +277,7 @@ export const MOTH: Sheet = [
 			'   \\   / z ',
 			'    .-.    ',
 			'  /(-▓-)\\  ',
-			'  |(▓ᴗ▓)|  ',
+			'  |(▓▿▓)|  ',
 			"  '\\▓▓▓/'  ",
 			"    ' '    "
 		],
@@ -302,7 +302,7 @@ export const PRISM: Sheet = [
 			'     *     ',
 			'    /▓\\    ',
 			'/▓\\/●▓●\\/▓\\',
-			'\\▓/\\▓ᴗ▓/\\▓/',
+			'\\▓/\\▓▿▓/\\▓/',
 			'    \\▓/    ',
 			"     '     "
 		],
@@ -320,7 +320,7 @@ export const PRISM: Sheet = [
 			'     +     ',
 			'    /▓\\    ',
 			'/▓\\/●▓●\\/▓\\',
-			'\\▓/\\▓ᴗ▓/\\▓/',
+			'\\▓/\\▓▿▓/\\▓/',
 			'    \\▓/    ',
 			'     .     '
 		],
@@ -338,7 +338,7 @@ export const PRISM: Sheet = [
 			'     *     ',
 			'   ,/▓\\,   ',
 			' >/▓●▓●▓\\< ',
-			' >\\▓▓ᴗ▓▓/< ',
+			' >\\▓▓▿▓▓/< ',
 			'    \\▓/    ',
 			"     '     "
 		],
@@ -381,8 +381,8 @@ export const RAPID: Sheet = [
 		glyphs: [
 			'   ^   ',
 			'  /▓\\  ',
-			' |   | ',
-			' |   | ',
+			' ║   ║ ',
+			' ║   ║ ',
 			'/\\▓▓▓/\\',
 			"  ' '  "
 		],
@@ -402,8 +402,8 @@ export const SPREAD: Sheet = [
 		glyphs: [
 			'\\   |   /',
 			' \\ .▓. / ',
-			'  (   )  ',
-			'  (   )  ',
+			'  ║   ║  ',
+			'  ║   ║  ',
 			"   '▀'   "
 		],
 		paint: [
@@ -419,10 +419,10 @@ export const SPREAD: Sheet = [
 export const DASH: Sheet = [
 	{
 		glyphs: [
-			'   .---.   ',
-			'<<(     )>>',
-			'<<(     )>>',
-			"   '---'   "
+			'   ╔═══╗   ',
+			'‹‹╢     ╟››',
+			'‹‹╢     ╟››',
+			'   ╚═══╝   '
 		],
 		paint: [
 			'   +++     ',
@@ -447,7 +447,7 @@ const BOSS_TOP = {
 		'              ^ * ^              ',
 		"          .-'▓▓▓▓▓▓▓'-.          ",
 		"▄      .-'▓▓▓▓▓▓▓▓▓▓▓▓▓'-.      ▄",
-		"▓▓▄   /▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓\\   ▄▓▓"
+		"▓▓▄   /▒▓█▓▒▓▓▓▓▓▓▓▓▓▓▓▓▓▓\\   ▄▓▓"
 	],
 	paint: [
 		'              v v v              ',
@@ -459,12 +459,12 @@ const BOSS_TOP = {
 
 const BOSS_BOTTOM = {
 	glyphs: [
-		'      \\▓▓▄▄▓▓▓▓╰─╯▓▓▓▓▄▄▓▓/      ',
-		'       \\▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓/       ',
+		'      \\▓▓▄▄▓╎▓▓╥╎╥▓▓╎▓▄▄▓▓/      ',
+		'       \\▓╎▓▓╎▓▓╎▓▓╎▓▓╎▓▓▓/       ',
 		"        '-.▓▓▓▓▓▓▓▓▓▓▓.-'        "
 	],
 	paint: [
-		'         cc    mmm    cc         ',
+		'         aa    kkk    aa         ',
 		'                                 ',
 		'           -----------           '
 	]
@@ -478,9 +478,9 @@ const head = (face: Face): Frame => ({
 });
 
 /**
- * The Unwritten: a dreaming octopoid under a small star crown, on little bat wings. Its tentacles
+ * The Unwritten: an octopoid beneath a broken crown, on vaulted wings. Its tentacles
  * are drawn by the renderer. Frame 0 is wide awake with set brows, frame 1 half-lidded and
- * dreamy, frame 2 a slow blink.
+ * watching, frame 2 with its lids shuttered.
  */
 export const BOSS: Sheet = [
 	head({
@@ -492,9 +492,9 @@ export const BOSS: Sheet = [
 		],
 		paint: [
 			'ppppp    kkkkk     kkkkk    ppppp',
-			'p p p    wwwww     wwwww    p p p',
-			'         wwwww     wwwww         ',
-			'         wwwww     wwwww         '
+			'p p p    kkkkk     kkkkk    p p p',
+			'         mmmmm     mmmmm         ',
+			'         mmmmm     mmmmm         '
 		]
 	}),
 	head({
@@ -507,8 +507,8 @@ export const BOSS: Sheet = [
 		paint: [
 			'ppppp                       ppppp',
 			'p p p                       p p p',
-			'         wwwww     wwwww         ',
-			'         wwwww     wwwww         '
+			'         kkkkk     kkkkk         ',
+			'         mmmmm     mmmmm         '
 		]
 	}),
 	head({
@@ -528,7 +528,7 @@ export const BOSS: Sheet = [
 ];
 
 /**
- * The Starforged Sentinel: a little forge-star with a cheerful face and a crown spark. Its armour
+ * The Starforged Sentinel: a caged forge-star beneath a crown spark. Its armour
  * ring is drawn by the renderer, so the openings can turn. Frame 0 is calm, frame 1 stokes the forge
  * before a volley (squint, glowing mouth and seams), frame 2 braces as the ring locks to reverse.
  */
@@ -537,7 +537,7 @@ export const SENTINEL: Sheet = [
 		glyphs: [
 			'     .-^-.     ',
 			"  .-'▓▓▓▓▓'-.  ",
-			' /▓▓▓▓▓▓▓▓▓▓▓\\ ',
+			' /▒▓█▓▒▓▓▓▓▓▓\\ ',
 			'|▓▓●▓▓▓▓▓▓▓●▓▓|',
 			'|▓▓▓▓▓╰─╯▓▓▓▓▓|',
 			' \\▓▓▓▓▓▓▓▓▓▓▓/ ',
@@ -557,7 +557,7 @@ export const SENTINEL: Sheet = [
 		glyphs: [
 			'     .-^-.     ',
 			"  .-'▓▓▓▓▓'-.  ",
-			' /▓▓▓▓▓▓▓▓▓▓▓\\ ',
+			' /▒▓█▓▒▓▓▓▓▓▓\\ ',
 			'|▓▓▄▓▓▓▓▓▓▓▄▓▓|',
 			'|▓▓▓▓▓(◆)▓▓▓▓▓|',
 			' \\▓▓▓▓▓▓▓▓▓▓▓/ ',
@@ -577,7 +577,7 @@ export const SENTINEL: Sheet = [
 		glyphs: [
 			'     .-^-.     ',
 			"  .-'▓▓▓▓▓'-.  ",
-			' /▓▓▓▓▓▓▓▓▓▓▓\\ ',
+			' /▒▓█▓▒▓▓▓▓▓▓\\ ',
 			'|▓▓>▓▓▓▓▓▓▓<▓▓|',
 			'|▓▓▓▓▓╰─╯▓▓▓▓▓|',
 			' \\▓▓▓▓▓▓▓▓▓▓▓/ ',
@@ -596,7 +596,7 @@ export const SENTINEL: Sheet = [
 ];
 
 /**
- * The Astral Manta: a broad starlit ray with a kind face. Frame 0 glides wings up, frame 1 flaps
+ * The Astral Manta: a wide void ray with ribbed wings. Frame 0 glides wings up, frame 1 flaps
  * them down, frame 2 is the brood tell (its wing pods glow), frame 3 the sting tell (squint, lit tail).
  */
 export const MANTA: Sheet = [
@@ -604,8 +604,8 @@ export const MANTA: Sheet = [
 		glyphs: [
 			'\\._          .-.          _./',
 			" \\▓▓-._    .'▓▓▓'.    _.-▓▓/ ",
-			'  \\▓▓▓▓▓-.(▓●▓▓▓●▓).-▓▓▓▓▓/  ',
-			"   '-.▓▓▓▓(▓▓▓ᴗ▓▓▓)▓▓▓▓.-'   ",
+			'  \\▓▒╎▓▓-.(▓●╎█╎●▓).-▓▓╎▒▓/  ',
+			"   '-.▓▓▓▓(▓╥▓▿▓╥▓)▓▓▓▓.-'   ",
 			"      '-._ '.▓▓▓.' _.-'      ",
 			'             \\|/             '
 		],
@@ -622,8 +622,8 @@ export const MANTA: Sheet = [
 		glyphs: [
 			'             .-.             ',
 			"   _.-.._  .'▓▓▓'.  _..-._   ",
-			' /▓▓▓▓▓▓-.(▓●▓▓▓●▓).-▓▓▓▓▓▓\\ ',
-			'/▓▓▓▓▓▓▓▓▓(▓▓▓ᴗ▓▓▓)▓▓▓▓▓▓▓▓▓\\',
+			' /▓▓▒╎▓▓-.(▓●╎█╎●▓).-▓▓╎▒▓▓\\ ',
+			'/▓▓▓▓▓▓▓▓▓(▓╥▓▿▓╥▓)▓▓▓▓▓▓▓▓▓\\',
 			"'-.__  '-. '.▓▓▓.' .-'  __.-'",
 			'             \\|/             '
 		],
@@ -640,8 +640,8 @@ export const MANTA: Sheet = [
 		glyphs: [
 			'\\._          .-.          _./',
 			" \\▓▓-._    .'▓▓▓'.    _.-▓▓/ ",
-			'  \\▓◉▓▓▓-.(▓●▓▓▓●▓).-▓▓▓◉▓/  ',
-			"   '-.▓◉▓▓(▓▓▓ᴗ▓▓▓)▓▓◉▓.-'   ",
+			'  \\▓◉▓▓▓-.(▓●╎█╎●▓).-▓▓▓◉▓/  ',
+			"   '-.▓◉▓▓(▓╥▓▿▓╥▓)▓▓◉▓.-'   ",
 			"      '-._ '.▓▓▓.' _.-'      ",
 			'             \\|/             '
 		],
@@ -658,8 +658,8 @@ export const MANTA: Sheet = [
 		glyphs: [
 			'\\._          .-.          _./',
 			" \\▓▓-._    .'▓▓▓'.    _.-▓▓/ ",
-			'  \\▓▓▓▓▓-.(▓▄▓▓▓▄▓).-▓▓▓▓▓/  ',
-			"   '-.▓▓▓▓(▓▓▓ᴗ▓▓▓)▓▓▓▓.-'   ",
+			'  \\▓▒╎▓▓-.(▓▄▓▓▓▄▓).-▓▓╎▒▓/  ',
+			"   '-.▓▓▓▓(▓╥▓▿▓╥▓)▓▓▓▓.-'   ",
 			"      '-._ '.▓▓▓.' _.-'      ",
 			'             \\|/             '
 		],
@@ -675,13 +675,13 @@ export const MANTA: Sheet = [
 ];
 
 /**
- * A manta fry: a tiny finned blob the Manta lets loose. Two frames of fin flutter.
+ * A manta fry: a small finned larva the Manta lets loose. Two frames of fin flutter.
  */
 export const FRY: Sheet = [
 	{
 		glyphs: [
 			' .-^-. ',
-			'<(●ᴗ●)>',
+			'<(●▿●)>',
 			"  ' '  "
 		],
 		paint: [
@@ -693,7 +693,7 @@ export const FRY: Sheet = [
 	{
 		glyphs: [
 			' .-^-. ',
-			'((●ᴗ●))',
+			'((●▿●))',
 			"  ' '  "
 		],
 		paint: [
@@ -710,10 +710,10 @@ export const ROCK_LARGE: Sheet = [
 		glyphs: [
 			'   _.-~-._ ',
 			" .'▓▓▓▓▓▓'.",
-			'(▓▓o▓▓▓▓▓▓)',
-			'|▓▓▓▓▓▒o▓▓|',
+			'(▓▓◌▓▓▓▓▓▓)',
+			'|▓▓▓▓▓▒◌▓▓|',
 			'(▓▒▓▓▓▓▓▒▓)',
-			" '.▓▓o▓▓.' ",
+			" '.▓▓◌▓▓.' ",
 			"   '~--~'  "
 		],
 		paint: [
@@ -729,10 +729,10 @@ export const ROCK_LARGE: Sheet = [
 	{
 		glyphs: [
 			'  _.-~~-._ ',
-			' /▓▓▓▓o▓▓▓\\',
-			'(▓o▓▓▓▓▓▒▓)',
-			'(▓▓▓▒▓▓▓o▓)',
-			'|▓▒▓▓o▓▓▓▓)',
+			' /▓▓▓▓◌▓▓▓\\',
+			'(▓◌▓▓▓▓▓▒▓)',
+			'(▓▓▓▒▓▓▓◌▓)',
+			'|▓▒▓▓◌▓▓▓▓)',
 			' \\▓▓▓▓▓▓▓/ ',
 			"  '-.__.-' "
 		],
@@ -750,28 +750,100 @@ export const ROCK_LARGE: Sheet = [
 
 export const ROCK_MEDIUM: Sheet = [
 	{
-		glyphs: [' .-~-. ', '(▓o▓▓▓)', '|▓▓▓▒o|', '(▓▒▓▓▓)', " '~-~' "],
+		glyphs: [' .-~-. ', '(▓◌▓▓▓)', '|▓▓▓▒◌|', '(▓▒▓▓▓)', " '~-~' "],
 		paint: [' ++    ', '+ -   -', '+    --', '      -', '  ---  ']
 	},
 	{
-		glyphs: [' _.-._ ', '/▓▓▓o▓\\', '(o▓▓▓▓)', '\\▓▓▒▓▓/', " '--.' "],
+		glyphs: [' _.-._ ', '/▓▓▓◌▓\\', '(◌▓▓▓▓)', '\\▓▓▒▓▓/', " '--.' "],
 		paint: [' ++    ', '+   - -', '+-    -', '      -', '  ---  ']
 	}
 ];
 
 export const ROCK_SMALL: Sheet = [
-	{ glyphs: ['.-~-.', '(▓o▓)', "'-~-'"], paint: ['++   ', '+ - -', ' --- '] },
-	{ glyphs: [' .-. ', '(o▓▓)', " '-' "], paint: [' ++  ', '+-  -', ' --- '] }
+	{ glyphs: ['.-~-.', '(▓◌▓)', "'-~-'"], paint: ['++   ', '+ - -', ' --- '] },
+	{ glyphs: [' .-. ', '(◌▓▓)', " '-' "], paint: [' ++  ', '+-  -', ' --- '] }
 ];
 
 /** A falling comet: an icy head under a flickering iridescent tail. Not the comet enemy. */
 export const STREAK: Sheet = [
 	{
-		glyphs: [" ' | ' ", '  \\|/  ', ' (▓█▓) ', "  '▀'  "],
+		glyphs: [" ' | ' ", '  \\|/  ', ' (▒█▒) ', "  '▀'  "],
 		paint: [' v v v ', '  vvv  ', ' +w  - ', '  -w-  ']
 	},
 	{
-		glyphs: ["  '|'  ", ' \\ | / ', ' (▓█▓) ', "  '▀'  "],
+		glyphs: ["  '|'  ", ' \\ | / ', ' (▒█▒) ', "  '▀'  "],
 		paint: ['  vvv  ', ' v v v ', ' +w  - ', '  -w-  ']
 	}
 ];
+
+/** One compact sprite per hull, plus the independent craft used in split flight. */
+function hullArt(rows: readonly string[]): Frame {
+	const width = Math.max(...rows.map((row) => row.length));
+	const glyphs = rows.map((row) => row.padEnd(width));
+	const paint = glyphs.map((row) => Array.from(row, (glyph) => {
+		switch (glyph) {
+			case '◆': return 'v';
+			case '•': return 'e';
+			case '╎': return 'k';
+			case '◈': return 'a';
+			case '¦': return '-';
+			case '▲': return '+';
+			default: return ' ';
+		}
+	}).join(''));
+	return { glyphs, paint };
+}
+
+export const HULL_ART = {
+	basic: SHIP,
+	heavy: [hullArt([
+		'       ▲',
+		'    ╔══█══╗',
+		'   ▄╫╥▓◆▓╥╫▄',
+		'  ╔█╢▓╎█╎▓╟█╗',
+		'  ║▓╠▒◈█◈▒╣▓║',
+		' ╔╩▓║▓▓█▓▓║▓╩╗',
+		' ╚█▓╣░▓█▓░╠▓█╝',
+		'  ╚═╩╤═╩═╤╩═╝',
+		'     •   •'
+	])],
+	swift: [hullArt([
+		'       ▲',
+		'      ╱█╲',
+		'      ║◆║',
+		'     ╱╎█╎╲',
+		'    ╱░▓█▓░╲',
+		'  ╱▒▓▓█◈█▓▓▒╲',
+		' ╱▒╱▀▀╲█╱▀▀╲▒╲',
+		'╱▀     •     ▀╲'
+	])],
+	twin: [hullArt([
+		'       ▲',
+		'      ╱█╲',
+		'  ╱╲  ║◈║  ╱╲',
+		' ╱▓█╲╱╎█╎╲╱█▓╲',
+		'▒▓◆█▓▒▓█▓▒▓█◆▓▒',
+		'╲▓╎█╠═╧═╣█╎▓╱',
+		' ╲▌█╱   ╲█▐╱',
+		'   •     •'
+	])],
+	dodger: [hullArt([
+		'       ▲',
+		'      ╱▓╲',
+		'  ╷  ╱▓◆▓╲  ╷',
+		'  ║╲╱▒╎█╎▒╲╱║',
+		'  ▓╥▓░◈█◈░▓╥▓',
+		'   ╲▀╲▓█▓╱▀╱',
+		'    ╲ ║▒║ ╱',
+		'      ╵•╵'
+	])],
+	split: [hullArt([
+		'    ▲',
+		'   ╱█╲',
+		'  ╱▓◆▓╲',
+		' ╱▒╎█╎▒╲',
+		'▀╲▓◈█◈▓╱▀',
+		'   ╲█╱',
+		'    •'
+	])]
+} satisfies Record<import('./ships.ts').ShipId | 'split', Sheet>;

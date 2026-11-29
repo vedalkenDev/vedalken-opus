@@ -142,7 +142,8 @@ test('two levels of piercing cannot hit the same warden again while it overlaps 
 	take(g, picks, 'pierce');
 	g.bullets.push({ ...at, vx: 0, vy: 0, from: 'player', spent: false, pierce: g.mods.pierce });
 	assert.deepEqual(play(g, 4), [{ kind: 'hit' }, { kind: 'hit' }]);
-	assert.deepEqual(g.enemies.map((enemy) => enemy.hp), [1, 1]);
+	assert.equal(g.enemies.length, 2);
+	assert.ok(g.enemies.every((enemy) => Math.abs(enemy.hp - 1.32) < 1e-8), 'both hits respect armour');
 });
 
 test('a deflector charge takes one hit, then recharges when the wave is cleared', () => {
@@ -200,22 +201,27 @@ test('a tractor beam pulls a passing pickup in, and slow burn makes it last long
 	assert.ok(pulled.g.powers.rapid.remaining > POWER_TIME);
 });
 
-test('salvager raises the drop rate', () => {
-	const rate = (luck: number) => {
+test('salvager raises carrier drop odds without exceeding 15%', () => {
+	const samples = 4000;
+	const rate = (levels: number, eligible = true, extraLuck = 0) => {
 		let drops = 0;
-		for (let seed = 1; seed <= 300; seed++) {
-			const g = createGame(seed);
-			g.events.length = 0;
-			g.stage = { kind: 'wave', wave: 1, formation: 1, diveIn: Infinity };
-			g.mods.luck = luck;
-			g.enemies = [{ ...drone(1, 100, 100), power: 'spread' }];
+		for (let seed = 1; seed <= samples; seed++) {
+			const g = quiet([{ ...drone(1, 100, 100), power: eligible ? 'spread' : undefined }]);
+			g.seed = seed;
+			let picks = {};
+			for (let i = 0; i < levels; i++) picks = take(g, picks, 'lucky');
+			g.mods.luck += extraLuck;
 			g.bullets.push({ x: 100, y: 100, vx: 0, vy: 0, from: 'player', spent: false });
 			step(g, { x: 0, y: 0, fire: false }, STEP);
 			drops += g.drops.length;
 		}
-		return drops / 300;
+		return drops / samples;
 	};
-	assert.ok(rate(0.4) > rate(0) + 0.25, `${rate(0)} → ${rate(0.4)}`);
+	assert.ok(Math.abs(rate(1) - 0.125) < 0.025);
+	assert.ok(Math.abs(rate(2) - 0.15) < 0.025);
+	assert.equal(rate(2, true, 1), rate(2));
+	assert.equal(rate(0, true, -1), rate(0));
+	assert.equal(rate(2, false), 0);
 });
 
 test('the tree charges stardust, honours prerequisites, and refunds in full', () => {

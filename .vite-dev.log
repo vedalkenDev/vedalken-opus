@@ -1010,3 +1010,628 @@ https://svelte.dev/e/css_unused_selector
 7:57:37 PM [vite] (ssr) program reload
 7:57:38 PM [vite] (ssr) page reload src/routes/+layout.svelte
 7:57:38 PM [vite] (ssr) program reload
+200 GET /work/toolmac
+404 GET /_vercel/insights/script.js
+200 GET /_app/env.js
+10:50:07 AM [vite] (client) hmr update /src/lib/components/Helmet.svelte
+10:50:07 AM [vite] (ssr) page reload src/lib/components/Helmet.svelte
+10:50:07 AM [vite] (client) hmr update /src/lib/components/Helmet.svelte
+10:50:07 AM [vite] (ssr) page reload src/lib/components/Helmet.svelte
+10:50:07 AM [vite] (client) hmr update /src/lib/components/Helmet.svelte
+10:50:07 AM [vite] (ssr) page reload src/lib/components/Helmet.svelte
+10:50:07 AM [vite] (client) hmr update /src/lib/components/Helmet.svelte
+10:50:07 AM [vite] (ssr) page reload src/lib/components/Helmet.svelte
+10:50:07 AM [vite] (client) hmr update /src/lib/components/Helmet.svelte
+10:50:07 AM [vite] (ssr) page reload src/lib/components/Helmet.svelte
+10:50:09 AM [vite] (ssr) page reload src/lib/components/Helmet.svelte
+10:50:11 AM [vite] (client) hmr update /src/lib/components/Helmet.svelte
+10:50:11 AM [vite] (ssr) page reload src/lib/components/Helmet.svelte
+10:50:13 AM [vite] (client) hmr update /src/lib/components/Helmet.svelte?svelte&type=style&lang.css
+10:50:13 AM [vite] (ssr) page reload src/lib/components/Helmet.svelte
+10:50:14 AM [vite] (client) hmr update /src/lib/components/Helmet.svelte
+10:50:14 AM [vite] (ssr) page reload src/lib/components/Helmet.svelte
+10:50:20 AM [vite] (client) hmr update /src/routes/+page.svelte
+10:50:20 AM [vite] (ssr) page reload src/routes/+page.svelte
+10:50:34 AM [vite] (client) hmr update /src/lib/components/Arcade.svelte?svelte&type=style&lang.css
+10:50:36 AM [vite] (client) hmr update /src/lib/components/Arcade.svelte
+200 GET /
+404 GET /_vercel/insights/script.js
+304 GET /_app/env.js
+10:56:51 AM [vite] (client) hmr update /src/lib/components/Arcade.svelte?svelte&type=style&lang.css
+10:56:51 AM [vite] (ssr) page reload src/lib/components/Arcade.svelte
+10:56:51 AM [vite] (ssr) program reload
+10:56:52 AM [vite] (ssr) page reload src/lib/components/Arcade.svelte
+10:56:52 AM [vite] (ssr) program reload
+10:57:42 AM [vite] (client) page reload build/shelf.html
+10:57:42 AM [vite] (client) page reload build/index.html
+10:57:42 AM [vite] (client) page reload build/about.html
+10:57:42 AM [vite] (client) page reload build/work.html
+10:57:42 AM [vite] (client) page reload build/work/ai-training.html
+10:57:42 AM [vite] (client) page reload build/work/for-recruiters.html
+10:57:42 AM [vite] (client) page reload build/work/earlier.html
+10:57:42 AM [vite] (client) page reload build/work/more/bargain-group.html
+10:57:42 AM [vite] (client) page reload build/work/more/ffs-refiners.html
+10:57:42 AM [vite] (client) page reload build/work/more/bargain-xpress.html
+10:57:42 AM [vite] (client) page reload build/work/more/mrbuild-landing.html
+10:57:42 AM [vite] (client) page reload build/work/more/mip-brands.html
+10:57:42 AM [vite] (client) page reload build/work/more/bargain-wholesalers.html
+10:57:42 AM [vite] (client) page reload build/work/toolmac.html
+10:57:42 AM [vite] (client) page reload build/work/ascii-image-generator.html
+10:57:42 AM [vite] (client) page reload build/work/plancheck.html
+10:57:43 AM [vite] (client) page reload build/about.html
+10:57:43 AM [vite] (client) page reload build/index.html
+10:57:43 AM [vite] (client) page reload build/shelf.html
+10:57:43 AM [vite] (client) page reload build/work/ai-training.html
+10:57:43 AM [vite] (client) page reload build/work/ascii-image-generator.html
+10:57:43 AM [vite] (client) page reload build/work/earlier.html
+10:57:43 AM [vite] (client) page reload build/work/for-recruiters.html
+10:57:43 AM [vite] (client) page reload build/work/more/bargain-group.html
+10:57:43 AM [vite] (client) page reload build/work/more/bargain-wholesalers.html
+10:57:43 AM [vite] (client) page reload build/work/more/bargain-xpress.html
+10:57:43 AM [vite] (client) page reload build/work/more/ffs-refiners.html
+10:57:43 AM [vite] (client) page reload build/work/more/mip-brands.html
+10:57:43 AM [vite] (client) page reload build/work/more/mrbuild-landing.html
+10:57:43 AM [vite] (client) page reload build/work/plancheck.html
+10:57:43 AM [vite] (client) page reload build/work/toolmac.html
+10:57:43 AM [vite] (client) page reload build/work.html
+10:58:57 AM [vite] (client) hmr update /src/lib/components/Arcade.svelte, /src/lib/components/Arcade.svelte?svelte&type=style&lang.css
+10:58:57 AM [vite] (ssr) page reload src/lib/components/Arcade.svelte
+10:58:57 AM [vite] (ssr) program reload
+10:59:15 AM [vite] (client) page reload build/shelf.html
+10:59:15 AM [vite] (client) page reload build/index.html
+10:59:15 AM [vite] (client) page reload build/about.html
+10:59:15 AM [vite] (client) page reload build/work.html
+10:59:15 AM [vite] (client) page reload build/work/ai-training.html
+10:59:15 AM [vite] (client) page reload build/work/for-recruiters.html
+10:59:15 AM [vite] (client) page reload build/work/earlier.html
+10:59:15 AM [vite] (client) page reload build/work/more/bargain-group.html
+10:59:15 AM [vite] (client) page reload build/work/more/ffs-refiners.html
+10:59:15 AM [vite] (client) page reload build/work/more/bargain-xpress.html
+10:59:15 AM [vite] (client) page reload build/work/more/mrbuild-landing.html
+10:59:15 AM [vite] (client) page reload build/work/more/mip-brands.html
+10:59:15 AM [vite] (client) page reload build/work/more/bargain-wholesalers.html
+10:59:15 AM [vite] (client) page reload build/work/toolmac.html
+10:59:15 AM [vite] (client) page reload build/work/ascii-image-generator.html
+10:59:15 AM [vite] (client) page reload build/work/plancheck.html
+10:59:16 AM [vite] (client) page reload build/about.html
+10:59:16 AM [vite] (client) page reload build/index.html
+10:59:16 AM [vite] (client) page reload build/shelf.html
+10:59:16 AM [vite] (client) page reload build/work/ai-training.html
+10:59:16 AM [vite] (client) page reload build/work/ascii-image-generator.html
+10:59:16 AM [vite] (client) page reload build/work/earlier.html
+10:59:16 AM [vite] (client) page reload build/work/for-recruiters.html
+10:59:16 AM [vite] (client) page reload build/work/more/bargain-group.html
+10:59:16 AM [vite] (client) page reload build/work/more/bargain-wholesalers.html
+10:59:16 AM [vite] (client) page reload build/work/more/bargain-xpress.html
+10:59:16 AM [vite] (client) page reload build/work/more/ffs-refiners.html
+10:59:16 AM [vite] (client) page reload build/work/more/mip-brands.html
+10:59:16 AM [vite] (client) page reload build/work/more/mrbuild-landing.html
+10:59:16 AM [vite] (client) page reload build/work/plancheck.html
+10:59:16 AM [vite] (client) page reload build/work/toolmac.html
+10:59:16 AM [vite] (client) page reload build/work.html
+200 GET /
+404 GET /_vercel/insights/script.js
+200 GET /_app/env.js
+200 GET /
+404 GET /_vercel/insights/script.js
+200 GET /_app/env.js
+200 GET /_app/env.js
+404 GET /_vercel/insights/script.js
+11:43:49 AM [vite] (client) hmr update /src/lib/components/Arcade.svelte
+11:43:49 AM [vite] (ssr) page reload src/lib/arcade/render.ts
+11:43:49 AM [vite] (ssr) program reload
+11:48:40 AM [vite] (client) hmr update /src/lib/components/Arcade.svelte
+11:48:40 AM [vite] (ssr) page reload src/lib/arcade/render.ts
+11:48:40 AM [vite] (ssr) program reload
+12:20:59 PM [vite] (client) hmr update /src/lib/components/Arcade.svelte
+12:20:59 PM [vite] (ssr) page reload src/lib/arcade/render.ts
+12:20:59 PM [vite] (ssr) program reload
+12:21:00 PM [vite] (client) hmr update /src/lib/components/Arcade.svelte
+12:21:00 PM [vite] (ssr) page reload src/lib/arcade/render.ts
+12:21:00 PM [vite] (ssr) program reload
+12:21:18 PM [vite] (client) hmr update /src/lib/components/Arcade.svelte
+12:21:18 PM [vite] (ssr) page reload src/lib/arcade/sim.ts
+12:21:18 PM [vite] (ssr) program reload
+12:23:25 PM [vite] (client) hmr update /src/lib/components/Arcade.svelte
+12:23:25 PM [vite] (ssr) page reload src/lib/arcade/render.ts
+12:23:25 PM [vite] (ssr) program reload
+12:23:26 PM [vite] (client) hmr update /src/lib/components/Arcade.svelte
+12:23:26 PM [vite] (ssr) page reload src/lib/arcade/render.ts
+12:23:26 PM [vite] (ssr) program reload
+12:23:37 PM [vite] (ssr) page reload src/lib/arcade/art.ts
+12:23:37 PM [vite] (ssr) program reload
+12:23:37 PM [vite] (client) hmr update /src/lib/components/Arcade.svelte
+12:23:37 PM [vite] (ssr) page reload src/lib/arcade/render.ts
+12:23:37 PM [vite] (ssr) program reload
+12:24:10 PM [vite] (client) hmr update /src/lib/components/Arcade.svelte
+12:24:10 PM [vite] (ssr) page reload src/lib/arcade/render.ts
+12:24:10 PM [vite] (ssr) program reload
+12:24:10 PM [vite] (client) hmr update /src/lib/components/Arcade.svelte
+12:24:10 PM [vite] (ssr) page reload src/lib/arcade/sim.ts
+12:24:10 PM [vite] (ssr) program reload
+12:26:13 PM [vite] (client) hmr update /src/lib/components/Arcade.svelte
+12:26:13 PM [vite] (ssr) page reload src/lib/arcade/render.ts
+12:26:13 PM [vite] (ssr) program reload
+12:26:14 PM [vite] (client) hmr update /src/lib/components/Arcade.svelte
+12:26:14 PM [vite] (ssr) page reload src/lib/arcade/render.ts
+12:26:14 PM [vite] (ssr) program reload
+12:26:39 PM [vite] (client) hmr update /src/lib/components/Arcade.svelte
+12:26:39 PM [vite] (ssr) page reload src/lib/arcade/render.ts
+12:26:39 PM [vite] (ssr) program reload
+12:26:41 PM [vite] (client) hmr update /src/lib/components/Arcade.svelte
+12:26:41 PM [vite] (ssr) page reload src/lib/arcade/render.ts
+12:26:41 PM [vite] (ssr) program reload
+200 GET /
+304 GET /
+404 GET /_vercel/insights/script.js
+200 GET /_app/env.js
+200 GET /
+404 GET /_vercel/insights/script.js
+200 GET /_app/env.js
+200 GET /_app/env.js
+404 GET /_vercel/insights/script.js
+200 GET /
+1:20:27 PM [vite] (client) hmr update /src/lib/components/Arcade.svelte
+1:20:27 PM [vite] (ssr) page reload src/lib/arcade/art.ts
+1:20:27 PM [vite] (ssr) program reload
+1:20:55 PM [vite] (client) hmr update /src/lib/components/Arcade.svelte
+1:20:55 PM [vite] (ssr) page reload src/lib/arcade/render.ts
+1:20:55 PM [vite] (ssr) program reload
+1:20:55 PM [vite] (client) hmr update /src/lib/components/Arcade.svelte
+1:20:55 PM [vite] (ssr) page reload src/lib/arcade/sim.ts
+1:20:55 PM [vite] (ssr) program reload
+1:28:06 PM [vite] (client) hmr update /src/lib/components/Arcade.svelte
+1:28:06 PM [vite] (ssr) page reload src/lib/arcade/art.ts
+1:28:06 PM [vite] (ssr) program reload
+1:28:06 PM [vite] (client) [console.error] [vite] SyntaxError: The requested module '/src/lib/arcade/art.ts?t=1795778886255' does not provide an export named 'BOSS_EYE'
+1:28:06 PM [vite] (client) [console.error] [vite] Failed to reload /src/lib/components/Arcade.svelte. This could be due to syntax errors or importing non-existent modules. (see errors above)
+1:28:06 PM [vite] (client) [Unhandled rejection] TypeError: Cannot read properties of undefined (reading 'default')
+ > src/lib/components/Arcade.svelte?t=1795778455600:1586:31
+ > ../../../../../../@vite/client:502:58
+ > ../../../../../../@vite/client:653:52
+ > ../../../../../../@vite/client:631:55
+ > HMRClient.queueUpdate ../../../../../../@vite/client:631:33
+ > handleMessage ../../../../../../@vite/client:1051:4
+
+1:28:11 PM [vite] (client) hmr update /src/lib/components/Arcade.svelte
+1:28:11 PM [vite] (ssr) page reload src/lib/arcade/art.ts
+1:28:11 PM [vite] (ssr) program reload
+1:28:11 PM [vite] (client) [console.error] [vite] SyntaxError: The requested module '/src/lib/arcade/art.ts?t=1795778891475' does not provide an export named 'BOSS_EYE'
+1:28:11 PM [vite] (client) [console.error] [vite] Failed to reload /src/lib/components/Arcade.svelte. This could be due to syntax errors or importing non-existent modules. (see errors above)
+1:28:11 PM [vite] (client) [Unhandled rejection] TypeError: Cannot read properties of undefined (reading 'default')
+ > src/lib/components/Arcade.svelte?t=1795778455600:1586:31
+ > ../../../../../../@vite/client:502:58
+ > ../../../../../../@vite/client:653:52
+ > ../../../../../../@vite/client:631:55
+ > HMRClient.queueUpdate ../../../../../../@vite/client:631:33
+ > handleMessage ../../../../../../@vite/client:1051:4
+
+1:28:55 PM [vite] (client) hmr update /src/lib/components/Arcade.svelte
+1:28:55 PM [vite] (ssr) page reload src/lib/arcade/render.ts
+1:28:55 PM [vite] (ssr) program reload
+1:29:03 PM [vite] (client) hmr update /src/lib/components/Arcade.svelte
+1:29:03 PM [vite] (ssr) page reload src/lib/arcade/sim.ts
+1:29:03 PM [vite] (ssr) program reload
+1:34:21 PM [vite] (client) hmr update /src/lib/components/Arcade.svelte
+1:34:21 PM [vite] (ssr) page reload src/lib/arcade/art.ts
+1:34:21 PM [vite] (ssr) program reload
+1:35:11 PM [vite] (client) hmr update /src/lib/components/Arcade.svelte
+1:35:11 PM [vite] (ssr) page reload src/lib/arcade/art.ts
+1:35:11 PM [vite] (ssr) program reload
+1:35:34 PM [vite] (client) hmr update /src/lib/components/Arcade.svelte
+1:35:34 PM [vite] (ssr) page reload src/lib/arcade/sim.ts
+1:35:34 PM [vite] (ssr) program reload
+1:35:34 PM [vite] (client) hmr update /src/lib/components/Arcade.svelte
+1:35:34 PM [vite] (ssr) page reload src/lib/arcade/render.ts
+1:35:34 PM [vite] (client) hmr update /src/lib/components/Arcade.svelte
+1:35:34 PM [vite] (ssr) page reload src/lib/arcade/art.ts
+1:35:34 PM [vite] (ssr) program reload
+1:35:34 PM [vite] (ssr) program reload
+1:36:26 PM [vite] (client) hmr update /src/lib/components/Arcade.svelte
+1:36:26 PM [vite] (ssr) page reload src/lib/arcade/art.ts
+1:36:26 PM [vite] (ssr) program reload
+1:43:25 PM [vite-plugin-svelte] src/lib/components/Arcade.svelte:1265:1 Unused CSS selector ".mouth"
+https://svelte.dev/e/css_unused_selector
+1:43:25 PM [vite-plugin-svelte] src/lib/components/Arcade.svelte:1275:1 Unused CSS selector ".badge"
+https://svelte.dev/e/css_unused_selector
+1:43:25 PM [vite-plugin-svelte] src/lib/components/Arcade.svelte:1287:1 Unused CSS selector ".window"
+https://svelte.dev/e/css_unused_selector
+1:43:25 PM [vite-plugin-svelte] src/lib/components/Arcade.svelte:1300:1 Unused CSS selector ".window canvas"
+https://svelte.dev/e/css_unused_selector
+1:43:25 PM [vite-plugin-svelte] src/lib/components/Arcade.svelte:1365:1 Unused CSS selector ".label"
+https://svelte.dev/e/css_unused_selector
+1:43:25 PM [vite] (client) hmr update /src/lib/components/Arcade.svelte, /src/lib/components/Arcade.svelte?svelte&type=style&lang.css
+1:43:25 PM [vite] (ssr) page reload src/lib/components/Arcade.svelte
+1:43:25 PM [vite] (ssr) program reload
+1:43:25 PM [vite-plugin-svelte] src/lib/components/Arcade.svelte:1265:1 Unused CSS selector ".mouth"
+https://svelte.dev/e/css_unused_selector
+1:43:25 PM [vite-plugin-svelte] src/lib/components/Arcade.svelte:1275:1 Unused CSS selector ".badge"
+https://svelte.dev/e/css_unused_selector
+1:43:25 PM [vite-plugin-svelte] src/lib/components/Arcade.svelte:1287:1 Unused CSS selector ".window"
+https://svelte.dev/e/css_unused_selector
+1:43:25 PM [vite-plugin-svelte] src/lib/components/Arcade.svelte:1300:1 Unused CSS selector ".window canvas"
+https://svelte.dev/e/css_unused_selector
+1:43:25 PM [vite-plugin-svelte] src/lib/components/Arcade.svelte:1365:1 Unused CSS selector ".label"
+https://svelte.dev/e/css_unused_selector
+1:43:25 PM [vite-plugin-svelte] src/lib/components/Arcade.svelte:1265:1 Unused CSS selector ".mouth"
+https://svelte.dev/e/css_unused_selector
+1:43:25 PM [vite-plugin-svelte] src/lib/components/Arcade.svelte:1275:1 Unused CSS selector ".badge"
+https://svelte.dev/e/css_unused_selector
+1:43:25 PM [vite-plugin-svelte] src/lib/components/Arcade.svelte:1287:1 Unused CSS selector ".window"
+https://svelte.dev/e/css_unused_selector
+1:43:25 PM [vite-plugin-svelte] src/lib/components/Arcade.svelte:1300:1 Unused CSS selector ".window canvas"
+https://svelte.dev/e/css_unused_selector
+1:43:25 PM [vite-plugin-svelte] src/lib/components/Arcade.svelte:1365:1 Unused CSS selector ".label"
+https://svelte.dev/e/css_unused_selector
+1:44:01 PM [vite] (client) hmr update /src/lib/components/Arcade.svelte, /src/lib/components/Arcade.svelte?svelte&type=style&lang.css
+1:44:01 PM [vite] (ssr) page reload src/lib/components/Arcade.svelte
+1:44:01 PM [vite] (ssr) program reload
+1:44:15 PM [vite] (client) hmr update /src/lib/components/Arcade.svelte
+1:44:15 PM [vite] (ssr) page reload src/lib/components/Arcade.svelte
+1:44:15 PM [vite] (ssr) program reload
+1:45:14 PM [vite] (client) hmr update /src/lib/components/Arcade.svelte, /src/lib/components/Arcade.svelte?svelte&type=style&lang.css
+1:45:14 PM [vite] (ssr) page reload src/lib/components/Arcade.svelte
+1:45:14 PM [vite] (ssr) program reload
+1:53:29 PM [vite] (client) hmr update /src/lib/components/Arcade.svelte
+1:53:29 PM [vite] (ssr) page reload src/lib/components/Arcade.svelte
+1:53:29 PM [vite] (ssr) program reload
+1:53:41 PM [vite] (client) hmr update /src/lib/components/Arcade.svelte
+1:53:41 PM [vite] (ssr) page reload src/lib/components/Arcade.svelte
+1:53:41 PM [vite] (ssr) program reload
+1:54:07 PM [vite] (client) hmr update /src/lib/components/Arcade.svelte?svelte&type=style&lang.css
+1:54:07 PM [vite] (ssr) page reload src/lib/components/Arcade.svelte
+1:54:07 PM [vite] (ssr) program reload
+1:55:39 PM [vite] (client) hmr update /src/lib/components/Arcade.svelte
+1:55:39 PM [vite] (ssr) page reload src/lib/components/Arcade.svelte
+1:55:39 PM [vite] (ssr) program reload
+1:55:50 PM [vite] (client) hmr update /src/lib/components/Arcade.svelte?svelte&type=style&lang.css
+1:55:50 PM [vite] (ssr) page reload src/lib/components/Arcade.svelte
+1:55:50 PM [vite] (ssr) program reload
+1:57:12 PM [vite] (client) hmr update /src/lib/components/Arcade.svelte
+1:57:12 PM [vite] (ssr) page reload src/lib/components/Arcade.svelte
+1:57:12 PM [vite] (ssr) program reload
+1:58:36 PM [vite] (client) hmr update /src/lib/components/Arcade.svelte
+1:58:36 PM [vite] (ssr) page reload src/lib/components/Arcade.svelte
+1:58:36 PM [vite] (ssr) program reload
+2:00:20 PM [vite] (client) hmr update /src/lib/components/Arcade.svelte
+2:00:20 PM [vite] (ssr) page reload src/lib/components/Arcade.svelte
+2:00:20 PM [vite] (ssr) program reload
+2:06:03 PM [vite] (client) hmr update /src/lib/components/Arcade.svelte
+2:06:03 PM [vite] (ssr) page reload src/lib/components/Arcade.svelte
+2:06:03 PM [vite] (ssr) program reload
+2:06:04 PM [vite] (ssr) page reload src/lib/components/Arcade.svelte
+2:06:04 PM [vite] (ssr) program reload
+2:06:07 PM [vite] (client) hmr update /src/lib/components/Arcade.svelte
+2:06:07 PM [vite] (ssr) page reload src/lib/components/Arcade.svelte
+2:06:07 PM [vite] (ssr) program reload
+2:06:08 PM [vite] (ssr) page reload src/lib/components/Arcade.svelte
+2:06:08 PM [vite] (ssr) program reload
+2:06:09 PM [vite] (client) hmr update /src/lib/components/Arcade.svelte?svelte&type=style&lang.css
+2:06:09 PM [vite] (ssr) page reload src/lib/components/Arcade.svelte
+2:06:09 PM [vite] (ssr) program reload
+2:06:11 PM [vite] (ssr) page reload src/lib/components/Arcade.svelte
+2:06:11 PM [vite] (ssr) program reload
+2:06:11 PM [vite] (client) hmr update /src/lib/components/Arcade.svelte?svelte&type=style&lang.css
+2:06:11 PM [vite] (ssr) page reload src/lib/components/Arcade.svelte
+2:06:11 PM [vite] (ssr) program reload
+2:06:12 PM [vite] (ssr) page reload src/lib/components/Arcade.svelte
+2:06:12 PM [vite] (ssr) program reload
+2:20:18 PM [vite] (client) hmr update /src/lib/components/Arcade.svelte
+2:20:18 PM [vite] (ssr) page reload src/lib/arcade/render.ts
+2:20:18 PM [vite] (ssr) program reload
+2:20:29 PM [vite] (client) hmr update /src/lib/components/Arcade.svelte, /src/lib/components/Arcade.svelte?svelte&type=style&lang.css
+2:20:29 PM [vite] (ssr) page reload src/lib/components/Arcade.svelte
+2:20:29 PM [vite] (ssr) program reload
+2:23:06 PM [vite] (client) hmr update /src/lib/components/Arcade.svelte?svelte&type=style&lang.css
+2:23:06 PM [vite] (ssr) page reload src/lib/components/Arcade.svelte
+2:23:06 PM [vite] (ssr) program reload
+2:28:59 PM [vite] (client) page reload build/shelf.html
+2:28:59 PM [vite] (client) page reload build/index.html
+2:28:59 PM [vite] (client) page reload build/about.html
+2:28:59 PM [vite] (client) page reload build/work.html
+2:28:59 PM [vite] (client) page reload build/work/ai-training.html
+2:28:59 PM [vite] (client) page reload build/work/for-recruiters.html
+2:28:59 PM [vite] (client) page reload build/work/earlier.html
+2:28:59 PM [vite] (client) page reload build/work/more/bargain-group.html
+2:28:59 PM [vite] (client) page reload build/work/more/ffs-refiners.html
+2:28:59 PM [vite] (client) page reload build/work/more/bargain-xpress.html
+2:28:59 PM [vite] (client) page reload build/work/more/mrbuild-landing.html
+2:28:59 PM [vite] (client) page reload build/work/more/mip-brands.html
+2:28:59 PM [vite] (client) page reload build/work/more/bargain-wholesalers.html
+2:28:59 PM [vite] (client) page reload build/work/ascii-image-generator.html
+2:28:59 PM [vite] (client) page reload build/work/toolmac.html
+2:28:59 PM [vite] (client) page reload build/work/plancheck.html
+2:28:59 PM [vite] (client) page reload build/about.html
+2:28:59 PM [vite] (client) page reload build/index.html
+2:28:59 PM [vite] (client) page reload build/shelf.html
+2:28:59 PM [vite] (client) page reload build/work.html
+2:28:59 PM [vite] (client) page reload build/work/ai-training.html
+2:28:59 PM [vite] (client) page reload build/work/ascii-image-generator.html
+2:28:59 PM [vite] (client) page reload build/work/earlier.html
+2:28:59 PM [vite] (client) page reload build/work/for-recruiters.html
+2:28:59 PM [vite] (client) page reload build/work/plancheck.html
+2:28:59 PM [vite] (client) page reload build/work/toolmac.html
+2:28:59 PM [vite] (client) page reload build/work/more/bargain-group.html
+2:28:59 PM [vite] (client) page reload build/work/more/bargain-wholesalers.html
+2:28:59 PM [vite] (client) page reload build/work/more/bargain-xpress.html
+2:28:59 PM [vite] (client) page reload build/work/more/ffs-refiners.html
+2:28:59 PM [vite] (client) page reload build/work/more/mip-brands.html
+2:28:59 PM [vite] (client) page reload build/work/more/mrbuild-landing.html
+2:28:59 PM [vite] (client) page reload build/about.html
+2:28:59 PM [vite] (client) page reload build/index.html
+2:28:59 PM [vite] (client) page reload build/shelf.html
+2:28:59 PM [vite] (client) page reload build/work/ai-training.html
+2:28:59 PM [vite] (client) page reload build/work/ascii-image-generator.html
+2:28:59 PM [vite] (client) page reload build/work/earlier.html
+2:28:59 PM [vite] (client) page reload build/work/for-recruiters.html
+2:28:59 PM [vite] (client) page reload build/work/more/bargain-group.html
+2:28:59 PM [vite] (client) page reload build/work/more/bargain-wholesalers.html
+2:28:59 PM [vite] (client) page reload build/work/more/bargain-xpress.html
+2:28:59 PM [vite] (client) page reload build/work/more/ffs-refiners.html
+2:28:59 PM [vite] (client) page reload build/work/more/mip-brands.html
+2:28:59 PM [vite] (client) page reload build/work/more/mrbuild-landing.html
+2:28:59 PM [vite] (client) page reload build/work/plancheck.html
+2:28:59 PM [vite] (client) page reload build/work/toolmac.html
+2:28:59 PM [vite] (client) page reload build/work.html
+200 GET /
+200 GET /
+404 GET /_vercel/insights/script.js
+200 GET /_app/env.js
+200 GET /
+404 GET /_vercel/insights/script.js
+200 GET /_app/env.js
+404 GET /_vercel/insights/script.js
+200 GET /_app/env.js
+4:04:42 PM [vite] (client) page reload build/shelf.html
+4:04:42 PM [vite] (client) page reload build/index.html
+4:04:42 PM [vite] (client) page reload build/about.html
+4:04:42 PM [vite] (client) page reload build/work.html
+4:04:42 PM [vite] (client) page reload build/work/ai-training.html
+4:04:42 PM [vite] (client) page reload build/work/for-recruiters.html
+4:04:42 PM [vite] (client) page reload build/work/earlier.html
+4:04:42 PM [vite] (client) page reload build/work/more/bargain-group.html
+4:04:42 PM [vite] (client) page reload build/work/more/ffs-refiners.html
+4:04:42 PM [vite] (client) page reload build/work/more/bargain-xpress.html
+4:04:42 PM [vite] (client) page reload build/work/more/mrbuild-landing.html
+4:04:42 PM [vite] (client) page reload build/work/more/mip-brands.html
+4:04:42 PM [vite] (client) page reload build/work/more/bargain-wholesalers.html
+4:04:42 PM [vite] (client) page reload build/work/toolmac.html
+4:04:42 PM [vite] (client) page reload build/work/ascii-image-generator.html
+4:04:42 PM [vite] (client) page reload build/work/plancheck.html
+4:04:42 PM [vite] (client) page reload build/about.html
+4:04:42 PM [vite] (client) page reload build/index.html
+4:04:42 PM [vite] (client) page reload build/shelf.html
+4:04:42 PM [vite] (client) page reload build/work/ai-training.html
+4:04:42 PM [vite] (client) page reload build/work/ascii-image-generator.html
+4:04:42 PM [vite] (client) page reload build/work/earlier.html
+4:04:42 PM [vite] (client) page reload build/work/for-recruiters.html
+4:04:42 PM [vite] (client) page reload build/work/more/bargain-group.html
+4:04:42 PM [vite] (client) page reload build/work/more/bargain-wholesalers.html
+4:04:42 PM [vite] (client) page reload build/work/more/bargain-xpress.html
+4:04:42 PM [vite] (client) page reload build/work/more/ffs-refiners.html
+4:04:42 PM [vite] (client) page reload build/work/more/mip-brands.html
+4:04:42 PM [vite] (client) page reload build/work/more/mrbuild-landing.html
+4:04:42 PM [vite] (client) page reload build/work/plancheck.html
+4:04:42 PM [vite] (client) page reload build/work/toolmac.html
+4:04:42 PM [vite] (client) page reload build/work.html
+4:05:39 PM [vite] (client) hmr update /src/lib/components/Arcade.svelte
+4:05:39 PM [vite] (ssr) page reload src/lib/arcade/sim.ts
+4:05:39 PM [vite] (ssr) program reload
+4:05:55 PM [vite] (client) hmr update /src/lib/components/Arcade.svelte
+4:05:55 PM [vite] (ssr) page reload src/lib/arcade/render.ts
+4:05:55 PM [vite] (ssr) program reload
+4:06:13 PM [vite] (client) hmr update /src/lib/components/Arcade.svelte
+4:06:13 PM [vite] (ssr) page reload src/lib/components/Arcade.svelte
+4:06:13 PM [vite] (ssr) program reload
+4:06:26 PM [vite] (client) hmr update /src/lib/components/Arcade.svelte
+4:06:26 PM [vite] (ssr) page reload src/lib/components/Arcade.svelte
+4:06:26 PM [vite] (ssr) program reload
+4:06:50 PM [vite] (client) hmr update /src/lib/components/Arcade.svelte
+4:06:50 PM [vite] (ssr) page reload src/lib/components/Arcade.svelte
+4:06:50 PM [vite] (ssr) program reload
+4:07:39 PM [vite] (client) page reload build/shelf.html
+4:07:39 PM [vite] (client) page reload build/index.html
+4:07:39 PM [vite] (client) page reload build/about.html
+4:07:39 PM [vite] (client) page reload build/work.html
+4:07:39 PM [vite] (client) page reload build/work/ai-training.html
+4:07:39 PM [vite] (client) page reload build/work/for-recruiters.html
+4:07:39 PM [vite] (client) page reload build/work/earlier.html
+4:07:39 PM [vite] (client) page reload build/work/more/bargain-group.html
+4:07:39 PM [vite] (client) page reload build/work/more/ffs-refiners.html
+4:07:39 PM [vite] (client) page reload build/work/more/bargain-xpress.html
+4:07:39 PM [vite] (client) page reload build/work/more/mrbuild-landing.html
+4:07:39 PM [vite] (client) page reload build/work/more/mip-brands.html
+4:07:39 PM [vite] (client) page reload build/work/more/bargain-wholesalers.html
+4:07:39 PM [vite] (client) page reload build/work/toolmac.html
+4:07:39 PM [vite] (client) page reload build/work/ascii-image-generator.html
+4:07:39 PM [vite] (client) page reload build/work/plancheck.html
+4:07:39 PM [vite] (client) page reload build/about.html
+4:07:39 PM [vite] (client) page reload build/index.html
+4:07:39 PM [vite] (client) page reload build/shelf.html
+4:07:39 PM [vite] (client) page reload build/work/ai-training.html
+4:07:39 PM [vite] (client) page reload build/work/ascii-image-generator.html
+4:07:39 PM [vite] (client) page reload build/work/earlier.html
+4:07:39 PM [vite] (client) page reload build/work/for-recruiters.html
+4:07:39 PM [vite] (client) page reload build/work/plancheck.html
+4:07:39 PM [vite] (client) page reload build/work/toolmac.html
+4:07:39 PM [vite] (client) page reload build/work/more/bargain-group.html
+4:07:39 PM [vite] (client) page reload build/work/more/bargain-wholesalers.html
+4:07:39 PM [vite] (client) page reload build/work/more/bargain-xpress.html
+4:07:39 PM [vite] (client) page reload build/work/more/ffs-refiners.html
+4:07:39 PM [vite] (client) page reload build/work/more/mip-brands.html
+4:07:39 PM [vite] (client) page reload build/work/more/mrbuild-landing.html
+4:07:39 PM [vite] (client) page reload build/about.html
+4:07:39 PM [vite] (client) page reload build/index.html
+4:07:39 PM [vite] (client) page reload build/shelf.html
+4:07:39 PM [vite] (client) page reload build/work/ai-training.html
+4:07:39 PM [vite] (client) page reload build/work/ascii-image-generator.html
+4:07:39 PM [vite] (client) page reload build/work/earlier.html
+4:07:39 PM [vite] (client) page reload build/work/for-recruiters.html
+4:07:39 PM [vite] (client) page reload build/work/more/bargain-group.html
+4:07:39 PM [vite] (client) page reload build/work/more/bargain-wholesalers.html
+4:07:39 PM [vite] (client) page reload build/work/more/bargain-xpress.html
+4:07:39 PM [vite] (client) page reload build/work/more/ffs-refiners.html
+4:07:39 PM [vite] (client) page reload build/work/more/mip-brands.html
+4:07:39 PM [vite] (client) page reload build/work/more/mrbuild-landing.html
+4:07:39 PM [vite] (client) page reload build/work/plancheck.html
+4:07:39 PM [vite] (client) page reload build/work/toolmac.html
+4:07:39 PM [vite] (client) page reload build/work.html
+200 GET /
+404 GET /_vercel/insights/script.js
+200 GET /_app/env.js
+404 GET /_vercel/insights/script.js
+200 GET /_app/env.js
+304 GET /
+404 GET /_vercel/insights/script.js
+304 GET /_app/env.js
+304 GET /_app/env.js
+404 GET /_vercel/insights/script.js
+200 GET /
+404 GET /_vercel/insights/script.js
+200 GET /_app/env.js
+304 GET /
+404 GET /_vercel/insights/script.js
+304 GET /_app/env.js
+404 GET /_vercel/insights/script.js
+304 GET /_app/env.js
+200 GET /
+404 GET /_vercel/insights/script.js
+200 GET /_app/env.js
+304 GET /
+404 GET /_vercel/insights/script.js
+304 GET /_app/env.js
+304 GET /
+404 GET /_vercel/insights/script.js
+304 GET /_app/env.js
+304 GET /
+404 GET /_vercel/insights/script.js
+304 GET /_app/env.js
+404 GET /_vercel/insights/script.js
+304 GET /_app/env.js
+200 GET /work/plancheck
+404 GET /_vercel/insights/script.js
+304 GET /_app/env.js
+304 GET /_app/env.js
+404 GET /_vercel/insights/script.js
+200 GET /
+404 GET /_vercel/insights/script.js
+200 GET /_app/env.js
+4:44:09 PM [vite] (client) hmr update /src/routes/+page.svelte, /src/routes/+page.svelte?svelte&type=style&lang.css
+4:44:09 PM [vite] (ssr) page reload src/routes/+page.svelte
+4:44:09 PM [vite] (ssr) program reload
+4:44:37 PM [vite] (client) hmr update /src/routes/+page.svelte
+4:44:37 PM [vite] (ssr) page reload src/routes/+page.svelte
+4:44:37 PM [vite] (ssr) program reload
+4:44:59 PM [vite] (client) hmr update /src/lib/components/Arcade.svelte, /src/lib/components/Arcade.svelte?svelte&type=style&lang.css
+4:44:59 PM [vite] (ssr) page reload src/lib/components/Arcade.svelte
+4:45:04 PM [vite] (client) hmr update /src/routes/+page.svelte?svelte&type=style&lang.css
+4:45:04 PM [vite] (ssr) page reload src/routes/+page.svelte
+4:45:04 PM [vite] (ssr) program reload
+200 GET /
+404 GET /_vercel/insights/script.js
+200 GET /_app/env.js
+4:45:36 PM [vite] (client) page reload build/shelf.html
+4:45:36 PM [vite] (client) page reload build/index.html
+4:45:36 PM [vite] (client) page reload build/about.html
+4:45:36 PM [vite] (client) page reload build/work.html
+4:45:36 PM [vite] (client) page reload build/work/ai-training.html
+4:45:36 PM [vite] (client) page reload build/work/for-recruiters.html
+4:45:36 PM [vite] (client) page reload build/work/earlier.html
+4:45:36 PM [vite] (client) page reload build/work/more/bargain-group.html
+4:45:36 PM [vite] (client) page reload build/work/more/ffs-refiners.html
+4:45:36 PM [vite] (client) page reload build/work/more/bargain-xpress.html
+4:45:36 PM [vite] (client) page reload build/work/more/mrbuild-landing.html
+4:45:36 PM [vite] (client) page reload build/work/more/mip-brands.html
+4:45:36 PM [vite] (client) page reload build/work/more/bargain-wholesalers.html
+4:45:36 PM [vite] (client) page reload build/work/toolmac.html
+4:45:36 PM [vite] (client) page reload build/work/ascii-image-generator.html
+4:45:36 PM [vite] (client) page reload build/work/plancheck.html
+4:45:36 PM [vite] (client) page reload build/work/ai-training.html
+4:45:36 PM [vite] (client) page reload build/work/ascii-image-generator.html
+4:45:36 PM [vite] (client) page reload build/work/earlier.html
+4:45:36 PM [vite] (client) page reload build/work/for-recruiters.html
+4:45:36 PM [vite] (client) page reload build/work/plancheck.html
+4:45:36 PM [vite] (client) page reload build/work/toolmac.html
+4:45:36 PM [vite] (client) page reload build/about.html
+4:45:36 PM [vite] (client) page reload build/index.html
+4:45:36 PM [vite] (client) page reload build/shelf.html
+4:45:36 PM [vite] (client) page reload build/work.html
+4:45:36 PM [vite] (client) page reload build/work/more/bargain-group.html
+4:45:36 PM [vite] (client) page reload build/work/more/bargain-wholesalers.html
+4:45:36 PM [vite] (client) page reload build/work/more/bargain-xpress.html
+4:45:36 PM [vite] (client) page reload build/work/more/ffs-refiners.html
+4:45:36 PM [vite] (client) page reload build/work/more/mip-brands.html
+4:45:36 PM [vite] (client) page reload build/work/more/mrbuild-landing.html
+4:45:36 PM [vite] (client) page reload build/about.html
+4:45:36 PM [vite] (client) page reload build/index.html
+4:45:36 PM [vite] (client) page reload build/shelf.html
+4:45:36 PM [vite] (client) page reload build/work/ai-training.html
+4:45:36 PM [vite] (client) page reload build/work/ascii-image-generator.html
+4:45:36 PM [vite] (client) page reload build/work/earlier.html
+4:45:36 PM [vite] (client) page reload build/work/for-recruiters.html
+4:45:36 PM [vite] (client) page reload build/work/more/bargain-group.html
+4:45:36 PM [vite] (client) page reload build/work/more/bargain-wholesalers.html
+4:45:36 PM [vite] (client) page reload build/work/more/bargain-xpress.html
+4:45:36 PM [vite] (client) page reload build/work/more/ffs-refiners.html
+4:45:36 PM [vite] (client) page reload build/work/more/mip-brands.html
+4:45:36 PM [vite] (client) page reload build/work/more/mrbuild-landing.html
+4:45:36 PM [vite] (client) page reload build/work/plancheck.html
+4:45:36 PM [vite] (client) page reload build/work/toolmac.html
+4:45:36 PM [vite] (client) page reload build/work.html
+4:45:50 PM [vite] (client) hmr update /src/routes/+page.svelte
+4:45:50 PM [vite] (ssr) page reload src/routes/+page.svelte
+4:45:50 PM [vite] (ssr) program reload
+304 GET /
+404 GET /_vercel/insights/script.js
+200 GET /_app/env.js
+4:46:31 PM [vite] (client) page reload build/shelf.html
+4:46:31 PM [vite] (client) page reload build/index.html
+4:46:31 PM [vite] (client) page reload build/about.html
+4:46:31 PM [vite] (client) page reload build/work.html
+4:46:31 PM [vite] (client) page reload build/work/ai-training.html
+4:46:31 PM [vite] (client) page reload build/work/for-recruiters.html
+4:46:31 PM [vite] (client) page reload build/work/earlier.html
+4:46:31 PM [vite] (client) page reload build/work/more/bargain-group.html
+4:46:31 PM [vite] (client) page reload build/work/more/ffs-refiners.html
+4:46:31 PM [vite] (client) page reload build/work/more/bargain-xpress.html
+4:46:31 PM [vite] (client) page reload build/work/more/mrbuild-landing.html
+4:46:31 PM [vite] (client) page reload build/work/more/mip-brands.html
+4:46:31 PM [vite] (client) page reload build/work/more/bargain-wholesalers.html
+4:46:31 PM [vite] (client) page reload build/work/toolmac.html
+4:46:31 PM [vite] (client) page reload build/work/ascii-image-generator.html
+4:46:31 PM [vite] (client) page reload build/work/plancheck.html
+4:46:31 PM [vite] (client) page reload build/about.html
+4:46:31 PM [vite] (client) page reload build/index.html
+4:46:31 PM [vite] (client) page reload build/shelf.html
+4:46:31 PM [vite] (client) page reload build/work.html
+4:46:31 PM [vite] (client) page reload build/work/ai-training.html
+4:46:31 PM [vite] (client) page reload build/work/ascii-image-generator.html
+4:46:31 PM [vite] (client) page reload build/work/earlier.html
+4:46:31 PM [vite] (client) page reload build/work/for-recruiters.html
+4:46:31 PM [vite] (client) page reload build/work/plancheck.html
+4:46:31 PM [vite] (client) page reload build/work/toolmac.html
+4:46:31 PM [vite] (client) page reload build/work/more/bargain-group.html
+4:46:31 PM [vite] (client) page reload build/work/more/bargain-wholesalers.html
+4:46:31 PM [vite] (client) page reload build/work/more/bargain-xpress.html
+4:46:31 PM [vite] (client) page reload build/work/more/ffs-refiners.html
+4:46:31 PM [vite] (client) page reload build/work/more/mip-brands.html
+4:46:31 PM [vite] (client) page reload build/work/more/mrbuild-landing.html
+4:46:31 PM [vite] (client) page reload build/about.html
+4:46:31 PM [vite] (client) page reload build/index.html
+4:46:31 PM [vite] (client) page reload build/shelf.html
+4:46:31 PM [vite] (client) page reload build/work/ai-training.html
+4:46:31 PM [vite] (client) page reload build/work/ascii-image-generator.html
+4:46:31 PM [vite] (client) page reload build/work/earlier.html
+4:46:31 PM [vite] (client) page reload build/work/for-recruiters.html
+4:46:31 PM [vite] (client) page reload build/work/more/bargain-group.html
+4:46:31 PM [vite] (client) page reload build/work/more/bargain-wholesalers.html
+4:46:31 PM [vite] (client) page reload build/work/more/bargain-xpress.html
+4:46:31 PM [vite] (client) page reload build/work/more/ffs-refiners.html
+4:46:31 PM [vite] (client) page reload build/work/more/mip-brands.html
+4:46:31 PM [vite] (client) page reload build/work/more/mrbuild-landing.html
+4:46:31 PM [vite] (client) page reload build/work/plancheck.html
+4:46:31 PM [vite] (client) page reload build/work/toolmac.html
+4:46:31 PM [vite] (client) page reload build/work.html
+4:47:16 PM [vite] (client) hmr update /src/routes/+page.svelte
+4:47:16 PM [vite] (ssr) page reload src/routes/+page.svelte
+4:47:16 PM [vite] (ssr) program reload

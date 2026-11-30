@@ -29,7 +29,8 @@ export type UpgradeId =
 	| 'climb' | 'skim' | 'breakaway' | 'boost' | 'longdash' | 'phase'
 	| 'vernier'
 	| 'recoil'
-	| 'lining';
+	| 'lining'
+	| 'breach' | 'quarry' | 'revenant' | 'scrapguard' | 'retrojets' | 'grounding';
 
 export type Upgrade = {
 	id: UpgradeId;
@@ -68,7 +69,7 @@ export const UPGRADES: Record<UpgradeId, Upgrade> = {
 	sunder: { id: 'sunder', name: 'sunder rounds', text: 'ignore up to 15 percentage points of wisp and warden armour', max: 1, apply: (g) => void (g.mods.armorCut += 0.15) },
 	intercept: { id: 'intercept', name: 'point defence', text: 'intercept one bullet per wave and gain brief cover', max: 1, apply: (g) => { g.mods.pointDefense = true; g.intercept = true; } },
 	profile: { id: 'profile', name: 'narrow profile', text: 'bullets and diving ships need a closer hit to reach you', max: 1, apply: (g) => void (g.mods.slim += 1.5) },
-	reboot: { id: 'reboot', name: 'quick reboot', text: 'respawn half a second sooner after losing a life', max: 1, apply: (g) => void (g.mods.reboot += 0.5) },
+	reboot: { id: 'reboot', name: 'quick reboot', text: 'respawn half a second sooner After losing a life', max: 1, apply: (g) => void (g.mods.reboot += 0.5) },
 	scoop: { id: 'scoop', name: 'wide scoop', text: 'collect falling pickups from farther away', max: 1, apply: (g) => void (g.mods.scoop += 8) },
 	brake: { id: 'brake', name: 'salvage brake', text: 'uncollected pickups fall 30% slower', max: 1, apply: (g) => void (g.mods.dropSlow += 0.3) },
 	vent: { id: 'vent', name: 'vent pulse', text: 'collecting a pickup clears nearby enemy bullets', max: 1, apply: (g) => void (g.mods.vent = true) },
@@ -80,11 +81,21 @@ export const UPGRADES: Record<UpgradeId, Upgrade> = {
 	phase: { id: 'phase', name: 'phase drive', text: 'dash through enemy bullets with a pickup or flight boost', max: 1, apply: (g) => void (g.mods.phase = true) },
 	vernier: { id: 'vernier', name: 'vernier jets', text: 'fly 4% faster', max: null, apply: (g) => void (g.mods.speed += 0.04) },
 	recoil: { id: 'recoil', name: 'recoil damper', text: 'fire 3% faster', max: null, apply: (g) => void (g.mods.fireRate += 0.03) },
+	breach: { id: 'breach', name: 'Open wound', text: 'Bolts deal 25% more damage to an open boss. Multi-shot volleys share their usual damage cap.', max: 1, apply: (g) => void (g.mods.breach = true) },
+	quarry: { id: 'quarry', name: 'Quarry charge', text: 'Bolts chip large rocks and pressure pods twice. Each hit still stops the bolt.', max: 1, apply: (g) => void (g.mods.quarry = true) },
+	revenant: { id: 'revenant', name: 'Last light', text: 'After losing a life, your next three formation volleys deal +0.5 damage per bolt.', max: 1, apply: (g) => void (g.mods.revenant = true) },
+	scrapguard: { id: 'scrapguard', name: 'Scrap guard', text: 'Destroy 10 enemies in a formation to earn one extra shield until it ends.', max: 1, apply: (g) => void (g.mods.scrapguard = true) },
+	retrojets: { id: 'retrojets', name: 'Retro jets', text: 'Retreat down the field 20% faster per level. Stacks with vertical trim.', max: 2, apply: (g) => void (g.mods.retrojets += 0.2) },
+	grounding: {
+		id: 'grounding', name: 'Grounding mesh', text: 'Blocks one fissure or planet boss hit per planet. Your other shields stay charged.',
+		max: 1, apply: (g) => { g.mods.grounding = true; g.refits.grounded = true; }
+	},
 	lining: { id: 'lining', name: 'hull lining', text: 'stay untouchable 0.2s longer after a hit', max: null, apply: (g) => void (g.mods.guard += 0.2) }
 };
 
 /** In every run's pool from the first. */
-export const STARTER: readonly UpgradeId[] = ['thrusters', 'trigger', 'magazine'];
+const REFITS = new Set<UpgradeId>(['breach', 'quarry', 'revenant', 'scrapguard', 'retrojets', 'grounding']);
+export const STARTER: readonly UpgradeId[] = ['thrusters', 'trigger', 'magazine', ...REFITS];
 
 /** Repeatable upgrades fill any slots left after the available starter and unlocked upgrades. */
 const FALLBACK: readonly UpgradeId[] = ['vernier', 'recoil', 'lining'];
@@ -178,12 +189,12 @@ export function pool(unlocked: readonly UpgradeId[], picks: Picks): UpgradeId[] 
 }
 
 /** Three distinct upgrades, with repeatable upgrades filling any gaps. `random` returns [0, 1). */
-export function offer(unlocked: readonly UpgradeId[], picks: Picks, random: () => number, seen?: ReadonlySet<UpgradeId>): UpgradeId[] {
-	const left = pool(unlocked, picks);
+export function offer(unlocked: readonly UpgradeId[], picks: Picks, random: () => number, seen?: ReadonlySet<UpgradeId>, eligible?: (id: UpgradeId) => boolean): UpgradeId[] {
+	const left = pool(unlocked, picks).filter((id) => eligible?.(id) ?? true);
 	const fallback = [...FALLBACK];
 	const out: UpgradeId[] = [];
 	while (out.length < CHOICES) {
-		const fresh = seen && out.length < CHOICES - 1 ? left.filter((id) => SKILL.has(id) && !seen.has(id)) : [];
+		const fresh = seen && out.length < CHOICES - 1 ? left.filter((id) => (SKILL.has(id) || REFITS.has(id)) && !seen.has(id)) : [];
 		const options = fresh.length ? fresh : left.length ? left : fallback;
 		const id = options[Math.floor(random() * options.length)];
 		const source = left.length ? left : fallback;

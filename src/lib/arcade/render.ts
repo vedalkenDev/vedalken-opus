@@ -1,3 +1,5 @@
+import { PLANETS, isPlanetId, type PlanetId } from './planets.ts';
+import { drawAnomaly, drawPlanetAttack, paintPlanet, paintPlanetBoss } from './planet-art.ts';
 /**
  * ASCII canvas renderer for the simulation. Reads a Game, never writes it.
  *
@@ -13,6 +15,7 @@ import {
 	ZONE_BOTTOM,
 	SEGMENTS,
 	BOSS_HP,
+	activePlanet,
 	DASH_TIME,
 	BOSS_NAME,
 	BOSS_SHORT,
@@ -296,6 +299,7 @@ type Stars = { x: number; y: number; z: number; glyph: string }[];
 export type View = {
 	ctx: CanvasRenderingContext2D;
 	scale: number;
+	scaleY: number;
 	stars: Stars;
 	reduced: boolean;
 	/** Baked sprites for the current scale. */
@@ -314,11 +318,11 @@ export function createView(canvas: HTMLCanvasElement, reduced: boolean): View | 
 		const z = r();
 		stars.push({ x: r() * W, y: r() * H, z, glyph: z > 0.85 ? '+' : z > 0.5 ? '·' : '.' });
 	}
-	return { ctx, scale: 1, stars, reduced, baked: new Map(), bakedAt: 0 };
+	return { ctx, scale: 1, scaleY: 1, stars, reduced, baked: new Map(), bakedAt: 0 };
 }
 
 /** Matches the canvas backing store to its CSS box. Returns the scale from logical units. */
-export function fit(view: View, canvas: HTMLCanvasElement): void {
+export function fit(view: View, canvas: HTMLCanvasElement, fill = false): void {
 	const box = canvas.getBoundingClientRect();
 	const dpr = Math.min(2, window.devicePixelRatio || 1);
 	const w = Math.max(1, Math.round(box.width * dpr));
@@ -328,6 +332,7 @@ export function fit(view: View, canvas: HTMLCanvasElement): void {
 		canvas.height = h;
 	}
 	view.scale = w / W;
+	view.scaleY = fill ? h / H : view.scale;
 }
 
 /** An offscreen canvas `w` by `h` logical units, painted once per scale and key. */
@@ -766,6 +771,7 @@ function drawComet(view: View, c: Comet, time: number) {
 function drawSectorCard(view: View, g: Game) {
 	const st = g.stage;
 	if (st.kind !== 'banner' || typeof st.next === 'string') return;
+	if (activePlanet(g)) return;
 	const sector = sectorBegins(st.next);
 	if (!sector) return;
 	const { ctx } = view;
@@ -921,8 +927,22 @@ function drawBoss(view: View, g: Game, boss: Boss) {
 		case 'manta':
 			drawManta(view, g, boss, fade);
 			break;
+		default:
+			drawPlanetAttack(ctx, boss.move);
+			planetBody(view, boss.id, boss.x, boss.y, boss.move.kind === 'rest', boss.phase, boss.flash > 0);
 	}
 	ctx.globalAlpha = 1;
+}
+
+function planetBody(view: View, id: PlanetId, x: number, y: number, exposed: boolean, phase = 1, hit = false) {
+	const art = cached(view, `planet-body-${id}-${exposed}-${phase}`, 82, 42, (ctx) => {
+		ctx.translate(41, 21);
+		paintPlanetBoss(ctx, id, exposed, phase);
+	});
+	const ctx = view.ctx;
+	if (hit && !view.reduced) ctx.filter = 'brightness(1.65)';
+	ctx.drawImage(art, x - 41, y - 21, 82, 42);
+	if (hit && !view.reduced) ctx.filter = 'none';
 }
 
 function drawUnwritten(view: View, g: Game, boss: Unwritten, fade: number) {
@@ -1109,11 +1129,20 @@ function drawHud(view: View, g: Game) {
 		const pips = '◆'.repeat(Math.max(0, g.shield)) + '◇'.repeat(Math.max(0, g.mods.shields - g.shield));
 		text(ctx, pips, W - 6, H - 14, TONES.blue, 7);
 	}
+	if (g.stage.kind === 'wave' && g.refits.lastLightVolleys > 0) {
+		text(ctx, '+'.repeat(g.refits.lastLightVolleys), W - 6, 15, TONES.amber, 8);
+	}
+	if (g.refits.scrapShield || (activePlanet(g) && g.refits.grounded)) {
+		text(ctx, `${g.refits.scrapShield ? '#' : ''}${activePlanet(g) && g.refits.grounded ? '◇' : ''}`, W - 6, H - 33, TONES.amber, 8);
+	}
 	if (g.mods.pointDefense) text(ctx, g.intercept ? '⊙' : '⊘', W - 6, H - 24, TONES.teal, 8);
 	ctx.textAlign = 'center';
 	ctx.globalAlpha = 0.8;
 	text(ctx, roundLabel(g), W / 2, H - 4, TONES.sage, 7);
-	if (g.stage.kind === 'wave') text(ctx, ROUND_MODIFIERS[roundModifier(g.encounters, g.stage)].name, W / 2, 15, TONES.amber, 8);
+	if (g.stage.kind === 'wave') {
+		const world = activePlanet(g);
+		text(ctx, world ? PLANETS[world].name : ROUND_MODIFIERS[roundModifier(g.encounters, g.stage)].name, W / 2, 15, TONES.amber, 8);
+	}
 	ctx.globalAlpha = 1;
 }
 
@@ -1121,6 +1150,7 @@ function drawHud(view: View, g: Game) {
 function roundLabel(g: Game): string {
 	const st = g.stage;
 	const round = st.kind === 'wave' ? st : st.kind === 'banner' && typeof st.next !== 'string' ? st.next : null;
+	if (st.kind === 'boss' && isPlanetId(st.boss.id)) return BOSS_SHORT[st.boss.id];
 	if (round) return `wave ${round.wave}/${WAVES.length} · formation ${round.formation}/2`;
 	return typeof g.reached === 'string' ? BOSS_SHORT[g.reached] : `wave ${g.reached}/${WAVES.length}`;
 }
@@ -1154,10 +1184,16 @@ function drawBanner(view: View, g: Game) {
 		const y = H * 0.26;
 		split(ctx, 'WARNING', W / 2, y, 16, TONES.coral);
 		text(ctx, BOSS_NAME[id].toLowerCase(), W / 2, y + 16, TONES.cream, 9);
-		sprite(view, id, 0, id, W / 2, y + 50, g.time);
-		text(ctx, BOSS_LORE[id], W / 2, y + 84, TONES.sage, 7);
-		text(ctx, GUARDIAN_CACHE[g.encounters.guardians[id]], W / 2, y + 99, TONES.amber, 8);
-		text(ctx, CACHE_TELL, W / 2, y + 111, TONES.cream, 7);
+		if (isPlanetId(id)) {
+			planetBody(view, id, W / 2, y + 51, true);
+			text(ctx, BOSS_LORE[id], W / 2, y + 84, TONES.cream, 8);
+			text(ctx, 'Fire during recovery.', W / 2, y + 97, PLANETS[id].ink, 8);
+		} else {
+			sprite(view, id, 0, id, W / 2, y + 50, g.time);
+			text(ctx, BOSS_LORE[id], W / 2, y + 84, TONES.sage, 7);
+			text(ctx, GUARDIAN_CACHE[g.encounters.guardians[id]], W / 2, y + 99, TONES.amber, 8);
+			text(ctx, CACHE_TELL, W / 2, y + 111, TONES.cream, 7);
+		}
 		ctx.globalAlpha = 1;
 		return;
 	}
@@ -1166,7 +1202,9 @@ function drawBanner(view: View, g: Game) {
 	// With a newcomer to introduce, the title rises so the whole card sits above the ship's zone.
 	const y = H * (fresh.length ? 0.28 : 0.36);
 	split(ctx, `WAVE ${wave}`, W / 2, y, 16);
-	text(ctx, WAVES[wave - 1].name.toLowerCase(), W / 2, y + 16, TONES.sage, 8);
+	const world = activePlanet(g);
+	const site = world && PLANETS[world];
+	text(ctx, site ? `${site.name} · ${site.world}` : WAVES[wave - 1].name.toLowerCase(), W / 2, y + 16, site ? site.ink : TONES.sage, 8);
 	text(ctx, `formation ${formation} of 2  ${formation === 1 ? '◆◇' : '◆◆'}`, W / 2, y + 28, TONES.cream, 7);
 	fresh.forEach((kind, i) => {
 		const at = y + 54 + i * 40;
@@ -1182,6 +1220,10 @@ function drawBanner(view: View, g: Game) {
 	const note = fresh.length ? y + 82 : y + 47;
 	text(ctx, modifier.name, W / 2, note, TONES.amber, 9);
 	text(ctx, modifier.tell, W / 2, note + 11, TONES.cream, 7);
+	if (site) {
+		text(ctx, site.hazard, W / 2, note + 29, site.ink, 9);
+		text(ctx, site.advice, W / 2, note + 41, TONES.cream, 8);
+	}
 	ctx.globalAlpha = 1;
 }
 
@@ -1193,21 +1235,28 @@ function clear(view: View) {
 }
 
 export function draw(view: View, g: Game): void {
-	const { ctx, scale } = view;
+	const { ctx, scale, scaleY } = view;
 	clear(view);
 	// Shake moves whole device pixels so baked sprites stay crisp.
 	const shake = view.reduced ? 0 : g.shake * 3;
 	const ox = shake ? Math.round(Math.sin(g.time * 91) * shake * scale) : 0;
 	const oy = shake ? Math.round(Math.cos(g.time * 77) * shake * scale) : 0;
-	ctx.setTransform(scale, 0, 0, scale, ox, oy);
+	ctx.setTransform(scale, 0, 0, scaleY, ox, oy);
 	ctx.textAlign = 'center';
 	ctx.textBaseline = 'middle';
-	drawStars(view, view.reduced ? 0 : g.time, g.stage.kind === 'banner' ? 34 : 14);
-	drawOrbit(view);
+	const world = activePlanet(g);
+	if (world) {
+		const field = cached(view, `planet-field-${world}`, W, H, (ctx) => paintPlanet(ctx, world));
+		ctx.drawImage(field, 0, 0, W, H);
+	} else {
+		drawStars(view, view.reduced ? 0 : g.time, g.stage.kind === 'banner' ? 34 : 14);
+		drawOrbit(view);
+	}
 	drawZone(ctx);
 	const boss = g.stage.kind === 'boss' ? g.stage.boss : null;
 	if (boss) drawBoss(view, g, boss);
 	drawHazards(view, g);
+	if (g.atmosphere.anomaly) drawAnomaly(ctx, g.atmosphere.anomaly);
 	drawSlots(view, g);
 	drawEnemies(view, g);
 	drawBullets(view, g);
@@ -1215,7 +1264,7 @@ export function draw(view: View, g: Game): void {
 	drawParticles(view, g);
 	drawBanner(view, g);
 	drawSectorCard(view, g);
-	ctx.setTransform(scale, 0, 0, scale, 0, 0);
+	ctx.setTransform(scale, 0, 0, scaleY, 0, 0);
 	if (boss) drawBossBar(view, boss);
 	drawHud(view, g);
 	ctx.textAlign = 'start';

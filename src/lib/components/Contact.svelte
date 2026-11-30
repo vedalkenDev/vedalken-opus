@@ -1,4 +1,6 @@
 <script lang="ts">
+	import './contact-utilities.css';
+
 	const directSend = import.meta.env.VITE_CONTACT_DIRECT_SEND === 'true';
 	let errors = $state<Record<string, string>>({});
 	function validate(input: HTMLInputElement | HTMLTextAreaElement) {
@@ -44,9 +46,9 @@
 
 <section id="contact">
 	<h2>Contact</h2>
-	<form class="panel" onsubmit={send} novalidate>
+	<form class="panel tw:box-border tw:w-full" onsubmit={send} novalidate>
 		<p class="lede">A note for the archive.{directSend ? '' : ' It opens in your mail app.'}</p>
-		<div class="pair">
+		<div class="tw:grid tw:grid-cols-[1fr_1fr] tw:gap-[0.85rem] tw:[@media(max-width:540px)]:grid-cols-[1fr]">
 			<label>
 				<span>name</span>
 				<input name="name" autocomplete="name" required maxlength="80" aria-invalid={!!errors.name} aria-describedby={errors.name ? "error-name" : undefined} oninput={(e) => { if (errors.name) validate(e.currentTarget); }} />
@@ -66,8 +68,8 @@
 		<div class="trap" aria-hidden="true">
 			<label>Website <input name="website" tabindex="-1" autocomplete="off" /></label>
 		</div>
-		<div class="actions">
-			<button type="submit" disabled={status === 'sending'}>{status === 'sending' ? 'Sending…' : '> send'}</button>
+		<div class="tw:flex tw:flex-wrap tw:items-baseline tw:gap-[0.8rem]">
+			<button class="tw:text-(--cream)" type="submit" disabled={status === 'sending'}>{status === 'sending' ? 'Sending…' : '> send'}</button>
 			<p class="status" role="status">{status === 'sent' ? 'Message sent. Thank you.' : status === 'error' ? 'Could not send. Please try again or email me directly.' : status === 'mail-app' ? 'Opening your mail app.' : ''}</p>
 			<a class="direct" href="mailto:hello@vedalken.dev">hello@vedalken.dev</a>
 		</div>
@@ -81,8 +83,6 @@
 	}
 
 	.panel {
-		box-sizing: border-box;
-		width: 100%;
 		margin-top: 0.4rem;
 		padding: 1.25rem 1.35rem 1.15rem;
 		border: 1px solid color-mix(in srgb, var(--cream) 48%, transparent);
@@ -90,12 +90,6 @@
 		box-shadow:
 			1px 0 var(--coral),
 			-1px 0 var(--teal);
-	}
-
-	.pair {
-		display: grid;
-		grid-template-columns: 1fr 1fr;
-		gap: 0.85rem;
 	}
 
 	.lede,
@@ -156,13 +150,6 @@
 		overflow: hidden;
 	}
 
-	.actions {
-		display: flex;
-		align-items: baseline;
-		gap: 0.8rem;
-		flex-wrap: wrap;
-	}
-
 	.direct {
 		margin-left: auto;
 	}
@@ -172,7 +159,6 @@
 		padding: 0.35rem 0.7rem;
 		border: 1px solid var(--cream);
 		background: transparent;
-		color: var(--cream);
 		font: inherit;
 		letter-spacing: 0.12em;
 		text-transform: uppercase;
@@ -193,10 +179,6 @@
 	}
 
 	@media (max-width: 540px) {
-		.pair {
-			grid-template-columns: 1fr;
-		}
-
 		.direct {
 			margin-left: 0;
 		}

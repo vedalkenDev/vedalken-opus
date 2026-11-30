@@ -184,12 +184,13 @@
 		z-index: 1;
 		max-width: 42rem;
 		margin: 0 auto;
-		padding: 2rem 1.25rem 5rem;
+		padding: max(2rem, env(safe-area-inset-top)) max(1.25rem, env(safe-area-inset-right))
+			max(5rem, env(safe-area-inset-bottom)) max(1.25rem, env(safe-area-inset-left));
 	}
 
 	.case-header .name, .case-header .role { display: none; }
 	.case-header { margin-bottom: 1rem; }
-	@media (max-width: 520px) { .site { padding-top: .75rem; } header { margin-bottom: .75rem; } .role { margin-bottom: .3rem; } }
+	@media (max-width: 520px) { .site { padding-top: max(.75rem, env(safe-area-inset-top)); } header { margin-bottom: .75rem; } .role { margin-bottom: .3rem; } }
 	header {
 		margin-bottom: 2.5rem;
 	}

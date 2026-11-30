@@ -1,4 +1,5 @@
-import type { BossId, Power, Round } from './sim.ts';
+import type { GuardianId, Power, Round } from './sim.ts';
+import { PLANET_IDS, isPlanetWave, type PlanetId, type PlanetWave } from './planets.ts';
 
 export const ROUND_MODIFIERS = {
 	drift: { name: 'Opposing drift', tell: 'Rows sway in opposite directions. Follow one row.' },
@@ -13,7 +14,8 @@ export type RoundModifier = keyof typeof ROUND_MODIFIERS;
 
 export type EncounterPlan = {
 	formations: readonly RoundModifier[];
-	guardians: Readonly<Record<BossId, Power>>;
+	guardians: Readonly<Record<GuardianId, Power>>;
+	worlds: Readonly<Record<PlanetWave, PlanetId>>;
 };
 
 /** Plan the run on its own stream. Combat, visual effects and pickups cannot change later rounds. */
@@ -32,7 +34,7 @@ export function planEncounters(seed: number, rounds: readonly Round[], isIntrodu
 		const options: RoundModifier[] = [];
 		if (round.wave >= 2 && !isIntroduction(round)) {
 			options.push('relay');
-			if (round.wave >= 4) options.push('clear', round.wave < 7 ? 'debris' : 'comet');
+			if (round.wave >= 4 && !isPlanetWave(round.wave)) options.push('clear', round.wave < 7 ? 'debris' : 'comet');
 		}
 		// The two introductory patterns always leave at least one choice different from the last round.
 		const first = previous === 'drift' ? 'lock' : 'drift';
@@ -45,7 +47,15 @@ export function planEncounters(seed: number, rounds: readonly Round[], isIntrodu
 	const sentinel = draw<Power>(['rapid', 'spread', 'dash']);
 	const [first, second] = (['rapid', 'spread', 'dash'] satisfies Power[]).filter((power) => power !== sentinel);
 	const manta = draw<Power>([first, second]);
-	return { formations, guardians: { sentinel, manta, unwritten: manta === first ? second : first } };
+	const near = draw(PLANET_IDS);
+	const farOptions = PLANET_IDS.filter((id) => id !== near);
+	const middle = draw<PlanetId>([farOptions[0], farOptions[1]]);
+	const far = middle === farOptions[0] ? farOptions[1] : farOptions[0];
+	return {
+		formations,
+		guardians: { sentinel, manta, unwritten: manta === first ? second : first },
+		worlds: { 2: near, 5: middle, 8: far }
+	};
 }
 
 export function roundModifier(plan: EncounterPlan, round: Round): RoundModifier {

@@ -3,6 +3,7 @@
  * falls back to memory for the rest of the page session.
  */
 
+import { isPlanetId, isPlanetWave, type PlanetId } from './planets.ts';
 import { BOSS_SHORT, RUN } from './sim.ts';
 
 export const SCORES_KEY = 'cosmic-arcade:scores:v1';
@@ -19,7 +20,7 @@ export type Initials = string & { readonly [initialsBrand]: true };
  */
 export type RunKind = 5 | 9;
 
-export type ScoreEntry = { initials: Initials; score: number; reached: number; victory: boolean; at: number; run: RunKind };
+export type ScoreEntry = { initials: Initials; score: number; reached: number; victory: boolean; at: number; run: RunKind; planet?: PlanetId };
 
 export type Board = { entries: ScoreEntry[]; persistent: boolean };
 
@@ -42,7 +43,11 @@ function parseEntry(raw: unknown): ScoreEntry | null {
 	const last = run === 5 ? 6 : RUN.length;
 	if (typeof reached !== 'number' || !Number.isInteger(reached) || reached < 1 || reached > last) return null;
 	if (typeof victory !== 'boolean' || typeof at !== 'number' || !Number.isFinite(at)) return null;
-	return { initials, score, reached, victory, at, run };
+	const checkpoint = RUN[reached - 1];
+	const planet = run === 9 && !victory && typeof checkpoint === 'number' && isPlanetWave(checkpoint) && isPlanetId(r.planet)
+		? r.planet
+		: undefined;
+	return { initials, score, reached, victory, at, run, ...(planet && { planet }) };
 }
 
 /** How far an entry got, in a word or two. Classic entries say so, since their waves were different. */
@@ -52,6 +57,7 @@ export function reachLabel(entry: ScoreEntry): string {
 		return entry.reached === 6 ? 'classic boss' : `classic w${entry.reached}`;
 	}
 	if (entry.victory) return '★';
+	if (entry.planet) return BOSS_SHORT[entry.planet];
 	const at = RUN[entry.reached - 1];
 	return typeof at === 'string' ? BOSS_SHORT[at] : `wave ${at}`;
 }

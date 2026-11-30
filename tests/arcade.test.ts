@@ -60,6 +60,7 @@ import {
 	SCORES_KEY,
 	type ScoreEntry
 } from '../src/lib/arcade/scores.ts';
+import { isPlanetWave } from '../src/lib/arcade/planets.ts';
 import { offer, take, type Picks } from '../src/lib/arcade/progress.ts';
 import { drawDash } from '../src/lib/arcade/render.ts';
 
@@ -105,10 +106,12 @@ test('a shielded pilot clears nine waves, fells both guardians, and beats the Un
 	const cleared = events.filter((e) => e.kind === 'cleared').map((e) => (e.kind === 'cleared' ? e.wave : 0));
 	assert.deepEqual(cleared, [1, 2, 3, 4, 5, 6, 7, 8, 9]);
 	const guardians = events.flatMap((e) => (e.kind === 'banner' && typeof e.next === 'string' ? [e.next] : []));
-	assert.deepEqual(guardians, ['sentinel', 'manta', 'unwritten']);
+	const worlds = g.encounters.worlds;
+	const opponents = [worlds[2], 'sentinel', worlds[5], 'manta', worlds[8], 'unwritten'];
+	assert.deepEqual(guardians, opponents);
 	assert.deepEqual(
 		events.flatMap((e) => (e.kind === 'bossPhase' ? [e.boss] : [])),
-		['sentinel', 'manta', 'unwritten']
+		opponents
 	);
 	assert.deepEqual(
 		events.flatMap((e) => (e.kind === 'felled' ? [e.boss] : [])),
@@ -306,7 +309,7 @@ function wipe(g: Game) {
 	return tick(g);
 }
 
-test('all eighteen formations fly in order, each offers three upgrades, and a guardian follows every third wave', () => {
+test('eighteen encounters offer upgrades, planet bosses take three second slots, and guardians follow every third wave', () => {
 	const g = createGame(7);
 	const flown: { round: Round; kinds: string[]; reached: Reached }[] = [];
 	const offered: Round[] = [];
@@ -333,7 +336,7 @@ test('all eighteen formations fly in order, each offers three upgrades, and a gu
 			});
 		}
 	}
-	assert.deepEqual(flown.map((f) => f.round), ROUNDS);
+	assert.deepEqual(flown.map((f) => f.round), ROUNDS.filter((round) => round.formation === 1 || !isPlanetWave(round.wave)));
 	assert.deepEqual(offered, ROUNDS);
 	assert.equal(Object.values(picks).reduce((sum, level) => sum + level, 0), 18);
 	for (const { round, kinds, reached } of flown) {
@@ -343,7 +346,13 @@ test('all eighteen formations fly in order, each offers three upgrades, and a gu
 		assert.equal(reached, round.wave);
 	}
 	const banners = events.flatMap((e) => (e.kind === 'banner' ? [e.next] : []));
-	assert.equal(flown.length, 18);
+	assert.equal(flown.length, 15);
+	for (const wave of [2, 5, 8] as const) {
+		const at = banners.indexOf(g.encounters.worlds[wave]);
+		assert.deepEqual(banners.slice(at - 1, at + 2), [
+			{ wave, formation: 1 }, g.encounters.worlds[wave], { wave: wave + 1, formation: 1 }
+		]);
+	}
 	assert.deepEqual(banners.slice(-2), [{ wave: 9, formation: 2 }, 'unwritten']);
 	for (const [wave, id] of [[3, 'sentinel'], [6, 'manta'], [9, 'unwritten']] as const) {
 		const at = banners.indexOf(id);
@@ -419,7 +428,7 @@ test('new kinds arrive one per round, each with a longer introduction', () => {
 	assert.deepEqual(intro, [
 		['1.2', ['comet']],
 		['2.1', ['wisp']],
-		['2.2', ['moth']],
+		['3.1', ['moth']],
 		['4.1', ['warden']],
 		['4.2', ['prism']]
 	]);

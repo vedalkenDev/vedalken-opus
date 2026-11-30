@@ -25,7 +25,7 @@ Local checkout on Luqmaan’s machine is often `~/Documents/projects/vedalken.de
 - **SvelteKit 3** (`@sveltejs/kit` ^3) + **Svelte 5 runes** (forced in `vite.config.ts`)
 - **Prerender** everything (`src/routes/+layout.ts` → `export const prerender = true`)
 - **`@sveltejs/adapter-static`** (wired on the SvelteKit Vite plugin in `vite.config.ts`; there is no separate `svelte.config.js`)
-- **No Tailwind.** Styles live in Svelte `<style>` blocks. Palette is CSS variables on `:root`. Helmet and cart art are canvas.
+- **Scoped styles + Tailwind CSS 4 pilot.** The contact form imports `contact-utilities.css`, which scans only `Contact.svelte` and generates `tw:` utilities without Preflight. The palette stays in CSS variables on `:root`. Helmet and cart art are canvas.
 - **GSAP** only if a real sequence needs it. React is not a better host for this site.
 - **Node `>=22.17`**
 - Imports: `#lib/*` → `src/lib/*`

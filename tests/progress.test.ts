@@ -69,7 +69,8 @@ test('unlocked nodes join the pool, and maxed upgrades leave it', () => {
 	for (let i = 0; i < 400; i++) for (const id of offer(ALL, {}, random)) seen.add(id);
 	assert.deepEqual([...seen].sort(), [...STARTER, ...ALL].sort());
 
-	const remaining = offer([], { thrusters: 3, trigger: 3 }, random);
+	const starterCaps = Object.fromEntries(STARTER.filter((id) => id !== 'magazine').map((id) => [id, UPGRADES[id].max]));
+	const remaining = offer([], starterCaps, random);
 	assert.equal(remaining[0], 'magazine');
 	assert.equal(new Set(remaining).size, 3);
 	assert.ok(remaining.slice(1).every((id) => UPGRADES[id].max === null));

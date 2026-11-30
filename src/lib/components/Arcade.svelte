@@ -2,8 +2,9 @@
 	import { onMount, tick } from 'svelte';
 	import UpgradeIcon from './UpgradeIcon.svelte';
 	import ArcadeEmblem from './ArcadeEmblem.svelte';
-	import { checkpoint, createGame, step, STEP, END_DELAY, LORE, BOSS_NAME, BOSS_LORE, WAVES, newcomers, type Game, type Input, type Outcome, type Power, type Reached, type Round, type BossId, type Next } from '#lib/arcade/sim.ts';
+	import { checkpoint, createGame, step, STEP, END_DELAY, planetAt, LORE, BOSS_NAME, BOSS_LORE, WAVES, newcomers, type Game, type Input, type Outcome, type Power, type Reached, type Round, type BossId, type Next } from '#lib/arcade/sim.ts';
 	import { createView, fit, draw, drawAttract, paintHull, type View } from '#lib/arcade/render.ts';
+	import { PLANETS, isPlanetId, type PlanetId } from '#lib/arcade/planets.ts';
 	import { SECTOR_LORE, SECTOR_NAME, sectorBegins } from '#lib/arcade/hazards.ts';
 	import { CACHE_TELL, GUARDIAN_CACHE, ROUND_MODIFIERS, roundModifier } from '#lib/arcade/rounds.ts';
 	import { SHIPS, SHIP_IDS, type ShipId } from '#lib/arcade/ships.ts';
@@ -33,7 +34,7 @@
 
 	let { open = $bindable(false) }: { open?: boolean } = $props();
 
-	type Result = { outcome: Outcome; score: number; reached: Reached; dust: number };
+	type Result = { outcome: Outcome; score: number; reached: Reached; dust: number; planet?: PlanetId };
 
 	/** What the visitor sees. The game simulation lives apart, in `game`. */
 	type Experience =
@@ -100,6 +101,8 @@
 	let selectedShip = $derived(progress.fleet?.selected ?? 'basic');
 	let splitActive = $state(false);
 	let actionReady = $state(true);
+	let dashState = $state<'unavailable' | 'ready' | 'cooling'>('unavailable');
+	let flightHeading = { x: 0, y: -1 };
 	let shipAction = $derived(selectedShip === 'twin' ? (splitActive ? 'Fuse' : 'Split') : selectedShip === 'dodger' ? 'Evade' : '');
 	/** This run's picks and the offer waiting on the pilot, if any. Both reset with every run. */
 	let picks = $state<Picks>({});
@@ -354,6 +357,8 @@
 		seenOffers.clear();
 		splitActive = false;
 		actionReady = true;
+		dashState = 'unavailable';
+		flightHeading = { x: 0, y: -1 };
 		acc = 0;
 		last = performance.now();
 		clearInput();
@@ -388,7 +393,10 @@
 	}
 
 	function openOffer(round: Round) {
-		choices = offer(progress.unlocked, picks, Math.random, seenOffers);
+		const planetAhead = round.wave < 8 || (round.wave === 8 && round.formation === 1);
+		choices = offer(progress.unlocked, picks, Math.random, seenOffers, (id) =>
+			id === 'grounding' ? planetAhead : id === 'quarry' ? round.wave < 6 || planetAhead : true
+		);
 		for (const id of choices) seenOffers.add(id);
 		offerRound = round;
 		showOffer();
@@ -423,7 +431,8 @@
 	function finish(g: Game) {
 		if (g.stage.kind !== 'ended') return;
 		const base = { outcome: g.stage.outcome, score: g.score, reached: g.reached };
-		const result: Result = { ...base, dust: earned(base) };
+		const id = g.stage.boss?.id;
+		const result: Result = { ...base, dust: earned(base), ...(isPlanetId(id) && { planet: id }) };
 		// Banked before initials, so skipping or leaving never loses it.
 		progress = saveProgress(deposit(loadProgress(), result.dust));
 		game = null;
@@ -456,7 +465,8 @@
 			reached: checkpoint(result.reached),
 			victory: result.outcome === 'victory',
 			at: Date.now(),
-			run: 9
+			run: 9,
+			...(result.planet && { planet: result.planet })
 		};
 		const next = insert(loadBoard().entries, entry);
 		board = saveBoard(next.entries);
@@ -618,6 +628,7 @@
 		if (held.has('right')) x += 1;
 		if (held.has('up')) y -= 1;
 		if (held.has('down')) y += 1;
+		if (x || y) flightHeading = { x, y };
 		return { x, y, fire: touch || held.has('fire') };
 	}
 
@@ -633,14 +644,18 @@
 	}
 
 	function encounterStatus(g: Game, next: Next) {
-		if (typeof next === 'string') return `${guardianStatus(next)} ${GUARDIAN_CACHE[g.encounters.guardians[next]]}. ${CACHE_TELL}`;
-		const sector = sectorBegins(next);
+		if (typeof next === 'string') {
+			return isPlanetId(next) ? guardianStatus(next) : `${guardianStatus(next)} ${GUARDIAN_CACHE[g.encounters.guardians[next]]}. ${CACHE_TELL}`;
+		}
+		const world = planetAt(g, next.wave);
+		const sector = world ? null : sectorBegins(next);
 		const modifier = ROUND_MODIFIERS[roundModifier(g.encounters, next)];
 		const hull = SHIPS[g.frame.id];
 		const intro = next.wave === 1 && next.formation === 1 && 'action' in hull
 			? `${hull.name}. ${touch ? 'Tap' : 'Press X to'} ${hull.action.toLowerCase()}. `
 			: '';
-		return `${intro}${roundStatus(next)} ${modifier.name}. ${modifier.tell}` + (sector ? ` Entering ${SECTOR_NAME[sector]}. ${SECTOR_LORE[sector].join(', ')}.` : '');
+		return `${intro}${roundStatus(next)} ${modifier.name}. ${modifier.tell}` + (sector ? ` Entering ${SECTOR_NAME[sector]}. ${SECTOR_LORE[sector].join(', ')}.` : '')
+			+ (world ? ` ${PLANETS[world].name}, inspired by ${PLANETS[world].world}. ${PLANETS[world].advice}` : '');
 	}
 
 	/** One step can clear a wave and announce the next, so every message from a drain is kept. */
@@ -672,6 +687,28 @@
 					break;
 				case 'cometMarked':
 					said.push('Comet marked. Move sideways out of the lane.');
+					break;
+				case 'anomaly':
+					audio.play('banner');
+					said.push(PLANETS[e.planet].advice);
+					break;
+				case 'planetAttack':
+					audio.play('banner');
+					said.push(PLANETS[e.planet].tell);
+					break;
+				case 'planetGuard':
+					audio.play('blocked');
+					said.push('Grounding mesh absorbed the hit.');
+					break;
+				case 'lastLight':
+					said.push('Last light armed for three volleys against the formation.');
+					break;
+				case 'scrapReady':
+					said.push('Scrap shield ready.');
+					break;
+				case 'scrapSpent':
+					audio.play('blocked');
+					said.push('Scrap shield spent.');
 					break;
 				case 'cache':
 					said.push(`${GUARDIAN_CACHE[e.power]} dropping at center.`);
@@ -728,7 +765,7 @@
 		last = now;
 		const x = experience;
 		if (x.kind === 'playing' && game) {
-			fit(view, canvasEl);
+			fit(view, canvasEl, touch);
 			acc = Math.min(acc + dt, 0.25);
 			let cleared: Round | undefined;
 			while (acc >= STEP && !cleared) {
@@ -739,7 +776,13 @@
 				cleared = game.events.findLast((e) => e.kind === 'formationCleared')?.round;
 			}
 			drain(game);
-			if (game.frame.id === 'dodger' || game.frame.id === 'twin') actionReady = game.frame.cooldown <= 0;
+			const evading = game.frame.id === 'dodger' && game.frame.evade > 0;
+			dashState = game.mods.boost || game.powers.dash.level
+				? game.dash.cooldown <= 0 && !evading ? 'ready' : 'cooling'
+				: 'unavailable';
+			if (game.frame.id === 'dodger' || game.frame.id === 'twin') {
+				actionReady = game.frame.cooldown <= 0 && (game.frame.id !== 'dodger' || game.dash.remaining <= 0);
+			}
 			if (cleared && game.stage.kind === 'banner') openOffer(cleared);
 			audio.music(game.stage.kind === 'boss' ? 'boss' : 'waves');
 			draw(view, game);
@@ -899,12 +942,13 @@
 		stick.x = (dx / stick.r) * k;
 		stick.y = (dy / stick.r) * k;
 		const direction = m < 0.35 ? null : Math.abs(dx) > Math.abs(dy) ? (dx < 0 ? 'left' : 'right') : (dy < 0 ? 'up' : 'down');
+		if (direction) flightHeading = { x: stick.x, y: stick.y };
 		if (direction && direction !== stickDirection && stickDirection === null) directionTap(direction);
 		stickDirection = direction;
 	}
 
 	function stickDown(e: PointerEvent) {
-		if (!stickEl || experience.kind !== 'playing') return;
+		if (!stickEl || experience.kind !== 'playing' || stick.id !== -1) return;
 		e.preventDefault();
 		const box = stickEl.getBoundingClientRect();
 		stick.id = e.pointerId;
@@ -967,6 +1011,7 @@
 		stickEl?.addEventListener('pointermove', stickMove);
 		stickEl?.addEventListener('pointerup', stickUp);
 		stickEl?.addEventListener('pointercancel', stickUp);
+		stickEl?.addEventListener('lostpointercapture', stickUp);
 		return () => {
 			window.removeEventListener('keydown', onKeyDown, { capture: true });
 			window.removeEventListener('keyup', onKeyUp, { capture: true });
@@ -979,6 +1024,7 @@
 			stickEl?.removeEventListener('pointermove', stickMove);
 			stickEl?.removeEventListener('pointerup', stickUp);
 			stickEl?.removeEventListener('pointercancel', stickUp);
+			stickEl?.removeEventListener('lostpointercapture', stickUp);
 			stopLoop();
 			audio.dispose();
 			if (restore) document.documentElement.style.overflow = restore.overflow;
@@ -1093,7 +1139,7 @@
 							<summary>Flight controls</summary>
 							{#if touch}
 								<p>Drag to fly · Auto-fire</p>
-								<p>Collect D, then double-flick to dash.</p>
+								<p>Collect D, then tap Dash or double-flick.</p>
 							{:else}
 								<p>Arrows or WASD to fly · Space to fire</p>
 								<p>Collect D, then double-tap a direction to dash.</p>
@@ -1224,7 +1270,7 @@
 			{:else if experience.kind === 'upgrade'}
 				<section class="panel upgrade" aria-labelledby="arcade-upgrade" aria-describedby="arcade-upgrade-help">
 					<h2 id="arcade-upgrade">Choose an upgrade</h2>
-					<p class="tag" id="arcade-upgrade-help">Wave {offerRound.wave} · Formation {offerRound.formation} cleared</p>
+					<p class="tag" id="arcade-upgrade-help">Wave {offerRound.wave} · Formation {offerRound.formation} cleared · Lasts this run</p>
 					<ul class="menu choices">
 						{#each choices as id, i (id)}
 							{@const up = UPGRADES[id]}
@@ -1306,7 +1352,7 @@
 						<h2 id="arcade-results">{r.outcome === 'victory' ? 'The Unwritten is unmade' : 'Signal lost'}</h2>
 						<p class="score">{pad(r.score)}</p>
 						<p class="tag">
-							{r.outcome === 'victory' ? 'All nine waves and three guardians.' : `Reached ${stoppedAt(r.reached)}.`}
+							{r.outcome === 'victory' ? 'All nine waves, three planetary bosses and three guardians.' : `Reached ${r.planet ? BOSS_NAME[r.planet] : stoppedAt(r.reached)}.`}
 							{#if experience.place >= 0}Rank {experience.place + 1}.{/if}
 						</p>
 						<p class="dust">+{r.dust} stardust · {progress.dust} banked</p>
@@ -1330,10 +1376,21 @@
 		<div class="stick" bind:this={stickEl} class:live={touch && experience.kind === 'playing'} aria-hidden="true">
 			<span class="knob" style:transform="translate({knob.x}px, {knob.y}px)"></span>
 		</div>
-		{#if experience.kind === 'playing' && touch && shipAction}
-			<button class="ship-action" type="button" aria-disabled={!actionReady} onclick={() => { if (actionReady) pendingSpecial = true; }}>
-				{shipAction}{!actionReady ? ' · cooling' : ''}
-			</button>
+		{#if experience.kind === 'playing' && touch}
+			<div class="flight-actions">
+				{#if dashState !== 'unavailable'}
+					<button type="button" class="ship-action" aria-disabled={dashState !== 'ready'} aria-label={dashState === 'cooling' ? 'Dash · cooling' : undefined}
+						onclick={() => { if (dashState === 'ready') pendingDash = flightHeading; }}>
+						Dash{#if dashState === 'cooling'} <span aria-hidden="true">◷</span>{/if}
+					</button>
+				{/if}
+				{#if shipAction}
+					<button class="ship-action" type="button" aria-disabled={!actionReady} aria-label={!actionReady ? `${shipAction} · cooling` : undefined} onclick={() => { if (actionReady) pendingSpecial = true; }}>
+						{shipAction}{#if !actionReady} <span aria-hidden="true">◷</span>{/if}
+					</button>
+				{/if}
+				<button type="button" class="flight-pause" onclick={pause}>Pause</button>
+			</div>
 		{/if}
 		{#if !touch}
 			<p class="hint">esc {experience.kind === 'playing' ? 'pauses' : 'steps back'}</p>
@@ -2611,17 +2668,6 @@
 		.panel.upgrade .choice-icon { --upgrade-icon-size: 3.2rem; }
 		.panel.upgrade .choice-copy { font-size: 0.78rem; }
 
-		.arcade.touch[open][data-phase='playing'] {
-			grid-template-columns: minmax(0, 1fr) 7.5rem;
-			grid-template-rows: auto minmax(0, 1fr);
-		}
-		.arcade.touch[data-phase='playing'] .bar { grid-column: 1 / -1; }
-		.arcade.touch[data-phase='playing'] .foot { flex-direction: column; gap: 0.6rem; }
-		.arcade.touch[data-phase='playing'] .ship-action {
-			position: static;
-			max-width: 100%;
-			transform: none;
-		}
 	}
 
 	.foot {
@@ -2632,26 +2678,81 @@
 		min-height: 1.5rem;
 	}
 
-	.ship-action {
-		position: absolute;
-		inset-inline-end: 0;
-		top: 50%;
-		transform: translateY(-50%);
-		min-height: 3rem;
-		max-width: calc(50% - 4rem);
-		padding: 0.35em 0.7em;
-		border: 1px solid var(--teal);
-		background: #142531;
+	.arcade.touch[open][data-phase='playing'] {
+		grid-template-rows: minmax(0, 1fr) auto;
+		gap: 4px;
+		padding: env(safe-area-inset-top) env(safe-area-inset-right)
+			max(4px, env(safe-area-inset-bottom)) env(safe-area-inset-left);
+	}
+
+	.touch[data-phase='playing'] .bar { display: none; }
+
+	.touch[data-phase='playing'] .screen {
+		box-sizing: border-box;
+		width: min(100cqw, 67cqh);
+		aspect-ratio: 67 / 100;
+		border-color: var(--metal);
+		box-shadow: none;
+	}
+
+	.touch[data-phase='playing'] .foot {
+		justify-content: space-between;
+		gap: 0.5rem;
+		padding-inline: clamp(0.45rem, 3vw, 1rem);
+	}
+
+	.flight-actions {
+		display: flex;
+		justify-content: end;
+		gap: 0.35rem;
+	}
+
+	.flight-actions button {
+		min-width: 44px;
+		min-height: 44px;
+		padding: 0.35em 0.55em;
+		border: 1px solid #6c657e;
+		background: #152330;
 		color: var(--cream);
-		font: inherit;
-		font-size: 0.84rem;
-		line-height: 1.15;
+		font: 0.76rem/1.15 var(--display);
 		touch-action: manipulation;
 	}
 
-	.ship-action[aria-disabled='true'] {
-		border-color: var(--sage);
-		color: var(--sage);
+	.flight-actions .ship-action {
+		border-color: #3a9798;
+	}
+
+	.ship-action[aria-disabled='true'] { color: #b0b9c5; }
+	.flight-actions button:focus-visible { outline: 2px solid var(--bright); outline-offset: 2px; }
+
+	@media (orientation: landscape) {
+		.arcade.touch[open][data-phase='playing'] {
+			grid-template-columns: minmax(64px, 1fr) auto minmax(64px, 1fr);
+			grid-template-rows: minmax(0, 1fr);
+		}
+
+		.touch[data-phase='playing'] .well {
+			grid-area: 1 / 2;
+			width: min(75dvh, calc(100vw - env(safe-area-inset-left) - env(safe-area-inset-right) - 136px));
+		}
+
+		.touch[data-phase='playing'] .screen { width: min(100cqw, 75cqh); aspect-ratio: 3 / 4; }
+		.touch[data-phase='playing'] .foot { display: contents; }
+
+		.touch[data-phase='playing'] .stick {
+			grid-area: 1 / 1;
+			align-self: end;
+			justify-self: center;
+			margin-block-end: clamp(0.65rem, 5dvh, 1.5rem);
+		}
+
+		.flight-actions {
+			grid-area: 1 / 3;
+			align-self: end;
+			justify-self: center;
+			flex-direction: column;
+			margin-block-end: clamp(0.65rem, 5dvh, 1.5rem);
+		}
 	}
 
 	.action-hint {
@@ -2666,7 +2767,7 @@
 	.stick {
 		display: none;
 		position: relative;
-		width: clamp(4.75rem, 22dvh, 7.5rem);
+		width: clamp(3.5rem, 9dvh, 4.3rem);
 		aspect-ratio: 1;
 		border: 1px dashed color-mix(in srgb, var(--cream) 45%, transparent);
 		border-radius: 50%;
@@ -2681,9 +2782,9 @@
 		position: absolute;
 		left: 50%;
 		top: 50%;
-		width: 2.8rem;
-		height: 2.8rem;
-		margin: -1.4rem 0 0 -1.4rem;
+		width: 1.6rem;
+		height: 1.6rem;
+		margin: -0.8rem 0 0 -0.8rem;
 		border: 1px solid var(--cream);
 		border-radius: 50%;
 		background: color-mix(in srgb, var(--cream) 10%, var(--ground));

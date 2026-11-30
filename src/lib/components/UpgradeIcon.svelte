@@ -33,6 +33,12 @@
 		phase: { ink: 'violet', art: ['    ◆    ', '  ╱   ╲  ', ' ▒‹ ◇ ›▒ ', '  ╲   ╱  ', '    ◇    '] },
 		vernier: { ink: 'coral', art: ['  ┌┐ ┌┐  ', ' ┌┘└─┘└┐ ', ' └┬───┬┘ ', '  ▾ · ▾  ', '  ·   ·  '] },
 		recoil: { ink: 'violet', art: ['  ━━━━╸  ', '  ╱╲╱╲   ', '  ╲╱╲╱   ', '  ╱╲╱╲   ', '  ╺━━━━  '] },
+		breach: { ink: 'coral', art: [' ╔╗   ╔╗ ', ' ║╚╲ ╱╝║ ', ' ║░╲◆╱░║ ', ' ╚╗╱ ╲╔╝ ', '  ╵   ╵  '] },
+		quarry: { ink: 'amber', art: ['  ╱▜▙╲   ', ' ╱▓╱▒▓╲· ', '╶══╪═══› ', ' ╲▓▒╲▓╱· ', '  ╲▛▟╱   '] },
+		revenant: { ink: 'amber', art: ['    ▲    ', ' ╲  ║  ╱ ', '  ╲ ║ ╱  ', '  ╭╫╬╫╮  ', '  ░▓█▓░  '] },
+		scrapguard: { ink: 'teal', art: [' ┌╴#╶┬┐  ', ' ├╢◇ ╞╡  ', ' ╞╪▓#╪╡  ', ' ╲┴╮┬╱   ', '   ╰╯    '] },
+		retrojets: { ink: 'violet', art: ['  ▲ ▲ ▲  ', '  ║ ║ ║  ', ' ╔╩═╤═╩╗ ', ' ╚╗ ◆ ╔╝ ', '  ╰─▼─╯  '] },
+		grounding: { ink: 'teal', art: [' ╭┬┬┬┬┬╮ ', ' ├╳┼ϟ┼╳┤ ', ' ├┼╳┼╳┼┤ ', ' ╰┴┴┬┴┴╯ ', '   ═╧═   '] },
 		lining: { ink: 'violet', art: ['   ╱╲    ', '  ╱╱╲╲   ', '  ╲╲╱╱   ', '   ╲╱    ', '  ════   '] }
 	} satisfies Record<UpgradeId, { ink: string; art: string[] }>;
 </script>

@@ -1153,7 +1153,7 @@
 			{/if}
 			<button type="button" aria-pressed={!sound.muted} onclick={toggleMute}>{sound.muted ? 'sound off' : 'sound on'}</button>
 			{#if experience.kind === 'playing'}
-				<button type="button" onclick={pause}>pause</button>
+				<button type="button" class="bar-pause" onclick={pause}>pause</button>
 			{/if}
 			<button type="button" onclick={exit}>exit</button>
 		</div>
@@ -1189,7 +1189,7 @@
 							<summary>Flight controls</summary>
 							{#if touch}
 								<p>Drag to fly · Auto-fire</p>
-								<p>Collect D, then tap a chevron beside the stick or double-flick to dash.</p>
+								<p>Collect D, then tap a dash chevron or double-flick to dash.</p>
 							{:else}
 								<p>Arrows or WASD to fly · Space to fire</p>
 								<p>Collect D, then double-tap a direction to dash.</p>
@@ -1424,20 +1424,18 @@
 
 	<footer class="foot">
 		<div class="pad">
-			{#if experience.kind === 'playing' && touch}{@render bumper(-1)}{/if}
 			<div class="stick" bind:this={stickEl} class:live={touch && experience.kind === 'playing'} aria-hidden="true">
 				<span class="knob" style:transform="translate({knob.x}px, {knob.y}px)"></span>
 			</div>
-			{#if experience.kind === 'playing' && touch}{@render bumper(1)}{/if}
+			{#if experience.kind === 'playing' && touch}
+				<div class="dash-pair">{@render bumper(-1)}{@render bumper(1)}</div>
+			{/if}
 		</div>
-		{#if experience.kind === 'playing' && touch}
+		{#if experience.kind === 'playing' && touch && shipAction}
 			<div class="flight-actions">
-				<button type="button" class="flight-pause" onclick={pause}>Pause</button>
-				{#if shipAction}
-					<button class="ship-action" type="button" aria-disabled={!actionReady} aria-label={!actionReady ? `${shipAction} · cooling` : undefined} onclick={() => { if (actionReady) pendingSpecial = true; }}>
-						{shipAction}{#if !actionReady} <span aria-hidden="true">◷</span>{/if}
-					</button>
-				{/if}
+				<button class="ship-action" type="button" aria-disabled={!actionReady} aria-label={!actionReady ? `${shipAction} · cooling` : undefined} onclick={() => { if (actionReady) pendingSpecial = true; }}>
+					{shipAction}{#if !actionReady}<span aria-hidden="true">◷</span>{/if}
+				</button>
 			</div>
 		{/if}
 		{#if !touch}
@@ -2721,14 +2719,19 @@
 		min-height: 1.5rem;
 	}
 
+	/* Touch flight: brand and pause in a strip above the playfield, the controls under the thumbs below it. */
 	.arcade.touch[open][data-phase='playing'] {
-		grid-template-rows: minmax(0, 1fr) auto;
+		grid-template-rows: auto minmax(0, 1fr) auto;
 		gap: 4px;
 		padding: env(safe-area-inset-top) env(safe-area-inset-right)
 			max(4px, env(safe-area-inset-bottom)) env(safe-area-inset-left);
 	}
 
-	.touch[data-phase='playing'] .bar { display: none; }
+	.touch[data-phase='playing'] .bar {
+		box-sizing: border-box;
+		padding-inline: clamp(0.5rem, 3vw, 1rem);
+	}
+	.touch[data-phase='playing'] .actions > :not(.bar-pause) { display: none; }
 
 	.touch[data-phase='playing'] .screen {
 		box-sizing: border-box;
@@ -2738,23 +2741,28 @@
 		box-shadow: none;
 	}
 
-	/* Portrait: pause | dash pad | ship action, with the stick at the centre of the pad. */
+	/* Portrait: the stick sits dead centre with a dash chevron either side; the ship action keeps the right edge. */
 	.touch[data-phase='playing'] .foot {
+		--stick: clamp(5rem, min(15dvh, 27vw), 7.5rem);
 		display: grid;
-		grid-template-columns: 1fr auto 1fr;
+		grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
 		align-items: center;
-		gap: 0.5rem;
-		padding-inline: clamp(0.45rem, 3vw, 1rem);
+		padding-inline: clamp(0.25rem, 2vw, 1rem);
 	}
 
-	.pad { display: contents; }
+	.pad,
+	.dash-pair { display: contents; }
 
 	.touch[data-phase='playing'] .pad {
 		grid-column: 2;
-		display: flex;
-		align-items: stretch;
-		gap: 0.4rem;
+		display: grid;
+		grid-template-columns: auto auto auto;
+		column-gap: clamp(0.75rem, 4.25vw, 1.5rem);
 	}
+
+	.touch[data-phase='playing'] .pad .bumper[data-side='left'] { grid-area: 1 / 1; }
+	.touch[data-phase='playing'] .pad .stick { grid-area: 1 / 2; }
+	.touch[data-phase='playing'] .pad .bumper[data-side='right'] { grid-area: 1 / 3; }
 
 	.touch[data-phase='playing'] :is(.pad, .flight-actions) {
 		-webkit-user-select: none;
@@ -2762,57 +2770,60 @@
 		-webkit-touch-callout: none;
 	}
 
-	.touch[data-phase='playing'] .flight-actions { display: contents; }
-	.touch[data-phase='playing'] .flight-pause { grid-area: 1 / 1; justify-self: start; }
-	.touch[data-phase='playing'] .flight-actions .ship-action { grid-area: 1 / 3; justify-self: end; }
+	.touch[data-phase='playing'] .flight-actions {
+		grid-area: 1 / 3;
+		justify-self: end;
+		display: flex;
+	}
 
 	.flight-actions button {
+		display: inline-flex;
+		flex-direction: column;
+		align-items: center;
+		justify-content: center;
 		min-width: 44px;
 		min-height: 44px;
-		padding: 0.35em 0.55em;
-		border: 1px solid var(--rule);
+		padding: 0.35em 0.4em;
+		border: 1px solid var(--teal);
 		background: var(--ground);
 		color: var(--cream);
-		font: 0.76rem/1.15 var(--display);
-		letter-spacing: 0.08em;
+		font: 0.72rem/1.15 var(--display);
+		letter-spacing: 0.06em;
 		text-transform: uppercase;
 		touch-action: manipulation;
 	}
 
-	.flight-actions .ship-action {
-		border-color: var(--teal);
-	}
-
 	.ship-action[aria-disabled='true'] { color: var(--muted); border-style: dashed; }
-	:is(.flight-actions button, .bumper):focus-visible { outline: 2px solid var(--cream); outline-offset: 2px; }
+	.flight-actions button:focus-visible { outline: 2px solid var(--cream); outline-offset: 2px; }
 
-	/* Dash bumpers: dim and dashed until a dash is held, teal and solid when ready, amber for the burst itself. */
+	/* Dash chevrons stand alone, with no frame in any state: dim until a dash is held, cream when ready, amber for the
+	   burst. The hit area is the whole invisible button; a thin rule under the glyph refills through the cooldown. */
 	.bumper {
 		position: relative;
 		display: grid;
 		place-items: center;
-		inline-size: 3rem;
-		min-block-size: 44px;
+		inline-size: 2.75rem;
+		min-block-size: 2.75rem;
 		padding: 0;
-		border: 1px dashed color-mix(in srgb, var(--cream) 28%, transparent);
-		background: var(--ground);
+		border: 0;
+		background: none;
 		color: var(--muted);
 		touch-action: none;
 		-webkit-tap-highlight-color: transparent;
-		transition:
-			border-color 240ms cubic-bezier(0.16, 1, 0.3, 1),
-			background-color 240ms cubic-bezier(0.16, 1, 0.3, 1),
-			color 240ms cubic-bezier(0.16, 1, 0.3, 1);
+		transition: color 240ms cubic-bezier(0.16, 1, 0.3, 1);
 	}
 
+	.bumper:focus-visible { outline: none; }
+	.bumper:focus-visible svg { filter: drop-shadow(1px 0 var(--coral)) drop-shadow(-1px 0 var(--teal)); }
+
 	.bumper svg {
-		inline-size: 1.65rem;
-		block-size: 1.65rem;
+		inline-size: 1.75rem;
+		block-size: 1.75rem;
 		fill: none;
 		stroke: currentColor;
 		stroke-width: 2.25;
 		stroke-linecap: square;
-		opacity: 0.38;
+		opacity: 0.32;
 		transition:
 			opacity 240ms cubic-bezier(0.16, 1, 0.3, 1),
 			transform 220ms cubic-bezier(0.16, 1, 0.3, 1);
@@ -2820,8 +2831,9 @@
 
 	.charge {
 		position: absolute;
-		inset-inline: 7px;
-		inset-block-end: 6px;
+		inset-inline-start: calc(50% - 0.75rem);
+		inset-block-start: calc(50% + 1.1rem);
+		inline-size: 1.5rem;
 		block-size: 2px;
 		background: var(--teal);
 		opacity: 0;
@@ -2831,23 +2843,13 @@
 	.bumper[data-side='left'] .charge { transform-origin: right; }
 	.bumper[data-side='right'] .charge { transform-origin: left; }
 
-	.bumper[data-dash='cooling'] { border-color: color-mix(in srgb, var(--teal) 55%, transparent); }
-	.bumper[data-dash='cooling'] svg { opacity: 0.55; }
-	.bumper[data-dash='cooling'] .charge { opacity: 1; }
+	.bumper[data-dash='cooling'] svg { opacity: 0.5; }
+	.bumper[data-dash='cooling'] .charge { opacity: 0.85; }
 
-	.bumper[data-dash='ready'] {
-		border-style: solid;
-		border-color: var(--teal);
-		background: color-mix(in srgb, var(--teal) 14%, var(--ground));
-		color: var(--cream);
-	}
-
+	.bumper[data-dash='ready'] { color: var(--cream); }
 	.bumper[data-dash='ready'] svg { opacity: 1; }
 
 	.bumper[data-dash='lit'] {
-		border-style: solid;
-		border-color: var(--amber);
-		background: color-mix(in srgb, var(--amber) 24%, var(--ground));
 		color: var(--amber);
 		transition-duration: 0ms;
 	}
@@ -2858,35 +2860,60 @@
 		.bumper[data-dash='lit'][data-side='right'] svg { transform: translateX(4px); }
 	}
 
+	/* Landscape is a gamepad: brand and pause head the side columns, the stick sits under the left thumb, and the
+	   dash chevrons and ship action under the right. */
 	@media (orientation: landscape) {
 		.arcade.touch[open][data-phase='playing'] {
 			grid-template-columns: minmax(64px, 1fr) auto minmax(64px, 1fr);
-			grid-template-rows: minmax(0, 1fr);
+			grid-template-rows: minmax(0, 1fr) auto;
+		}
+
+		.touch[data-phase='playing'] :is(.bar, .foot, .pad) { display: contents; }
+
+		.touch[data-phase='playing'] .brand {
+			grid-area: 1 / 1;
+			align-self: start;
+			justify-self: center;
+			margin-block-start: clamp(0.85rem, 5dvh, 1.4rem);
+		}
+
+		.touch[data-phase='playing'] .actions {
+			grid-area: 1 / 3;
+			align-self: start;
+			justify-self: center;
+			margin-block-start: clamp(0.4rem, 3dvh, 1rem);
 		}
 
 		.touch[data-phase='playing'] .well {
-			grid-area: 1 / 2;
+			grid-area: 1 / 2 / 3 / 3;
 			width: min(75dvh, calc(100vw - env(safe-area-inset-left) - env(safe-area-inset-right) - 136px));
 		}
 
 		.touch[data-phase='playing'] .screen { width: min(100cqw, 75cqh); aspect-ratio: 3 / 4; }
-		.touch[data-phase='playing'] .foot { display: contents; }
 
-		.touch[data-phase='playing'] .pad {
-			grid-area: 1 / 1;
-			align-self: end;
+		.touch[data-phase='playing'] .foot { --stick: clamp(5.5rem, 30dvh, 7.5rem); }
+
+		.touch[data-phase='playing'] .pad .stick {
+			grid-area: 2 / 1;
 			justify-self: center;
 			margin-block-end: clamp(0.65rem, 5dvh, 1.5rem);
 		}
 
-		.touch[data-phase='playing'] .flight-actions {
+		.touch[data-phase='playing'] .dash-pair {
+			grid-area: 2 / 3;
+			align-self: center;
+			justify-self: center;
 			display: flex;
-			gap: 0.35rem;
+			gap: clamp(1.25rem, 7dvh, 2rem);
+			margin-block-end: clamp(0.65rem, 5dvh, 1.5rem);
+		}
+
+		.touch[data-phase='playing'] .dash-pair .bumper { inline-size: 3.25rem; block-size: 4rem; }
+
+		.touch[data-phase='playing'] .flight-actions {
 			grid-area: 1 / 3;
 			align-self: end;
 			justify-self: center;
-			flex-direction: column;
-			margin-block-end: clamp(0.65rem, 5dvh, 1.5rem);
 		}
 	}
 
@@ -2902,7 +2929,7 @@
 	.stick {
 		display: none;
 		position: relative;
-		width: clamp(3.5rem, 9dvh, 4.3rem);
+		width: var(--stick, 4.3rem);
 		aspect-ratio: 1;
 		border: 1px dashed color-mix(in srgb, var(--cream) 45%, transparent);
 		border-radius: 50%;
@@ -2913,13 +2940,13 @@
 		display: block;
 	}
 
+	/* The knob scales with the ring so the stick reads the same at every size. */
 	.knob {
 		position: absolute;
-		left: 50%;
-		top: 50%;
-		width: 1.6rem;
-		height: 1.6rem;
-		margin: -0.8rem 0 0 -0.8rem;
+		left: 33%;
+		top: 33%;
+		width: 34%;
+		height: 34%;
 		border: 1px solid var(--cream);
 		border-radius: 50%;
 		background: var(--ground);

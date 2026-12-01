@@ -68,7 +68,7 @@
 		display: grid;
 		justify-content: center;
 		margin: 0;
-		color: var(--signal, #b1a0c6);
+		color: var(--signal, var(--sage));
 		font: 700 var(--emblem-glyph, clamp(7px, 2.4cqw, 13px))/0.94 ui-monospace, Menlo, monospace;
 		white-space: pre;
 		pointer-events: none;
@@ -77,7 +77,7 @@
 	.emblem[data-emblem='eye'] {
 		font-size: var(--eye-glyph, min(2.4cqw, 16px));
 		line-height: 0.91;
-		text-shadow: 1px 0 #a65169, -1px 0 #276979;
+		text-shadow: 1px 0 var(--coral), -1px 0 var(--teal);
 	}
 
 	.emblem span {

@@ -299,6 +299,8 @@ export type Bullet = {
 	caliber?: number;
 	damage?: number;
 	formationDamage?: number;
+	/** Near miss: an enemy bullet skimming a hull, then past it without a hit. */
+	graze?: 'near' | 'scored';
 };
 
 export type Particle = { x: number; y: number; vx: number; vy: number; life: number; max: number; glyph: string; tone: Tone };
@@ -408,6 +410,7 @@ export type GameEvent =
 	| { kind: 'scrapSpent' }
 	| { kind: 'cache'; power: Power }
 	| { kind: 'intercepted' }
+	| { kind: 'rammed' }
 	| { kind: 'split'; active: boolean }
 	| { kind: 'evade' }
 	| { kind: 'blocked' }
@@ -466,13 +469,20 @@ export type Mods = {
 	scrapguard: boolean;
 	retrojets: number;
 	grounding: boolean;
+	/** Hammer cycle level: each one fires the heavy volley one volley sooner. */
+	hammer: number;
+	/** Ram plate charges restored each wave. */
+	ram: number;
+	bounty: boolean;
+	graze: boolean;
 };
 
 export const baseMods = (): Mods => ({
 	speed: 1, fireRate: 1, shotCap: 0, twin: false, pierce: 0, shields: 0, guard: 0, magnet: 0, linger: 0, luck: 0,
 	boltSpeed: 1, caliber: 0, pursuit: 0, armorCut: 0, pointDefense: false, slim: 0, reboot: 0,
 	scoop: 0, dropSlow: 0, vent: false, climb: 0, skim: 0, breakaway: 0, boost: false, dashLength: 0, phase: false,
-	breach: false, quarry: false, revenant: false, scrapguard: false, retrojets: 0, grounding: false
+	breach: false, quarry: false, revenant: false, scrapguard: false, retrojets: 0, grounding: false,
+	hammer: 0, ram: 0, bounty: false, graze: false
 });
 
 /** Seconds a timed pickup lasts before upgrades. */
@@ -481,6 +491,11 @@ const POWER_CAP = 3;
 const DROP_CHANCE = 0.10;
 const MAX_DROP_CHANCE = 0.15;
 const BOSS_VOLLEY_DAMAGE = 1.5;
+/** Hammer cycle at level one: every this many volleys hits ordinary enemies at double damage. */
+const HAMMER_EVERY = 4;
+/** Near miss: an enemy bullet that comes this close to a hull and leaves without hitting scores once. */
+const GRAZE_R = 14;
+const GRAZE_POINTS = 20;
 export const DASH_TIME = 0.16;
 export const FRONT_LINE = (ZONE_TOP + ZONE_BOTTOM) / 2;
 
@@ -502,7 +517,7 @@ export type Game = {
 	/** Shield charges left this wave. */
 	shield: number;
 	intercept: boolean;
-	refits: { lastLightVolleys: number; scrapKills: number; scrapShield: boolean; grounded: boolean };
+	refits: { lastLightVolleys: number; scrapKills: number; scrapShield: boolean; grounded: boolean; hammerVolleys: number; ram: number };
 	atmosphere: Atmosphere;
 	encounters: EncounterPlan;
 	stage: Stage;
@@ -565,7 +580,7 @@ export function createGame(seed = 1, mods: Mods = baseMods(), id: ShipId = 'basi
 		mods,
 		shield: mods.shields,
 		intercept: mods.pointDefense,
-		refits: { lastLightVolleys: 0, scrapKills: 0, scrapShield: false, grounded: mods.grounding },
+		refits: { lastLightVolleys: 0, scrapKills: 0, scrapShield: false, grounded: mods.grounding, hammerVolleys: 0, ram: mods.ram },
 		atmosphere: createAtmosphere(),
 		encounters: planEncounters(seed, ROUNDS, (round) => newcomers(round).length > 0 || sectorBegins(round) !== null),
 		stage: { kind: 'banner', next: ROUNDS[0], t: 0 },
@@ -655,6 +670,18 @@ export function tentacleSegment(boss: Unwritten, k: number, i: number, out: Vec)
 	out.y = y;
 }
 
+/** Collecting a pickup: a fresh one starts its timer, a held one gains a level. */
+export function gainPower(g: Game, power: Power) {
+	const effect = g.powers[power];
+	if (effect.remaining <= 0) {
+		effect.level = 1;
+		effect.remaining = POWER_TIME + g.mods.linger;
+	} else {
+		effect.level = Math.min(POWER_CAP, effect.level + 1);
+	}
+	g.events.push({ kind: 'power', power, level: effect.level, seconds: effect.remaining });
+}
+
 export function step(g: Game, input: Input, dt: number): void {
 	g.time += dt;
 	if (g.stage.kind !== 'ended') {
@@ -678,14 +705,7 @@ export function step(g: Game, input: Input, dt: number): void {
 				drop.y += ((g.ship.y - drop.y) / d) * pull;
 			}
 			if (hullDistance(g.ship, drop, splitOffset(g.frame)) < (14 + g.mods.scoop) ** 2) {
-				const effect = g.powers[drop.power];
-				if (effect.remaining <= 0) {
-					effect.level = 1;
-					effect.remaining = POWER_TIME + g.mods.linger;
-				} else {
-					effect.level = Math.min(POWER_CAP, effect.level + 1);
-				}
-				g.events.push({ kind: 'power', power: drop.power, level: effect.level, seconds: effect.remaining });
+				gainPower(g, drop.power);
 				if (g.mods.vent) {
 					for (const bullet of g.bullets) {
 						if (bullet.from === 'enemy' && dist2(bullet, g.ship) < 38 ** 2) bullet.spent = true;
@@ -812,6 +832,7 @@ function completeWave(g: Game, wave: WaveNumber) {
 	g.score += bonus;
 	g.shield = g.mods.shields;
 	g.intercept = g.mods.pointDefense;
+	g.refits.ram = g.mods.ram;
 	g.events.push({ kind: 'cleared', wave, bonus });
 	announceAfter(g, wave);
 }
@@ -1054,7 +1075,8 @@ function shipStep(g: Game, input: Input, dt: number) {
 	const { twin, pierce, shotCap, fireRate } = g.mods;
 	if (mine >= (MAX_SHOTS + shotCap) * (1 + spread * 2) * (1 + g.powers.rapid.level) * (twin ? 2 : 1) * (split ? 2 : 1)) return;
 	const lastLight = g.stage.kind === 'wave' && g.refits.lastLightVolleys > 0;
-	const formationDamage = lastLight ? hull.damage + 0.5 : undefined;
+	const heavy = g.mods.hammer > 0 && ++g.refits.hammerVolleys % (HAMMER_EVERY + 1 - g.mods.hammer) === 0;
+	const formationDamage = Math.max(lastLight ? hull.damage + 0.5 : 0, heavy ? hull.damage * 2 : 0) || undefined;
 	if (lastLight) g.refits.lastLightVolleys--;
 	const volley = spread || twin || split ? { bossDamageLeft: BOSS_VOLLEY_DAMAGE } : undefined;
 	for (const center of split ? [-split, split] : [0]) {
@@ -1149,8 +1171,9 @@ function damage(g: Game, e: Enemy, amount: number) {
 		g.refits.scrapShield = true;
 		g.events.push({ kind: 'scrapReady' });
 	}
-	const points = POINTS[e.kind] * (e.motion.kind === 'diving' ? 2 : 1);
-	if (e.power && rand(g) < clamp(DROP_CHANCE + g.mods.luck, DROP_CHANCE, MAX_DROP_CHANCE)) {
+	const diving = e.motion.kind === 'diving';
+	const points = POINTS[e.kind] * (diving ? 2 : 1);
+	if (e.power && (rand(g) < clamp(DROP_CHANCE + g.mods.luck, DROP_CHANCE, MAX_DROP_CHANCE) || (g.mods.bounty && diving))) {
 		g.drops.push({ x: e.x, y: e.y, power: e.power });
 	}
 	g.score += points;
@@ -1289,7 +1312,18 @@ function collide(g: Game) {
 	const dodging = g.frame.id === 'dodger' && g.frame.evade > 0;
 	if (!dodging && (!g.mods.phase || g.dash.remaining <= 0)) {
 		for (const b of g.bullets) {
-			if (b.from !== 'enemy' || b.spent || hullDistance(s, b, split) >= (SHIP_R + 1.5 - g.mods.slim) ** 2) continue;
+			if (b.from !== 'enemy' || b.spent) continue;
+			const near = hullDistance(s, b, split);
+			if (near >= (SHIP_R + 1.5 - g.mods.slim) ** 2) {
+				if (!g.mods.graze || b.graze === 'scored') continue;
+				if (near < GRAZE_R ** 2) b.graze = 'near';
+				else if (b.graze === 'near') {
+					b.graze = 'scored';
+					g.score += GRAZE_POINTS;
+					burst(g, b.x, b.y, 'cream', 3, 30, ['·', '+']);
+				}
+				continue;
+			}
 			b.spent = true;
 			if (g.intercept) {
 				g.intercept = false;
@@ -1304,7 +1338,12 @@ function collide(g: Game) {
 		for (const e of g.enemies) {
 			if (!live(e) || e.motion.kind !== 'diving' || hullDistance(s, e, split) >= (ENEMY_R[e.kind] + SHIP_R - 1 - g.mods.slim) ** 2) continue;
 			damage(g, e, e.hp);
-			struck(g);
+			if (g.refits.ram > 0) {
+				g.refits.ram--;
+				s.invuln = 0.5;
+				burst(g, s.x, s.y, 'teal', 10, 55, ['▲', '·']);
+				g.events.push({ kind: 'rammed' });
+			} else struck(g);
 			return;
 		}
 	}

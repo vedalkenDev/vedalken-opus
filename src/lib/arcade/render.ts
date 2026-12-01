@@ -496,19 +496,87 @@ function sprite(
 	}
 }
 
-function drawHull(view: SpriteView, id: ShipId, x: number, y: number, time: number) {
-	const name = id === 'basic' ? 'ship' : id;
-	sprite(view, name, 0, name, x, y, time);
+type HullName = 'ship' | Exclude<keyof typeof HULL_ART, 'basic'>;
+const hullName = (id: ShipId): HullName => (id === 'basic' ? 'ship' : id);
+
+/** Where a hull breathes: the ember cells its exhaust leaves from, and its amber reactor cells. */
+type HullLife = { engines: readonly Cell[]; cores: readonly Cell[] };
+const hullLife = (name: HullName): HullLife => {
+	const [s] = SHAPES[name];
+	return { engines: s.live.filter((c) => c.pin === 'e'), cores: s.baked.filter((c) => c.glyph === '◈') };
+};
+const HULL_LIFE: Record<HullName, HullLife> = {
+	ship: hullLife('ship'),
+	heavy: hullLife('heavy'),
+	swift: hullLife('swift'),
+	twin: hullLife('twin'),
+	dodger: hullLife('dodger'),
+	split: hullLife('split')
+};
+
+/** One slow inhale and exhale of the engines, in seconds. */
+export const BREATH = 1.4;
+/** Reduced motion holds the plume here: lit, still, and short. */
+const BREATH_REST = 0.5;
+
+/**
+ * How far into its breath an engine is, 0 to 1. A sine eases in and out at both ends, so the plume
+ * swells and settles with no snap. Each engine runs a little behind the one to its left, and a
+ * faint flutter rides on top so the burn reads as fire rather than a pulse.
+ */
+export function breath(t: number, x: number): number {
+	const swell = Math.sin((t / BREATH) * Math.PI * 2 - x * 0.09);
+	const flutter = Math.sin(t * 19 + x * 1.3) * 0.1;
+	return clamp01(0.5 + swell * 0.4 + flutter);
+}
+
+/** Exhaust under each engine, and a glow over the reactor that rises with the breath. */
+function drawHullLife(view: SpriteView, name: HullName, o: Vec, t: number) {
+	const { ctx } = view;
+	const life = HULL_LIFE[name];
+	const alpha = ctx.globalAlpha;
+	for (const c of life.engines) {
+		const b = view.reduced ? BREATH_REST : breath(t, c.x);
+		const x = o.x + c.x;
+		ctx.globalAlpha = alpha * (0.3 + b * 0.4);
+		ctx.fillStyle = TONES.amber;
+		cell(ctx, '╵', x, o.y + c.y + CH * 0.75);
+		// The plume only reaches its second cell near the top of a breath.
+		if (b > 0.6) {
+			ctx.globalAlpha = alpha * (b - 0.6) * 1.2;
+			ctx.fillStyle = TONES.coral;
+			cell(ctx, '·', x, o.y + c.y + CH * 1.3);
+		}
+	}
+	if (!view.reduced) {
+		ctx.fillStyle = TONES.cream;
+		for (const c of life.cores) {
+			ctx.globalAlpha = alpha * breath(t, c.x) * 0.3;
+			cell(ctx, '◈', o.x + c.x, o.y + c.y);
+		}
+	}
+	ctx.globalAlpha = alpha;
+}
+
+/** A hull, its engines breathing on `time`. A split hull is the twin's halves, in its paint. */
+function drawHull(view: SpriteView, name: HullName, x: number, y: number, time: number) {
+	sprite(view, name, 0, name === 'split' ? 'twin' : name, x, y, time);
+	drawHullLife(view, name, origin(view, SHAPES[name][0], x, y), time);
 }
 
 const PORTRAIT_SCALE = 7;
-const PORTRAIT_SIZE = 32;
+/** Room for the tallest hull and its exhaust. */
+const PORTRAIT_SIZE = 34;
+/** Hulls sit a touch high so the plume under them has the same margin the nose has above. */
+const PORTRAIT_Y = PORTRAIT_SIZE / 2 - 1;
 const portraitBakes: SpriteView['baked'] = new Map();
 
-/** The hangar takes a still from the same renderer that paints the ship in flight. */
-export function paintHull(canvas: HTMLCanvasElement, id: ShipId) {
+/** Paints a ship into a hangar canvas at `t` seconds, with the renderer that flies it. */
+export type HullPainter = (id: ShipId, t: number, reduced: boolean) => void;
+
+export function hullPainter(canvas: HTMLCanvasElement): HullPainter | null {
 	const ctx = canvas.getContext('2d');
-	if (!ctx) return;
+	if (!ctx) return null;
 	canvas.width = canvas.height = PORTRAIT_SCALE * PORTRAIT_SIZE;
 	const view: SpriteView = {
 		ctx, scale: PORTRAIT_SCALE, reduced: true, baked: portraitBakes, bakedAt: PORTRAIT_SCALE
@@ -516,13 +584,19 @@ export function paintHull(canvas: HTMLCanvasElement, id: ShipId) {
 	ctx.scale(view.scale, view.scale);
 	ctx.textAlign = 'center';
 	ctx.textBaseline = 'middle';
-	const center = PORTRAIT_SIZE / 2;
-	const paint = (ship: ShipId) => {
+	return (id, t, reduced) => {
+		view.reduced = reduced;
 		ctx.clearRect(0, 0, PORTRAIT_SIZE, PORTRAIT_SIZE);
-		drawHull(view, ship, center, center, 0);
+		drawHull(view, hullName(id), PORTRAIT_SIZE / 2, PORTRAIT_Y, t);
 	};
-	paint(id);
-	return { update: paint };
+}
+
+/** The hangar's thumbnails: a still from the same renderer, at rest. */
+export function paintHull(canvas: HTMLCanvasElement, id: ShipId) {
+	const paint = hullPainter(canvas);
+	if (!paint) return;
+	paint(id, 0, true);
+	return { update: (ship: ShipId) => paint(ship, 0, true) };
 }
 
 /** Eyes follow the ship a little, and each critter blinks on its own beat unless motion is reduced. */
@@ -592,8 +666,34 @@ function enemySkin(e: Enemy): Skin {
 	return e.kind;
 }
 
+/**
+ * How each kind idles between its two open frames: the cycle in seconds, and the share of it spent
+ * on frame 1. Wings beat evenly, a warden shifts its weight slowly, a prism's crown only glints.
+ */
+type Idle = { readonly period: number; readonly duty: number };
+const IDLE: Record<EnemyKind, Idle> = {
+	drone: { period: 0.9, duty: 0.5 },
+	wisp: { period: 0.62, duty: 0.5 },
+	warden: { period: 1.7, duty: 0.5 },
+	comet: { period: 0.42, duty: 0.5 },
+	moth: { period: 0.5, duty: 0.45 },
+	prism: { period: 2.6, duty: 0.16 },
+	fry: { period: 0.56, duty: 0.5 }
+};
+/** Spreads phases by id: consecutive ids land far apart, so a formation never moves as one. */
+const GOLDEN = 0.618033988749895;
+
+/** The open frame, 0 or 1, a critter with this seed idles in at `t`. Reduced motion holds frame 0. */
+export function idleFrame(kind: EnemyKind, seed: number, t: number, reduced: boolean): 0 | 1 {
+	if (reduced) return 0;
+	const { period, duty } = IDLE[kind];
+	const phase = t / period + seed * GOLDEN;
+	return phase - Math.floor(phase) < duty ? 1 : 0;
+}
+
 /** Which frame of its sheet an enemy shows. Every tell is its own silhouette, never only a colour. */
-function enemyFrame(e: Enemy, beat: number): number {
+export function enemyFrame(e: Enemy, t: number, reduced: boolean): number {
+	const beat = idleFrame(e.kind, e.id, t, reduced);
 	const diving = e.motion.kind === 'diving';
 	switch (e.kind) {
 		case 'comet':
@@ -609,11 +709,10 @@ function enemyFrame(e: Enemy, beat: number): number {
 
 function drawEnemies(view: View, g: Game) {
 	const { ctx } = view;
-	const beat = view.reduced ? 0 : Math.floor(g.time * 2.5) & 1;
 	for (const e of g.enemies) {
 		if (e.motion.kind === 'entering' && e.motion.t < 0) continue;
 		const gaze = gazeAt(view, e, g.ship, g.time, e.id);
-		const frame = enemyFrame(e, beat);
+		const frame = enemyFrame(e, g.time, view.reduced);
 		const skin = enemySkin(e);
 		let x = e.x;
 		if (e.kind === 'moth' && e.dodge.kind === 'evading') {
@@ -822,9 +921,9 @@ function drawShip(view: View, g: Game) {
 	const split = splitOffset(frame);
 	if (split) {
 		text(ctx, '···', s.x, s.y, TONES.violet, 7);
-		sprite(view, 'split', 0, 'twin', s.x - split, s.y, g.time);
-		sprite(view, 'split', 0, 'twin', s.x + split, s.y, g.time);
-	} else drawHull(view, frame.id, s.x, s.y, g.time);
+		drawHull(view, 'split', s.x - split, s.y, g.time);
+		drawHull(view, 'split', s.x + split, s.y, g.time);
+	} else drawHull(view, hullName(frame.id), s.x, s.y, g.time);
 	if (frame.id === 'dodger') {
 		const active = frame.evade > 0;
 		text(ctx, active ? '≪   ≫' : frame.cooldown <= 0 ? '‹   ›' : '·   ·', s.x, s.y + 14, active ? TONES.cream : TONES.violet, active ? 14 : 8);
@@ -837,7 +936,7 @@ function drawBullets(view: View, g: Game) {
 	for (const drop of g.drops) drawPower(view, drop.power, drop.x, drop.y, g.time);
 	for (const b of g.bullets) {
 		if (b.from === 'player') {
-			text(ctx, b.caliber ? '╫' : (b.damage ?? 1) > 1 ? '┃' : '|', b.x, b.y, TONES.teal, 9);
+			text(ctx, b.caliber ? '╫' : (b.formationDamage ?? b.damage ?? 1) > 1 ? '┃' : '|', b.x, b.y, TONES.teal, 9);
 			text(ctx, '|', b.x, b.y - 1, TONES.cream, 5);
 		} else {
 			text(ctx, '•', b.x, b.y, TONES.coral, 9);
@@ -1286,7 +1385,6 @@ export function drawAttract(view: View, time: number, above = 0): void {
 	ctx.textBaseline = 'middle';
 	const t = view.reduced ? 0 : time;
 	drawStars(view, t, 10);
-	const frame = view.reduced ? 0 : Math.floor(t * 2.5) & 1;
 	const sway = Math.sin(t * 0.5) * 8;
 	const ship: Vec = { x: W / 2 + Math.sin(t * 0.7) * 30, y: H - 30 };
 	// Half a 7-row sprite plus its bob, half a drone, and the clear space kept around each row.
@@ -1298,15 +1396,15 @@ export function drawAttract(view: View, time: number, above = 0): void {
 	if (both) {
 		CAST.forEach((kind, i) => {
 			const at: Vec = { x: W / 2 + (i - 2) * 34 + sway, y: castY + Math.sin(t * 1.3 + i) * 2 };
-			sprite(view, kind, frame, kind, at.x, at.y, t, gazeAt(view, at, ship, t, i));
+			sprite(view, kind, idleFrame(kind, i, t, view.reduced), kind, at.x, at.y, t, gazeAt(view, at, ship, t, i));
 		});
 	}
 	if (droneY + 9 <= floor) {
 		for (let i = 0; i < 4; i++) {
 			const at: Vec = { x: W / 2 + (i - 1.5) * 30 - sway, y: droneY };
-			sprite(view, 'drone', frame ^ (i & 1), 'drone', at.x, at.y, t, gazeAt(view, at, ship, t, i + 5));
+			sprite(view, 'drone', idleFrame('drone', i + 5, t, view.reduced), 'drone', at.x, at.y, t, gazeAt(view, at, ship, t, i + 5));
 		}
 	}
-	drawHull(view, 'basic', ship.x, ship.y, t);
+	drawHull(view, 'ship', ship.x, ship.y, t);
 	ctx.textAlign = 'start';
 }

@@ -4,7 +4,7 @@
  * themselves last only for the run they are picked in. Storage is untrusted, as with the scoreboard.
  */
 
-import { checkpoint, type Game, type Outcome, type Reached } from './sim.ts';
+import { checkpoint, gainPower, LIVES, POWER_TIME, type Game, type Outcome, type Power, type Reached } from './sim.ts';
 import { isUnlockableShip, SHIPS, type ShipId, type UnlockableShip } from './ships.ts';
 
 export const PROGRESS_KEY = 'cosmic-arcade:progress:v1';
@@ -27,14 +27,18 @@ export type UpgradeId =
 	| 'intercept' | 'profile' | 'reboot'
 	| 'scoop' | 'brake' | 'vent'
 	| 'climb' | 'skim' | 'breakaway' | 'boost' | 'longdash' | 'phase'
-	| 'vernier'
-	| 'recoil'
-	| 'lining'
-	| 'breach' | 'quarry' | 'revenant' | 'scrapguard' | 'retrojets' | 'grounding';
+	| 'breach' | 'quarry' | 'revenant' | 'scrapguard' | 'retrojets' | 'grounding'
+	| 'hammer' | 'ram' | 'bounty' | 'graze'
+	| 'rapidcache' | 'spreadcache' | 'dashcache' | 'patch';
+
+/** What an upgrade changes. Offers mix branches, and the skill tree groups its nodes by them. */
+export type Branch = 'weapons' | 'hull' | 'salvage' | 'flight';
+export const BRANCHES: readonly Branch[] = ['weapons', 'hull', 'salvage', 'flight'];
 
 export type Upgrade = {
 	id: UpgradeId;
 	name: string;
+	branch: Branch;
 	/** What one level does, in words. */
 	text: string;
 	/** Levels a single run can stack. Null for repeatable upgrades. */
@@ -42,14 +46,20 @@ export type Upgrade = {
 	apply: (g: Game) => void;
 };
 
+/** A cache never lands dead: at the pickup's top level it still refills the timer. */
+function supply(g: Game, power: Power) {
+	gainPower(g, power);
+	g.powers[power].remaining = POWER_TIME + g.mods.linger;
+}
+
 export const UPGRADES: Record<UpgradeId, Upgrade> = {
-	thrusters: { id: 'thrusters', name: 'thrusters', text: 'fly 12% faster', max: 3, apply: (g) => void (g.mods.speed += 0.12) },
-	trigger: { id: 'trigger', name: 'hair trigger', text: 'fire 15% faster', max: 3, apply: (g) => void (g.mods.fireRate += 0.15) },
-	magazine: { id: 'magazine', name: 'magazine', text: 'one more shot on screen', max: 2, apply: (g) => void (g.mods.shotCap += 1) },
-	twin: { id: 'twin', name: 'twin cannons', text: 'every shot fires as a pair', max: 1, apply: (g) => void (g.mods.twin = true) },
-	pierce: { id: 'pierce', name: 'piercing rounds', text: 'shots pass through one more enemy', max: 2, apply: (g) => void (g.mods.pierce += 1) },
+	thrusters: { id: 'thrusters', branch: 'flight', name: 'thrusters', text: 'fly 12% faster', max: 3, apply: (g) => void (g.mods.speed += 0.12) },
+	trigger: { id: 'trigger', branch: 'weapons', name: 'hair trigger', text: 'fire 15% faster', max: 3, apply: (g) => void (g.mods.fireRate += 0.15) },
+	magazine: { id: 'magazine', branch: 'weapons', name: 'magazine', text: 'one more shot on screen', max: 2, apply: (g) => void (g.mods.shotCap += 1) },
+	twin: { id: 'twin', branch: 'weapons', name: 'twin cannons', text: 'every shot fires as a pair', max: 1, apply: (g) => void (g.mods.twin = true) },
+	pierce: { id: 'pierce', branch: 'weapons', name: 'piercing rounds', text: 'shots pass through one more enemy', max: 2, apply: (g) => void (g.mods.pierce += 1) },
 	shield: {
-		id: 'shield',
+		id: 'shield', branch: 'hull',
 		name: 'deflector',
 		text: 'a shield charge that takes one hit, restored each wave',
 		max: 2,
@@ -58,80 +68,92 @@ export const UPGRADES: Record<UpgradeId, Upgrade> = {
 			g.shield += 1;
 		}
 	},
-	afterimage: { id: 'afterimage', name: 'afterimage', text: 'stay untouchable 0.8s longer after a hit', max: 2, apply: (g) => void (g.mods.guard += 0.8) },
-	reserve: { id: 'reserve', name: 'reserve hull', text: 'one extra life', max: 1, apply: (g) => void (g.lives += 1) },
-	magnet: { id: 'magnet', name: 'tractor beam', text: 'pickups drift to the ship from further away', max: 2, apply: (g) => void (g.mods.magnet += 40) },
-	linger: { id: 'linger', name: 'slow burn', text: 'pickups last 15s longer', max: 2, apply: (g) => void (g.mods.linger += 15) },
-	lucky: { id: 'lucky', name: 'salvager', text: 'add 2.5 percentage points to carrier drop odds, up to 15%', max: 2, apply: (g) => void (g.mods.luck += 0.025) },
-	rail: { id: 'rail', name: 'rail accelerator', text: 'bolts reach the target 30% faster', max: 1, apply: (g) => void (g.mods.boltSpeed += 0.3) },
-	caliber: { id: 'caliber', name: 'broad bolts', text: 'a larger bolt catches ordinary enemies near either edge', max: 1, apply: (g) => void (g.mods.caliber += 2.5) },
-	pursuit: { id: 'pursuit', name: 'pursuit fire', text: 'deal 50% more damage to diving and returning enemies', max: 1, apply: (g) => void (g.mods.pursuit += 0.5) },
-	sunder: { id: 'sunder', name: 'sunder rounds', text: 'ignore up to 15 percentage points of wisp and warden armour', max: 1, apply: (g) => void (g.mods.armorCut += 0.15) },
-	intercept: { id: 'intercept', name: 'point defence', text: 'intercept one bullet per wave and gain brief cover', max: 1, apply: (g) => { g.mods.pointDefense = true; g.intercept = true; } },
-	profile: { id: 'profile', name: 'narrow profile', text: 'bullets and diving ships need a closer hit to reach you', max: 1, apply: (g) => void (g.mods.slim += 1.5) },
-	reboot: { id: 'reboot', name: 'quick reboot', text: 'respawn half a second sooner After losing a life', max: 1, apply: (g) => void (g.mods.reboot += 0.5) },
-	scoop: { id: 'scoop', name: 'wide scoop', text: 'collect falling pickups from farther away', max: 1, apply: (g) => void (g.mods.scoop += 8) },
-	brake: { id: 'brake', name: 'salvage brake', text: 'uncollected pickups fall 30% slower', max: 1, apply: (g) => void (g.mods.dropSlow += 0.3) },
-	vent: { id: 'vent', name: 'vent pulse', text: 'collecting a pickup clears nearby enemy bullets', max: 1, apply: (g) => void (g.mods.vent = true) },
-	climb: { id: 'climb', name: 'vertical trim', text: 'move 18% faster up and down', max: 1, apply: (g) => void (g.mods.climb += 0.18) },
-	skim: { id: 'skim', name: 'frontline jets', text: 'fly faster near the top of the flight zone', max: 1, apply: (g) => void (g.mods.skim += 0.18) },
-	breakaway: { id: 'breakaway', name: 'breakaway', text: 'fly faster during the cover you get after a hit', max: 1, apply: (g) => void (g.mods.breakaway += 0.22) },
-	boost: { id: 'boost', name: 'flight boost', text: 'double-tap or double-flick to dash without a pickup, with a 1.6s recharge', max: 1, apply: (g) => void (g.mods.boost = true) },
-	longdash: { id: 'longdash', name: 'long burn', text: 'a dash from a pickup or flight boost lasts 25% longer', max: 1, apply: (g) => void (g.mods.dashLength += 0.04) },
-	phase: { id: 'phase', name: 'phase drive', text: 'dash through enemy bullets with a pickup or flight boost', max: 1, apply: (g) => void (g.mods.phase = true) },
-	vernier: { id: 'vernier', name: 'vernier jets', text: 'fly 4% faster', max: null, apply: (g) => void (g.mods.speed += 0.04) },
-	recoil: { id: 'recoil', name: 'recoil damper', text: 'fire 3% faster', max: null, apply: (g) => void (g.mods.fireRate += 0.03) },
-	breach: { id: 'breach', name: 'Open wound', text: 'Bolts deal 25% more damage to an open boss. Multi-shot volleys share their usual damage cap.', max: 1, apply: (g) => void (g.mods.breach = true) },
-	quarry: { id: 'quarry', name: 'Quarry charge', text: 'Bolts chip large rocks and pressure pods twice. Each hit still stops the bolt.', max: 1, apply: (g) => void (g.mods.quarry = true) },
-	revenant: { id: 'revenant', name: 'Last light', text: 'After losing a life, your next three formation volleys deal +0.5 damage per bolt.', max: 1, apply: (g) => void (g.mods.revenant = true) },
-	scrapguard: { id: 'scrapguard', name: 'Scrap guard', text: 'Destroy 10 enemies in a formation to earn one extra shield until it ends.', max: 1, apply: (g) => void (g.mods.scrapguard = true) },
-	retrojets: { id: 'retrojets', name: 'Retro jets', text: 'Retreat down the field 20% faster per level. Stacks with vertical trim.', max: 2, apply: (g) => void (g.mods.retrojets += 0.2) },
+	afterimage: { id: 'afterimage', branch: 'hull', name: 'afterimage', text: 'stay untouchable 0.8s longer after a hit', max: 2, apply: (g) => void (g.mods.guard += 0.8) },
+	reserve: { id: 'reserve', branch: 'hull', name: 'reserve hull', text: 'one extra life', max: 1, apply: (g) => void (g.lives += 1) },
+	magnet: { id: 'magnet', branch: 'salvage', name: 'tractor beam', text: 'pickups drift to the ship from further away', max: 2, apply: (g) => void (g.mods.magnet += 40) },
+	linger: { id: 'linger', branch: 'salvage', name: 'slow burn', text: 'pickups last 15s longer', max: 2, apply: (g) => void (g.mods.linger += 15) },
+	lucky: { id: 'lucky', branch: 'salvage', name: 'salvager', text: 'add 2.5 percentage points to carrier drop odds, up to 15%', max: 2, apply: (g) => void (g.mods.luck += 0.025) },
+	rail: { id: 'rail', branch: 'weapons', name: 'rail accelerator', text: 'bolts reach the target 30% faster', max: 1, apply: (g) => void (g.mods.boltSpeed += 0.3) },
+	caliber: { id: 'caliber', branch: 'weapons', name: 'broad bolts', text: 'a larger bolt catches ordinary enemies near either edge', max: 1, apply: (g) => void (g.mods.caliber += 2.5) },
+	pursuit: { id: 'pursuit', branch: 'weapons', name: 'pursuit fire', text: 'deal 50% more damage to diving and returning enemies', max: 1, apply: (g) => void (g.mods.pursuit += 0.5) },
+	sunder: { id: 'sunder', branch: 'weapons', name: 'sunder rounds', text: 'ignore up to 15 percentage points of wisp and warden armour', max: 1, apply: (g) => void (g.mods.armorCut += 0.15) },
+	intercept: { id: 'intercept', branch: 'hull', name: 'point defence', text: 'intercept one bullet per wave and gain brief cover', max: 1, apply: (g) => { g.mods.pointDefense = true; g.intercept = true; } },
+	profile: { id: 'profile', branch: 'hull', name: 'narrow profile', text: 'bullets and diving ships need a closer hit to reach you', max: 1, apply: (g) => void (g.mods.slim += 1.5) },
+	reboot: { id: 'reboot', branch: 'hull', name: 'quick reboot', text: 'respawn half a second sooner After losing a life', max: 1, apply: (g) => void (g.mods.reboot += 0.5) },
+	scoop: { id: 'scoop', branch: 'salvage', name: 'wide scoop', text: 'collect falling pickups from farther away', max: 1, apply: (g) => void (g.mods.scoop += 8) },
+	brake: { id: 'brake', branch: 'salvage', name: 'salvage brake', text: 'uncollected pickups fall 30% slower', max: 1, apply: (g) => void (g.mods.dropSlow += 0.3) },
+	vent: { id: 'vent', branch: 'salvage', name: 'vent pulse', text: 'collecting a pickup clears nearby enemy bullets', max: 1, apply: (g) => void (g.mods.vent = true) },
+	climb: { id: 'climb', branch: 'flight', name: 'vertical trim', text: 'move 18% faster up and down', max: 1, apply: (g) => void (g.mods.climb += 0.18) },
+	skim: { id: 'skim', branch: 'flight', name: 'frontline jets', text: 'fly faster near the top of the flight zone', max: 1, apply: (g) => void (g.mods.skim += 0.18) },
+	breakaway: { id: 'breakaway', branch: 'flight', name: 'breakaway', text: 'fly faster during the cover you get after a hit', max: 1, apply: (g) => void (g.mods.breakaway += 0.22) },
+	boost: { id: 'boost', branch: 'flight', name: 'flight boost', text: 'double-tap or double-flick to dash without a pickup, with a 1.6s recharge', max: 1, apply: (g) => void (g.mods.boost = true) },
+	longdash: { id: 'longdash', branch: 'flight', name: 'long burn', text: 'a dash from a pickup or flight boost lasts 25% longer', max: 1, apply: (g) => void (g.mods.dashLength += 0.04) },
+	phase: { id: 'phase', branch: 'flight', name: 'phase drive', text: 'dash through enemy bullets with a pickup or flight boost', max: 1, apply: (g) => void (g.mods.phase = true) },
+	breach: { id: 'breach', branch: 'weapons', name: 'Open wound', text: 'Bolts deal 25% more damage to an open boss. Multi-shot volleys share their usual damage cap.', max: 1, apply: (g) => void (g.mods.breach = true) },
+	quarry: { id: 'quarry', branch: 'weapons', name: 'Quarry charge', text: 'Bolts chip large rocks and pressure pods twice. Each hit still stops the bolt.', max: 1, apply: (g) => void (g.mods.quarry = true) },
+	revenant: { id: 'revenant', branch: 'weapons', name: 'Last light', text: 'After losing a life, your next three formation volleys deal +0.5 damage per bolt.', max: 1, apply: (g) => void (g.mods.revenant = true) },
+	scrapguard: { id: 'scrapguard', branch: 'hull', name: 'Scrap guard', text: 'Destroy 10 enemies in a formation to earn one extra shield until it ends.', max: 1, apply: (g) => void (g.mods.scrapguard = true) },
+	retrojets: { id: 'retrojets', branch: 'flight', name: 'Retro jets', text: 'Retreat down the field 20% faster per level. Stacks with vertical trim.', max: 2, apply: (g) => void (g.mods.retrojets += 0.2) },
 	grounding: {
-		id: 'grounding', name: 'Grounding mesh', text: 'Blocks one fissure or planet boss hit per planet. Your other shields stay charged.',
+		id: 'grounding', branch: 'hull', name: 'Grounding mesh', text: 'Blocks one fissure or planet boss hit per planet. Your other shields stay charged.',
 		max: 1, apply: (g) => { g.mods.grounding = true; g.refits.grounded = true; }
 	},
-	lining: { id: 'lining', name: 'hull lining', text: 'stay untouchable 0.2s longer after a hit', max: null, apply: (g) => void (g.mods.guard += 0.2) }
+	hammer: {
+		id: 'hammer', name: 'Hammer cycle', branch: 'weapons', text: 'Every fourth volley deals double damage to ordinary enemies. Each further level makes it one volley sooner.',
+		max: 3, apply: (g) => void (g.mods.hammer += 1)
+	},
+	ram: {
+		id: 'ram', name: 'Ram plate', branch: 'hull', text: 'Once per wave per level, a diving enemy that rams you is destroyed and you take no hit.',
+		max: 2, apply: (g) => { g.mods.ram += 1; g.refits.ram += 1; }
+	},
+	bounty: { id: 'bounty', name: 'Bounty', branch: 'salvage', text: 'Carriers destroyed mid-dive always drop their pickup.', max: 1, apply: (g) => void (g.mods.bounty = true) },
+	graze: { id: 'graze', name: 'Near miss', branch: 'flight', text: 'Score 20 for each enemy bullet that skims past your hull without hitting.', max: 1, apply: (g) => void (g.mods.graze = true) },
+	rapidcache: { id: 'rapidcache', name: 'Rapid cache', branch: 'weapons', text: 'Collect a rapid fire pickup now and refill its timer.', max: null, apply: (g) => supply(g, 'rapid') },
+	spreadcache: { id: 'spreadcache', name: 'Spread cache', branch: 'weapons', text: 'Collect a spread fire pickup now and refill its timer.', max: null, apply: (g) => supply(g, 'spread') },
+	dashcache: { id: 'dashcache', name: 'Dash cache', branch: 'flight', text: 'Collect a dash pickup now and refill its timer.', max: null, apply: (g) => supply(g, 'dash') },
+	patch: { id: 'patch', name: 'Hull patch', branch: 'hull', text: `Regain one lost life. Offered while you have fewer than ${LIVES}.`, max: null, apply: (g) => void (g.lives += 1) }
 };
 
 /** In every run's pool from the first. */
-const REFITS = new Set<UpgradeId>(['breach', 'quarry', 'revenant', 'scrapguard', 'retrojets', 'grounding']);
+const REFITS = new Set<UpgradeId>(['breach', 'quarry', 'revenant', 'scrapguard', 'retrojets', 'grounding', 'hammer', 'ram', 'bounty', 'graze']);
 export const STARTER: readonly UpgradeId[] = ['thrusters', 'trigger', 'magazine', ...REFITS];
 
-/** Repeatable upgrades fill any slots left after the available starter and unlocked upgrades. */
-const FALLBACK: readonly UpgradeId[] = ['vernier', 'recoil', 'lining'];
-
-export type Branch = 'weapons' | 'hull' | 'salvage' | 'flight';
-export const BRANCHES: readonly Branch[] = ['weapons', 'hull', 'salvage', 'flight'];
+/**
+ * Supplies fill any slots left once the build pool runs dry. Each one acts at once, so a late
+ * offer still changes the next formation instead of adding a few percent to a capped stat.
+ */
+const FALLBACK: readonly UpgradeId[] = ['rapidcache', 'spreadcache', 'dashcache', 'patch'];
 
 /** A skill-tree node unlocks the upgrade of the same id. */
 export type Skill = { id: UpgradeId; branch: Branch; cost: number; needs: UpgradeId | null };
 
-export const TREE: readonly Skill[] = [
-	{ id: 'twin', branch: 'weapons', cost: 40, needs: null },
-	{ id: 'pierce', branch: 'weapons', cost: 90, needs: 'twin' },
-	{ id: 'rail', branch: 'weapons', cost: 135, needs: 'pierce' },
-	{ id: 'caliber', branch: 'weapons', cost: 35, needs: null },
-	{ id: 'pursuit', branch: 'weapons', cost: 75, needs: 'caliber' },
-	{ id: 'sunder', branch: 'weapons', cost: 115, needs: 'pursuit' },
-	{ id: 'shield', branch: 'hull', cost: 40, needs: null },
-	{ id: 'afterimage', branch: 'hull', cost: 70, needs: 'shield' },
-	{ id: 'reserve', branch: 'hull', cost: 120, needs: 'afterimage' },
-	{ id: 'intercept', branch: 'hull', cost: 45, needs: null },
-	{ id: 'profile', branch: 'hull', cost: 85, needs: 'intercept' },
-	{ id: 'reboot', branch: 'hull', cost: 125, needs: 'profile' },
-	{ id: 'magnet', branch: 'salvage', cost: 30, needs: null },
-	{ id: 'linger', branch: 'salvage', cost: 60, needs: 'magnet' },
-	{ id: 'lucky', branch: 'salvage', cost: 100, needs: 'linger' },
-	{ id: 'scoop', branch: 'salvage', cost: 30, needs: null },
-	{ id: 'brake', branch: 'salvage', cost: 65, needs: 'scoop' },
-	{ id: 'vent', branch: 'salvage', cost: 110, needs: 'brake' },
-	{ id: 'climb', branch: 'flight', cost: 35, needs: null },
-	{ id: 'skim', branch: 'flight', cost: 70, needs: 'climb' },
-	{ id: 'breakaway', branch: 'flight', cost: 110, needs: 'skim' },
-	{ id: 'boost', branch: 'flight', cost: 50, needs: null },
-	{ id: 'longdash', branch: 'flight', cost: 90, needs: 'boost' },
-	{ id: 'phase', branch: 'flight', cost: 135, needs: 'longdash' }
-];
+/** Each node takes its branch from the upgrade it unlocks. */
+export const TREE: readonly Skill[] = ([
+	{ id: 'twin', cost: 40, needs: null },
+	{ id: 'pierce', cost: 90, needs: 'twin' },
+	{ id: 'rail', cost: 135, needs: 'pierce' },
+	{ id: 'caliber', cost: 35, needs: null },
+	{ id: 'pursuit', cost: 75, needs: 'caliber' },
+	{ id: 'sunder', cost: 115, needs: 'pursuit' },
+	{ id: 'shield', cost: 40, needs: null },
+	{ id: 'afterimage', cost: 70, needs: 'shield' },
+	{ id: 'reserve', cost: 120, needs: 'afterimage' },
+	{ id: 'intercept', cost: 45, needs: null },
+	{ id: 'profile', cost: 85, needs: 'intercept' },
+	{ id: 'reboot', cost: 125, needs: 'profile' },
+	{ id: 'magnet', cost: 30, needs: null },
+	{ id: 'linger', cost: 60, needs: 'magnet' },
+	{ id: 'lucky', cost: 100, needs: 'linger' },
+	{ id: 'scoop', cost: 30, needs: null },
+	{ id: 'brake', cost: 65, needs: 'scoop' },
+	{ id: 'vent', cost: 110, needs: 'brake' },
+	{ id: 'climb', cost: 35, needs: null },
+	{ id: 'skim', cost: 70, needs: 'climb' },
+	{ id: 'breakaway', cost: 110, needs: 'skim' },
+	{ id: 'boost', cost: 50, needs: null },
+	{ id: 'longdash', cost: 90, needs: 'boost' },
+	{ id: 'phase', cost: 135, needs: 'longdash' }
+] satisfies Omit<Skill, 'branch'>[]).map((s) => ({ ...s, branch: UPGRADES[s.id].branch }));
 
 const SKILL = new Map(TREE.map((s) => [s.id, s]));
 
@@ -188,17 +210,24 @@ export function pool(unlocked: readonly UpgradeId[], picks: Picks): UpgradeId[] 
 	});
 }
 
-/** Three distinct upgrades, with repeatable upgrades filling any gaps. `random` returns [0, 1). */
+/**
+ * Three distinct upgrades, with supplies filling any gaps. `random` returns [0, 1).
+ * Each card prefers a branch the offer does not show yet; the first two also prefer unseen picks.
+ * When the build pool covers too few branches, one supply fills the gap.
+ */
 export function offer(unlocked: readonly UpgradeId[], picks: Picks, random: () => number, seen?: ReadonlySet<UpgradeId>, eligible?: (id: UpgradeId) => boolean): UpgradeId[] {
 	const left = pool(unlocked, picks).filter((id) => eligible?.(id) ?? true);
-	const fallback = [...FALLBACK];
+	const supplies = FALLBACK.filter((id) => eligible?.(id) ?? true);
 	const out: UpgradeId[] = [];
 	while (out.length < CHOICES) {
+		const shown = new Set(out.map((id) => UPGRADES[id].branch));
+		const mixed = (ids: UpgradeId[]) => ids.filter((id) => !shown.has(UPGRADES[id].branch));
 		const fresh = seen && out.length < CHOICES - 1 ? left.filter((id) => (SKILL.has(id) || REFITS.has(id)) && !seen.has(id)) : [];
-		const options = fresh.length ? fresh : left.length ? left : fallback;
+		// One supply may stand in for a branch the build pool can no longer show.
+		const stand = out.some((id) => FALLBACK.includes(id)) ? [] : mixed(supplies);
+		const options = [mixed(fresh), fresh, mixed(left), stand, left].find((ids) => ids.length) ?? supplies;
 		const id = options[Math.floor(random() * options.length)];
-		const source = left.length ? left : fallback;
-		source.splice(source.indexOf(id), 1);
+		for (const ids of [left, supplies]) if (ids.includes(id)) ids.splice(ids.indexOf(id), 1);
 		out.push(id);
 	}
 	return out;

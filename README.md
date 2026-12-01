@@ -8,15 +8,15 @@ This README is the on-repo brief so a new agent can run, change, and ship withou
 
 ## What the site is
 
-One prerendered homepage, then a page per project.
+The prerendered site includes a homepage, project case studies, an about page, and a personal book shelf.
 
-1. **Preloader** — ASCII glitch on `COSMIC ARCHIVE`. Keep it.
-2. **Hero** — canvas ASCII helmet that **looks at** the pointer (orientation only).
-3. **About** — Durban, product transition; Cosmic Archive, web design, interfaces, motion. Hover-video on some words (`WordVideo`).
-4. **Projects** — Game Boy–style carts that wait, then slot in on click.
-5. **Contact** — mailto form to `hello@vedalken.dev`.
+- The homepage introduces Luqmaan, shows the interactive ASCII helmet, and lists featured work and AI tools.
+- Featured projects are PlanCheck, Toolmac, and Cosmic Archive ASCII. Their data lives in `src/lib/projects.ts`.
+- Activate the helmet four times, with less than five seconds between activations, to open Cosmic Arcade. The arcade loads on demand. See [arcade design principles](docs/arcade-design-principles.md).
+- The contact form supports direct delivery through `/api/contact` when configured, with a mail-app fallback. See [contact delivery](docs/contact-form.md).
+- The shelf has category, author, and series filters and reveals ASCII versions of the book covers.
 
-Routes: `/`, `/work`, `/work/[slug]`, `/about`. Command palette: Ctrl/⌘K (`GameMenu`). Stars are faint and desktop-edge only (hidden under 960px).
+Routes include `/`, `/work`, `/work/[slug]`, `/work/earlier`, `/work/for-recruiters`, `/work/ai-training`, `/shelf`, and `/about`. The command palette opens with Ctrl/⌘K. Stars are hidden below 960px.
 
 Local checkout on Luqmaan’s machine is often `~/Documents/projects/vedalken.dev`. Same GitHub repo: [vedalkenDev/vedalken-opus](https://github.com/vedalkenDev/vedalken-opus).
 
@@ -85,24 +85,21 @@ Other helmet rules already in the component:
 
 Disqualified (do not retry): depth-jump rims that brighten or thicken glyphs; rewriting glyph weight or size from depth; full-block `█` on the cream shell. Those flattened the shell into one blob around the visor.
 
-## Homepage carts
+## Featured projects
 
-Listed in `src/lib/projects.ts`. Desktop grid of four; they wait, then slot in on click (`Cartridge.svelte`). Do not invent case-study copy. PlanCheck, Zone of Awareness, and Burning Wish stay **“In progress.”** until Luqmaan writes more.
+The homepage lists featured projects from `src/lib/projects.ts` and links to their case studies.
 
 | Slug | Title | Notes |
 |---|---|---|
-| `plancheck` | PlanCheck | In progress. |
-| `zone-of-awareness` | Zone of Awareness | In progress. |
-| `burning-wish` | Burning Wish | In progress. |
-| `ascii-image-generator` | ASCII image generator | Live [generator](https://vedalkendev.github.io/ascii-image-generator/), GitHub `vedalkenDev/ascii-image-generator`. Feature list + stills are in `projects.ts`. |
+| `toolmac` | Toolmac | Online store. |
+| `plancheck` | PlanCheck | Drawing checks for South African architects. |
+| `ascii-image-generator` | Cosmic Archive ASCII | [Live generator](https://vedalkendev.github.io/ascii-image-generator/) and [source](https://github.com/vedalkenDev/ascii-image-generator). |
 
-**Fatima Studio is not a Cosmic Archive cart.** Separate Cursor Project (`bc-f7a2db7c`), Origin repo `vedalken-dev/woo-aperture`. Local `~/Documents/projects/Fathimasstudio` is an empty worker workspace. Do not hunt protobuf or restore old agents for it. Do not put it on this homepage.
-
-Existing Origin `vedalken-dev/vedalken.dev` is a GitHub inbound mirror of the **old** vedalken.dev repo. Do not overwrite it unless Luqmaan confirms this opus checkout is meant to replace it. Prefer Origin `vedalken-dev/vedalken-opus`.
+Fatima Studio is a separate project. Do not add it to the homepage without instruction. The `vedalken-dev/vedalken.dev` Origin repository mirrors the old site; do not overwrite it without confirmation.
 
 ## Shelf
 
-`/shelf` is Luqmaan's library. It shows the real covers of books he owns, styled as physical books: spine crease, a glow taken from each cover's colours, and a tilt on hover. He tried an ASCII-generator treatment and rejected it, so do not bring it back.
+`/shelf` is Luqmaan's library. It shows the real covers of books he owns, with cover-derived glows and ASCII artwork revealed on hover, touch, or keyboard activation.
 
 1. Add `{ "isbn", "title", "author" }` to `src/lib/shelf.json`. Include `category` and, for books in a series, `series` to make them filterable. ISBNs can include hyphens. Use only books Luqmaan lists. Do not invent any.
 2. Optional: put a photo of his own edition at `assets/shelf-sources/<isbn>.jpg`. If there is none, the script uses Amazon's full-size cover (about 1700px wide), then falls back to Open Library (333px).
@@ -110,18 +107,11 @@ Existing Origin `vedalken-dev/vedalken.dev` is a GitHub inbound mirror of the **
 
 If a listed book has no WebP, prerender fails with a 404. That is on purpose.
 
-## Current git work
+## Git workflow
 
-Current Cosmic Archive work is **not** on `main`.
+GitHub is at https://github.com/vedalkenDev/vedalken-opus. Check `git status -sb` and fetch before relying on branch status. Do not merge pull requests without Luqmaan's instruction. Keep the GitHub `origin` remote; `origin-cursor` is a separate remote.
 
-- GitHub: https://github.com/vedalkenDev/vedalken-opus
-- Open PR: [vedalken-opus#1](https://github.com/vedalkenDev/vedalken-opus/pull/1) — branch `cursor/xp-ascii-cursor-c828`
-- PR base (today): `cursor/shell-block-glyphs-1b8d`, not `main`
-- `main` is behind this branch (Node engines pin, no XP cursors / later helmet motion)
-
-**Do not merge** that PR (or any other) without Luqmaan. Keep the GitHub `origin` remote. If you add Origin, use a second remote name (for example `origin-cursor`) so GitHub remotes stay intact.
-
-XP cursors live as CSS `cursor: url()` in `src/routes/+layout.svelte` (`static/cursors/*.png`). Fine pointer + no reduced-motion only; coarse / reduced-motion keep native keywords. No overlay library.
+XP cursors live as CSS `cursor: url()` in `src/routes/+layout.svelte` (`static/cursors/*.png`). Fine pointer and no reduced motion use custom cursors. Coarse pointer and reduced motion use native cursors.
 
 ## Graphify before edits
 
@@ -154,23 +144,23 @@ Helmet look-at is not done unless proof shows the visor **facing** the pointer�
 | Path | Role |
 |---|---|
 | `src/routes/+layout.svelte` | chrome, palette, XP cursors, stars, command palette |
-| `src/routes/+page.svelte` | homepage: helmet, about, carts, contact |
+| `src/routes/+page.svelte` | homepage: introduction, helmet, work, arcade entry, contact |
 | `src/lib/components/Helmet.svelte` | look-at, visor flow, weather |
 | `src/lib/helmet-cells.ts` | `COLS` 100, `ROWS` 68, `DEPTH_LEVELS` 35, cell glyphs |
-| `src/lib/projects.ts` | cart list — edit here for homepage work |
+| `src/lib/projects.ts` | Featured and additional project data |
 | `src/lib/cart-covers.ts` | cartridge mosaics |
 | `src/lib/weather.ts` | Durban Open-Meteo cache |
-| `src/lib/components/Cartridge.svelte` | slot-in cart |
+| `src/lib/components/Arcade.svelte` | Cosmic Arcade interface |
+| `src/lib/arcade/` | Arcade simulation, rendering, progression, and art |
 | `src/lib/components/WordVideo.svelte` | hover-video words |
-| `src/lib/components/Preloader.svelte` | ASCII glitch intro |
-| `src/lib/components/Contact.svelte` | mailto `hello@vedalken.dev` |
+| `src/lib/components/Contact.svelte` | Direct-send contact form with mail-app fallback |
 | `static/cursors/` | XP pointer PNGs |
 | `static/videos/` | about-line hover clips |
 
 ## Ship checklist for a new agent
 
 1. Graphify query if `.cursor/rules/graphify.mdc` exists (build the graph if needed).
-2. Branch from `cursor/xp-ascii-cursor-c828` unless Luqmaan names another base.
+2. Check the current branch and choose a base appropriate to the requested work.
 3. Change the smallest surface. Do not restyle Cosmic Archive while working a different product.
 4. `npm run check` and exercise the real preview.
 5. Prove it works (recording for motion).

@@ -31,15 +31,20 @@
 		boost: { ink: 'violet', art: ['  ╔▲ ▲╗  ', '  ║█ █║  ', '  ╚╤═╤╝  ', '   ▓ ▓   ', '   · ·   '] },
 		longdash: { ink: 'violet', art: [' ╭─────╮ ', ' ╞═╸ › ╡ ', ' ╞════›╡ ', ' ╞═╸ › ╡ ', ' ╰─────╯ '] },
 		phase: { ink: 'violet', art: ['    ◆    ', '  ╱   ╲  ', ' ▒‹ ◇ ›▒ ', '  ╲   ╱  ', '    ◇    '] },
-		vernier: { ink: 'coral', art: ['  ┌┐ ┌┐  ', ' ┌┘└─┘└┐ ', ' └┬───┬┘ ', '  ▾ · ▾  ', '  ·   ·  '] },
-		recoil: { ink: 'violet', art: ['  ━━━━╸  ', '  ╱╲╱╲   ', '  ╲╱╲╱   ', '  ╱╲╱╲   ', '  ╺━━━━  '] },
 		breach: { ink: 'coral', art: [' ╔╗   ╔╗ ', ' ║╚╲ ╱╝║ ', ' ║░╲◆╱░║ ', ' ╚╗╱ ╲╔╝ ', '  ╵   ╵  '] },
 		quarry: { ink: 'amber', art: ['  ╱▜▙╲   ', ' ╱▓╱▒▓╲· ', '╶══╪═══› ', ' ╲▓▒╲▓╱· ', '  ╲▛▟╱   '] },
 		revenant: { ink: 'amber', art: ['    ▲    ', ' ╲  ║  ╱ ', '  ╲ ║ ╱  ', '  ╭╫╬╫╮  ', '  ░▓█▓░  '] },
 		scrapguard: { ink: 'teal', art: [' ┌╴#╶┬┐  ', ' ├╢◇ ╞╡  ', ' ╞╪▓#╪╡  ', ' ╲┴╮┬╱   ', '   ╰╯    '] },
 		retrojets: { ink: 'violet', art: ['  ▲ ▲ ▲  ', '  ║ ║ ║  ', ' ╔╩═╤═╩╗ ', ' ╚╗ ◆ ╔╝ ', '  ╰─▼─╯  '] },
 		grounding: { ink: 'teal', art: [' ╭┬┬┬┬┬╮ ', ' ├╳┼ϟ┼╳┤ ', ' ├┼╳┼╳┼┤ ', ' ╰┴┴┬┴┴╯ ', '   ═╧═   '] },
-		lining: { ink: 'violet', art: ['   ╱╲    ', '  ╱╱╲╲   ', '  ╲╲╱╱   ', '   ╲╱    ', '  ════   '] }
+		hammer: { ink: 'coral', art: ['  │ │ ┃  ', '  │ │ ┃  ', ' ╺┷━┷━┻╸ ', '  ╲▓█▓╱  ', '   ╰─╯   '] },
+		ram: { ink: 'teal', art: ['   ╲▼╱   ', '  ─ ✕ ─  ', '  ╱▲▲▲╲  ', ' ▕▓███▓▏ ', '  ╰───╯  '] },
+		bounty: { ink: 'amber', art: ['   ╲▼╱   ', '    ◆    ', '    ╎    ', '  ╲ ◇ ╱  ', '   ╲▁╱   '] },
+		graze: { ink: 'violet', art: ['  •      ', '   ·  ▲  ', '    ·╱█╲ ', '   · ╰─╯ ', '  •      '] },
+		rapidcache: { ink: 'amber', art: [' ╭─────╮ ', ' │╔═R═╗│ ', ' │║▓▓▓║│ ', ' │╚═══╝│ ', ' ╰─┴─┴─╯ '] },
+		spreadcache: { ink: 'coral', art: [' ╭─────╮ ', ' │╔═P═╗│ ', ' │║▓▓▓║│ ', ' │╚═══╝│ ', ' ╰─┴─┴─╯ '] },
+		dashcache: { ink: 'violet', art: [' ╭─────╮ ', ' │╔═D═╗│ ', ' │║▓▓▓║│ ', ' │╚═══╝│ ', ' ╰─┴─┴─╯ '] },
+		patch: { ink: 'teal', art: ['    ┃    ', ' ┌──╂──┐ ', ' │━━╋━━│ ', ' └──╂──┘ ', '    ┃    '] }
 	} satisfies Record<UpgradeId, { ink: string; art: string[] }>;
 </script>
 
@@ -53,9 +58,7 @@
 		place-items: center;
 		aspect-ratio: 1;
 		inline-size: var(--upgrade-icon-size, 4.3em);
-		color: color-mix(in srgb, var(--ink) 47%, #f2e9d3);
-		background: var(--upgrade-icon-ground, radial-gradient(ellipse, color-mix(in srgb, var(--ink) 18%, #191424), #130f18 86%));
-		border: 1px solid var(--upgrade-icon-frame, color-mix(in srgb, var(--ink) 60%, #201725));
+		color: color-mix(in srgb, var(--ink) 55%, var(--cream));
 		box-sizing: border-box;
 		text-shadow: none;
 	}

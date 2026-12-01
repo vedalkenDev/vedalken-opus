@@ -16,7 +16,7 @@ Before enabling the endpoint, apply a Vercel firewall rate-limit rule for `/api/
 
 Configure and test in an isolated preview environment before enabling production. Use a test message only with explicit authorization, verify it arrives in the mailbox and that replying targets the visitor's address, and verify the error path. The Vercel function and SMTP delivery cannot be verified by the ordinary Vite development server alone.
 
-The three variables above are configured for production and for the `prepare/contact-email` preview branch. Production takes effect after the updated site is deployed.
+The three variables above are configured for production and for the `prepare/contact-email` preview branch. Luqmaan confirmed on 1 December 2026 that contact delivery works on the live site.
 
 ## Checks
 

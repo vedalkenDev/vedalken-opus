@@ -72,7 +72,8 @@ async function instrument(page) {
 		const source = JSON.stringify(original.pathname + original.search);
 		await route.fulfill({ contentType: 'text/javascript', body: `
 			export * from ${source};
-			import { createGame as make, step as advance, isPlanetBoss, SHIP_EDGE, W, ZONE_TOP, ZONE_BOTTOM, RING_R } from ${source};
+			import { createGame as make, step as advance, isPlanetBoss, SHIP_EDGE, W, ZONE_TOP, ZONE_BOTTOM, ZONE_MID, RING_R } from ${source};
+			import { sleetX } from '/src/lib/arcade/planets.ts';
 			const qa = window.arcadeQA = { g: null, pilot: false, gate: '', marks: [], bosses: [], planetLosses: 0 };
 			export function createGame(_, mods, hull) {
 				qa.g = make(7, mods, hull);
@@ -100,6 +101,16 @@ async function instrument(page) {
 							x = [SHIP_EDGE, 51, 74, 97, 120, 143, 166, 189, W - SHIP_EDGE]
 								.filter((lane) => attack.pods.every((pod) => pod.hp <= 0 || Math.abs(pod.x - lane) >= 18))
 								.sort((a, b) => Math.abs(a - boss.x) - Math.abs(b - boss.x))[0];
+						}
+						if (attack.kind === 'sleet') {
+							y = ZONE_MID + 20;
+							x = sleetX(attack.lull, attack.dir, y);
+						}
+						if (attack.kind === 'dayside') x = attack.edge - attack.side * 26;
+						if (attack.kind === 'toll') {
+							const { origin, cloud } = attack;
+							y = ZONE_MID;
+							x = origin.x + ((cloud.x - origin.x) * (ZONE_MID - origin.y)) / (cloud.y - origin.y);
 						}
 					}
 				} else {

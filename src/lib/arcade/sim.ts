@@ -4,8 +4,9 @@
  */
 import { chipRock, clearHazards, createHazards, enterWave, hazardPlan, rockAt, sectorBegins, smashRock, stepHazards, touchHazard, ROCK_R, type Hazards } from './hazards.ts';
 import {
-	ANOMALY_WARN, POD_R, PLANETS, createAtmosphere, driftInAtmosphere, isPlanetId, isPlanetWave,
-	planetAttackTouches, stepAtmosphere, stepPlanetMove, withinRing, type Atmosphere, type PlanetId, type PlanetMove
+	ANOMALY_WARN, POD_R, PLANETS, createAtmosphere, driftInAtmosphere, isPlanetId, isPlanetWave, planetAttackTouches,
+	planetCover, stepAtmosphere, stepPlanetMove, swayPlanetBoss, withinRing,
+	type Atmosphere, type PlanetAttack, type PlanetId, type PlanetMove
 } from './planets.ts';
 import { planEncounters, roundModifier, type EncounterPlan } from './rounds.ts';
 import { EVADE_COOLDOWN, EVADE_TIME, FUSE_COOLDOWN, SHIPS, SPLIT_OFFSET, shipFrame, type ShipFrame, type ShipId } from './ships.ts';
@@ -20,6 +21,7 @@ export const END_DELAY = 1.8;
 /** The ship flies only in the lower playfield. */
 export const ZONE_TOP = Math.round(H * 0.6);
 export const ZONE_BOTTOM = H - 24;
+export const ZONE_MID = (ZONE_TOP + ZONE_BOTTOM) / 2;
 /** Half the ship's width: its centre stays this far from the side walls. */
 export const SHIP_EDGE = 15;
 
@@ -403,7 +405,7 @@ export type GameEvent =
 	| { kind: 'lockedAim' }
 	| { kind: 'cometMarked' }
 	| { kind: 'anomaly'; planet: PlanetId }
-	| { kind: 'planetAttack'; planet: PlanetId }
+	| { kind: 'planetAttack'; planet: PlanetId; attack: PlanetAttack['kind'] }
 	| { kind: 'planetGuard' }
 	| { kind: 'lastLight' }
 	| { kind: 'scrapReady' }
@@ -1277,8 +1279,12 @@ function hullDistance(ship: Vec, point: Vec, split: number): number {
 function collide(g: Game) {
 	const boss = g.stage.kind === 'boss' ? g.stage.boss : null;
 	const anomaly = g.atmosphere.anomaly;
-	if (anomaly?.kind === 'condensate' && anomaly.t >= ANOMALY_WARN) {
-		for (const b of g.bullets) if (withinRing(b, anomaly.ring)) b.spent = true;
+	const covers = [
+		anomaly?.kind === 'condensate' && anomaly.t >= ANOMALY_WARN ? anomaly.ring : null,
+		boss && isPlanetBoss(boss) ? planetCover(boss.move) : null
+	];
+	for (const cover of covers) {
+		if (cover) for (const b of g.bullets) if (withinRing(b, cover)) b.spent = true;
 	}
 	for (const b of g.bullets) {
 		if (b.from !== 'player' || b.spent) continue;
@@ -1649,12 +1655,13 @@ function bossStep(g: Game, boss: Boss, dt: number) {
 		default: {
 			if (boss.mood.kind !== 'fighting') return;
 			const prior = boss.move.kind;
-			const move = stepPlanetMove(boss.move, boss.id, boss.phase, boss.beat, fighting ? g.ship : null, dt);
+			const move = stepPlanetMove(boss, fighting ? g.ship : null, dt);
 			boss.move = move;
 			if (prior === 'rest' && move.kind === 'warning') {
 				boss.beat++;
-				g.events.push({ kind: 'planetAttack', planet: boss.id });
+				g.events.push({ kind: 'planetAttack', planet: boss.id, attack: move.attack.kind });
 			}
+			swayPlanetBoss(boss, HOME_Y[boss.id], dt);
 		}
 	}
 }

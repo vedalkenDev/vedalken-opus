@@ -4,7 +4,7 @@
 	import ArcadeEmblem from './ArcadeEmblem.svelte';
 	import { checkpoint, createGame, step, STEP, END_DELAY, planetAt, LORE, BOSS_NAME, BOSS_LORE, WAVES, ROUNDS, LIVES, newcomers, dashReadiness, type DashReadiness, type Game, type Input, type Outcome, type Power, type Reached, type Round, type BossId, type Next } from '#lib/arcade/sim.ts';
 	import { createView, fit, draw, drawAttract, hullPainter, paintHull, type HullPainter, type View } from '#lib/arcade/render.ts';
-	import { PLANETS, isPlanetId, type PlanetId } from '#lib/arcade/planets.ts';
+	import { ATTACK_TELL, PLANETS, isPlanetId, type PlanetId } from '#lib/arcade/planets.ts';
 	import { SECTOR_LORE, SECTOR_NAME, sectorBegins } from '#lib/arcade/hazards.ts';
 	import { CACHE_TELL, GUARDIAN_CACHE, ROUND_MODIFIERS, roundModifier } from '#lib/arcade/rounds.ts';
 	import { SHIPS, SHIP_IDS, type ShipId } from '#lib/arcade/ships.ts';
@@ -703,7 +703,7 @@
 					break;
 				case 'planetAttack':
 					audio.play('banner');
-					said.push(PLANETS[e.planet].tell);
+					said.push(ATTACK_TELL[e.attack]);
 					break;
 				case 'planetGuard':
 					audio.play('blocked');

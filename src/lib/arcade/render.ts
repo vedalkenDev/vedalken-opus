@@ -1,5 +1,5 @@
 import { PLANETS, isPlanetId, type PlanetId } from './planets.ts';
-import { drawAnomaly, drawPlanetAttack, paintPlanet, paintPlanetBoss } from './planet-art.ts';
+import { BODY_H, BODY_W, drawAnomaly, drawPlanetAttack, drawPlanetWeather, paintPlanet, paintPlanetBoss, type BodyFrame, type Stance } from './planet-art.ts';
 /**
  * ASCII canvas renderer for the simulation. Reads a Game, never writes it.
  *
@@ -1027,20 +1027,24 @@ function drawBoss(view: View, g: Game, boss: Boss) {
 			drawManta(view, g, boss, fade);
 			break;
 		default:
-			drawPlanetAttack(ctx, boss.move);
-			planetBody(view, boss.id, boss.x, boss.y, boss.move.kind === 'rest', boss.phase, boss.flash > 0);
+			drawPlanetAttack(ctx, boss.move, view.reduced ? 0 : boss.clock);
+			planetBody(view, boss.id, boss.x, boss.y, boss.move.kind, boss.phase, view.reduced ? 0 : bodyFrame(boss.id, boss.clock), boss.flash > 0);
 	}
 	ctx.globalAlpha = 1;
 }
 
-function planetBody(view: View, id: PlanetId, x: number, y: number, exposed: boolean, phase = 1, hit = false) {
-	const art = cached(view, `planet-body-${id}-${exposed}-${phase}`, 82, 42, (ctx) => {
-		ctx.translate(41, 21);
-		paintPlanetBoss(ctx, id, exposed, phase);
+/** Each body idles at its own pace: the Widow skitters, the Maw breathes, the Bell sways. */
+const IDLE_RATE: Record<PlanetId, number> = { glass: 3, cinder: 1.5, haze: 1.2 };
+const bodyFrame = (id: PlanetId, clock: number): BodyFrame => (Math.floor(clock * IDLE_RATE[id]) % 2 ? 1 : 0);
+
+function planetBody(view: View, id: PlanetId, x: number, y: number, stance: Stance, phase = 1, frame: BodyFrame = 0, hit = false) {
+	const art = cached(view, `planet-body-${id}-${stance}-${phase}-${frame}`, BODY_W, BODY_H, (ctx) => {
+		ctx.translate(BODY_W / 2, BODY_H / 2);
+		paintPlanetBoss(ctx, id, stance, phase, frame);
 	});
 	const ctx = view.ctx;
 	if (hit && !view.reduced) ctx.filter = 'brightness(1.65)';
-	ctx.drawImage(art, x - 41, y - 21, 82, 42);
+	ctx.drawImage(art, x - BODY_W / 2, y - BODY_H / 2, BODY_W, BODY_H);
 	if (hit && !view.reduced) ctx.filter = 'none';
 }
 
@@ -1284,7 +1288,7 @@ function drawBanner(view: View, g: Game) {
 		split(ctx, 'WARNING', W / 2, y, 16, TONES.coral);
 		text(ctx, BOSS_NAME[id].toLowerCase(), W / 2, y + 16, TONES.cream, 9);
 		if (isPlanetId(id)) {
-			planetBody(view, id, W / 2, y + 51, true);
+			planetBody(view, id, W / 2, y + 51, 'rest');
 			text(ctx, BOSS_LORE[id], W / 2, y + 84, TONES.cream, 8);
 			text(ctx, 'Fire during recovery.', W / 2, y + 97, PLANETS[id].ink, 8);
 		} else {
@@ -1347,6 +1351,7 @@ export function draw(view: View, g: Game): void {
 	if (world) {
 		const field = cached(view, `planet-field-${world}`, W, H, (ctx) => paintPlanet(ctx, world));
 		ctx.drawImage(field, 0, 0, W, H);
+		drawPlanetWeather(ctx, world, view.reduced ? 0 : g.time);
 	} else {
 		drawStars(view, view.reduced ? 0 : g.time, g.stage.kind === 'banner' ? 34 : 14);
 		drawOrbit(view);
@@ -1355,7 +1360,7 @@ export function draw(view: View, g: Game): void {
 	const boss = g.stage.kind === 'boss' ? g.stage.boss : null;
 	if (boss) drawBoss(view, g, boss);
 	drawHazards(view, g);
-	if (g.atmosphere.anomaly) drawAnomaly(ctx, g.atmosphere.anomaly);
+	if (g.atmosphere.anomaly) drawAnomaly(ctx, g.atmosphere.anomaly, view.reduced ? 0 : g.time);
 	drawSlots(view, g);
 	drawEnemies(view, g);
 	drawBullets(view, g);

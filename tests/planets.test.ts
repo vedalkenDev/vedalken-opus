@@ -1,10 +1,14 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
-	activePlanet, checkpoint, createGame, isPlanetBoss, SHIP_R, STEP, step, ZONE_BOTTOM, ZONE_TOP,
-	type Bullet, type Enemy, type Game, type Input, type PlanetBoss
+	activePlanet, checkpoint, createGame, isPlanetBoss, SHIP_R, SHIP_SPEED, STEP, step, ZONE_BOTTOM, ZONE_MID, ZONE_TOP,
+	type Bullet, type Enemy, type Game, type Input, type PlanetBoss, type Vec
 } from '../src/lib/arcade/sim.ts';
-import { ANOMALY_WARN, ATTACK_WARN, PLANET_IDS, PLANET_WAVES, type PlanetId } from '../src/lib/arcade/planets.ts';
+import {
+	ANOMALY_WARN, ATTACK_WARN, DAYSIDE_TIME, PLANET_IDS, PLANET_WAVES, SLEET_TIME, planetAttackTouches, sleetX,
+	type PlanetId
+} from '../src/lib/arcade/planets.ts';
+import { SHIPS, SPLIT_OFFSET, shipFrame } from '../src/lib/arcade/ships.ts';
 import { offer, pool, take, type UpgradeId } from '../src/lib/arcade/progress.ts';
 import { parseScores, reachLabel } from '../src/lib/arcade/scores.ts';
 
@@ -45,23 +49,42 @@ function warn(g: Game) {
 	assert.deepEqual(g.hazards.comets, []);
 }
 
-function bossWarning(id: PlanetId, phase: 1 | 2 = 1): { g: Game; boss: PlanetBoss } {
+function bossFight(id: PlanetId): { g: Game; boss: PlanetBoss } {
 	const g = descent(id);
 	g.enemies = [];
 	step(g, idle, STEP);
 	assert.deepEqual(g.stage, { kind: 'banner', next: id, t: 0 });
 	fly(g, 5.25);
 	assert.ok(g.stage.kind === 'boss' && isPlanetBoss(g.stage.boss));
-	const boss = g.stage.boss;
+	return { g, boss: g.stage.boss };
+}
+
+/** Waits for the boss to tell its next attack; `beat` counts the attacks already made. */
+function bossWarning(id: PlanetId, phase: 1 | 2 = 1, beat = 0): { g: Game; boss: PlanetBoss } {
+	const { g, boss } = bossFight(id);
 	boss.phase = phase;
+	boss.beat = beat;
 	for (let i = 0; i < 150 && boss.move.kind === 'rest'; i++) step(g, idle, STEP);
 	assert.equal(boss.id, id);
-	assert.equal(boss.move.kind, 'warning');
+	assert.ok(boss.move.kind === 'warning');
 	assert.equal(g.lives, 3);
 	assert.equal(g.reached, 2);
-	assert.equal(g.events.filter((e) => e.kind === 'planetAttack').length, 1);
+	assert.deepEqual(g.events.filter((e) => e.kind === 'planetAttack'), [{ kind: 'planetAttack', planet: id, attack: boss.move.attack.kind }]);
 	return { g, boss };
 }
+
+/** Stick input toward `to`: full deflection while far, easing in over the last step like a careful player. */
+function steer(g: Game, to: Vec): Input {
+	const reach = SHIP_SPEED * SHIPS[g.frame.id].speed * g.mods.speed * STEP;
+	const axis = (d: number) => Math.max(-1, Math.min(1, d / reach));
+	return { ...idle, x: axis(to.x - g.ship.x), y: axis(to.y - g.ship.y) };
+}
+
+function flyToward(g: Game, seconds: number, to: (g: Game) => Vec) {
+	for (let i = 0; i < Math.ceil(seconds / STEP); i++) step(g, steer(g, to(g)), STEP);
+}
+
+const split = (g: Game) => { g.frame = { id: 'twin', split: true, cooldown: 0 }; };
 
 test('each seed fixes its route before the fight and all six world orders occur', () => {
 	const orders = new Set<string>();
@@ -173,6 +196,121 @@ test('Pale Bell pods travel through marked lanes, can be shot, and leave a safe 
 		fly(g, 2);
 		assert.equal(g.lives, defense === 'none' ? 2 : 3);
 	}
+});
+
+test('planet bosses keep their signature in phase one and alternate it with a world attack in phase two', () => {
+	const signature = { glass: 'rake', cinder: 'craters', haze: 'pods' } as const;
+	const world = { glass: 'sleet', cinder: 'dayside', haze: 'toll' } as const;
+	for (const id of PLANET_IDS) {
+		for (const [phase, beat, kind] of [[1, 1, signature[id]], [2, 1, world[id]], [2, 2, signature[id]]] as const) {
+			const { boss } = bossWarning(id, phase, beat);
+			assert.ok(boss.move.kind === 'warning');
+			assert.equal(boss.move.attack.kind, kind, `${id} phase ${phase} beat ${beat}`);
+		}
+	}
+});
+
+test('Glass Widow sleet leans with its wind and leaves one lull that fits split hulls', () => {
+	// Beats 1 and 3 blow opposite ways; from the centre both put the lull beside the left wall.
+	for (const beat of [1, 3]) {
+		for (const route of ['lull', 'plumb', 'lane'] as const) {
+			const { g, boss } = bossWarning('glass', 2, beat);
+			assert.ok(boss.move.kind === 'warning' && boss.move.attack.kind === 'sleet');
+			const { lanes, lull, dir } = boss.move.attack;
+			assert.ok(!lanes.includes(lull));
+			if (route !== 'lane') split(g);
+			const lane = lanes.reduce((a, b) => (Math.abs(a - g.ship.x) < Math.abs(b - g.ship.x) ? a : b));
+			// 'plumb' reads the lull's position but not its lean, standing low where the lean is widest.
+			const target = (g: Game): Vec => {
+				if (route === 'lull') return { x: sleetX(lull, dir, ZONE_MID + 20), y: ZONE_MID + 20 };
+				if (route === 'plumb') return { x: lull, y: g.ship.y };
+				return { x: sleetX(lane, dir, g.ship.y), y: g.ship.y };
+			};
+			flyToward(g, ATTACK_WARN - 0.05, target);
+			assert.equal(g.lives, 3, 'the falling lines are only a tell');
+			flyToward(g, SLEET_TIME + 0.1, target);
+			assert.equal(g.lives, route === 'lull' ? 3 : 2, `beat ${beat} ${route}`);
+			assert.equal(boss.move.kind, 'rest');
+		}
+	}
+});
+
+test('Cinder Maw turns its dayside on the player, and the slowest hulls can cross to night', () => {
+	for (const hull of ['heavy', 'twin'] as const) {
+		for (const cross of [false, true]) {
+			const { g, boss } = bossWarning('cinder', 2, 1);
+			assert.ok(boss.move.kind === 'warning' && boss.move.attack.kind === 'dayside');
+			const attack = boss.move.attack;
+			assert.ok(planetAttackTouches({ kind: 'strike', t: 0, attack }, g.ship), 'the dayside covers where the player stands');
+			if (hull === 'twin') split(g);
+			else g.frame = shipFrame('heavy');
+			const night = attack.edge - attack.side * (SHIP_R + 2 + (hull === 'twin' ? SPLIT_OFFSET : 0));
+			const target = (g: Game): Vec => ({ x: cross ? night : g.ship.x, y: g.ship.y });
+			flyToward(g, ATTACK_WARN - 0.05, target);
+			assert.equal(g.lives, 3);
+			flyToward(g, DAYSIDE_TIME + 0.1, target);
+			assert.equal(g.lives, cross ? 3 : 2, `${hull} ${cross ? 'crossed' : 'stayed'}`);
+			assert.equal(boss.move.kind, 'rest');
+		}
+	}
+});
+
+test('Pale Bell hangs still to toll, and its cloud shades split hulls and blocks fire only while it rings', () => {
+	for (const route of ['shade', 'stay'] as const) {
+		const { g, boss } = bossWarning('haze', 2, 1);
+		assert.ok(boss.move.kind === 'warning' && boss.move.attack.kind === 'toll');
+		const { origin, cloud } = boss.move.attack;
+		const hang = boss.x;
+		assert.equal(origin.x, hang, 'the toll starts where the bell hangs');
+		split(g);
+		// The shade the telegraph labels: the line from the clapper through the cloud, at mid-zone.
+		const shade = { x: origin.x + ((cloud.x - origin.x) * (ZONE_MID - origin.y)) / (cloud.y - origin.y), y: ZONE_MID };
+		const target = (g: Game): Vec => (route === 'shade' ? shade : { x: g.ship.x, y: g.ship.y });
+		flyToward(g, ATTACK_WARN - 0.05, target);
+		assert.equal(g.lives, 3);
+		const early = bullet(cloud.x, cloud.y);
+		g.bullets.push(early);
+		step(g, steer(g, target(g)), STEP);
+		assert.ok(g.bullets.includes(early), 'the cloud is only a tell before the toll');
+		g.bullets = [];
+		flyToward(g, 0.05, target);
+		assert.equal(boss.move.kind, 'strike');
+		const blocked = [bullet(cloud.x, cloud.y), bullet(cloud.x, cloud.y, 'enemy')];
+		g.bullets.push(...blocked);
+		step(g, steer(g, target(g)), STEP);
+		assert.ok(blocked.every((b) => !g.bullets.includes(b)), 'the ringing cloud stops fire from both sides');
+		for (let i = 0; i < 180 && boss.move.kind === 'strike'; i++) {
+			assert.equal(boss.x, hang);
+			step(g, steer(g, target(g)), STEP);
+		}
+		assert.equal(boss.move.kind, 'rest');
+		assert.equal(g.lives, route === 'shade' ? 3 : 2, route);
+		fly(g, 0.5);
+		assert.notEqual(boss.x, hang, 'the bell swings again between tolls');
+	}
+});
+
+test('planet bosses sway as their worlds move and carry their hit area with them', () => {
+	const spread = { glass: 0, cinder: 0, haze: 0 };
+	for (const id of PLANET_IDS) {
+		const { g, boss } = bossFight(id);
+		let low = boss.x;
+		let high = boss.x;
+		// The opening rest is the shortest one; stay inside it.
+		for (let i = 0; i < 70; i++) {
+			step(g, idle, STEP);
+			low = Math.min(low, boss.x);
+			high = Math.max(high, boss.x);
+		}
+		assert.equal(boss.move.kind, 'rest');
+		spread[id] = high - low;
+		const hp = boss.hp;
+		g.bullets.push(bullet(boss.x, boss.y));
+		step(g, idle, STEP);
+		assert.ok(boss.hp < hp, `${id} takes a hit where it is drawn`);
+	}
+	assert.ok(spread.glass > 20 && spread.haze > 20, JSON.stringify(spread));
+	assert.ok(spread.cinder > 5 && spread.cinder < spread.glass * 0.6, 'the tidally locked Maw only rocks');
 });
 
 test('the six refits are available without spending stardust, each has a run cap, and exhausted choices leave the pool', () => {

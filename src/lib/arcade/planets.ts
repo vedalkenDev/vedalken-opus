@@ -1,4 +1,4 @@
-import { H, SHIP_EDGE, SHIP_R, W, ZONE_BOTTOM, ZONE_TOP, type Vec } from './sim.ts';
+import { H, SHIP_EDGE, SHIP_R, W, ZONE_BOTTOM, ZONE_MID, ZONE_TOP, type Vec } from './sim.ts';
 
 export const PLANET_WAVES = [2, 5, 8] as const;
 export type PlanetWave = (typeof PLANET_WAVES)[number];
@@ -78,34 +78,85 @@ export function stepAtmosphere(a: Atmosphere, id: PlanetId, ship: Vec | null, dt
 export type Pod = Vec & { hp: number };
 export type PlanetAttack =
 	| { kind: 'rake'; dir: Direction; gap: number; halfGap: number }
+	/** Glass rain slanted by the wind. Lanes are x at ZONE_MID; `lull` is the lane the storm leaves out. */
+	| { kind: 'sleet'; dir: Direction; lanes: number[]; lull: number }
 	| { kind: 'craters'; rings: [Ring, ...Ring[]] }
-	| { kind: 'pods'; pods: Pod[]; speed: number };
+	/** The tidally locked dayside flares over the ship's half. `edge` is the terminator; `side` is the burning half. */
+	| { kind: 'dayside'; side: Direction; edge: number }
+	| { kind: 'pods'; pods: Pod[]; speed: number }
+	/** A ring of sound spreads from the bell. Only the cloud's shadow stays quiet. */
+	| { kind: 'toll'; origin: Vec; cloud: Ring };
 
 export type PlanetMove =
 	| { kind: 'rest'; t: number }
 	| { kind: 'warning' | 'strike'; t: number; attack: PlanetAttack };
 
+/** What the planet's attacks need from its boss. */
+export type PlanetBody = Vec & { id: PlanetId; phase: 1 | 2; beat: number; move: PlanetMove };
+
 export const ATTACK_WARN = 1.2;
 export const RAKE_TIME = 1.5;
 export const RAKE_HALF = 9;
+export const SLEET_TIME = 0.9;
+export const SLEET_HALF = 7;
+/** Horizontal lean of the glass rain per pixel of height. */
+export const SLEET_LEAN = 0.5;
+const SLEET_GAP = 40;
 export const CRATER_TIME = 0.68;
+export const DAYSIDE_TIME = 0.8;
 export const POD_R = 10;
+export const TOLL_SPEED = 170;
+export const TOLL_HALF = 5;
+/** The clapper hangs this far below the bell's centre. */
+const TOLL_DROP = 16;
+/** The cloud floats this far above the flight zone. */
+const CLOUD_LIFT = 26;
+const CLOUD_R = 18;
 
-export function prepareAttack(id: PlanetId, ship: Vec, phase: 1 | 2, beat: number): PlanetAttack {
-	const dir = beat % 2 === 0 ? 1 : -1;
-	switch (id) {
+/** What the announcer says when each attack is marked. */
+export const ATTACK_TELL: Record<PlanetAttack['kind'], string> = {
+	rake: PLANETS.glass.tell,
+	sleet: 'Glass rain leans with the wind. Stand in the slanted lull.',
+	craters: PLANETS.cinder.tell,
+	dayside: 'The dayside flares. Cross the line to the night side.',
+	pods: PLANETS.haze.tell,
+	toll: 'The bell tolls. Shelter in the shadow of the cloud.'
+};
+
+export function prepareAttack(boss: PlanetBody, ship: Vec): PlanetAttack {
+	const { phase, beat } = boss;
+	// Phase two alternates the signature attack with a second one; a rake and the sleet after it share one wind.
+	const second = phase === 2 && beat % 2 === 1;
+	const dir: Direction = Math.floor(beat / phase) % 2 === 0 ? 1 : -1;
+	const away: Direction = ship.x < W / 2 ? 1 : -1;
+	switch (boss.id) {
 		case 'glass': {
+			if (second) {
+				const k = clamp(Math.round((ship.x + away * 64 - W / 2) / SLEET_GAP), -2, 2);
+				const lanes: number[] = [];
+				for (let i = -4; i <= 4; i++) if (i !== k) lanes.push(W / 2 + i * SLEET_GAP);
+				return { kind: 'sleet', dir, lanes, lull: W / 2 + k * SLEET_GAP };
+			}
 			const halfGap = phase === 1 ? 23 : 19;
-			const gap = ship.y < (ZONE_TOP + ZONE_BOTTOM) / 2 ? ZONE_BOTTOM - halfGap : ZONE_TOP + halfGap;
+			const gap = ship.y < ZONE_MID ? ZONE_BOTTOM - halfGap : ZONE_TOP + halfGap;
 			return { kind: 'rake', dir, gap, halfGap };
 		}
 		case 'cinder': {
+			if (second) return { kind: 'dayside', side: away === 1 ? -1 : 1, edge: clamp(ship.x + away * 56, 70, W - 70) };
 			const radius = 27;
 			const rings: [Ring, ...Ring[]] = [{ x: ship.x, y: ship.y, radius }];
-			if (phase === 2) rings.push({ x: ship.x + (ship.x < W / 2 ? 72 : -72), y: ship.y, radius });
+			if (phase === 2) rings.push({ x: ship.x + away * 72, y: ship.y, radius });
 			return { kind: 'craters', rings };
 		}
 		case 'haze': {
+			if (second) {
+				// The cloud sits on the line from the clapper to a shelter point across the zone.
+				const origin = { x: boss.x, y: boss.y + TOLL_DROP };
+				const shelter = clamp(ship.x + away * 70, 44, W - 44);
+				const y = ZONE_TOP - CLOUD_LIFT;
+				const u = (y - origin.y) / (ZONE_MID - origin.y);
+				return { kind: 'toll', origin, cloud: { x: origin.x + (shelter - origin.x) * u, y, radius: CLOUD_R } };
+			}
 			const lanes = [28, 74, 120, 166, 212];
 			const open = beat % 3 + 1;
 			const pods = lanes.filter((_, i) => i !== open).map((x) => ({ x, y: 118, hp: phase }));
@@ -119,11 +170,36 @@ export function rakeX(attack: Extract<PlanetAttack, { kind: 'rake' }>, t: number
 	return attack.dir === 1 ? x : W - x;
 }
 
-export function stepPlanetMove(move: PlanetMove, id: PlanetId, phase: 1 | 2, beat: number, ship: Vec | null, dt: number): PlanetMove {
+/** Where a sleet lane crosses height `y`. */
+export const sleetX = (lane: number, dir: Direction, y: number) => lane + dir * SLEET_LEAN * (y - ZONE_MID);
+const SLEET_COS = 1 / Math.hypot(1, SLEET_LEAN);
+
+/** How far the toll's front has spread. */
+export const tollRadius = (t: number) => t * TOLL_SPEED;
+
+/** True when the cloud stands between the clapper and `p`, with the whole hull inside its shadow. */
+export function inTollShadow(attack: Extract<PlanetAttack, { kind: 'toll' }>, p: Vec, hull = SHIP_R): boolean {
+	const { origin, cloud } = attack;
+	const toCloud = Math.hypot(cloud.x - origin.x, cloud.y - origin.y);
+	const toShip = Math.hypot(p.x - origin.x, p.y - origin.y);
+	if (toShip <= toCloud + cloud.radius) return false;
+	const half = Math.asin(cloud.radius / toCloud) - Math.asin(Math.min(1, hull / toShip));
+	const off = Math.atan2(p.x - origin.x, p.y - origin.y) - Math.atan2(cloud.x - origin.x, cloud.y - origin.y);
+	return Math.abs(off) < half;
+}
+
+/** The front has passed every point the ship can reach. */
+function tollDone(attack: Extract<PlanetAttack, { kind: 'toll' }>, t: number): boolean {
+	const { x, y } = attack.origin;
+	return tollRadius(t) > Math.hypot(Math.max(x, W - x), ZONE_BOTTOM - y) + TOLL_HALF + SHIP_R;
+}
+
+export function stepPlanetMove(boss: PlanetBody, ship: Vec | null, dt: number): PlanetMove {
+	const move = boss.move;
 	move.t += dt;
 	if (move.kind === 'rest') {
-		return ship && move.t >= (phase === 1 ? 2.25 : 1.9)
-			? { kind: 'warning', t: 0, attack: prepareAttack(id, ship, phase, beat) }
+		return ship && move.t >= (boss.phase === 1 ? 2.25 : 1.9)
+			? { kind: 'warning', t: 0, attack: prepareAttack(boss, ship) }
 			: move;
 	}
 	if (move.kind === 'warning') return move.t >= ATTACK_WARN ? { ...move, kind: 'strike', t: 0 } : move;
@@ -133,12 +209,21 @@ export function stepPlanetMove(move: PlanetMove, id: PlanetId, phase: 1 | 2, bea
 		case 'rake':
 			if (move.t < RAKE_TIME) return move;
 			break;
+		case 'sleet':
+			if (move.t < SLEET_TIME) return move;
+			break;
 		case 'craters':
 			if (move.t < CRATER_TIME) return move;
+			break;
+		case 'dayside':
+			if (move.t < DAYSIDE_TIME) return move;
 			break;
 		case 'pods':
 			for (const pod of attack.pods) pod.y += attack.speed * dt;
 			if (attack.pods.some((pod) => pod.hp > 0 && pod.y - POD_R <= H)) return move;
+			break;
+		case 'toll':
+			if (!tollDone(attack, move.t)) return move;
 			break;
 	}
 	return { kind: 'rest', t: 0 };
@@ -151,10 +236,50 @@ export function planetAttackTouches(move: PlanetMove, ship: Vec): boolean {
 		case 'rake':
 			return ship.y >= ZONE_TOP - SHIP_R && Math.abs(ship.x - rakeX(attack, move.t)) < RAKE_HALF + SHIP_R
 				&& Math.abs(ship.y - attack.gap) + SHIP_R > attack.halfGap;
+		case 'sleet':
+			return attack.lanes.some((lane) => Math.abs(ship.x - sleetX(lane, attack.dir, ship.y)) * SLEET_COS < SLEET_HALF + SHIP_R);
 		case 'craters':
 			return attack.rings.some((ring) => withinRing(ship, ring, SHIP_R));
+		case 'dayside':
+			return attack.side === -1 ? ship.x - SHIP_R < attack.edge : ship.x + SHIP_R > attack.edge;
 		case 'pods':
 			return attack.pods.some((pod) => pod.hp > 0 && withinRing(ship, { ...pod, radius: POD_R }, SHIP_R));
+		case 'toll': {
+			const front = Math.hypot(ship.x - attack.origin.x, ship.y - attack.origin.y) - tollRadius(move.t);
+			return Math.abs(front) < TOLL_HALF + SHIP_R && !inTollShadow(attack, ship);
+		}
+	}
+}
+
+/** The toll's cloud stops fire from either side while the bell rings, like condensate. */
+export const planetCover = (move: PlanetMove): Ring | null =>
+	move.kind === 'strike' && move.attack.kind === 'toll' ? move.attack.cloud : null;
+
+/**
+ * Each boss moves the way its world does. Every pose is (W/2, home) at drift 0, so the arrival never jumps,
+ * and only the position changes: the hit ellipse travels with the body it covers.
+ */
+export function swayPlanetBoss(boss: PlanetBody & { drift: number }, home: number, dt: number): void {
+	const pace = boss.phase === 2 ? 1.3 : 1;
+	switch (boss.id) {
+		case 'glass':
+			// The Widow rides the jet stream from wall to wall.
+			boss.drift += dt * 0.75 * pace;
+			boss.x = W / 2 + Math.sin(boss.drift) * 38;
+			boss.y = home + Math.sin(boss.drift * 2) * 3;
+			return;
+		case 'cinder':
+			// The tidally locked Maw only rocks in place.
+			boss.drift += dt * 0.5 * pace;
+			boss.x = W / 2 + Math.sin(boss.drift) * 20;
+			boss.y = home + Math.sin(boss.drift * 3) * 2.5;
+			return;
+		case 'haze':
+			// The bell swings between tolls and hangs still while it rings, so the toll's origin is where it hangs.
+			if (boss.move.kind === 'rest') boss.drift += dt * 0.9 * pace;
+			boss.x = W / 2 + Math.sin(boss.drift) * 42;
+			boss.y = home - Math.sin(boss.drift) ** 2 * 5;
+			return;
 	}
 }
 

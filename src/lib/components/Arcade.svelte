@@ -2,7 +2,7 @@
 	import { onMount, tick } from 'svelte';
 	import UpgradeIcon from './UpgradeIcon.svelte';
 	import ArcadeEmblem from './ArcadeEmblem.svelte';
-	import { checkpoint, createGame, step, STEP, END_DELAY, planetAt, LORE, BOSS_NAME, BOSS_LORE, WAVES, ROUNDS, LIVES, newcomers, type Game, type Input, type Outcome, type Power, type Reached, type Round, type BossId, type Next } from '#lib/arcade/sim.ts';
+	import { checkpoint, createGame, step, STEP, END_DELAY, planetAt, LORE, BOSS_NAME, BOSS_LORE, WAVES, ROUNDS, LIVES, newcomers, dashReadiness, type DashReadiness, type Game, type Input, type Outcome, type Power, type Reached, type Round, type BossId, type Next } from '#lib/arcade/sim.ts';
 	import { createView, fit, draw, drawAttract, hullPainter, paintHull, type HullPainter, type View } from '#lib/arcade/render.ts';
 	import { PLANETS, isPlanetId, type PlanetId } from '#lib/arcade/planets.ts';
 	import { SECTOR_LORE, SECTOR_NAME, sectorBegins } from '#lib/arcade/hazards.ts';
@@ -101,8 +101,7 @@
 	let selectedShip = $derived(progress.fleet?.selected ?? 'basic');
 	let splitActive = $state(false);
 	let actionReady = $state(true);
-	let dashState = $state<'unavailable' | 'ready' | 'cooling'>('unavailable');
-	let flightHeading = { x: 0, y: -1 };
+	let dash = $state.raw<DashReadiness>({ kind: 'unavailable' });
 	let shipAction = $derived(selectedShip === 'twin' ? (splitActive ? 'Fuse' : 'Split') : selectedShip === 'dodger' ? 'Evade' : '');
 	/** This run's picks and the offer waiting on the pilot, if any. Both reset with every run. */
 	let picks = $state<Picks>({});
@@ -360,8 +359,7 @@
 		seenOffers.clear();
 		splitActive = false;
 		actionReady = true;
-		dashState = 'unavailable';
-		flightHeading = { x: 0, y: -1 };
+		dash = { kind: 'unavailable' };
 		acc = 0;
 		last = performance.now();
 		clearInput();
@@ -640,7 +638,6 @@
 		if (held.has('right')) x += 1;
 		if (held.has('up')) y -= 1;
 		if (held.has('down')) y += 1;
-		if (x || y) flightHeading = { x, y };
 		return { x, y, fire: touch || held.has('fire') };
 	}
 
@@ -792,10 +789,8 @@
 				cleared = game.events.findLast((e) => e.kind === 'formationCleared')?.round;
 			}
 			drain(game);
-			const evading = game.frame.id === 'dodger' && game.frame.evade > 0;
-			dashState = game.mods.boost || game.powers.dash.level
-				? game.dash.cooldown <= 0 && !evading ? 'ready' : 'cooling'
-				: 'unavailable';
+			const readiness = dashReadiness(game);
+			if (readiness.kind !== dash.kind || 'side' in readiness || 'charge' in readiness) dash = readiness;
 			if (game.frame.id === 'dodger' || game.frame.id === 'twin') {
 				actionReady = game.frame.cooldown <= 0 && (game.frame.id !== 'dodger' || game.dash.remaining <= 0);
 			}
@@ -965,7 +960,6 @@
 		stick.x = (dx / stick.r) * k;
 		stick.y = (dy / stick.r) * k;
 		const direction = m < 0.35 ? null : Math.abs(dx) > Math.abs(dy) ? (dx < 0 ? 'left' : 'right') : (dy < 0 ? 'up' : 'down');
-		if (direction) flightHeading = { x: stick.x, y: stick.y };
 		if (direction && direction !== stickDirection && stickDirection === null) directionTap(direction);
 		stickDirection = direction;
 	}
@@ -984,6 +978,20 @@
 
 	function stickUp(e: PointerEvent) {
 		if (e.pointerId === stick.id) releaseStick();
+	}
+
+	function dashToward(side: -1 | 1) {
+		if (experience.kind === 'playing' && dash.kind === 'ready') pendingDash = { x: side, y: 0 };
+	}
+
+	/** Bumpers fire on press so a thumb gets the dash at once; a pointer's later click is ignored. */
+	function bumperDown(e: PointerEvent, side: -1 | 1) {
+		e.preventDefault();
+		dashToward(side);
+	}
+
+	function bumperClick(e: MouseEvent, side: -1 | 1) {
+		if (e.detail === 0) dashToward(side);
 	}
 
 	function onCancel(e: Event) {
@@ -1109,6 +1117,25 @@
 	</ul>
 {/snippet}
 
+{#snippet bumper(side: -1 | 1)}
+	<button
+		type="button"
+		class="bumper"
+		data-side={side < 0 ? 'left' : 'right'}
+		data-dash={dash.kind === 'dashing' ? (dash.side === side ? 'lit' : 'cooling') : dash.kind}
+		style:--charge={dash.kind === 'cooling' ? dash.charge : dash.kind === 'dashing' ? 0 : 1}
+		aria-label={side < 0 ? 'Dash left' : 'Dash right'}
+		aria-disabled={dash.kind !== 'ready'}
+		onpointerdown={(e) => bumperDown(e, side)}
+		onclick={(e) => bumperClick(e, side)}
+	>
+		<svg viewBox="0 0 24 24" aria-hidden="true">
+			<path d={side < 0 ? 'M12 4 4 12l8 8M20 4l-8 8 8 8' : 'M12 4l8 8-8 8M4 4l8 8-8 8'} />
+		</svg>
+		<span class="charge" aria-hidden="true"></span>
+	</button>
+{/snippet}
+
 <dialog
 	bind:this={dialog}
 	class="arcade"
@@ -1162,7 +1189,7 @@
 							<summary>Flight controls</summary>
 							{#if touch}
 								<p>Drag to fly · Auto-fire</p>
-								<p>Collect D, then tap Dash or double-flick.</p>
+								<p>Collect D, then tap a chevron beside the stick or double-flick to dash.</p>
 							{:else}
 								<p>Arrows or WASD to fly · Space to fire</p>
 								<p>Collect D, then double-tap a direction to dash.</p>
@@ -1396,23 +1423,21 @@
 	</div>
 
 	<footer class="foot">
-		<div class="stick" bind:this={stickEl} class:live={touch && experience.kind === 'playing'} aria-hidden="true">
-			<span class="knob" style:transform="translate({knob.x}px, {knob.y}px)"></span>
+		<div class="pad">
+			{#if experience.kind === 'playing' && touch}{@render bumper(-1)}{/if}
+			<div class="stick" bind:this={stickEl} class:live={touch && experience.kind === 'playing'} aria-hidden="true">
+				<span class="knob" style:transform="translate({knob.x}px, {knob.y}px)"></span>
+			</div>
+			{#if experience.kind === 'playing' && touch}{@render bumper(1)}{/if}
 		</div>
 		{#if experience.kind === 'playing' && touch}
 			<div class="flight-actions">
-				{#if dashState !== 'unavailable'}
-					<button type="button" class="ship-action" aria-disabled={dashState !== 'ready'} aria-label={dashState === 'cooling' ? 'Dash · cooling' : undefined}
-						onclick={() => { if (dashState === 'ready') pendingDash = flightHeading; }}>
-						Dash{#if dashState === 'cooling'} <span aria-hidden="true">◷</span>{/if}
-					</button>
-				{/if}
+				<button type="button" class="flight-pause" onclick={pause}>Pause</button>
 				{#if shipAction}
 					<button class="ship-action" type="button" aria-disabled={!actionReady} aria-label={!actionReady ? `${shipAction} · cooling` : undefined} onclick={() => { if (actionReady) pendingSpecial = true; }}>
 						{shipAction}{#if !actionReady} <span aria-hidden="true">◷</span>{/if}
 					</button>
 				{/if}
-				<button type="button" class="flight-pause" onclick={pause}>Pause</button>
 			</div>
 		{/if}
 		{#if !touch}
@@ -2713,17 +2738,33 @@
 		box-shadow: none;
 	}
 
+	/* Portrait: pause | dash pad | ship action, with the stick at the centre of the pad. */
 	.touch[data-phase='playing'] .foot {
-		justify-content: space-between;
+		display: grid;
+		grid-template-columns: 1fr auto 1fr;
+		align-items: center;
 		gap: 0.5rem;
 		padding-inline: clamp(0.45rem, 3vw, 1rem);
 	}
 
-	.flight-actions {
+	.pad { display: contents; }
+
+	.touch[data-phase='playing'] .pad {
+		grid-column: 2;
 		display: flex;
-		justify-content: end;
-		gap: 0.35rem;
+		align-items: stretch;
+		gap: 0.4rem;
 	}
+
+	.touch[data-phase='playing'] :is(.pad, .flight-actions) {
+		-webkit-user-select: none;
+		user-select: none;
+		-webkit-touch-callout: none;
+	}
+
+	.touch[data-phase='playing'] .flight-actions { display: contents; }
+	.touch[data-phase='playing'] .flight-pause { grid-area: 1 / 1; justify-self: start; }
+	.touch[data-phase='playing'] .flight-actions .ship-action { grid-area: 1 / 3; justify-self: end; }
 
 	.flight-actions button {
 		min-width: 44px;
@@ -2743,7 +2784,79 @@
 	}
 
 	.ship-action[aria-disabled='true'] { color: var(--muted); border-style: dashed; }
-	.flight-actions button:focus-visible { outline: 2px solid var(--cream); outline-offset: 2px; }
+	:is(.flight-actions button, .bumper):focus-visible { outline: 2px solid var(--cream); outline-offset: 2px; }
+
+	/* Dash bumpers: dim and dashed until a dash is held, teal and solid when ready, amber for the burst itself. */
+	.bumper {
+		position: relative;
+		display: grid;
+		place-items: center;
+		inline-size: 3rem;
+		min-block-size: 44px;
+		padding: 0;
+		border: 1px dashed color-mix(in srgb, var(--cream) 28%, transparent);
+		background: var(--ground);
+		color: var(--muted);
+		touch-action: none;
+		-webkit-tap-highlight-color: transparent;
+		transition:
+			border-color 240ms cubic-bezier(0.16, 1, 0.3, 1),
+			background-color 240ms cubic-bezier(0.16, 1, 0.3, 1),
+			color 240ms cubic-bezier(0.16, 1, 0.3, 1);
+	}
+
+	.bumper svg {
+		inline-size: 1.65rem;
+		block-size: 1.65rem;
+		fill: none;
+		stroke: currentColor;
+		stroke-width: 2.25;
+		stroke-linecap: square;
+		opacity: 0.38;
+		transition:
+			opacity 240ms cubic-bezier(0.16, 1, 0.3, 1),
+			transform 220ms cubic-bezier(0.16, 1, 0.3, 1);
+	}
+
+	.charge {
+		position: absolute;
+		inset-inline: 7px;
+		inset-block-end: 6px;
+		block-size: 2px;
+		background: var(--teal);
+		opacity: 0;
+		transform: scaleX(var(--charge, 1));
+	}
+
+	.bumper[data-side='left'] .charge { transform-origin: right; }
+	.bumper[data-side='right'] .charge { transform-origin: left; }
+
+	.bumper[data-dash='cooling'] { border-color: color-mix(in srgb, var(--teal) 55%, transparent); }
+	.bumper[data-dash='cooling'] svg { opacity: 0.55; }
+	.bumper[data-dash='cooling'] .charge { opacity: 1; }
+
+	.bumper[data-dash='ready'] {
+		border-style: solid;
+		border-color: var(--teal);
+		background: color-mix(in srgb, var(--teal) 14%, var(--ground));
+		color: var(--cream);
+	}
+
+	.bumper[data-dash='ready'] svg { opacity: 1; }
+
+	.bumper[data-dash='lit'] {
+		border-style: solid;
+		border-color: var(--amber);
+		background: color-mix(in srgb, var(--amber) 24%, var(--ground));
+		color: var(--amber);
+		transition-duration: 0ms;
+	}
+
+	.bumper[data-dash='lit'] svg { opacity: 1; transition-duration: 0ms; }
+	@media (prefers-reduced-motion: no-preference) {
+		.bumper[data-dash='lit'][data-side='left'] svg { transform: translateX(-4px); }
+		.bumper[data-dash='lit'][data-side='right'] svg { transform: translateX(4px); }
+	}
 
 	@media (orientation: landscape) {
 		.arcade.touch[open][data-phase='playing'] {
@@ -2759,14 +2872,16 @@
 		.touch[data-phase='playing'] .screen { width: min(100cqw, 75cqh); aspect-ratio: 3 / 4; }
 		.touch[data-phase='playing'] .foot { display: contents; }
 
-		.touch[data-phase='playing'] .stick {
+		.touch[data-phase='playing'] .pad {
 			grid-area: 1 / 1;
 			align-self: end;
 			justify-self: center;
 			margin-block-end: clamp(0.65rem, 5dvh, 1.5rem);
 		}
 
-		.flight-actions {
+		.touch[data-phase='playing'] .flight-actions {
+			display: flex;
+			gap: 0.35rem;
 			grid-area: 1 / 3;
 			align-self: end;
 			justify-self: center;

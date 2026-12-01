@@ -512,7 +512,8 @@ export type Game = {
 	particles: Particle[];
 	powers: Record<Power, { level: number; remaining: number }>;
 	drops: (Vec & { power: Power })[];
-	dash: { direction: Vec; remaining: number; cooldown: number };
+	/** `period` is the cooldown the last dash started, so its recharge can be shown as a fraction. */
+	dash: { direction: Vec; remaining: number; cooldown: number; period: number };
 	mods: Mods;
 	/** Shield charges left this wave. */
 	shield: number;
@@ -576,7 +577,7 @@ export function createGame(seed = 1, mods: Mods = baseMods(), id: ShipId = 'basi
 		particles: [],
 		powers: { rapid: { level: 0, remaining: 0 }, spread: { level: 0, remaining: 0 }, dash: { level: 0, remaining: 0 } },
 		drops: [],
-		dash: { direction: { x: 0, y: 0 }, remaining: 0, cooldown: 0 },
+		dash: { direction: { x: 0, y: 0 }, remaining: 0, cooldown: 0, period: 1 },
 		mods,
 		shield: mods.shields,
 		intercept: mods.pointDefense,
@@ -755,6 +756,23 @@ export function step(g: Game, input: Input, dt: number): void {
 		p.life -= dt;
 	}
 	g.particles = g.particles.filter((p) => p.life > 0);
+}
+
+export type DashReadiness =
+	| { kind: 'unavailable' }
+	| { kind: 'ready' }
+	| { kind: 'dashing'; side: -1 | 0 | 1 }
+	| { kind: 'cooling'; charge: number };
+
+/** Whether a dash input this step would fire, read from the same state `shipStep` checks. */
+export function dashReadiness(g: Game): DashReadiness {
+	if (!g.mods.boost && !g.powers.dash.level) return { kind: 'unavailable' };
+	if (g.dash.remaining > 0) return { kind: 'dashing', side: Math.sign(g.dash.direction.x) as -1 | 0 | 1 };
+	const evading = g.frame.id === 'dodger' && g.frame.evade > 0;
+	if (g.dash.cooldown > 0 || evading || g.ship.kind !== 'alive' || g.stage.kind === 'ended') {
+		return { kind: 'cooling', charge: clamp(1 - g.dash.cooldown / g.dash.period, 0, 1) };
+	}
+	return { kind: 'ready' };
 }
 
 function announce(g: Game, next: Next) {
@@ -1053,6 +1071,7 @@ function shipStep(g: Game, input: Input, dt: number) {
 			g.dash.direction = { x: input.dash.x / length, y: input.dash.y / length };
 			g.dash.remaining = DASH_TIME + g.mods.dashLength;
 			g.dash.cooldown = g.powers.dash.level ? 1.2 - g.powers.dash.level * 0.2 : 1.6;
+			g.dash.period = g.dash.cooldown;
 		}
 	}
 	const dashing = g.dash.remaining > 0;

@@ -1,0 +1,5387 @@
+{
+  "viewport": "390x844",
+  "motion": "normal",
+  "checks": {
+    "targets >= 44px": {
+      "ok": true,
+      "detail": {
+        "left": [
+          48,
+          70.796875
+        ],
+        "right": [
+          48,
+          70.796875
+        ]
+      }
+    },
+    "bumpers symmetric about the stick": {
+      "ok": true
+    },
+    "stick centred in viewport": {
+      "ok": true,
+      "detail": {
+        "stickMid": 195,
+        "half": 195
+      }
+    },
+    "controls inside the viewport": {
+      "ok": true
+    },
+    "no horizontal page scroll": {
+      "ok": true,
+      "detail": 390
+    },
+    "no overlapping controls": {
+      "ok": true
+    },
+    "unavailable: both dim and aria-disabled": {
+      "ok": true
+    },
+    "unavailable: a tap does not dash": {
+      "ok": true,
+      "detail": {
+        "remaining": 0,
+        "cooldown": 0,
+        "dir": {
+          "x": 0,
+          "y": 0
+        },
+        "power": 0,
+        "boost": false
+      }
+    },
+    "pickup: both ready": {
+      "ok": true,
+      "detail": [
+        "ready",
+        "ready"
+      ]
+    },
+    "left press dashes left": {
+      "ok": true,
+      "detail": {
+        "from": 120,
+        "to": 73.78
+      }
+    },
+    "left press lights only the left chevron": {
+      "ok": true
+    },
+    "lit chevron shows for at least 100ms": {
+      "ok": true
+    },
+    "lit chevron nudges outward": {
+      "ok": true,
+      "detail": "matrix(1, 0, 0, 1, -4, 0)"
+    },
+    "cooldown charge only rises and returns to ready": {
+      "ok": true,
+      "detail": {
+        "frames": 51,
+        "first": 0.15000000000000047,
+        "last": 0.9833333333333347
+      }
+    },
+    "tap dashes once: the click after pointerdown is ignored": {
+      "ok": true
+    },
+    "right press dashes right and lights the right chevron": {
+      "ok": true,
+      "detail": {
+        "from": 73.78,
+        "to": 120
+      }
+    },
+    "keyboard Enter on a focused bumper dashes": {
+      "ok": true,
+      "detail": {
+        "remaining": 0.11,
+        "cooldown": 0.967,
+        "dir": {
+          "x": 1,
+          "y": 0
+        },
+        "power": 37.25,
+        "boost": false
+      }
+    },
+    "two distinct pointer ids": {
+      "ok": true,
+      "detail": [
+        5,
+        6
+      ]
+    },
+    "bumper dashes right while the stick is held left": {
+      "ok": true,
+      "detail": {
+        "drifting": [
+          128.85,
+          126.88
+        ],
+        "burst": 168.48
+      }
+    },
+    "stick keeps steering left after the dash and after the bumper lifts": {
+      "ok": true,
+      "detail": {
+        "from": 173.1,
+        "to": 143.6
+      }
+    },
+    "stick holds its capture until its own release": {
+      "ok": true,
+      "detail": [
+        "pointerdown",
+        "gotpointercapture"
+      ]
+    },
+    "stick releases cleanly": {
+      "ok": true
+    },
+    "expiry dims both": {
+      "ok": true
+    },
+    "pause hides the bumpers": {
+      "ok": true,
+      "detail": {
+        "bumpers": 0,
+        "dialog": true
+      }
+    },
+    "resume queues no dash": {
+      "ok": true
+    },
+    "Flight Boost lights both without a pickup": {
+      "ok": true
+    },
+    "boost recharge fills to ready": {
+      "ok": true
+    },
+    "downed ship dims both bumpers": {
+      "ok": true,
+      "detail": [
+        "cooling",
+        "cooling"
+      ]
+    },
+    "no dash fires on respawn": {
+      "ok": true
+    }
+  },
+  "sequences": {
+    "unavailable": [
+      {
+        "t": 9734,
+        "bumpers": [
+          {
+            "side": "left",
+            "dash": "unavailable",
+            "disabled": "true",
+            "charge": "1",
+            "svgTransform": "none"
+          },
+          {
+            "side": "right",
+            "dash": "unavailable",
+            "disabled": "true",
+            "charge": "1",
+            "svgTransform": "none"
+          }
+        ],
+        "ship": {
+          "kind": "alive",
+          "x": 120
+        },
+        "dash": {
+          "remaining": 0,
+          "cooldown": 0,
+          "dir": {
+            "x": 0,
+            "y": 0
+          },
+          "power": 0,
+          "boost": false
+        }
+      },
+      {
+        "t": 9929,
+        "bumpers": [
+          {
+            "side": "left",
+            "dash": "unavailable",
+            "disabled": "true",
+            "charge": "1",
+            "svgTransform": "none"
+          },
+          {
+            "side": "right",
+            "dash": "unavailable",
+            "disabled": "true",
+            "charge": "1",
+            "svgTransform": "none"
+          }
+        ],
+        "ship": {
+          "kind": "alive",
+          "x": 120
+        },
+        "dash": {
+          "remaining": 0,
+          "cooldown": 0,
+          "dir": {
+            "x": 0,
+            "y": 0
+          },
+          "power": 0,
+          "boost": false
+        }
+      },
+      {
+        "t": 10129,
+        "bumpers": [
+          {
+            "side": "left",
+            "dash": "unavailable",
+            "disabled": "true",
+            "charge": "1",
+            "svgTransform": "none"
+          },
+          {
+            "side": "right",
+            "dash": "unavailable",
+            "disabled": "true",
+            "charge": "1",
+            "svgTransform": "none"
+          }
+        ],
+        "ship": {
+          "kind": "alive",
+          "x": 120
+        },
+        "dash": {
+          "remaining": 0,
+          "cooldown": 0,
+          "dir": {
+            "x": 0,
+            "y": 0
+          },
+          "power": 0,
+          "boost": false
+        }
+      }
+    ],
+    "pickup": [
+      {
+        "t": 10600,
+        "bumpers": [
+          {
+            "side": "left",
+            "dash": "ready",
+            "disabled": "false",
+            "charge": "1",
+            "svgTransform": "none"
+          },
+          {
+            "side": "right",
+            "dash": "ready",
+            "disabled": "false",
+            "charge": "1",
+            "svgTransform": "none"
+          }
+        ],
+        "ship": {
+          "kind": "alive",
+          "x": 120
+        },
+        "dash": {
+          "remaining": 0,
+          "cooldown": 0,
+          "dir": {
+            "x": 0,
+            "y": 0
+          },
+          "power": 39.95,
+          "boost": false
+        }
+      },
+      {
+        "t": 10701,
+        "bumpers": [
+          {
+            "side": "left",
+            "dash": "ready",
+            "disabled": "false",
+            "charge": "1",
+            "svgTransform": "none"
+          },
+          {
+            "side": "right",
+            "dash": "ready",
+            "disabled": "false",
+            "charge": "1",
+            "svgTransform": "none"
+          }
+        ],
+        "ship": {
+          "kind": "alive",
+          "x": 120
+        },
+        "dash": {
+          "remaining": 0,
+          "cooldown": 0,
+          "dir": {
+            "x": 0,
+            "y": 0
+          },
+          "power": 39.85,
+          "boost": false
+        }
+      },
+      {
+        "t": 10800,
+        "bumpers": [
+          {
+            "side": "left",
+            "dash": "ready",
+            "disabled": "false",
+            "charge": "1",
+            "svgTransform": "none"
+          },
+          {
+            "side": "right",
+            "dash": "ready",
+            "disabled": "false",
+            "charge": "1",
+            "svgTransform": "none"
+          }
+        ],
+        "ship": {
+          "kind": "alive",
+          "x": 120
+        },
+        "dash": {
+          "remaining": 0,
+          "cooldown": 0,
+          "dir": {
+            "x": 0,
+            "y": 0
+          },
+          "power": 39.75,
+          "boost": false
+        }
+      },
+      {
+        "t": 10899,
+        "bumpers": [
+          {
+            "side": "left",
+            "dash": "ready",
+            "disabled": "false",
+            "charge": "1",
+            "svgTransform": "none"
+          },
+          {
+            "side": "right",
+            "dash": "ready",
+            "disabled": "false",
+            "charge": "1",
+            "svgTransform": "none"
+          }
+        ],
+        "ship": {
+          "kind": "alive",
+          "x": 120
+        },
+        "dash": {
+          "remaining": 0,
+          "cooldown": 0,
+          "dir": {
+            "x": 0,
+            "y": 0
+          },
+          "power": 39.67,
+          "boost": false
+        }
+      },
+      {
+        "t": 10998,
+        "bumpers": [
+          {
+            "side": "left",
+            "dash": "ready",
+            "disabled": "false",
+            "charge": "1",
+            "svgTransform": "none"
+          },
+          {
+            "side": "right",
+            "dash": "ready",
+            "disabled": "false",
+            "charge": "1",
+            "svgTransform": "none"
+          }
+        ],
+        "ship": {
+          "kind": "alive",
+          "x": 120
+        },
+        "dash": {
+          "remaining": 0,
+          "cooldown": 0,
+          "dir": {
+            "x": 0,
+            "y": 0
+          },
+          "power": 39.57,
+          "boost": false
+        }
+      },
+      {
+        "t": 11098,
+        "bumpers": [
+          {
+            "side": "left",
+            "dash": "ready",
+            "disabled": "false",
+            "charge": "1",
+            "svgTransform": "none"
+          },
+          {
+            "side": "right",
+            "dash": "ready",
+            "disabled": "false",
+            "charge": "1",
+            "svgTransform": "none"
+          }
+        ],
+        "ship": {
+          "kind": "alive",
+          "x": 120
+        },
+        "dash": {
+          "remaining": 0,
+          "cooldown": 0,
+          "dir": {
+            "x": 0,
+            "y": 0
+          },
+          "power": 39.47,
+          "boost": false
+        }
+      }
+    ],
+    "pressLeft": [
+      {
+        "t": 11217,
+        "bumpers": [
+          {
+            "side": "left",
+            "dash": "lit",
+            "disabled": "true",
+            "charge": "0",
+            "svgTransform": "matrix(1, 0, 0, 1, -4, 0)"
+          },
+          {
+            "side": "right",
+            "dash": "cooling",
+            "disabled": "true",
+            "charge": "0",
+            "svgTransform": "none"
+          }
+        ],
+        "ship": {
+          "kind": "alive",
+          "x": 101.51
+        },
+        "dash": {
+          "remaining": 0.093,
+          "cooldown": 0.95,
+          "dir": {
+            "x": -1,
+            "y": 0
+          },
+          "power": 39.33,
+          "boost": false
+        }
+      },
+      {
+        "t": 11284,
+        "bumpers": [
+          {
+            "side": "left",
+            "dash": "lit",
+            "disabled": "true",
+            "charge": "0",
+            "svgTransform": "matrix(1, 0, 0, 1, -4, 0)"
+          },
+          {
+            "side": "right",
+            "dash": "cooling",
+            "disabled": "true",
+            "charge": "0",
+            "svgTransform": "none"
+          }
+        ],
+        "ship": {
+          "kind": "alive",
+          "x": 83.03
+        },
+        "dash": {
+          "remaining": 0.027,
+          "cooldown": 0.883,
+          "dir": {
+            "x": -1,
+            "y": 0
+          },
+          "power": 39.27,
+          "boost": false
+        }
+      },
+      {
+        "t": 11356,
+        "bumpers": [
+          {
+            "side": "left",
+            "dash": "cooling",
+            "disabled": "true",
+            "charge": "0.1833333333333339",
+            "svgTransform": "matrix(1, 0, 0, 1, -1.39848, 0)"
+          },
+          {
+            "side": "right",
+            "dash": "cooling",
+            "disabled": "true",
+            "charge": "0.1833333333333339",
+            "svgTransform": "none"
+          }
+        ],
+        "ship": {
+          "kind": "alive",
+          "x": 73.78
+        },
+        "dash": {
+          "remaining": 0,
+          "cooldown": 0.817,
+          "dir": {
+            "x": -1,
+            "y": 0
+          },
+          "power": 39.2,
+          "boost": false
+        }
+      }
+    ],
+    "cooldown": [
+      {
+        "t": 11434,
+        "bumpers": [
+          {
+            "side": "left",
+            "dash": "cooling",
+            "disabled": "true",
+            "charge": "0.2666666666666675",
+            "svgTransform": "matrix(1, 0, 0, 1, -0.0883625, 0)"
+          },
+          {
+            "side": "right",
+            "dash": "cooling",
+            "disabled": "true",
+            "charge": "0.2666666666666675",
+            "svgTransform": "none"
+          }
+        ],
+        "ship": {
+          "kind": "alive",
+          "x": 73.78
+        },
+        "dash": {
+          "remaining": 0,
+          "cooldown": 0.733,
+          "dir": {
+            "x": -1,
+            "y": 0
+          },
+          "power": 39.12,
+          "boost": false
+        }
+      },
+      {
+        "t": 11501,
+        "bumpers": [
+          {
+            "side": "left",
+            "dash": "cooling",
+            "disabled": "true",
+            "charge": "0.33333333333333437",
+            "svgTransform": "matrix(1, 0, 0, 1, -0.0024725, 0)"
+          },
+          {
+            "side": "right",
+            "dash": "cooling",
+            "disabled": "true",
+            "charge": "0.33333333333333437",
+            "svgTransform": "none"
+          }
+        ],
+        "ship": {
+          "kind": "alive",
+          "x": 73.78
+        },
+        "dash": {
+          "remaining": 0,
+          "cooldown": 0.667,
+          "dir": {
+            "x": -1,
+            "y": 0
+          },
+          "power": 39.05,
+          "boost": false
+        }
+      },
+      {
+        "t": 11565,
+        "bumpers": [
+          {
+            "side": "left",
+            "dash": "cooling",
+            "disabled": "true",
+            "charge": "0.3833333333333345",
+            "svgTransform": "none"
+          },
+          {
+            "side": "right",
+            "dash": "cooling",
+            "disabled": "true",
+            "charge": "0.3833333333333345",
+            "svgTransform": "none"
+          }
+        ],
+        "ship": {
+          "kind": "alive",
+          "x": 73.78
+        },
+        "dash": {
+          "remaining": 0,
+          "cooldown": 0.617,
+          "dir": {
+            "x": -1,
+            "y": 0
+          },
+          "power": 39,
+          "boost": false
+        }
+      },
+      {
+        "t": 11634,
+        "bumpers": [
+          {
+            "side": "left",
+            "dash": "cooling",
+            "disabled": "true",
+            "charge": "0.4666666666666681",
+            "svgTransform": "none"
+          },
+          {
+            "side": "right",
+            "dash": "cooling",
+            "disabled": "true",
+            "charge": "0.4666666666666681",
+            "svgTransform": "none"
+          }
+        ],
+        "ship": {
+          "kind": "alive",
+          "x": 73.78
+        },
+        "dash": {
+          "remaining": 0,
+          "cooldown": 0.533,
+          "dir": {
+            "x": -1,
+            "y": 0
+          },
+          "power": 38.92,
+          "boost": false
+        }
+      },
+      {
+        "t": 11700,
+        "bumpers": [
+          {
+            "side": "left",
+            "dash": "cooling",
+            "disabled": "true",
+            "charge": "0.5333333333333348",
+            "svgTransform": "none"
+          },
+          {
+            "side": "right",
+            "dash": "cooling",
+            "disabled": "true",
+            "charge": "0.5333333333333348",
+            "svgTransform": "none"
+          }
+        ],
+        "ship": {
+          "kind": "alive",
+          "x": 73.78
+        },
+        "dash": {
+          "remaining": 0,
+          "cooldown": 0.467,
+          "dir": {
+            "x": -1,
+            "y": 0
+          },
+          "power": 38.85,
+          "boost": false
+        }
+      },
+      {
+        "t": 11767,
+        "bumpers": [
+          {
+            "side": "left",
+            "dash": "cooling",
+            "disabled": "true",
+            "charge": "0.6000000000000014",
+            "svgTransform": "none"
+          },
+          {
+            "side": "right",
+            "dash": "cooling",
+            "disabled": "true",
+            "charge": "0.6000000000000014",
+            "svgTransform": "none"
+          }
+        ],
+        "ship": {
+          "kind": "alive",
+          "x": 73.78
+        },
+        "dash": {
+          "remaining": 0,
+          "cooldown": 0.4,
+          "dir": {
+            "x": -1,
+            "y": 0
+          },
+          "power": 38.78,
+          "boost": false
+        }
+      }
+    ],
+    "pressRight": [
+      {
+        "t": 12267,
+        "bumpers": [
+          {
+            "side": "left",
+            "dash": "cooling",
+            "disabled": "true",
+            "charge": "0",
+            "svgTransform": "none"
+          },
+          {
+            "side": "right",
+            "dash": "lit",
+            "disabled": "true",
+            "charge": "0",
+            "svgTransform": "matrix(1, 0, 0, 1, 4, 0)"
+          }
+        ],
+        "ship": {
+          "kind": "alive",
+          "x": 92.27
+        },
+        "dash": {
+          "remaining": 0.093,
+          "cooldown": 0.95,
+          "dir": {
+            "x": 1,
+            "y": 0
+          },
+          "power": 38.28,
+          "boost": false
+        }
+      },
+      {
+        "t": 12334,
+        "bumpers": [
+          {
+            "side": "left",
+            "dash": "cooling",
+            "disabled": "true",
+            "charge": "0",
+            "svgTransform": "none"
+          },
+          {
+            "side": "right",
+            "dash": "lit",
+            "disabled": "true",
+            "charge": "0",
+            "svgTransform": "matrix(1, 0, 0, 1, 4, 0)"
+          }
+        ],
+        "ship": {
+          "kind": "alive",
+          "x": 110.76
+        },
+        "dash": {
+          "remaining": 0.027,
+          "cooldown": 0.883,
+          "dir": {
+            "x": 1,
+            "y": 0
+          },
+          "power": 38.22,
+          "boost": false
+        }
+      },
+      {
+        "t": 12401,
+        "bumpers": [
+          {
+            "side": "left",
+            "dash": "cooling",
+            "disabled": "true",
+            "charge": "0.1833333333333339",
+            "svgTransform": "none"
+          },
+          {
+            "side": "right",
+            "dash": "cooling",
+            "disabled": "true",
+            "charge": "0.1833333333333339",
+            "svgTransform": "matrix(1, 0, 0, 1, 1.39657, 0)"
+          }
+        ],
+        "ship": {
+          "kind": "alive",
+          "x": 120
+        },
+        "dash": {
+          "remaining": 0,
+          "cooldown": 0.817,
+          "dir": {
+            "x": 1,
+            "y": 0
+          },
+          "power": 38.15,
+          "boost": false
+        }
+      },
+      {
+        "t": 12467,
+        "bumpers": [
+          {
+            "side": "left",
+            "dash": "cooling",
+            "disabled": "true",
+            "charge": "0.2500000000000008",
+            "svgTransform": "none"
+          },
+          {
+            "side": "right",
+            "dash": "cooling",
+            "disabled": "true",
+            "charge": "0.2500000000000008",
+            "svgTransform": "matrix(1, 0, 0, 1, 0.160736, 0)"
+          }
+        ],
+        "ship": {
+          "kind": "alive",
+          "x": 120
+        },
+        "dash": {
+          "remaining": 0,
+          "cooldown": 0.75,
+          "dir": {
+            "x": 1,
+            "y": 0
+          },
+          "power": 38.08,
+          "boost": false
+        }
+      }
+    ],
+    "concurrent": [
+      {
+        "t": 14736,
+        "bumpers": [
+          {
+            "side": "left",
+            "dash": "cooling",
+            "disabled": "true",
+            "charge": "0",
+            "svgTransform": "none"
+          },
+          {
+            "side": "right",
+            "dash": "lit",
+            "disabled": "true",
+            "charge": "0",
+            "svgTransform": "matrix(1, 0, 0, 1, 4, 0)"
+          }
+        ],
+        "ship": {
+          "kind": "alive",
+          "x": 145.37
+        },
+        "dash": {
+          "remaining": 0.093,
+          "cooldown": 0.95,
+          "dir": {
+            "x": 1,
+            "y": 0
+          },
+          "power": 35.82,
+          "boost": false
+        }
+      },
+      {
+        "t": 14801,
+        "bumpers": [
+          {
+            "side": "left",
+            "dash": "cooling",
+            "disabled": "true",
+            "charge": "0",
+            "svgTransform": "none"
+          },
+          {
+            "side": "right",
+            "dash": "lit",
+            "disabled": "true",
+            "charge": "0",
+            "svgTransform": "matrix(1, 0, 0, 1, 4, 0)"
+          }
+        ],
+        "ship": {
+          "kind": "alive",
+          "x": 163.86
+        },
+        "dash": {
+          "remaining": 0.027,
+          "cooldown": 0.883,
+          "dir": {
+            "x": 1,
+            "y": 0
+          },
+          "power": 35.75,
+          "boost": false
+        }
+      },
+      {
+        "t": 14865,
+        "bumpers": [
+          {
+            "side": "left",
+            "dash": "cooling",
+            "disabled": "true",
+            "charge": "0.16666666666666718",
+            "svgTransform": "none"
+          },
+          {
+            "side": "right",
+            "dash": "cooling",
+            "disabled": "true",
+            "charge": "0.16666666666666718",
+            "svgTransform": "matrix(1, 0, 0, 1, 2.39828, 0)"
+          }
+        ],
+        "ship": {
+          "kind": "alive",
+          "x": 171.13
+        },
+        "dash": {
+          "remaining": 0,
+          "cooldown": 0.833,
+          "dir": {
+            "x": 1,
+            "y": 0
+          },
+          "power": 35.7,
+          "boost": false
+        }
+      }
+    ],
+    "concurrentAfter": [
+      {
+        "t": 14950,
+        "bumpers": [
+          {
+            "side": "left",
+            "dash": "cooling",
+            "disabled": "true",
+            "charge": "0.2666666666666675",
+            "svgTransform": "none"
+          },
+          {
+            "side": "right",
+            "dash": "cooling",
+            "disabled": "true",
+            "charge": "0.2666666666666675",
+            "svgTransform": "matrix(1, 0, 0, 1, 0.0884488, 0)"
+          }
+        ],
+        "ship": {
+          "kind": "alive",
+          "x": 159.33
+        },
+        "dash": {
+          "remaining": 0,
+          "cooldown": 0.733,
+          "dir": {
+            "x": 1,
+            "y": 0
+          },
+          "power": 35.6,
+          "boost": false
+        }
+      },
+      {
+        "t": 15017,
+        "bumpers": [
+          {
+            "side": "left",
+            "dash": "cooling",
+            "disabled": "true",
+            "charge": "0.33333333333333437",
+            "svgTransform": "none"
+          },
+          {
+            "side": "right",
+            "dash": "cooling",
+            "disabled": "true",
+            "charge": "0.33333333333333437",
+            "svgTransform": "matrix(1, 0, 0, 1, 0.0024565, 0)"
+          }
+        ],
+        "ship": {
+          "kind": "alive",
+          "x": 151.47
+        },
+        "dash": {
+          "remaining": 0,
+          "cooldown": 0.667,
+          "dir": {
+            "x": 1,
+            "y": 0
+          },
+          "power": 35.53,
+          "boost": false
+        }
+      },
+      {
+        "t": 15084,
+        "bumpers": [
+          {
+            "side": "left",
+            "dash": "cooling",
+            "disabled": "true",
+            "charge": "0.40000000000000124",
+            "svgTransform": "none"
+          },
+          {
+            "side": "right",
+            "dash": "cooling",
+            "disabled": "true",
+            "charge": "0.40000000000000124",
+            "svgTransform": "none"
+          }
+        ],
+        "ship": {
+          "kind": "alive",
+          "x": 143.6
+        },
+        "dash": {
+          "remaining": 0,
+          "cooldown": 0.6,
+          "dir": {
+            "x": 1,
+            "y": 0
+          },
+          "power": 35.47,
+          "boost": false
+        }
+      }
+    ],
+    "expiry": [
+      {
+        "t": 15785,
+        "bumpers": [
+          {
+            "side": "left",
+            "dash": "ready",
+            "disabled": "false",
+            "charge": "1",
+            "svgTransform": "none"
+          },
+          {
+            "side": "right",
+            "dash": "ready",
+            "disabled": "false",
+            "charge": "1",
+            "svgTransform": "none"
+          }
+        ],
+        "ship": {
+          "kind": "alive",
+          "x": 141.63
+        },
+        "dash": {
+          "remaining": 0,
+          "cooldown": 0,
+          "dir": {
+            "x": 1,
+            "y": 0
+          },
+          "power": 0.17,
+          "boost": false
+        }
+      },
+      {
+        "t": 15899,
+        "bumpers": [
+          {
+            "side": "left",
+            "dash": "ready",
+            "disabled": "false",
+            "charge": "1",
+            "svgTransform": "none"
+          },
+          {
+            "side": "right",
+            "dash": "ready",
+            "disabled": "false",
+            "charge": "1",
+            "svgTransform": "none"
+          }
+        ],
+        "ship": {
+          "kind": "alive",
+          "x": 141.63
+        },
+        "dash": {
+          "remaining": 0,
+          "cooldown": 0,
+          "dir": {
+            "x": 1,
+            "y": 0
+          },
+          "power": 0.07,
+          "boost": false
+        }
+      },
+      {
+        "t": 16017,
+        "bumpers": [
+          {
+            "side": "left",
+            "dash": "unavailable",
+            "disabled": "true",
+            "charge": "1",
+            "svgTransform": "none"
+          },
+          {
+            "side": "right",
+            "dash": "unavailable",
+            "disabled": "true",
+            "charge": "1",
+            "svgTransform": "none"
+          }
+        ],
+        "ship": {
+          "kind": "alive",
+          "x": 141.63
+        },
+        "dash": {
+          "remaining": 0,
+          "cooldown": 0,
+          "dir": {
+            "x": 1,
+            "y": 0
+          },
+          "power": 0,
+          "boost": false
+        }
+      },
+      {
+        "t": 16137,
+        "bumpers": [
+          {
+            "side": "left",
+            "dash": "unavailable",
+            "disabled": "true",
+            "charge": "1",
+            "svgTransform": "none"
+          },
+          {
+            "side": "right",
+            "dash": "unavailable",
+            "disabled": "true",
+            "charge": "1",
+            "svgTransform": "none"
+          }
+        ],
+        "ship": {
+          "kind": "alive",
+          "x": 141.63
+        },
+        "dash": {
+          "remaining": 0,
+          "cooldown": 0,
+          "dir": {
+            "x": 1,
+            "y": 0
+          },
+          "power": 0,
+          "boost": false
+        }
+      },
+      {
+        "t": 16252,
+        "bumpers": [
+          {
+            "side": "left",
+            "dash": "unavailable",
+            "disabled": "true",
+            "charge": "1",
+            "svgTransform": "none"
+          },
+          {
+            "side": "right",
+            "dash": "unavailable",
+            "disabled": "true",
+            "charge": "1",
+            "svgTransform": "none"
+          }
+        ],
+        "ship": {
+          "kind": "alive",
+          "x": 141.63
+        },
+        "dash": {
+          "remaining": 0,
+          "cooldown": 0,
+          "dir": {
+            "x": 1,
+            "y": 0
+          },
+          "power": 0,
+          "boost": false
+        }
+      },
+      {
+        "t": 16365,
+        "bumpers": [
+          {
+            "side": "left",
+            "dash": "unavailable",
+            "disabled": "true",
+            "charge": "1",
+            "svgTransform": "none"
+          },
+          {
+            "side": "right",
+            "dash": "unavailable",
+            "disabled": "true",
+            "charge": "1",
+            "svgTransform": "none"
+          }
+        ],
+        "ship": {
+          "kind": "alive",
+          "x": 141.63
+        },
+        "dash": {
+          "remaining": 0,
+          "cooldown": 0,
+          "dir": {
+            "x": 1,
+            "y": 0
+          },
+          "power": 0,
+          "boost": false
+        }
+      },
+      {
+        "t": 16481,
+        "bumpers": [
+          {
+            "side": "left",
+            "dash": "unavailable",
+            "disabled": "true",
+            "charge": "1",
+            "svgTransform": "none"
+          },
+          {
+            "side": "right",
+            "dash": "unavailable",
+            "disabled": "true",
+            "charge": "1",
+            "svgTransform": "none"
+          }
+        ],
+        "ship": {
+          "kind": "alive",
+          "x": 141.63
+        },
+        "dash": {
+          "remaining": 0,
+          "cooldown": 0,
+          "dir": {
+            "x": 1,
+            "y": 0
+          },
+          "power": 0,
+          "boost": false
+        }
+      },
+      {
+        "t": 16599,
+        "bumpers": [
+          {
+            "side": "left",
+            "dash": "unavailable",
+            "disabled": "true",
+            "charge": "1",
+            "svgTransform": "none"
+          },
+          {
+            "side": "right",
+            "dash": "unavailable",
+            "disabled": "true",
+            "charge": "1",
+            "svgTransform": "none"
+          }
+        ],
+        "ship": {
+          "kind": "alive",
+          "x": 141.63
+        },
+        "dash": {
+          "remaining": 0,
+          "cooldown": 0,
+          "dir": {
+            "x": 1,
+            "y": 0
+          },
+          "power": 0,
+          "boost": false
+        }
+      }
+    ],
+    "paused": [
+      {
+        "t": 17216,
+        "bumpers": [],
+        "ship": {
+          "kind": "alive",
+          "x": 141.63
+        },
+        "dash": {
+          "remaining": 0,
+          "cooldown": 0,
+          "dir": {
+            "x": 1,
+            "y": 0
+          },
+          "power": 0,
+          "boost": false
+        }
+      },
+      {
+        "t": 17480,
+        "bumpers": [],
+        "ship": {
+          "kind": "alive",
+          "x": 141.63
+        },
+        "dash": {
+          "remaining": 0,
+          "cooldown": 0,
+          "dir": {
+            "x": 1,
+            "y": 0
+          },
+          "power": 0,
+          "boost": false
+        }
+      }
+    ],
+    "resumed": [
+      {
+        "t": 17898,
+        "bumpers": [
+          {
+            "side": "left",
+            "dash": "unavailable",
+            "disabled": "true",
+            "charge": "1",
+            "svgTransform": "none"
+          },
+          {
+            "side": "right",
+            "dash": "unavailable",
+            "disabled": "true",
+            "charge": "1",
+            "svgTransform": "none"
+          }
+        ],
+        "ship": {
+          "kind": "alive",
+          "x": 141.63
+        },
+        "dash": {
+          "remaining": 0,
+          "cooldown": 0,
+          "dir": {
+            "x": 1,
+            "y": 0
+          },
+          "power": 0,
+          "boost": false
+        }
+      },
+      {
+        "t": 18030,
+        "bumpers": [
+          {
+            "side": "left",
+            "dash": "unavailable",
+            "disabled": "true",
+            "charge": "1",
+            "svgTransform": "none"
+          },
+          {
+            "side": "right",
+            "dash": "unavailable",
+            "disabled": "true",
+            "charge": "1",
+            "svgTransform": "none"
+          }
+        ],
+        "ship": {
+          "kind": "alive",
+          "x": 141.63
+        },
+        "dash": {
+          "remaining": 0,
+          "cooldown": 0,
+          "dir": {
+            "x": 1,
+            "y": 0
+          },
+          "power": 0,
+          "boost": false
+        }
+      },
+      {
+        "t": 18163,
+        "bumpers": [
+          {
+            "side": "left",
+            "dash": "unavailable",
+            "disabled": "true",
+            "charge": "1",
+            "svgTransform": "none"
+          },
+          {
+            "side": "right",
+            "dash": "unavailable",
+            "disabled": "true",
+            "charge": "1",
+            "svgTransform": "none"
+          }
+        ],
+        "ship": {
+          "kind": "alive",
+          "x": 141.63
+        },
+        "dash": {
+          "remaining": 0,
+          "cooldown": 0,
+          "dir": {
+            "x": 1,
+            "y": 0
+          },
+          "power": 0,
+          "boost": false
+        }
+      },
+      {
+        "t": 18297,
+        "bumpers": [
+          {
+            "side": "left",
+            "dash": "unavailable",
+            "disabled": "true",
+            "charge": "1",
+            "svgTransform": "none"
+          },
+          {
+            "side": "right",
+            "dash": "unavailable",
+            "disabled": "true",
+            "charge": "1",
+            "svgTransform": "none"
+          }
+        ],
+        "ship": {
+          "kind": "alive",
+          "x": 141.63
+        },
+        "dash": {
+          "remaining": 0,
+          "cooldown": 0,
+          "dir": {
+            "x": 1,
+            "y": 0
+          },
+          "power": 0,
+          "boost": false
+        }
+      }
+    ],
+    "boost": [
+      {
+        "t": 18433,
+        "bumpers": [
+          {
+            "side": "left",
+            "dash": "ready",
+            "disabled": "false",
+            "charge": "1",
+            "svgTransform": "none"
+          },
+          {
+            "side": "right",
+            "dash": "ready",
+            "disabled": "false",
+            "charge": "1",
+            "svgTransform": "none"
+          }
+        ],
+        "ship": {
+          "kind": "alive",
+          "x": 141.63
+        },
+        "dash": {
+          "remaining": 0,
+          "cooldown": 0,
+          "dir": {
+            "x": 1,
+            "y": 0
+          },
+          "power": 0,
+          "boost": true
+        }
+      },
+      {
+        "t": 18548,
+        "bumpers": [
+          {
+            "side": "left",
+            "dash": "ready",
+            "disabled": "false",
+            "charge": "1",
+            "svgTransform": "none"
+          },
+          {
+            "side": "right",
+            "dash": "ready",
+            "disabled": "false",
+            "charge": "1",
+            "svgTransform": "none"
+          }
+        ],
+        "ship": {
+          "kind": "alive",
+          "x": 141.63
+        },
+        "dash": {
+          "remaining": 0,
+          "cooldown": 0,
+          "dir": {
+            "x": 1,
+            "y": 0
+          },
+          "power": 0,
+          "boost": true
+        }
+      },
+      {
+        "t": 18667,
+        "bumpers": [
+          {
+            "side": "left",
+            "dash": "ready",
+            "disabled": "false",
+            "charge": "1",
+            "svgTransform": "none"
+          },
+          {
+            "side": "right",
+            "dash": "ready",
+            "disabled": "false",
+            "charge": "1",
+            "svgTransform": "none"
+          }
+        ],
+        "ship": {
+          "kind": "alive",
+          "x": 141.63
+        },
+        "dash": {
+          "remaining": 0,
+          "cooldown": 0,
+          "dir": {
+            "x": 1,
+            "y": 0
+          },
+          "power": 0,
+          "boost": true
+        }
+      }
+    ],
+    "boostCooldown": [
+      {
+        "t": 18817,
+        "bumpers": [
+          {
+            "side": "left",
+            "dash": "lit",
+            "disabled": "true",
+            "charge": "0",
+            "svgTransform": "matrix(1, 0, 0, 1, -4, 0)"
+          },
+          {
+            "side": "right",
+            "dash": "cooling",
+            "disabled": "true",
+            "charge": "0",
+            "svgTransform": "none"
+          }
+        ],
+        "ship": {
+          "kind": "alive",
+          "x": 121.97
+        },
+        "dash": {
+          "remaining": 0.077,
+          "cooldown": 1.533,
+          "dir": {
+            "x": -1,
+            "y": 0
+          },
+          "power": 0,
+          "boost": true
+        }
+      },
+      {
+        "t": 18983,
+        "bumpers": [
+          {
+            "side": "left",
+            "dash": "cooling",
+            "disabled": "true",
+            "charge": "0.14583333333333282",
+            "svgTransform": "matrix(1, 0, 0, 1, -0.280212, 0)"
+          },
+          {
+            "side": "right",
+            "dash": "cooling",
+            "disabled": "true",
+            "charge": "0.14583333333333282",
+            "svgTransform": "none"
+          }
+        ],
+        "ship": {
+          "kind": "alive",
+          "x": 102.3
+        },
+        "dash": {
+          "remaining": 0,
+          "cooldown": 1.367,
+          "dir": {
+            "x": -1,
+            "y": 0
+          },
+          "power": 0,
+          "boost": true
+        }
+      },
+      {
+        "t": 19150,
+        "bumpers": [
+          {
+            "side": "left",
+            "dash": "cooling",
+            "disabled": "true",
+            "charge": "0.2499999999999991",
+            "svgTransform": "none"
+          },
+          {
+            "side": "right",
+            "dash": "cooling",
+            "disabled": "true",
+            "charge": "0.2499999999999991",
+            "svgTransform": "none"
+          }
+        ],
+        "ship": {
+          "kind": "alive",
+          "x": 102.3
+        },
+        "dash": {
+          "remaining": 0,
+          "cooldown": 1.2,
+          "dir": {
+            "x": -1,
+            "y": 0
+          },
+          "power": 0,
+          "boost": true
+        }
+      },
+      {
+        "t": 19317,
+        "bumpers": [
+          {
+            "side": "left",
+            "dash": "cooling",
+            "disabled": "true",
+            "charge": "0.3541666666666654",
+            "svgTransform": "none"
+          },
+          {
+            "side": "right",
+            "dash": "cooling",
+            "disabled": "true",
+            "charge": "0.3541666666666654",
+            "svgTransform": "none"
+          }
+        ],
+        "ship": {
+          "kind": "alive",
+          "x": 102.3
+        },
+        "dash": {
+          "remaining": 0,
+          "cooldown": 1.033,
+          "dir": {
+            "x": -1,
+            "y": 0
+          },
+          "power": 0,
+          "boost": true
+        }
+      },
+      {
+        "t": 19483,
+        "bumpers": [
+          {
+            "side": "left",
+            "dash": "cooling",
+            "disabled": "true",
+            "charge": "0.45833333333333226",
+            "svgTransform": "none"
+          },
+          {
+            "side": "right",
+            "dash": "cooling",
+            "disabled": "true",
+            "charge": "0.45833333333333226",
+            "svgTransform": "none"
+          }
+        ],
+        "ship": {
+          "kind": "alive",
+          "x": 102.3
+        },
+        "dash": {
+          "remaining": 0,
+          "cooldown": 0.867,
+          "dir": {
+            "x": -1,
+            "y": 0
+          },
+          "power": 0,
+          "boost": true
+        }
+      },
+      {
+        "t": 19649,
+        "bumpers": [
+          {
+            "side": "left",
+            "dash": "cooling",
+            "disabled": "true",
+            "charge": "0.5520833333333326",
+            "svgTransform": "none"
+          },
+          {
+            "side": "right",
+            "dash": "cooling",
+            "disabled": "true",
+            "charge": "0.5520833333333326",
+            "svgTransform": "none"
+          }
+        ],
+        "ship": {
+          "kind": "alive",
+          "x": 102.3
+        },
+        "dash": {
+          "remaining": 0,
+          "cooldown": 0.717,
+          "dir": {
+            "x": -1,
+            "y": 0
+          },
+          "power": 0,
+          "boost": true
+        }
+      },
+      {
+        "t": 19816,
+        "bumpers": [
+          {
+            "side": "left",
+            "dash": "cooling",
+            "disabled": "true",
+            "charge": "0.6666666666666662",
+            "svgTransform": "none"
+          },
+          {
+            "side": "right",
+            "dash": "cooling",
+            "disabled": "true",
+            "charge": "0.6666666666666662",
+            "svgTransform": "none"
+          }
+        ],
+        "ship": {
+          "kind": "alive",
+          "x": 102.3
+        },
+        "dash": {
+          "remaining": 0,
+          "cooldown": 0.533,
+          "dir": {
+            "x": -1,
+            "y": 0
+          },
+          "power": 0,
+          "boost": true
+        }
+      },
+      {
+        "t": 20002,
+        "bumpers": [
+          {
+            "side": "left",
+            "dash": "cooling",
+            "disabled": "true",
+            "charge": "0.7812499999999996",
+            "svgTransform": "none"
+          },
+          {
+            "side": "right",
+            "dash": "cooling",
+            "disabled": "true",
+            "charge": "0.7812499999999996",
+            "svgTransform": "none"
+          }
+        ],
+        "ship": {
+          "kind": "alive",
+          "x": 102.3
+        },
+        "dash": {
+          "remaining": 0,
+          "cooldown": 0.35,
+          "dir": {
+            "x": -1,
+            "y": 0
+          },
+          "power": 0,
+          "boost": true
+        }
+      },
+      {
+        "t": 20181,
+        "bumpers": [
+          {
+            "side": "left",
+            "dash": "cooling",
+            "disabled": "true",
+            "charge": "0.8854166666666662",
+            "svgTransform": "none"
+          },
+          {
+            "side": "right",
+            "dash": "cooling",
+            "disabled": "true",
+            "charge": "0.8854166666666662",
+            "svgTransform": "none"
+          }
+        ],
+        "ship": {
+          "kind": "alive",
+          "x": 102.3
+        },
+        "dash": {
+          "remaining": 0,
+          "cooldown": 0.183,
+          "dir": {
+            "x": -1,
+            "y": 0
+          },
+          "power": 0,
+          "boost": true
+        }
+      },
+      {
+        "t": 20352,
+        "bumpers": [
+          {
+            "side": "left",
+            "dash": "cooling",
+            "disabled": "true",
+            "charge": "0.9999999999999996",
+            "svgTransform": "none"
+          },
+          {
+            "side": "right",
+            "dash": "cooling",
+            "disabled": "true",
+            "charge": "0.9999999999999996",
+            "svgTransform": "none"
+          }
+        ],
+        "ship": {
+          "kind": "alive",
+          "x": 102.3
+        },
+        "dash": {
+          "remaining": 0,
+          "cooldown": 0,
+          "dir": {
+            "x": -1,
+            "y": 0
+          },
+          "power": 0,
+          "boost": true
+        }
+      },
+      {
+        "t": 20514,
+        "bumpers": [
+          {
+            "side": "left",
+            "dash": "ready",
+            "disabled": "false",
+            "charge": "1",
+            "svgTransform": "none"
+          },
+          {
+            "side": "right",
+            "dash": "ready",
+            "disabled": "false",
+            "charge": "1",
+            "svgTransform": "none"
+          }
+        ],
+        "ship": {
+          "kind": "alive",
+          "x": 102.3
+        },
+        "dash": {
+          "remaining": 0,
+          "cooldown": 0,
+          "dir": {
+            "x": -1,
+            "y": 0
+          },
+          "power": 0,
+          "boost": true
+        }
+      },
+      {
+        "t": 20680,
+        "bumpers": [
+          {
+            "side": "left",
+            "dash": "ready",
+            "disabled": "false",
+            "charge": "1",
+            "svgTransform": "none"
+          },
+          {
+            "side": "right",
+            "dash": "ready",
+            "disabled": "false",
+            "charge": "1",
+            "svgTransform": "none"
+          }
+        ],
+        "ship": {
+          "kind": "alive",
+          "x": 102.3
+        },
+        "dash": {
+          "remaining": 0,
+          "cooldown": 0,
+          "dir": {
+            "x": -1,
+            "y": 0
+          },
+          "power": 0,
+          "boost": true
+        }
+      }
+    ],
+    "down": [
+      {
+        "t": 20967,
+        "bumpers": [
+          {
+            "side": "left",
+            "dash": "cooling",
+            "disabled": "true",
+            "charge": "1",
+            "svgTransform": "none"
+          },
+          {
+            "side": "right",
+            "dash": "cooling",
+            "disabled": "true",
+            "charge": "1",
+            "svgTransform": "none"
+          }
+        ],
+        "ship": {
+          "kind": "down",
+          "x": 102.3
+        },
+        "dash": {
+          "remaining": 0,
+          "cooldown": 0,
+          "dir": {
+            "x": -1,
+            "y": 0
+          },
+          "power": 0,
+          "boost": true
+        }
+      },
+      {
+        "t": 21282,
+        "bumpers": [
+          {
+            "side": "left",
+            "dash": "cooling",
+            "disabled": "true",
+            "charge": "1",
+            "svgTransform": "none"
+          },
+          {
+            "side": "right",
+            "dash": "cooling",
+            "disabled": "true",
+            "charge": "1",
+            "svgTransform": "none"
+          }
+        ],
+        "ship": {
+          "kind": "down",
+          "x": 102.3
+        },
+        "dash": {
+          "remaining": 0,
+          "cooldown": 0,
+          "dir": {
+            "x": -1,
+            "y": 0
+          },
+          "power": 0,
+          "boost": true
+        }
+      },
+      {
+        "t": 21597,
+        "bumpers": [
+          {
+            "side": "left",
+            "dash": "cooling",
+            "disabled": "true",
+            "charge": "1",
+            "svgTransform": "none"
+          },
+          {
+            "side": "right",
+            "dash": "cooling",
+            "disabled": "true",
+            "charge": "1",
+            "svgTransform": "none"
+          }
+        ],
+        "ship": {
+          "kind": "down",
+          "x": 102.3
+        },
+        "dash": {
+          "remaining": 0,
+          "cooldown": 0,
+          "dir": {
+            "x": -1,
+            "y": 0
+          },
+          "power": 0,
+          "boost": true
+        }
+      },
+      {
+        "t": 21914,
+        "bumpers": [
+          {
+            "side": "left",
+            "dash": "cooling",
+            "disabled": "true",
+            "charge": "1",
+            "svgTransform": "none"
+          },
+          {
+            "side": "right",
+            "dash": "cooling",
+            "disabled": "true",
+            "charge": "1",
+            "svgTransform": "none"
+          }
+        ],
+        "ship": {
+          "kind": "down",
+          "x": 102.3
+        },
+        "dash": {
+          "remaining": 0,
+          "cooldown": 0,
+          "dir": {
+            "x": -1,
+            "y": 0
+          },
+          "power": 0,
+          "boost": true
+        }
+      },
+      {
+        "t": 22237,
+        "bumpers": [
+          {
+            "side": "left",
+            "dash": "ready",
+            "disabled": "false",
+            "charge": "1",
+            "svgTransform": "none"
+          },
+          {
+            "side": "right",
+            "dash": "ready",
+            "disabled": "false",
+            "charge": "1",
+            "svgTransform": "none"
+          }
+        ],
+        "ship": {
+          "kind": "alive",
+          "x": 120
+        },
+        "dash": {
+          "remaining": 0,
+          "cooldown": 0,
+          "dir": {
+            "x": -1,
+            "y": 0
+          },
+          "power": 0,
+          "boost": true
+        }
+      },
+      {
+        "t": 22550,
+        "bumpers": [
+          {
+            "side": "left",
+            "dash": "ready",
+            "disabled": "false",
+            "charge": "1",
+            "svgTransform": "none"
+          },
+          {
+            "side": "right",
+            "dash": "ready",
+            "disabled": "false",
+            "charge": "1",
+            "svgTransform": "none"
+          }
+        ],
+        "ship": {
+          "kind": "alive",
+          "x": 120
+        },
+        "dash": {
+          "remaining": 0,
+          "cooldown": 0,
+          "dir": {
+            "x": -1,
+            "y": 0
+          },
+          "power": 0,
+          "boost": true
+        }
+      }
+    ]
+  },
+  "layout": {
+    "stick": {
+      "l": 160,
+      "r": 230,
+      "t": 769,
+      "b": 840,
+      "w": 71,
+      "h": 71
+    },
+    "left": {
+      "l": 105.203125,
+      "r": 153.203125,
+      "t": 769.203125,
+      "b": 840,
+      "w": 48,
+      "h": 70.796875
+    },
+    "right": {
+      "l": 236.78125,
+      "r": 284.78125,
+      "t": 769.203125,
+      "b": 840,
+      "w": 48,
+      "h": 70.796875
+    },
+    "pause": {
+      "l": 12,
+      "r": 70,
+      "t": 783,
+      "b": 827,
+      "w": 58,
+      "h": 44
+    },
+    "screen": {
+      "l": 0,
+      "r": 390,
+      "t": 92,
+      "b": 674,
+      "w": 390,
+      "h": 582
+    },
+    "vw": 390,
+    "vh": 844,
+    "scrollW": 390
+  },
+  "samples": {
+    "pressLeft": [
+      {
+        "t": 11141,
+        "bumpers": [
+          {
+            "side": "left",
+            "dash": "ready",
+            "disabled": "false",
+            "charge": "1",
+            "svgTransform": "none"
+          },
+          {
+            "side": "right",
+            "dash": "ready",
+            "disabled": "false",
+            "charge": "1",
+            "svgTransform": "none"
+          }
+        ],
+        "ship": {
+          "kind": "alive",
+          "x": 120
+        },
+        "dash": {
+          "remaining": 0,
+          "cooldown": 0,
+          "dir": {
+            "x": 0,
+            "y": 0
+          },
+          "power": 39.42,
+          "boost": false
+        }
+      },
+      {
+        "t": 11149,
+        "bumpers": [
+          {
+            "side": "left",
+            "dash": "ready",
+            "disabled": "false",
+            "charge": "1",
+            "svgTransform": "none"
+          },
+          {
+            "side": "right",
+            "dash": "ready",
+            "disabled": "false",
+            "charge": "1",
+            "svgTransform": "none"
+          }
+        ],
+        "ship": {
+          "kind": "alive",
+          "x": 120
+        },
+        "dash": {
+          "remaining": 0,
+          "cooldown": 0,
+          "dir": {
+            "x": 0,
+            "y": 0
+          },
+          "power": 39.4,
+          "boost": false
+        }
+      },
+      {
+        "t": 11168,
+        "bumpers": [
+          {
+            "side": "left",
+            "dash": "lit",
+            "disabled": "true",
+            "charge": "0",
+            "svgTransform": "matrix(1, 0, 0, 1, -4, 0)"
+          },
+          {
+            "side": "right",
+            "dash": "cooling",
+            "disabled": "true",
+            "charge": "0",
+            "svgTransform": "none"
+          }
+        ],
+        "ship": {
+          "kind": "alive",
+          "x": 115.38
+        },
+        "dash": {
+          "remaining": 0.143,
+          "cooldown": 1,
+          "dir": {
+            "x": -1,
+            "y": 0
+          },
+          "power": 39.38,
+          "boost": false
+        }
+      },
+      {
+        "t": 11183,
+        "bumpers": [
+          {
+            "side": "left",
+            "dash": "lit",
+            "disabled": "true",
+            "charge": "0",
+            "svgTransform": "matrix(1, 0, 0, 1, -4, 0)"
+          },
+          {
+            "side": "right",
+            "dash": "cooling",
+            "disabled": "true",
+            "charge": "0",
+            "svgTransform": "none"
+          }
+        ],
+        "ship": {
+          "kind": "alive",
+          "x": 110.76
+        },
+        "dash": {
+          "remaining": 0.127,
+          "cooldown": 0.983,
+          "dir": {
+            "x": -1,
+            "y": 0
+          },
+          "power": 39.37,
+          "boost": false
+        }
+      },
+      {
+        "t": 11200,
+        "bumpers": [
+          {
+            "side": "left",
+            "dash": "lit",
+            "disabled": "true",
+            "charge": "0",
+            "svgTransform": "matrix(1, 0, 0, 1, -4, 0)"
+          },
+          {
+            "side": "right",
+            "dash": "cooling",
+            "disabled": "true",
+            "charge": "0",
+            "svgTransform": "none"
+          }
+        ],
+        "ship": {
+          "kind": "alive",
+          "x": 106.13
+        },
+        "dash": {
+          "remaining": 0.11,
+          "cooldown": 0.967,
+          "dir": {
+            "x": -1,
+            "y": 0
+          },
+          "power": 39.35,
+          "boost": false
+        }
+      },
+      {
+        "t": 11216,
+        "bumpers": [
+          {
+            "side": "left",
+            "dash": "lit",
+            "disabled": "true",
+            "charge": "0",
+            "svgTransform": "matrix(1, 0, 0, 1, -4, 0)"
+          },
+          {
+            "side": "right",
+            "dash": "cooling",
+            "disabled": "true",
+            "charge": "0",
+            "svgTransform": "none"
+          }
+        ],
+        "ship": {
+          "kind": "alive",
+          "x": 101.51
+        },
+        "dash": {
+          "remaining": 0.093,
+          "cooldown": 0.95,
+          "dir": {
+            "x": -1,
+            "y": 0
+          },
+          "power": 39.33,
+          "boost": false
+        }
+      },
+      {
+        "t": 11233,
+        "bumpers": [
+          {
+            "side": "left",
+            "dash": "lit",
+            "disabled": "true",
+            "charge": "0",
+            "svgTransform": "matrix(1, 0, 0, 1, -4, 0)"
+          },
+          {
+            "side": "right",
+            "dash": "cooling",
+            "disabled": "true",
+            "charge": "0",
+            "svgTransform": "none"
+          }
+        ],
+        "ship": {
+          "kind": "alive",
+          "x": 96.89
+        },
+        "dash": {
+          "remaining": 0.077,
+          "cooldown": 0.933,
+          "dir": {
+            "x": -1,
+            "y": 0
+          },
+          "power": 39.32,
+          "boost": false
+        }
+      },
+      {
+        "t": 11250,
+        "bumpers": [
+          {
+            "side": "left",
+            "dash": "lit",
+            "disabled": "true",
+            "charge": "0",
+            "svgTransform": "matrix(1, 0, 0, 1, -4, 0)"
+          },
+          {
+            "side": "right",
+            "dash": "cooling",
+            "disabled": "true",
+            "charge": "0",
+            "svgTransform": "none"
+          }
+        ],
+        "ship": {
+          "kind": "alive",
+          "x": 92.27
+        },
+        "dash": {
+          "remaining": 0.06,
+          "cooldown": 0.917,
+          "dir": {
+            "x": -1,
+            "y": 0
+          },
+          "power": 39.3,
+          "boost": false
+        }
+      },
+      {
+        "t": 11266,
+        "bumpers": [
+          {
+            "side": "left",
+            "dash": "lit",
+            "disabled": "true",
+            "charge": "0",
+            "svgTransform": "matrix(1, 0, 0, 1, -4, 0)"
+          },
+          {
+            "side": "right",
+            "dash": "cooling",
+            "disabled": "true",
+            "charge": "0",
+            "svgTransform": "none"
+          }
+        ],
+        "ship": {
+          "kind": "alive",
+          "x": 87.65
+        },
+        "dash": {
+          "remaining": 0.043,
+          "cooldown": 0.9,
+          "dir": {
+            "x": -1,
+            "y": 0
+          },
+          "power": 39.28,
+          "boost": false
+        }
+      },
+      {
+        "t": 11283,
+        "bumpers": [
+          {
+            "side": "left",
+            "dash": "lit",
+            "disabled": "true",
+            "charge": "0",
+            "svgTransform": "matrix(1, 0, 0, 1, -4, 0)"
+          },
+          {
+            "side": "right",
+            "dash": "cooling",
+            "disabled": "true",
+            "charge": "0",
+            "svgTransform": "none"
+          }
+        ],
+        "ship": {
+          "kind": "alive",
+          "x": 83.03
+        },
+        "dash": {
+          "remaining": 0.027,
+          "cooldown": 0.883,
+          "dir": {
+            "x": -1,
+            "y": 0
+          },
+          "power": 39.27,
+          "boost": false
+        }
+      },
+      {
+        "t": 11300,
+        "bumpers": [
+          {
+            "side": "left",
+            "dash": "lit",
+            "disabled": "true",
+            "charge": "0",
+            "svgTransform": "matrix(1, 0, 0, 1, -4, 0)"
+          },
+          {
+            "side": "right",
+            "dash": "cooling",
+            "disabled": "true",
+            "charge": "0",
+            "svgTransform": "none"
+          }
+        ],
+        "ship": {
+          "kind": "alive",
+          "x": 78.4
+        },
+        "dash": {
+          "remaining": 0.01,
+          "cooldown": 0.867,
+          "dir": {
+            "x": -1,
+            "y": 0
+          },
+          "power": 39.25,
+          "boost": false
+        }
+      },
+      {
+        "t": 11316,
+        "bumpers": [
+          {
+            "side": "left",
+            "dash": "cooling",
+            "disabled": "true",
+            "charge": "0.15000000000000047",
+            "svgTransform": "matrix(1, 0, 0, 1, -4, 0)"
+          },
+          {
+            "side": "right",
+            "dash": "cooling",
+            "disabled": "true",
+            "charge": "0.15000000000000047",
+            "svgTransform": "none"
+          }
+        ],
+        "ship": {
+          "kind": "alive",
+          "x": 73.78
+        },
+        "dash": {
+          "remaining": 0,
+          "cooldown": 0.85,
+          "dir": {
+            "x": -1,
+            "y": 0
+          },
+          "power": 39.23,
+          "boost": false
+        }
+      },
+      {
+        "t": 11333,
+        "bumpers": [
+          {
+            "side": "left",
+            "dash": "cooling",
+            "disabled": "true",
+            "charge": "0.16666666666666718",
+            "svgTransform": "matrix(1, 0, 0, 1, -2.39628, 0)"
+          },
+          {
+            "side": "right",
+            "dash": "cooling",
+            "disabled": "true",
+            "charge": "0.16666666666666718",
+            "svgTransform": "none"
+          }
+        ],
+        "ship": {
+          "kind": "alive",
+          "x": 73.78
+        },
+        "dash": {
+          "remaining": 0,
+          "cooldown": 0.833,
+          "dir": {
+            "x": -1,
+            "y": 0
+          },
+          "power": 39.22,
+          "boost": false
+        }
+      },
+      {
+        "t": 11350,
+        "bumpers": [
+          {
+            "side": "left",
+            "dash": "cooling",
+            "disabled": "true",
+            "charge": "0.1833333333333339",
+            "svgTransform": "matrix(1, 0, 0, 1, -1.39848, 0)"
+          },
+          {
+            "side": "right",
+            "dash": "cooling",
+            "disabled": "true",
+            "charge": "0.1833333333333339",
+            "svgTransform": "none"
+          }
+        ],
+        "ship": {
+          "kind": "alive",
+          "x": 73.78
+        },
+        "dash": {
+          "remaining": 0,
+          "cooldown": 0.817,
+          "dir": {
+            "x": -1,
+            "y": 0
+          },
+          "power": 39.2,
+          "boost": false
+        }
+      },
+      {
+        "t": 11367,
+        "bumpers": [
+          {
+            "side": "left",
+            "dash": "cooling",
+            "disabled": "true",
+            "charge": "0.20000000000000062",
+            "svgTransform": "matrix(1, 0, 0, 1, -0.816893, 0)"
+          },
+          {
+            "side": "right",
+            "dash": "cooling",
+            "disabled": "true",
+            "charge": "0.20000000000000062",
+            "svgTransform": "none"
+          }
+        ],
+        "ship": {
+          "kind": "alive",
+          "x": 73.78
+        },
+        "dash": {
+          "remaining": 0,
+          "cooldown": 0.8,
+          "dir": {
+            "x": -1,
+            "y": 0
+          },
+          "power": 39.18,
+          "boost": false
+        }
+      },
+      {
+        "t": 11383,
+        "bumpers": [
+          {
+            "side": "left",
+            "dash": "cooling",
+            "disabled": "true",
+            "charge": "0.21666666666666734",
+            "svgTransform": "matrix(1, 0, 0, 1, -0.481247, 0)"
+          },
+          {
+            "side": "right",
+            "dash": "cooling",
+            "disabled": "true",
+            "charge": "0.21666666666666734",
+            "svgTransform": "none"
+          }
+        ],
+        "ship": {
+          "kind": "alive",
+          "x": 73.78
+        },
+        "dash": {
+          "remaining": 0,
+          "cooldown": 0.783,
+          "dir": {
+            "x": -1,
+            "y": 0
+          },
+          "power": 39.17,
+          "boost": false
+        }
+      },
+      {
+        "t": 11400,
+        "bumpers": [
+          {
+            "side": "left",
+            "dash": "cooling",
+            "disabled": "true",
+            "charge": "0.23333333333333406",
+            "svgTransform": "matrix(1, 0, 0, 1, -0.280855, 0)"
+          },
+          {
+            "side": "right",
+            "dash": "cooling",
+            "disabled": "true",
+            "charge": "0.23333333333333406",
+            "svgTransform": "none"
+          }
+        ],
+        "ship": {
+          "kind": "alive",
+          "x": 73.78
+        },
+        "dash": {
+          "remaining": 0,
+          "cooldown": 0.767,
+          "dir": {
+            "x": -1,
+            "y": 0
+          },
+          "power": 39.15,
+          "boost": false
+        }
+      },
+      {
+        "t": 11417,
+        "bumpers": [
+          {
+            "side": "left",
+            "dash": "cooling",
+            "disabled": "true",
+            "charge": "0.2500000000000008",
+            "svgTransform": "matrix(1, 0, 0, 1, -0.160414, 0)"
+          },
+          {
+            "side": "right",
+            "dash": "cooling",
+            "disabled": "true",
+            "charge": "0.2500000000000008",
+            "svgTransform": "none"
+          }
+        ],
+        "ship": {
+          "kind": "alive",
+          "x": 73.78
+        },
+        "dash": {
+          "remaining": 0,
+          "cooldown": 0.75,
+          "dir": {
+            "x": -1,
+            "y": 0
+          },
+          "power": 39.13,
+          "boost": false
+        }
+      },
+      {
+        "t": 11433,
+        "bumpers": [
+          {
+            "side": "left",
+            "dash": "cooling",
+            "disabled": "true",
+            "charge": "0.2666666666666675",
+            "svgTransform": "matrix(1, 0, 0, 1, -0.0883625, 0)"
+          },
+          {
+            "side": "right",
+            "dash": "cooling",
+            "disabled": "true",
+            "charge": "0.2666666666666675",
+            "svgTransform": "none"
+          }
+        ],
+        "ship": {
+          "kind": "alive",
+          "x": 73.78
+        },
+        "dash": {
+          "remaining": 0,
+          "cooldown": 0.733,
+          "dir": {
+            "x": -1,
+            "y": 0
+          },
+          "power": 39.12,
+          "boost": false
+        }
+      },
+      {
+        "t": 11450,
+        "bumpers": [
+          {
+            "side": "left",
+            "dash": "cooling",
+            "disabled": "true",
+            "charge": "0.2833333333333342",
+            "svgTransform": "matrix(1, 0, 0, 1, -0.0454846, 0)"
+          },
+          {
+            "side": "right",
+            "dash": "cooling",
+            "disabled": "true",
+            "charge": "0.2833333333333342",
+            "svgTransform": "none"
+          }
+        ],
+        "ship": {
+          "kind": "alive",
+          "x": 73.78
+        },
+        "dash": {
+          "remaining": 0,
+          "cooldown": 0.717,
+          "dir": {
+            "x": -1,
+            "y": 0
+          },
+          "power": 39.1,
+          "boost": false
+        }
+      },
+      {
+        "t": 11467,
+        "bumpers": [
+          {
+            "side": "left",
+            "dash": "cooling",
+            "disabled": "true",
+            "charge": "0.30000000000000093",
+            "svgTransform": "matrix(1, 0, 0, 1, -0.0212642, 0)"
+          },
+          {
+            "side": "right",
+            "dash": "cooling",
+            "disabled": "true",
+            "charge": "0.30000000000000093",
+            "svgTransform": "none"
+          }
+        ],
+        "ship": {
+          "kind": "alive",
+          "x": 73.78
+        },
+        "dash": {
+          "remaining": 0,
+          "cooldown": 0.7,
+          "dir": {
+            "x": -1,
+            "y": 0
+          },
+          "power": 39.08,
+          "boost": false
+        }
+      },
+      {
+        "t": 11483,
+        "bumpers": [
+          {
+            "side": "left",
+            "dash": "cooling",
+            "disabled": "true",
+            "charge": "0.31666666666666765",
+            "svgTransform": "matrix(1, 0, 0, 1, -0.00839068, 0)"
+          },
+          {
+            "side": "right",
+            "dash": "cooling",
+            "disabled": "true",
+            "charge": "0.31666666666666765",
+            "svgTransform": "none"
+          }
+        ],
+        "ship": {
+          "kind": "alive",
+          "x": 73.78
+        },
+        "dash": {
+          "remaining": 0,
+          "cooldown": 0.683,
+          "dir": {
+            "x": -1,
+            "y": 0
+          },
+          "power": 39.07,
+          "boost": false
+        }
+      },
+      {
+        "t": 11500,
+        "bumpers": [
+          {
+            "side": "left",
+            "dash": "cooling",
+            "disabled": "true",
+            "charge": "0.33333333333333437",
+            "svgTransform": "matrix(1, 0, 0, 1, -0.0024725, 0)"
+          },
+          {
+            "side": "right",
+            "dash": "cooling",
+            "disabled": "true",
+            "charge": "0.33333333333333437",
+            "svgTransform": "none"
+          }
+        ],
+        "ship": {
+          "kind": "alive",
+          "x": 73.78
+        },
+        "dash": {
+          "remaining": 0,
+          "cooldown": 0.667,
+          "dir": {
+            "x": -1,
+            "y": 0
+          },
+          "power": 39.05,
+          "boost": false
+        }
+      },
+      {
+        "t": 11517,
+        "bumpers": [
+          {
+            "side": "left",
+            "dash": "cooling",
+            "disabled": "true",
+            "charge": "0.3500000000000011",
+            "svgTransform": "matrix(1, 0, 0, 1, -0.000358806, 0)"
+          },
+          {
+            "side": "right",
+            "dash": "cooling",
+            "disabled": "true",
+            "charge": "0.3500000000000011",
+            "svgTransform": "none"
+          }
+        ],
+        "ship": {
+          "kind": "alive",
+          "x": 73.78
+        },
+        "dash": {
+          "remaining": 0,
+          "cooldown": 0.65,
+          "dir": {
+            "x": -1,
+            "y": 0
+          },
+          "power": 39.03,
+          "boost": false
+        }
+      },
+      {
+        "t": 11533,
+        "bumpers": [
+          {
+            "side": "left",
+            "dash": "cooling",
+            "disabled": "true",
+            "charge": "0.3666666666666678",
+            "svgTransform": "matrix(1, 0, 0, 1, -1.55473e-06, 0)"
+          },
+          {
+            "side": "right",
+            "dash": "cooling",
+            "disabled": "true",
+            "charge": "0.3666666666666678",
+            "svgTransform": "none"
+          }
+        ],
+        "ship": {
+          "kind": "alive",
+          "x": 73.78
+        },
+        "dash": {
+          "remaining": 0,
+          "cooldown": 0.633,
+          "dir": {
+            "x": -1,
+            "y": 0
+          },
+          "power": 39.02,
+          "boost": false
+        }
+      },
+      {
+        "t": 11549,
+        "bumpers": [
+          {
+            "side": "left",
+            "dash": "cooling",
+            "disabled": "true",
+            "charge": "0.3833333333333345",
+            "svgTransform": "none"
+          },
+          {
+            "side": "right",
+            "dash": "cooling",
+            "disabled": "true",
+            "charge": "0.3833333333333345",
+            "svgTransform": "none"
+          }
+        ],
+        "ship": {
+          "kind": "alive",
+          "x": 73.78
+        },
+        "dash": {
+          "remaining": 0,
+          "cooldown": 0.617,
+          "dir": {
+            "x": -1,
+            "y": 0
+          },
+          "power": 39,
+          "boost": false
+        }
+      },
+      {
+        "t": 11566,
+        "bumpers": [
+          {
+            "side": "left",
+            "dash": "cooling",
+            "disabled": "true",
+            "charge": "0.40000000000000124",
+            "svgTransform": "none"
+          },
+          {
+            "side": "right",
+            "dash": "cooling",
+            "disabled": "true",
+            "charge": "0.40000000000000124",
+            "svgTransform": "none"
+          }
+        ],
+        "ship": {
+          "kind": "alive",
+          "x": 73.78
+        },
+        "dash": {
+          "remaining": 0,
+          "cooldown": 0.6,
+          "dir": {
+            "x": -1,
+            "y": 0
+          },
+          "power": 38.98,
+          "boost": false
+        }
+      },
+      {
+        "t": 11583,
+        "bumpers": [
+          {
+            "side": "left",
+            "dash": "cooling",
+            "disabled": "true",
+            "charge": "0.41666666666666796",
+            "svgTransform": "none"
+          },
+          {
+            "side": "right",
+            "dash": "cooling",
+            "disabled": "true",
+            "charge": "0.41666666666666796",
+            "svgTransform": "none"
+          }
+        ],
+        "ship": {
+          "kind": "alive",
+          "x": 73.78
+        },
+        "dash": {
+          "remaining": 0,
+          "cooldown": 0.583,
+          "dir": {
+            "x": -1,
+            "y": 0
+          },
+          "power": 38.97,
+          "boost": false
+        }
+      },
+      {
+        "t": 11600,
+        "bumpers": [
+          {
+            "side": "left",
+            "dash": "cooling",
+            "disabled": "true",
+            "charge": "0.4333333333333347",
+            "svgTransform": "none"
+          },
+          {
+            "side": "right",
+            "dash": "cooling",
+            "disabled": "true",
+            "charge": "0.4333333333333347",
+            "svgTransform": "none"
+          }
+        ],
+        "ship": {
+          "kind": "alive",
+          "x": 73.78
+        },
+        "dash": {
+          "remaining": 0,
+          "cooldown": 0.567,
+          "dir": {
+            "x": -1,
+            "y": 0
+          },
+          "power": 38.95,
+          "boost": false
+        }
+      },
+      {
+        "t": 11617,
+        "bumpers": [
+          {
+            "side": "left",
+            "dash": "cooling",
+            "disabled": "true",
+            "charge": "0.4500000000000014",
+            "svgTransform": "none"
+          },
+          {
+            "side": "right",
+            "dash": "cooling",
+            "disabled": "true",
+            "charge": "0.4500000000000014",
+            "svgTransform": "none"
+          }
+        ],
+        "ship": {
+          "kind": "alive",
+          "x": 73.78
+        },
+        "dash": {
+          "remaining": 0,
+          "cooldown": 0.55,
+          "dir": {
+            "x": -1,
+            "y": 0
+          },
+          "power": 38.93,
+          "boost": false
+        }
+      },
+      {
+        "t": 11633,
+        "bumpers": [
+          {
+            "side": "left",
+            "dash": "cooling",
+            "disabled": "true",
+            "charge": "0.4666666666666681",
+            "svgTransform": "none"
+          },
+          {
+            "side": "right",
+            "dash": "cooling",
+            "disabled": "true",
+            "charge": "0.4666666666666681",
+            "svgTransform": "none"
+          }
+        ],
+        "ship": {
+          "kind": "alive",
+          "x": 73.78
+        },
+        "dash": {
+          "remaining": 0,
+          "cooldown": 0.533,
+          "dir": {
+            "x": -1,
+            "y": 0
+          },
+          "power": 38.92,
+          "boost": false
+        }
+      },
+      {
+        "t": 11650,
+        "bumpers": [
+          {
+            "side": "left",
+            "dash": "cooling",
+            "disabled": "true",
+            "charge": "0.48333333333333484",
+            "svgTransform": "none"
+          },
+          {
+            "side": "right",
+            "dash": "cooling",
+            "disabled": "true",
+            "charge": "0.48333333333333484",
+            "svgTransform": "none"
+          }
+        ],
+        "ship": {
+          "kind": "alive",
+          "x": 73.78
+        },
+        "dash": {
+          "remaining": 0,
+          "cooldown": 0.517,
+          "dir": {
+            "x": -1,
+            "y": 0
+          },
+          "power": 38.9,
+          "boost": false
+        }
+      },
+      {
+        "t": 11667,
+        "bumpers": [
+          {
+            "side": "left",
+            "dash": "cooling",
+            "disabled": "true",
+            "charge": "0.5000000000000016",
+            "svgTransform": "none"
+          },
+          {
+            "side": "right",
+            "dash": "cooling",
+            "disabled": "true",
+            "charge": "0.5000000000000016",
+            "svgTransform": "none"
+          }
+        ],
+        "ship": {
+          "kind": "alive",
+          "x": 73.78
+        },
+        "dash": {
+          "remaining": 0,
+          "cooldown": 0.5,
+          "dir": {
+            "x": -1,
+            "y": 0
+          },
+          "power": 38.88,
+          "boost": false
+        }
+      },
+      {
+        "t": 11683,
+        "bumpers": [
+          {
+            "side": "left",
+            "dash": "cooling",
+            "disabled": "true",
+            "charge": "0.5166666666666682",
+            "svgTransform": "none"
+          },
+          {
+            "side": "right",
+            "dash": "cooling",
+            "disabled": "true",
+            "charge": "0.5166666666666682",
+            "svgTransform": "none"
+          }
+        ],
+        "ship": {
+          "kind": "alive",
+          "x": 73.78
+        },
+        "dash": {
+          "remaining": 0,
+          "cooldown": 0.483,
+          "dir": {
+            "x": -1,
+            "y": 0
+          },
+          "power": 38.87,
+          "boost": false
+        }
+      },
+      {
+        "t": 11699,
+        "bumpers": [
+          {
+            "side": "left",
+            "dash": "cooling",
+            "disabled": "true",
+            "charge": "0.5333333333333348",
+            "svgTransform": "none"
+          },
+          {
+            "side": "right",
+            "dash": "cooling",
+            "disabled": "true",
+            "charge": "0.5333333333333348",
+            "svgTransform": "none"
+          }
+        ],
+        "ship": {
+          "kind": "alive",
+          "x": 73.78
+        },
+        "dash": {
+          "remaining": 0,
+          "cooldown": 0.467,
+          "dir": {
+            "x": -1,
+            "y": 0
+          },
+          "power": 38.85,
+          "boost": false
+        }
+      },
+      {
+        "t": 11717,
+        "bumpers": [
+          {
+            "side": "left",
+            "dash": "cooling",
+            "disabled": "true",
+            "charge": "0.5500000000000015",
+            "svgTransform": "none"
+          },
+          {
+            "side": "right",
+            "dash": "cooling",
+            "disabled": "true",
+            "charge": "0.5500000000000015",
+            "svgTransform": "none"
+          }
+        ],
+        "ship": {
+          "kind": "alive",
+          "x": 73.78
+        },
+        "dash": {
+          "remaining": 0,
+          "cooldown": 0.45,
+          "dir": {
+            "x": -1,
+            "y": 0
+          },
+          "power": 38.83,
+          "boost": false
+        }
+      },
+      {
+        "t": 11733,
+        "bumpers": [
+          {
+            "side": "left",
+            "dash": "cooling",
+            "disabled": "true",
+            "charge": "0.5666666666666682",
+            "svgTransform": "none"
+          },
+          {
+            "side": "right",
+            "dash": "cooling",
+            "disabled": "true",
+            "charge": "0.5666666666666682",
+            "svgTransform": "none"
+          }
+        ],
+        "ship": {
+          "kind": "alive",
+          "x": 73.78
+        },
+        "dash": {
+          "remaining": 0,
+          "cooldown": 0.433,
+          "dir": {
+            "x": -1,
+            "y": 0
+          },
+          "power": 38.82,
+          "boost": false
+        }
+      },
+      {
+        "t": 11750,
+        "bumpers": [
+          {
+            "side": "left",
+            "dash": "cooling",
+            "disabled": "true",
+            "charge": "0.5833333333333348",
+            "svgTransform": "none"
+          },
+          {
+            "side": "right",
+            "dash": "cooling",
+            "disabled": "true",
+            "charge": "0.5833333333333348",
+            "svgTransform": "none"
+          }
+        ],
+        "ship": {
+          "kind": "alive",
+          "x": 73.78
+        },
+        "dash": {
+          "remaining": 0,
+          "cooldown": 0.417,
+          "dir": {
+            "x": -1,
+            "y": 0
+          },
+          "power": 38.8,
+          "boost": false
+        }
+      },
+      {
+        "t": 11766,
+        "bumpers": [
+          {
+            "side": "left",
+            "dash": "cooling",
+            "disabled": "true",
+            "charge": "0.6000000000000014",
+            "svgTransform": "none"
+          },
+          {
+            "side": "right",
+            "dash": "cooling",
+            "disabled": "true",
+            "charge": "0.6000000000000014",
+            "svgTransform": "none"
+          }
+        ],
+        "ship": {
+          "kind": "alive",
+          "x": 73.78
+        },
+        "dash": {
+          "remaining": 0,
+          "cooldown": 0.4,
+          "dir": {
+            "x": -1,
+            "y": 0
+          },
+          "power": 38.78,
+          "boost": false
+        }
+      },
+      {
+        "t": 11783,
+        "bumpers": [
+          {
+            "side": "left",
+            "dash": "cooling",
+            "disabled": "true",
+            "charge": "0.6166666666666681",
+            "svgTransform": "none"
+          },
+          {
+            "side": "right",
+            "dash": "cooling",
+            "disabled": "true",
+            "charge": "0.6166666666666681",
+            "svgTransform": "none"
+          }
+        ],
+        "ship": {
+          "kind": "alive",
+          "x": 73.78
+        },
+        "dash": {
+          "remaining": 0,
+          "cooldown": 0.383,
+          "dir": {
+            "x": -1,
+            "y": 0
+          },
+          "power": 38.77,
+          "boost": false
+        }
+      },
+      {
+        "t": 11800,
+        "bumpers": [
+          {
+            "side": "left",
+            "dash": "cooling",
+            "disabled": "true",
+            "charge": "0.6333333333333349",
+            "svgTransform": "none"
+          },
+          {
+            "side": "right",
+            "dash": "cooling",
+            "disabled": "true",
+            "charge": "0.6333333333333349",
+            "svgTransform": "none"
+          }
+        ],
+        "ship": {
+          "kind": "alive",
+          "x": 73.78
+        },
+        "dash": {
+          "remaining": 0,
+          "cooldown": 0.367,
+          "dir": {
+            "x": -1,
+            "y": 0
+          },
+          "power": 38.75,
+          "boost": false
+        }
+      },
+      {
+        "t": 11817,
+        "bumpers": [
+          {
+            "side": "left",
+            "dash": "cooling",
+            "disabled": "true",
+            "charge": "0.6500000000000015",
+            "svgTransform": "none"
+          },
+          {
+            "side": "right",
+            "dash": "cooling",
+            "disabled": "true",
+            "charge": "0.6500000000000015",
+            "svgTransform": "none"
+          }
+        ],
+        "ship": {
+          "kind": "alive",
+          "x": 73.78
+        },
+        "dash": {
+          "remaining": 0,
+          "cooldown": 0.35,
+          "dir": {
+            "x": -1,
+            "y": 0
+          },
+          "power": 38.73,
+          "boost": false
+        }
+      },
+      {
+        "t": 11833,
+        "bumpers": [
+          {
+            "side": "left",
+            "dash": "cooling",
+            "disabled": "true",
+            "charge": "0.6666666666666681",
+            "svgTransform": "none"
+          },
+          {
+            "side": "right",
+            "dash": "cooling",
+            "disabled": "true",
+            "charge": "0.6666666666666681",
+            "svgTransform": "none"
+          }
+        ],
+        "ship": {
+          "kind": "alive",
+          "x": 73.78
+        },
+        "dash": {
+          "remaining": 0,
+          "cooldown": 0.333,
+          "dir": {
+            "x": -1,
+            "y": 0
+          },
+          "power": 38.72,
+          "boost": false
+        }
+      },
+      {
+        "t": 11849,
+        "bumpers": [
+          {
+            "side": "left",
+            "dash": "cooling",
+            "disabled": "true",
+            "charge": "0.6833333333333348",
+            "svgTransform": "none"
+          },
+          {
+            "side": "right",
+            "dash": "cooling",
+            "disabled": "true",
+            "charge": "0.6833333333333348",
+            "svgTransform": "none"
+          }
+        ],
+        "ship": {
+          "kind": "alive",
+          "x": 73.78
+        },
+        "dash": {
+          "remaining": 0,
+          "cooldown": 0.317,
+          "dir": {
+            "x": -1,
+            "y": 0
+          },
+          "power": 38.7,
+          "boost": false
+        }
+      },
+      {
+        "t": 11866,
+        "bumpers": [
+          {
+            "side": "left",
+            "dash": "cooling",
+            "disabled": "true",
+            "charge": "0.7000000000000015",
+            "svgTransform": "none"
+          },
+          {
+            "side": "right",
+            "dash": "cooling",
+            "disabled": "true",
+            "charge": "0.7000000000000015",
+            "svgTransform": "none"
+          }
+        ],
+        "ship": {
+          "kind": "alive",
+          "x": 73.78
+        },
+        "dash": {
+          "remaining": 0,
+          "cooldown": 0.3,
+          "dir": {
+            "x": -1,
+            "y": 0
+          },
+          "power": 38.68,
+          "boost": false
+        }
+      },
+      {
+        "t": 11883,
+        "bumpers": [
+          {
+            "side": "left",
+            "dash": "cooling",
+            "disabled": "true",
+            "charge": "0.7166666666666681",
+            "svgTransform": "none"
+          },
+          {
+            "side": "right",
+            "dash": "cooling",
+            "disabled": "true",
+            "charge": "0.7166666666666681",
+            "svgTransform": "none"
+          }
+        ],
+        "ship": {
+          "kind": "alive",
+          "x": 73.78
+        },
+        "dash": {
+          "remaining": 0,
+          "cooldown": 0.283,
+          "dir": {
+            "x": -1,
+            "y": 0
+          },
+          "power": 38.67,
+          "boost": false
+        }
+      },
+      {
+        "t": 11900,
+        "bumpers": [
+          {
+            "side": "left",
+            "dash": "cooling",
+            "disabled": "true",
+            "charge": "0.7333333333333347",
+            "svgTransform": "none"
+          },
+          {
+            "side": "right",
+            "dash": "cooling",
+            "disabled": "true",
+            "charge": "0.7333333333333347",
+            "svgTransform": "none"
+          }
+        ],
+        "ship": {
+          "kind": "alive",
+          "x": 73.78
+        },
+        "dash": {
+          "remaining": 0,
+          "cooldown": 0.267,
+          "dir": {
+            "x": -1,
+            "y": 0
+          },
+          "power": 38.65,
+          "boost": false
+        }
+      },
+      {
+        "t": 11917,
+        "bumpers": [
+          {
+            "side": "left",
+            "dash": "cooling",
+            "disabled": "true",
+            "charge": "0.7500000000000014",
+            "svgTransform": "none"
+          },
+          {
+            "side": "right",
+            "dash": "cooling",
+            "disabled": "true",
+            "charge": "0.7500000000000014",
+            "svgTransform": "none"
+          }
+        ],
+        "ship": {
+          "kind": "alive",
+          "x": 73.78
+        },
+        "dash": {
+          "remaining": 0,
+          "cooldown": 0.25,
+          "dir": {
+            "x": -1,
+            "y": 0
+          },
+          "power": 38.63,
+          "boost": false
+        }
+      },
+      {
+        "t": 11933,
+        "bumpers": [
+          {
+            "side": "left",
+            "dash": "cooling",
+            "disabled": "true",
+            "charge": "0.7666666666666682",
+            "svgTransform": "none"
+          },
+          {
+            "side": "right",
+            "dash": "cooling",
+            "disabled": "true",
+            "charge": "0.7666666666666682",
+            "svgTransform": "none"
+          }
+        ],
+        "ship": {
+          "kind": "alive",
+          "x": 73.78
+        },
+        "dash": {
+          "remaining": 0,
+          "cooldown": 0.233,
+          "dir": {
+            "x": -1,
+            "y": 0
+          },
+          "power": 38.62,
+          "boost": false
+        }
+      },
+      {
+        "t": 11950,
+        "bumpers": [
+          {
+            "side": "left",
+            "dash": "cooling",
+            "disabled": "true",
+            "charge": "0.7833333333333348",
+            "svgTransform": "none"
+          },
+          {
+            "side": "right",
+            "dash": "cooling",
+            "disabled": "true",
+            "charge": "0.7833333333333348",
+            "svgTransform": "none"
+          }
+        ],
+        "ship": {
+          "kind": "alive",
+          "x": 73.78
+        },
+        "dash": {
+          "remaining": 0,
+          "cooldown": 0.217,
+          "dir": {
+            "x": -1,
+            "y": 0
+          },
+          "power": 38.6,
+          "boost": false
+        }
+      },
+      {
+        "t": 11966,
+        "bumpers": [
+          {
+            "side": "left",
+            "dash": "cooling",
+            "disabled": "true",
+            "charge": "0.8000000000000014",
+            "svgTransform": "none"
+          },
+          {
+            "side": "right",
+            "dash": "cooling",
+            "disabled": "true",
+            "charge": "0.8000000000000014",
+            "svgTransform": "none"
+          }
+        ],
+        "ship": {
+          "kind": "alive",
+          "x": 73.78
+        },
+        "dash": {
+          "remaining": 0,
+          "cooldown": 0.2,
+          "dir": {
+            "x": -1,
+            "y": 0
+          },
+          "power": 38.58,
+          "boost": false
+        }
+      },
+      {
+        "t": 11983,
+        "bumpers": [
+          {
+            "side": "left",
+            "dash": "cooling",
+            "disabled": "true",
+            "charge": "0.8166666666666681",
+            "svgTransform": "none"
+          },
+          {
+            "side": "right",
+            "dash": "cooling",
+            "disabled": "true",
+            "charge": "0.8166666666666681",
+            "svgTransform": "none"
+          }
+        ],
+        "ship": {
+          "kind": "alive",
+          "x": 73.78
+        },
+        "dash": {
+          "remaining": 0,
+          "cooldown": 0.183,
+          "dir": {
+            "x": -1,
+            "y": 0
+          },
+          "power": 38.57,
+          "boost": false
+        }
+      },
+      {
+        "t": 12000,
+        "bumpers": [
+          {
+            "side": "left",
+            "dash": "cooling",
+            "disabled": "true",
+            "charge": "0.8333333333333348",
+            "svgTransform": "none"
+          },
+          {
+            "side": "right",
+            "dash": "cooling",
+            "disabled": "true",
+            "charge": "0.8333333333333348",
+            "svgTransform": "none"
+          }
+        ],
+        "ship": {
+          "kind": "alive",
+          "x": 73.78
+        },
+        "dash": {
+          "remaining": 0,
+          "cooldown": 0.167,
+          "dir": {
+            "x": -1,
+            "y": 0
+          },
+          "power": 38.55,
+          "boost": false
+        }
+      },
+      {
+        "t": 12016,
+        "bumpers": [
+          {
+            "side": "left",
+            "dash": "cooling",
+            "disabled": "true",
+            "charge": "0.8500000000000014",
+            "svgTransform": "none"
+          },
+          {
+            "side": "right",
+            "dash": "cooling",
+            "disabled": "true",
+            "charge": "0.8500000000000014",
+            "svgTransform": "none"
+          }
+        ],
+        "ship": {
+          "kind": "alive",
+          "x": 73.78
+        },
+        "dash": {
+          "remaining": 0,
+          "cooldown": 0.15,
+          "dir": {
+            "x": -1,
+            "y": 0
+          },
+          "power": 38.53,
+          "boost": false
+        }
+      },
+      {
+        "t": 12033,
+        "bumpers": [
+          {
+            "side": "left",
+            "dash": "cooling",
+            "disabled": "true",
+            "charge": "0.866666666666668",
+            "svgTransform": "none"
+          },
+          {
+            "side": "right",
+            "dash": "cooling",
+            "disabled": "true",
+            "charge": "0.866666666666668",
+            "svgTransform": "none"
+          }
+        ],
+        "ship": {
+          "kind": "alive",
+          "x": 73.78
+        },
+        "dash": {
+          "remaining": 0,
+          "cooldown": 0.133,
+          "dir": {
+            "x": -1,
+            "y": 0
+          },
+          "power": 38.52,
+          "boost": false
+        }
+      },
+      {
+        "t": 12050,
+        "bumpers": [
+          {
+            "side": "left",
+            "dash": "cooling",
+            "disabled": "true",
+            "charge": "0.8833333333333347",
+            "svgTransform": "none"
+          },
+          {
+            "side": "right",
+            "dash": "cooling",
+            "disabled": "true",
+            "charge": "0.8833333333333347",
+            "svgTransform": "none"
+          }
+        ],
+        "ship": {
+          "kind": "alive",
+          "x": 73.78
+        },
+        "dash": {
+          "remaining": 0,
+          "cooldown": 0.117,
+          "dir": {
+            "x": -1,
+            "y": 0
+          },
+          "power": 38.5,
+          "boost": false
+        }
+      },
+      {
+        "t": 12065,
+        "bumpers": [
+          {
+            "side": "left",
+            "dash": "cooling",
+            "disabled": "true",
+            "charge": "0.9000000000000015",
+            "svgTransform": "none"
+          },
+          {
+            "side": "right",
+            "dash": "cooling",
+            "disabled": "true",
+            "charge": "0.9000000000000015",
+            "svgTransform": "none"
+          }
+        ],
+        "ship": {
+          "kind": "alive",
+          "x": 73.78
+        },
+        "dash": {
+          "remaining": 0,
+          "cooldown": 0.1,
+          "dir": {
+            "x": -1,
+            "y": 0
+          },
+          "power": 38.48,
+          "boost": false
+        }
+      },
+      {
+        "t": 12083,
+        "bumpers": [
+          {
+            "side": "left",
+            "dash": "cooling",
+            "disabled": "true",
+            "charge": "0.9166666666666681",
+            "svgTransform": "none"
+          },
+          {
+            "side": "right",
+            "dash": "cooling",
+            "disabled": "true",
+            "charge": "0.9166666666666681",
+            "svgTransform": "none"
+          }
+        ],
+        "ship": {
+          "kind": "alive",
+          "x": 73.78
+        },
+        "dash": {
+          "remaining": 0,
+          "cooldown": 0.083,
+          "dir": {
+            "x": -1,
+            "y": 0
+          },
+          "power": 38.47,
+          "boost": false
+        }
+      },
+      {
+        "t": 12100,
+        "bumpers": [
+          {
+            "side": "left",
+            "dash": "cooling",
+            "disabled": "true",
+            "charge": "0.9333333333333347",
+            "svgTransform": "none"
+          },
+          {
+            "side": "right",
+            "dash": "cooling",
+            "disabled": "true",
+            "charge": "0.9333333333333347",
+            "svgTransform": "none"
+          }
+        ],
+        "ship": {
+          "kind": "alive",
+          "x": 73.78
+        },
+        "dash": {
+          "remaining": 0,
+          "cooldown": 0.067,
+          "dir": {
+            "x": -1,
+            "y": 0
+          },
+          "power": 38.45,
+          "boost": false
+        }
+      },
+      {
+        "t": 12116,
+        "bumpers": [
+          {
+            "side": "left",
+            "dash": "cooling",
+            "disabled": "true",
+            "charge": "0.9500000000000014",
+            "svgTransform": "none"
+          },
+          {
+            "side": "right",
+            "dash": "cooling",
+            "disabled": "true",
+            "charge": "0.9500000000000014",
+            "svgTransform": "none"
+          }
+        ],
+        "ship": {
+          "kind": "alive",
+          "x": 73.78
+        },
+        "dash": {
+          "remaining": 0,
+          "cooldown": 0.05,
+          "dir": {
+            "x": -1,
+            "y": 0
+          },
+          "power": 38.43,
+          "boost": false
+        }
+      },
+      {
+        "t": 12132,
+        "bumpers": [
+          {
+            "side": "left",
+            "dash": "cooling",
+            "disabled": "true",
+            "charge": "0.9666666666666681",
+            "svgTransform": "none"
+          },
+          {
+            "side": "right",
+            "dash": "cooling",
+            "disabled": "true",
+            "charge": "0.9666666666666681",
+            "svgTransform": "none"
+          }
+        ],
+        "ship": {
+          "kind": "alive",
+          "x": 73.78
+        },
+        "dash": {
+          "remaining": 0,
+          "cooldown": 0.033,
+          "dir": {
+            "x": -1,
+            "y": 0
+          },
+          "power": 38.42,
+          "boost": false
+        }
+      },
+      {
+        "t": 12150,
+        "bumpers": [
+          {
+            "side": "left",
+            "dash": "cooling",
+            "disabled": "true",
+            "charge": "0.9833333333333347",
+            "svgTransform": "none"
+          },
+          {
+            "side": "right",
+            "dash": "cooling",
+            "disabled": "true",
+            "charge": "0.9833333333333347",
+            "svgTransform": "none"
+          }
+        ],
+        "ship": {
+          "kind": "alive",
+          "x": 73.78
+        },
+        "dash": {
+          "remaining": 0,
+          "cooldown": 0.017,
+          "dir": {
+            "x": -1,
+            "y": 0
+          },
+          "power": 38.4,
+          "boost": false
+        }
+      },
+      {
+        "t": 12167,
+        "bumpers": [
+          {
+            "side": "left",
+            "dash": "ready",
+            "disabled": "false",
+            "charge": "1",
+            "svgTransform": "none"
+          },
+          {
+            "side": "right",
+            "dash": "ready",
+            "disabled": "false",
+            "charge": "1",
+            "svgTransform": "none"
+          }
+        ],
+        "ship": {
+          "kind": "alive",
+          "x": 73.78
+        },
+        "dash": {
+          "remaining": 0,
+          "cooldown": 0,
+          "dir": {
+            "x": -1,
+            "y": 0
+          },
+          "power": 38.38,
+          "boost": false
+        }
+      },
+      {
+        "t": 12182,
+        "bumpers": [
+          {
+            "side": "left",
+            "dash": "ready",
+            "disabled": "false",
+            "charge": "1",
+            "svgTransform": "none"
+          },
+          {
+            "side": "right",
+            "dash": "ready",
+            "disabled": "false",
+            "charge": "1",
+            "svgTransform": "none"
+          }
+        ],
+        "ship": {
+          "kind": "alive",
+          "x": 73.78
+        },
+        "dash": {
+          "remaining": 0,
+          "cooldown": 0,
+          "dir": {
+            "x": -1,
+            "y": 0
+          },
+          "power": 38.37,
+          "boost": false
+        }
+      }
+    ],
+    "concurrent": [
+      {
+        "t": 14650,
+        "bumpers": [
+          {
+            "side": "left",
+            "dash": "ready",
+            "disabled": "false",
+            "charge": "1",
+            "svgTransform": "none"
+          },
+          {
+            "side": "right",
+            "dash": "ready",
+            "disabled": "false",
+            "charge": "1",
+            "svgTransform": "none"
+          }
+        ],
+        "ship": {
+          "kind": "alive",
+          "x": 128.85
+        },
+        "dash": {
+          "remaining": 0,
+          "cooldown": 0,
+          "dir": {
+            "x": 1,
+            "y": 0
+          },
+          "power": 35.9,
+          "boost": false
+        }
+      },
+      {
+        "t": 14666,
+        "bumpers": [
+          {
+            "side": "left",
+            "dash": "ready",
+            "disabled": "false",
+            "charge": "1",
+            "svgTransform": "none"
+          },
+          {
+            "side": "right",
+            "dash": "ready",
+            "disabled": "false",
+            "charge": "1",
+            "svgTransform": "none"
+          }
+        ],
+        "ship": {
+          "kind": "alive",
+          "x": 126.88
+        },
+        "dash": {
+          "remaining": 0,
+          "cooldown": 0,
+          "dir": {
+            "x": 1,
+            "y": 0
+          },
+          "power": 35.88,
+          "boost": false
+        }
+      },
+      {
+        "t": 14683,
+        "bumpers": [
+          {
+            "side": "left",
+            "dash": "cooling",
+            "disabled": "true",
+            "charge": "0",
+            "svgTransform": "none"
+          },
+          {
+            "side": "right",
+            "dash": "lit",
+            "disabled": "true",
+            "charge": "0",
+            "svgTransform": "matrix(1, 0, 0, 1, 4, 0)"
+          }
+        ],
+        "ship": {
+          "kind": "alive",
+          "x": 131.5
+        },
+        "dash": {
+          "remaining": 0.143,
+          "cooldown": 1,
+          "dir": {
+            "x": 1,
+            "y": 0
+          },
+          "power": 35.87,
+          "boost": false
+        }
+      },
+      {
+        "t": 14699,
+        "bumpers": [
+          {
+            "side": "left",
+            "dash": "cooling",
+            "disabled": "true",
+            "charge": "0",
+            "svgTransform": "none"
+          },
+          {
+            "side": "right",
+            "dash": "lit",
+            "disabled": "true",
+            "charge": "0",
+            "svgTransform": "matrix(1, 0, 0, 1, 4, 0)"
+          }
+        ],
+        "ship": {
+          "kind": "alive",
+          "x": 136.13
+        },
+        "dash": {
+          "remaining": 0.127,
+          "cooldown": 0.983,
+          "dir": {
+            "x": 1,
+            "y": 0
+          },
+          "power": 35.85,
+          "boost": false
+        }
+      },
+      {
+        "t": 14716,
+        "bumpers": [
+          {
+            "side": "left",
+            "dash": "cooling",
+            "disabled": "true",
+            "charge": "0",
+            "svgTransform": "none"
+          },
+          {
+            "side": "right",
+            "dash": "lit",
+            "disabled": "true",
+            "charge": "0",
+            "svgTransform": "matrix(1, 0, 0, 1, 4, 0)"
+          }
+        ],
+        "ship": {
+          "kind": "alive",
+          "x": 140.75
+        },
+        "dash": {
+          "remaining": 0.11,
+          "cooldown": 0.967,
+          "dir": {
+            "x": 1,
+            "y": 0
+          },
+          "power": 35.83,
+          "boost": false
+        }
+      },
+      {
+        "t": 14733,
+        "bumpers": [
+          {
+            "side": "left",
+            "dash": "cooling",
+            "disabled": "true",
+            "charge": "0",
+            "svgTransform": "none"
+          },
+          {
+            "side": "right",
+            "dash": "lit",
+            "disabled": "true",
+            "charge": "0",
+            "svgTransform": "matrix(1, 0, 0, 1, 4, 0)"
+          }
+        ],
+        "ship": {
+          "kind": "alive",
+          "x": 145.37
+        },
+        "dash": {
+          "remaining": 0.093,
+          "cooldown": 0.95,
+          "dir": {
+            "x": 1,
+            "y": 0
+          },
+          "power": 35.82,
+          "boost": false
+        }
+      },
+      {
+        "t": 14750,
+        "bumpers": [
+          {
+            "side": "left",
+            "dash": "cooling",
+            "disabled": "true",
+            "charge": "0",
+            "svgTransform": "none"
+          },
+          {
+            "side": "right",
+            "dash": "lit",
+            "disabled": "true",
+            "charge": "0",
+            "svgTransform": "matrix(1, 0, 0, 1, 4, 0)"
+          }
+        ],
+        "ship": {
+          "kind": "alive",
+          "x": 149.99
+        },
+        "dash": {
+          "remaining": 0.077,
+          "cooldown": 0.933,
+          "dir": {
+            "x": 1,
+            "y": 0
+          },
+          "power": 35.8,
+          "boost": false
+        }
+      },
+      {
+        "t": 14766,
+        "bumpers": [
+          {
+            "side": "left",
+            "dash": "cooling",
+            "disabled": "true",
+            "charge": "0",
+            "svgTransform": "none"
+          },
+          {
+            "side": "right",
+            "dash": "lit",
+            "disabled": "true",
+            "charge": "0",
+            "svgTransform": "matrix(1, 0, 0, 1, 4, 0)"
+          }
+        ],
+        "ship": {
+          "kind": "alive",
+          "x": 154.61
+        },
+        "dash": {
+          "remaining": 0.06,
+          "cooldown": 0.917,
+          "dir": {
+            "x": 1,
+            "y": 0
+          },
+          "power": 35.78,
+          "boost": false
+        }
+      },
+      {
+        "t": 14782,
+        "bumpers": [
+          {
+            "side": "left",
+            "dash": "cooling",
+            "disabled": "true",
+            "charge": "0",
+            "svgTransform": "none"
+          },
+          {
+            "side": "right",
+            "dash": "lit",
+            "disabled": "true",
+            "charge": "0",
+            "svgTransform": "matrix(1, 0, 0, 1, 4, 0)"
+          }
+        ],
+        "ship": {
+          "kind": "alive",
+          "x": 159.24
+        },
+        "dash": {
+          "remaining": 0.043,
+          "cooldown": 0.9,
+          "dir": {
+            "x": 1,
+            "y": 0
+          },
+          "power": 35.77,
+          "boost": false
+        }
+      },
+      {
+        "t": 14800,
+        "bumpers": [
+          {
+            "side": "left",
+            "dash": "cooling",
+            "disabled": "true",
+            "charge": "0",
+            "svgTransform": "none"
+          },
+          {
+            "side": "right",
+            "dash": "lit",
+            "disabled": "true",
+            "charge": "0",
+            "svgTransform": "matrix(1, 0, 0, 1, 4, 0)"
+          }
+        ],
+        "ship": {
+          "kind": "alive",
+          "x": 163.86
+        },
+        "dash": {
+          "remaining": 0.027,
+          "cooldown": 0.883,
+          "dir": {
+            "x": 1,
+            "y": 0
+          },
+          "power": 35.75,
+          "boost": false
+        }
+      },
+      {
+        "t": 14816,
+        "bumpers": [
+          {
+            "side": "left",
+            "dash": "cooling",
+            "disabled": "true",
+            "charge": "0",
+            "svgTransform": "none"
+          },
+          {
+            "side": "right",
+            "dash": "lit",
+            "disabled": "true",
+            "charge": "0",
+            "svgTransform": "matrix(1, 0, 0, 1, 4, 0)"
+          }
+        ],
+        "ship": {
+          "kind": "alive",
+          "x": 168.48
+        },
+        "dash": {
+          "remaining": 0.01,
+          "cooldown": 0.867,
+          "dir": {
+            "x": 1,
+            "y": 0
+          },
+          "power": 35.73,
+          "boost": false
+        }
+      },
+      {
+        "t": 14833,
+        "bumpers": [
+          {
+            "side": "left",
+            "dash": "cooling",
+            "disabled": "true",
+            "charge": "0.15000000000000047",
+            "svgTransform": "none"
+          },
+          {
+            "side": "right",
+            "dash": "cooling",
+            "disabled": "true",
+            "charge": "0.15000000000000047",
+            "svgTransform": "matrix(1, 0, 0, 1, 4, 0)"
+          }
+        ],
+        "ship": {
+          "kind": "alive",
+          "x": 173.1
+        },
+        "dash": {
+          "remaining": 0,
+          "cooldown": 0.85,
+          "dir": {
+            "x": 1,
+            "y": 0
+          },
+          "power": 35.72,
+          "boost": false
+        }
+      },
+      {
+        "t": 14849,
+        "bumpers": [
+          {
+            "side": "left",
+            "dash": "cooling",
+            "disabled": "true",
+            "charge": "0.16666666666666718",
+            "svgTransform": "none"
+          },
+          {
+            "side": "right",
+            "dash": "cooling",
+            "disabled": "true",
+            "charge": "0.16666666666666718",
+            "svgTransform": "matrix(1, 0, 0, 1, 2.39828, 0)"
+          }
+        ],
+        "ship": {
+          "kind": "alive",
+          "x": 171.13
+        },
+        "dash": {
+          "remaining": 0,
+          "cooldown": 0.833,
+          "dir": {
+            "x": 1,
+            "y": 0
+          },
+          "power": 35.7,
+          "boost": false
+        }
+      },
+      {
+        "t": 14866,
+        "bumpers": [
+          {
+            "side": "left",
+            "dash": "cooling",
+            "disabled": "true",
+            "charge": "0.1833333333333339",
+            "svgTransform": "none"
+          },
+          {
+            "side": "right",
+            "dash": "cooling",
+            "disabled": "true",
+            "charge": "0.1833333333333339",
+            "svgTransform": "matrix(1, 0, 0, 1, 1.39966, 0)"
+          }
+        ],
+        "ship": {
+          "kind": "alive",
+          "x": 169.17
+        },
+        "dash": {
+          "remaining": 0,
+          "cooldown": 0.817,
+          "dir": {
+            "x": 1,
+            "y": 0
+          },
+          "power": 35.68,
+          "boost": false
+        }
+      },
+      {
+        "t": 14882,
+        "bumpers": [
+          {
+            "side": "left",
+            "dash": "cooling",
+            "disabled": "true",
+            "charge": "0.20000000000000062",
+            "svgTransform": "none"
+          },
+          {
+            "side": "right",
+            "dash": "cooling",
+            "disabled": "true",
+            "charge": "0.20000000000000062",
+            "svgTransform": "matrix(1, 0, 0, 1, 0.817572, 0)"
+          }
+        ],
+        "ship": {
+          "kind": "alive",
+          "x": 167.2
+        },
+        "dash": {
+          "remaining": 0,
+          "cooldown": 0.8,
+          "dir": {
+            "x": 1,
+            "y": 0
+          },
+          "power": 35.67,
+          "boost": false
+        }
+      },
+      {
+        "t": 14900,
+        "bumpers": [
+          {
+            "side": "left",
+            "dash": "cooling",
+            "disabled": "true",
+            "charge": "0.21666666666666734",
+            "svgTransform": "none"
+          },
+          {
+            "side": "right",
+            "dash": "cooling",
+            "disabled": "true",
+            "charge": "0.21666666666666734",
+            "svgTransform": "matrix(1, 0, 0, 1, 0.480112, 0)"
+          }
+        ],
+        "ship": {
+          "kind": "alive",
+          "x": 165.23
+        },
+        "dash": {
+          "remaining": 0,
+          "cooldown": 0.783,
+          "dir": {
+            "x": 1,
+            "y": 0
+          },
+          "power": 35.65,
+          "boost": false
+        }
+      },
+      {
+        "t": 14916,
+        "bumpers": [
+          {
+            "side": "left",
+            "dash": "cooling",
+            "disabled": "true",
+            "charge": "0.23333333333333406",
+            "svgTransform": "none"
+          },
+          {
+            "side": "right",
+            "dash": "cooling",
+            "disabled": "true",
+            "charge": "0.23333333333333406",
+            "svgTransform": "matrix(1, 0, 0, 1, 0.281094, 0)"
+          }
+        ],
+        "ship": {
+          "kind": "alive",
+          "x": 163.27
+        },
+        "dash": {
+          "remaining": 0,
+          "cooldown": 0.767,
+          "dir": {
+            "x": 1,
+            "y": 0
+          },
+          "power": 35.63,
+          "boost": false
+        }
+      },
+      {
+        "t": 14932,
+        "bumpers": [
+          {
+            "side": "left",
+            "dash": "cooling",
+            "disabled": "true",
+            "charge": "0.2500000000000008",
+            "svgTransform": "none"
+          },
+          {
+            "side": "right",
+            "dash": "cooling",
+            "disabled": "true",
+            "charge": "0.2500000000000008",
+            "svgTransform": "matrix(1, 0, 0, 1, 0.160558, 0)"
+          }
+        ],
+        "ship": {
+          "kind": "alive",
+          "x": 161.3
+        },
+        "dash": {
+          "remaining": 0,
+          "cooldown": 0.75,
+          "dir": {
+            "x": 1,
+            "y": 0
+          },
+          "power": 35.62,
+          "boost": false
+        }
+      },
+      {
+        "t": 14949,
+        "bumpers": [
+          {
+            "side": "left",
+            "dash": "cooling",
+            "disabled": "true",
+            "charge": "0.2666666666666675",
+            "svgTransform": "none"
+          },
+          {
+            "side": "right",
+            "dash": "cooling",
+            "disabled": "true",
+            "charge": "0.2666666666666675",
+            "svgTransform": "matrix(1, 0, 0, 1, 0.0884488, 0)"
+          }
+        ],
+        "ship": {
+          "kind": "alive",
+          "x": 159.33
+        },
+        "dash": {
+          "remaining": 0,
+          "cooldown": 0.733,
+          "dir": {
+            "x": 1,
+            "y": 0
+          },
+          "power": 35.6,
+          "boost": false
+        }
+      },
+      {
+        "t": 14967,
+        "bumpers": [
+          {
+            "side": "left",
+            "dash": "cooling",
+            "disabled": "true",
+            "charge": "0.2833333333333342",
+            "svgTransform": "none"
+          },
+          {
+            "side": "right",
+            "dash": "cooling",
+            "disabled": "true",
+            "charge": "0.2833333333333342",
+            "svgTransform": "matrix(1, 0, 0, 1, 0.0455347, 0)"
+          }
+        ],
+        "ship": {
+          "kind": "alive",
+          "x": 157.37
+        },
+        "dash": {
+          "remaining": 0,
+          "cooldown": 0.717,
+          "dir": {
+            "x": 1,
+            "y": 0
+          },
+          "power": 35.58,
+          "boost": false
+        }
+      },
+      {
+        "t": 14982,
+        "bumpers": [
+          {
+            "side": "left",
+            "dash": "cooling",
+            "disabled": "true",
+            "charge": "0.30000000000000093",
+            "svgTransform": "none"
+          },
+          {
+            "side": "right",
+            "dash": "cooling",
+            "disabled": "true",
+            "charge": "0.30000000000000093",
+            "svgTransform": "matrix(1, 0, 0, 1, 0.0211859, 0)"
+          }
+        ],
+        "ship": {
+          "kind": "alive",
+          "x": 155.4
+        },
+        "dash": {
+          "remaining": 0,
+          "cooldown": 0.7,
+          "dir": {
+            "x": 1,
+            "y": 0
+          },
+          "power": 35.57,
+          "boost": false
+        }
+      },
+      {
+        "t": 15000,
+        "bumpers": [
+          {
+            "side": "left",
+            "dash": "cooling",
+            "disabled": "true",
+            "charge": "0.31666666666666765",
+            "svgTransform": "none"
+          },
+          {
+            "side": "right",
+            "dash": "cooling",
+            "disabled": "true",
+            "charge": "0.31666666666666765",
+            "svgTransform": "matrix(1, 0, 0, 1, 0.00840437, 0)"
+          }
+        ],
+        "ship": {
+          "kind": "alive",
+          "x": 153.43
+        },
+        "dash": {
+          "remaining": 0,
+          "cooldown": 0.683,
+          "dir": {
+            "x": 1,
+            "y": 0
+          },
+          "power": 35.55,
+          "boost": false
+        }
+      },
+      {
+        "t": 15016,
+        "bumpers": [
+          {
+            "side": "left",
+            "dash": "cooling",
+            "disabled": "true",
+            "charge": "0.33333333333333437",
+            "svgTransform": "none"
+          },
+          {
+            "side": "right",
+            "dash": "cooling",
+            "disabled": "true",
+            "charge": "0.33333333333333437",
+            "svgTransform": "matrix(1, 0, 0, 1, 0.0024565, 0)"
+          }
+        ],
+        "ship": {
+          "kind": "alive",
+          "x": 151.47
+        },
+        "dash": {
+          "remaining": 0,
+          "cooldown": 0.667,
+          "dir": {
+            "x": 1,
+            "y": 0
+          },
+          "power": 35.53,
+          "boost": false
+        }
+      },
+      {
+        "t": 15033,
+        "bumpers": [
+          {
+            "side": "left",
+            "dash": "cooling",
+            "disabled": "true",
+            "charge": "0.3500000000000011",
+            "svgTransform": "none"
+          },
+          {
+            "side": "right",
+            "dash": "cooling",
+            "disabled": "true",
+            "charge": "0.3500000000000011",
+            "svgTransform": "matrix(1, 0, 0, 1, 0.000360263, 0)"
+          }
+        ],
+        "ship": {
+          "kind": "alive",
+          "x": 149.5
+        },
+        "dash": {
+          "remaining": 0,
+          "cooldown": 0.65,
+          "dir": {
+            "x": 1,
+            "y": 0
+          },
+          "power": 35.52,
+          "boost": false
+        }
+      },
+      {
+        "t": 15050,
+        "bumpers": [
+          {
+            "side": "left",
+            "dash": "cooling",
+            "disabled": "true",
+            "charge": "0.3666666666666678",
+            "svgTransform": "none"
+          },
+          {
+            "side": "right",
+            "dash": "cooling",
+            "disabled": "true",
+            "charge": "0.3666666666666678",
+            "svgTransform": "matrix(1, 0, 0, 1, 1.45345e-06, 0)"
+          }
+        ],
+        "ship": {
+          "kind": "alive",
+          "x": 147.53
+        },
+        "dash": {
+          "remaining": 0,
+          "cooldown": 0.633,
+          "dir": {
+            "x": 1,
+            "y": 0
+          },
+          "power": 35.5,
+          "boost": false
+        }
+      },
+      {
+        "t": 15067,
+        "bumpers": [
+          {
+            "side": "left",
+            "dash": "cooling",
+            "disabled": "true",
+            "charge": "0.3833333333333345",
+            "svgTransform": "none"
+          },
+          {
+            "side": "right",
+            "dash": "cooling",
+            "disabled": "true",
+            "charge": "0.3833333333333345",
+            "svgTransform": "none"
+          }
+        ],
+        "ship": {
+          "kind": "alive",
+          "x": 145.57
+        },
+        "dash": {
+          "remaining": 0,
+          "cooldown": 0.617,
+          "dir": {
+            "x": 1,
+            "y": 0
+          },
+          "power": 35.48,
+          "boost": false
+        }
+      },
+      {
+        "t": 15083,
+        "bumpers": [
+          {
+            "side": "left",
+            "dash": "cooling",
+            "disabled": "true",
+            "charge": "0.40000000000000124",
+            "svgTransform": "none"
+          },
+          {
+            "side": "right",
+            "dash": "cooling",
+            "disabled": "true",
+            "charge": "0.40000000000000124",
+            "svgTransform": "none"
+          }
+        ],
+        "ship": {
+          "kind": "alive",
+          "x": 143.6
+        },
+        "dash": {
+          "remaining": 0,
+          "cooldown": 0.6,
+          "dir": {
+            "x": 1,
+            "y": 0
+          },
+          "power": 35.47,
+          "boost": false
+        }
+      }
+    ]
+  },
+  "pointerLeft": [
+    {
+      "type": "pointerdown",
+      "id": 3,
+      "detail": 0,
+      "target": "bumper"
+    },
+    {
+      "type": "gotpointercapture",
+      "id": 3,
+      "detail": 0,
+      "target": "bumper"
+    },
+    {
+      "type": "pointerup",
+      "id": 3,
+      "detail": 0,
+      "target": "bumper"
+    },
+    {
+      "type": "lostpointercapture",
+      "id": 3,
+      "detail": 0,
+      "target": "bumper"
+    },
+    {
+      "type": "click",
+      "id": 3,
+      "detail": 1,
+      "target": "bumper"
+    }
+  ],
+  "pointerConcurrent": [
+    {
+      "type": "pointerdown",
+      "id": 5,
+      "detail": 0,
+      "target": "stick"
+    },
+    {
+      "type": "gotpointercapture",
+      "id": 5,
+      "detail": 0,
+      "target": "stick"
+    },
+    {
+      "type": "pointerdown",
+      "id": 6,
+      "detail": 0,
+      "target": "bumper"
+    },
+    {
+      "type": "gotpointercapture",
+      "id": 6,
+      "detail": 0,
+      "target": "bumper"
+    },
+    {
+      "type": "pointerup",
+      "id": 6,
+      "detail": 0,
+      "target": "bumper"
+    },
+    {
+      "type": "lostpointercapture",
+      "id": 6,
+      "detail": 0,
+      "target": "bumper"
+    },
+    {
+      "type": "pointerup",
+      "id": 5,
+      "detail": 0,
+      "target": "stick"
+    },
+    {
+      "type": "lostpointercapture",
+      "id": 5,
+      "detail": 0,
+      "target": "stick"
+    }
+  ],
+  "screenshots": 63
+}

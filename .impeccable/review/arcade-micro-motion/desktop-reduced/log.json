@@ -1,0 +1,18 @@
+{
+  "mode": "desktop",
+  "motion": "reduced",
+  "steps": [
+    "title menu: true",
+    "hangar: true",
+    "hangar basic times 0,117,230,347,464,581,697,815,931,1045",
+    "hangar heavy times 0,115,229,343,460,577,693,810,927,1042",
+    "hangar swift times 0,114,228,342,459,572,689,805,921,1037",
+    "hangar twin times 0,116,232,346,464,582,699,815,932,1048",
+    "hangar dodger times 0,116,231,346,461,574,687,801,917,1033",
+    "start: true",
+    "flight times 0,96,193,292,391,489,587,685,783,880,977,1075,1175,1275",
+    "paused times 0,507,1017",
+    "resume: true",
+    "resumed times 0,127,254,383"
+  ]
+}

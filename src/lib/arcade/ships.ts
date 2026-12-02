@@ -1,24 +1,24 @@
 export const SHIPS = {
 	basic: {
 		name: 'Pathfinder', cost: 0, speed: 1, rate: 1, damage: 1,
-		description: 'Standard hull. Balanced flight and firepower.'
+		description: 'An all-round fighter.'
 	},
 	heavy: {
 		name: 'Reliquary', cost: 85, speed: 0.82, rate: 0.82, damage: 1.5,
-		description: 'Bolts hit ordinary enemies 50% harder. Flies and fires 18% slower.'
+		description: 'Fires heavy bolts.'
 	},
 	swift: {
 		name: 'Pale Comet', cost: 75, speed: 1.22, rate: 0.78, damage: 1,
-		description: 'Flies 22% faster. Fires 22% slower.'
+		description: 'Flies faster than any other ship.'
 	},
 	twin: {
 		name: 'Sunder Twins', cost: 100, speed: 0.94, rate: 1, damage: 1,
-		description: 'Split into two hulls with separate guns and shared lives. Split flight fires 28% slower and needs more room to turn.',
+		description: 'Split into two firing hulls.',
 		action: 'Split / fuse'
 	},
 	dodger: {
 		name: 'Wraith', cost: 95, speed: 1, rate: 0.86, damage: 1,
-		description: 'Evade bullets and divers for a beat. Rocks, wakes and guardians still hit. Fires 14% slower.',
+		description: 'Evade bullets with a short burst.',
 		action: 'Evade'
 	}
 };

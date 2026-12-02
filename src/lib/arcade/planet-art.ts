@@ -1,6 +1,7 @@
 import { H, W, ZONE_BOTTOM, ZONE_MID, ZONE_TOP, type Vec } from './sim.ts';
 import {
-	ANOMALY_WARN, ATTACK_WARN, PLANETS, POD_R, RAKE_HALF, SLEET_HALF, TOLL_HALF, WIND_HALF, rakeX, sleetX, tollRadius,
+	ANOMALY_WARN, CRATER_TIME, PLANETS, POD_R, RAKE_HALF, SLEET_HALF, TOLL_GAP, TOLL_HALF, TRACK, WIND_HALF, attackWarn,
+	daysideFlare, rakePass, sleetVolley, sleetX, tollCloud, tollRadius,
 	type Anomaly, type PlanetAttack, type PlanetId, type PlanetMove, type Ring
 } from './planets.ts';
 
@@ -166,14 +167,14 @@ export function paintPlanetBoss(ctx: CanvasRenderingContext2D, id: PlanetId, sta
 }
 
 /** `due` is how much of the warning has passed: a solid arc closes around the dashed outline like a clock. */
-function drawRing(ctx: CanvasRenderingContext2D, ring: Ring, ink: string, warning: boolean, symbol: string, due = 0) {
+function drawRing(ctx: CanvasRenderingContext2D, ring: Ring, ink: string, warning: boolean, symbol: string, due = 0, fade = 1) {
 	ctx.save();
 	ctx.beginPath();
 	ctx.arc(ring.x, ring.y, ring.radius, 0, Math.PI * 2);
 	ctx.fillStyle = ink;
-	ctx.globalAlpha = warning ? 0.08 : 0.24;
+	ctx.globalAlpha = fade * (warning ? 0.08 : 0.24);
 	ctx.fill();
-	ctx.globalAlpha = warning ? 0.9 : 1;
+	ctx.globalAlpha = fade * (warning ? 0.9 : 1);
 	ctx.strokeStyle = ink;
 	ctx.lineWidth = warning ? 1.25 : 2;
 	ctx.setLineDash(warning ? [3, 3] : []);
@@ -254,90 +255,153 @@ function line(ctx: CanvasRenderingContext2D, a: Vec, b: Vec) {
 	ctx.stroke();
 }
 
+type Strike<K extends PlanetAttack['kind']> = Extract<PlanetAttack, { kind: K }>;
+
+/**
+ * The Widow's rake: a column of shards crosses the zone and leaves one gap. Before each pass the column waits at
+ * its wall with the gap already cut, so the next pass is readable while the last one is still leaving.
+ */
+function drawRake(ctx: CanvasRenderingContext2D, attack: Strike<'rake'>, warning: boolean, t: number, fade: number) {
+	const ink = PLANETS.glass.ink;
+	const pass = rakePass(attack, warning ? 0 : t);
+	const armed = warning || !pass.live;
+	const x = armed ? (pass.dir === 1 ? RAKE_HALF : W - RAKE_HALF) : pass.x;
+	const [lo, hi] = [pass.gap - attack.halfGap, pass.gap + attack.halfGap];
+	ctx.fillStyle = ink;
+	ctx.globalAlpha = fade * (armed ? 0.18 : 0.5);
+	ctx.fillRect(x - RAKE_HALF, ZONE_TOP, 2 * RAKE_HALF, lo - ZONE_TOP);
+	ctx.fillRect(x - RAKE_HALF, hi, 2 * RAKE_HALF, H - hi);
+	ctx.globalAlpha = fade;
+	for (let y = ZONE_TOP + 4; y < H; y += 8) {
+		if (y >= lo && y <= hi) continue;
+		glyph(ctx, armed ? (pass.dir === 1 ? '›' : '‹') : '╳', x, y, ink, 10);
+	}
+	ctx.globalAlpha = fade * (armed ? 1 : 0.6);
+	for (let at = 14; at < W; at += 16) {
+		glyph(ctx, '·', at, lo, ink);
+		glyph(ctx, '·', at, hi, ink);
+	}
+	if (armed) glyph(ctx, 'GAP', W / 2, pass.gap, ink, 9);
+}
+
 /** Glass rain: dashed slants that fill in from the top as the warning runs out, then streaming shards. */
-function drawSleet(ctx: CanvasRenderingContext2D, attack: Extract<PlanetAttack, { kind: 'sleet' }>, warning: boolean, due: number, t: number) {
+function drawSleet(ctx: CanvasRenderingContext2D, attack: Strike<'sleet'>, warning: boolean, due: number, t: number, clock: number, fade: number) {
 	const ink = PLANETS.glass.ink;
 	const top = ZONE_TOP - 22;
-	const at = (lane: number, y: number) => ({ x: sleetX(lane, attack.dir, y), y });
-	const shard = attack.dir === 1 ? '╲' : '╱';
+	const volley = sleetVolley(attack, warning ? 0 : t);
+	const armed = warning || !volley.live;
+	const at = (lane: number, y: number) => ({ x: sleetX(lane, volley.dir, y), y });
+	const shard = volley.dir === 1 ? '╲' : '╱';
 	ctx.save();
 	ctx.strokeStyle = ink;
 	ctx.fillStyle = ink;
 	for (const lane of attack.lanes) {
-		if (warning) {
-			ctx.globalAlpha = 0.45;
+		if (armed) {
+			ctx.globalAlpha = fade * 0.45;
 			ctx.lineWidth = 1;
 			ctx.setLineDash([2, 4]);
 			line(ctx, at(lane, top), at(lane, H));
-			ctx.globalAlpha = 0.85;
+			ctx.globalAlpha = fade * 0.85;
 			ctx.setLineDash([]);
-			line(ctx, at(lane, top), at(lane, top + (H - top) * due));
+			if (warning) line(ctx, at(lane, top), at(lane, top + (H - top) * due));
 			const head = at(lane, top - 6);
 			glyph(ctx, '!', head.x, head.y, ink, 8);
 			continue;
 		}
 		const [a, b] = [at(lane, top), at(lane, H)];
-		ctx.globalAlpha = 0.3;
+		ctx.globalAlpha = fade * 0.3;
 		ctx.beginPath();
 		ctx.moveTo(a.x - SLEET_HALF, a.y);
 		ctx.lineTo(a.x + SLEET_HALF, a.y);
 		ctx.lineTo(b.x + SLEET_HALF, b.y);
 		ctx.lineTo(b.x - SLEET_HALF, b.y);
 		ctx.fill();
-		ctx.globalAlpha = 1;
-		for (let y = top + ((t * 260) % 14); y < H; y += 14) {
+		ctx.globalAlpha = fade;
+		for (let y = top + ((clock * 260) % 14); y < H; y += 14) {
 			const p = at(lane, y);
 			glyph(ctx, shard, p.x, p.y, ink, 10);
 		}
 	}
-	if (warning) {
-		const lull = at(attack.lull, ZONE_MID);
-		ctx.globalAlpha = 1;
-		glyph(ctx, 'GAP', lull.x, lull.y, ink, 9);
+	if (armed) {
+		ctx.globalAlpha = fade;
+		glyph(ctx, 'LULL', attack.lull, ZONE_MID, ink, 8);
 	}
 	ctx.restore();
 }
 
-/** The dayside: a hatch that thickens through the warning over the burning half, then a solid flare. */
-function drawDayside(ctx: CanvasRenderingContext2D, attack: Extract<PlanetAttack, { kind: 'dayside' }>, warning: boolean, due: number, t: number) {
+/** The dayside: a hatch that thickens through the warning over the burning side, then a solid flare. */
+function drawDayside(ctx: CanvasRenderingContext2D, attack: Strike<'dayside'>, warning: boolean, due: number, t: number, clock: number, fade: number) {
 	const ink = PLANETS.cinder.ink;
 	const top = ZONE_TOP - 6;
-	const [lo, hi] = attack.side === -1 ? [0, attack.edge] : [attack.edge, W];
+	const { flare, live } = daysideFlare(attack, warning ? 0 : t);
+	const armed = warning || !live;
+	const [lo, hi] = flare.side === -1 ? [0, flare.edge] : [flare.edge, W];
 	ctx.save();
 	ctx.beginPath();
 	ctx.rect(lo, top, hi - lo, H - top);
 	ctx.save();
 	ctx.clip();
 	ctx.fillStyle = ink;
-	ctx.globalAlpha = warning ? 0.05 + 0.12 * due : 0.3;
+	ctx.globalAlpha = fade * (armed ? 0.05 + 0.12 * (warning ? due : 0.6) : 0.3);
 	ctx.fillRect(lo, top, hi - lo, H - top);
 	// The flare is a staggered, rising shimmer, kept dim enough that the hull stays readable inside it.
-	const shimmer = warning ? 0 : (t * 18) % 12;
-	ctx.globalAlpha = warning ? 0.3 + 0.3 * due : 0.42;
+	const shimmer = armed ? 0 : (clock * 18) % 12;
+	ctx.globalAlpha = fade * (armed ? 0.3 + 0.3 * (warning ? due : 0.6) : 0.42);
 	for (let y = top + 6, row = 0; y < H + 12; y += 12, row++) {
-		const stagger = warning ? 0 : (row % 2) * 6;
-		for (let x = lo + 6 + stagger; x < hi - 3; x += 12) glyph(ctx, warning ? '╱' : '▒', x, y - shimmer, ink, 9);
+		const stagger = armed ? 0 : (row % 2) * 6;
+		for (let x = lo + 6 + stagger; x < hi - 3; x += 12) glyph(ctx, armed ? '╱' : '▒', x, y - shimmer, ink, 9);
 	}
 	ctx.restore();
-	ctx.globalAlpha = 1;
+	ctx.globalAlpha = fade;
 	ctx.strokeStyle = ink;
-	ctx.lineWidth = warning ? 1.25 : 2;
-	ctx.setLineDash(warning ? [3, 3] : []);
-	line(ctx, { x: attack.edge, y: top }, { x: attack.edge, y: H });
-	if (warning) {
-		// Chevrons point the way to the night side.
-		const night = -attack.side;
-		for (let y = top + 18; y < H; y += 32) glyph(ctx, night === 1 ? '»' : '«', attack.edge + night * 9, y, ink, 10);
-		glyph(ctx, 'NIGHT', attack.edge + night * 30, ZONE_MID, '#c9d5f2', 8);
+	ctx.lineWidth = armed ? 1.25 : 2;
+	ctx.setLineDash(armed ? [3, 3] : []);
+	line(ctx, { x: flare.edge, y: top }, { x: flare.edge, y: H });
+	if (armed) {
+		// Chevrons point away from the sun; remixed flares never burn the dusk band in the middle.
+		const night = -flare.side;
+		for (let y = top + 18; y < H; y += 32) glyph(ctx, night === 1 ? '»' : '«', flare.edge + night * 9, y, ink, 10);
+		const dusk = attack.flares.length > 1;
+		glyph(ctx, dusk ? 'DUSK' : 'NIGHT', dusk ? W / 2 : flare.edge + night * 30, ZONE_MID, '#c9d5f2', 8);
 	}
 	ctx.restore();
 }
 
-/** The toll: the cloud and its shadow are marked first; then a front of salt sweeps out from the clapper and skips the shadow. */
-function drawToll(ctx: CanvasRenderingContext2D, move: Extract<PlanetMove, { kind: 'warning' | 'strike' }>, attack: Extract<PlanetAttack, { kind: 'toll' }>, due: number) {
+/** Maw craters: the first opens under the pilot; chained ones are marked where the pilot flew and erupt on their own clocks. */
+function drawCraters(ctx: CanvasRenderingContext2D, attack: Strike<'craters'>, warning: boolean, due: number, t: number, fade: number) {
+	const ink = PLANETS.cinder.ink;
+	for (const ring of attack.rings) {
+		if (warning) {
+			drawRing(ctx, ring, ink, true, '!', due, fade);
+			continue;
+		}
+		if (t >= ring.at + CRATER_TIME) continue;
+		if (t >= ring.at) drawRing(ctx, ring, ink, false, '✷', 1, fade);
+		else drawRing(ctx, ring, ink, true, '!', 1 - (ring.at - t) / attack.chainWarn, fade);
+	}
+}
+
+/** Salt pods fall in rows, each with one open lane; the guides show the lowest row's drop before it moves. */
+function drawPods(ctx: CanvasRenderingContext2D, attack: Strike<'pods'>, warning: boolean, fade: number) {
+	const live = attack.pods.filter((pod) => pod.hp > 0);
+	const low = Math.max(...live.map((pod) => pod.y));
+	for (const pod of live) {
+		if (warning && pod.y === low) {
+			ctx.globalAlpha = fade;
+			for (let y = pod.y + 15; y < ZONE_BOTTOM; y += 13) glyph(ctx, '┊', pod.x, y, '#80ab9c');
+		}
+		drawRing(ctx, { ...pod, radius: POD_R }, PLANETS.haze.ink, warning, '◆', 0, fade);
+	}
+}
+
+/**
+ * The toll: the cloud and its shadow are marked first; then fronts of salt sweep out from the clapper and skip the
+ * shadow. A remixed toll pans the cloud, so its destination is ghosted during the warning.
+ */
+function drawToll(ctx: CanvasRenderingContext2D, attack: Strike<'toll'>, warning: boolean, due: number, t: number, fade: number) {
 	const ink = PLANETS.haze.ink;
-	const warning = move.kind === 'warning';
-	const { origin: o, cloud } = attack;
+	const o = attack.origin;
+	const cloud = tollCloud(attack, warning ? 0 : t);
 	const toCloud = Math.hypot(cloud.x - o.x, cloud.y - o.y);
 	const aim = Math.atan2(cloud.y - o.y, cloud.x - o.x);
 	const half = Math.asin(cloud.radius / toCloud);
@@ -354,10 +418,9 @@ function drawToll(ctx: CanvasRenderingContext2D, move: Extract<PlanetMove, { kin
 	ctx.lineTo(r1.x, r1.y);
 	ctx.lineTo(r0.x, r0.y);
 	ctx.fillStyle = '#02080d';
-	ctx.globalAlpha = warning ? 0.25 + 0.2 * due : 0.5;
+	ctx.globalAlpha = fade * (warning ? 0.25 + 0.2 * due : 0.5);
 	ctx.fill();
-	ctx.fillStyle = ink;
-	ctx.globalAlpha = 0.8;
+	ctx.globalAlpha = fade * 0.8;
 	for (const a of [aim - half, aim + half]) {
 		for (let d = near + 8; d < reach; d += 9) {
 			const p = ray(a, d);
@@ -365,77 +428,79 @@ function drawToll(ctx: CanvasRenderingContext2D, move: Extract<PlanetMove, { kin
 			glyph(ctx, '·', p.x, p.y, ink, 8);
 		}
 	}
-	if (warning) glyph(ctx, 'SHADE', ray(aim, (ZONE_MID - o.y) / Math.sin(aim)).x, ZONE_MID, ink, 8);
+	if (warning) {
+		glyph(ctx, 'SHADE', ray(aim, (ZONE_MID - o.y) / Math.sin(aim)).x, ZONE_MID, ink, 8);
+		if (attack.to !== attack.from) {
+			// Where the cloud will drift while the bell rings: a ghost ring and an arrow along its path.
+			const end = tollCloud(attack, Infinity);
+			ctx.globalAlpha = fade * 0.5;
+			ctx.strokeStyle = ink;
+			ctx.setLineDash([2, 3]);
+			ctx.beginPath();
+			ctx.arc(end.x, end.y, end.radius, 0, Math.PI * 2);
+			ctx.stroke();
+			glyph(ctx, end.x > cloud.x ? '→' : '←', (end.x + cloud.x) / 2, cloud.y, ink, 10);
+		}
+	}
 	ctx.restore();
-	drawRing(ctx, cloud, ink, warning, '≈', due);
+	drawRing(ctx, cloud, ink, warning, '≈', due, fade);
 	if (warning) return;
-	// The front: a soft band as wide as the hit, a crisp crest, and salt glyphs riding it.
-	const r = tollRadius(move.t);
-	const blocked = r > toCloud;
-	const [from, to] = blocked ? [aim + half, aim - half + Math.PI * 2] : [0, Math.PI * 2];
 	ctx.save();
 	ctx.strokeStyle = ink;
-	ctx.beginPath();
-	ctx.arc(o.x, o.y, r, from, to);
-	ctx.globalAlpha = 0.22;
-	ctx.lineWidth = TOLL_HALF * 2;
-	ctx.stroke();
-	ctx.globalAlpha = 0.9;
-	ctx.lineWidth = 1;
-	ctx.stroke();
 	ctx.fillStyle = ink;
-	for (let a = from; a < to; a += 14 / Math.max(r, 14)) {
-		const p = ray(a, r);
-		if (p.y > H + 6 || p.x < -6 || p.x > W + 6 || p.y < -6) continue;
-		glyph(ctx, '∗', p.x, p.y, ink, 7);
+	for (let k = 0; k < attack.rings; k++) {
+		if (t < k * TOLL_GAP) break;
+		// Each front: a soft band as wide as the hit, a crisp crest, and salt glyphs riding it.
+		const r = tollRadius(t - k * TOLL_GAP);
+		if (r > reach) continue;
+		const [from, to] = r > toCloud ? [aim + half, aim - half + Math.PI * 2] : [0, Math.PI * 2];
+		ctx.beginPath();
+		ctx.arc(o.x, o.y, r, from, to);
+		ctx.globalAlpha = fade * 0.22;
+		ctx.lineWidth = TOLL_HALF * 2;
+		ctx.stroke();
+		ctx.globalAlpha = fade * 0.9;
+		ctx.lineWidth = 1;
+		ctx.stroke();
+		for (let a = from; a < to; a += 14 / Math.max(r, 14)) {
+			const p = ray(a, r);
+			if (p.y > H + 6 || p.x < -6 || p.x > W + 6 || p.y < -6) continue;
+			glyph(ctx, '∗', p.x, p.y, ink, 7);
+		}
 	}
 	ctx.restore();
 }
 
-/** `t` is the decorative clock, held at 0 for reduced motion. Warning timers follow the move, so they run either way. */
-export function drawPlanetAttack(ctx: CanvasRenderingContext2D, move: PlanetMove, t: number): void {
+/**
+ * `clock` is the decorative clock, held at 0 for reduced motion; warning and strike timers follow the move, so
+ * they run either way. Marks are faint while the boss still tracks the pilot and solid once it commits.
+ */
+export function drawPlanetAttack(ctx: CanvasRenderingContext2D, move: PlanetMove, clock: number, fade = 1): void {
 	if (move.kind === 'rest') return;
 	const warning = move.kind === 'warning';
-	const due = warning ? move.t / ATTACK_WARN : 1;
-	const attack = move.attack;
+	const { attack, t } = move;
+	const due = warning ? t / attackWarn(attack) : 1;
+	const ink = fade * (warning && t < TRACK ? 0.5 : 1);
+	ctx.save();
 	switch (attack.kind) {
-		case 'rake': {
-			const x = warning ? (attack.dir === 1 ? RAKE_HALF : W - RAKE_HALF) : rakeX(attack, move.t);
-			const ink = PLANETS.glass.ink;
-			const [lo, hi] = [attack.gap - attack.halfGap, attack.gap + attack.halfGap];
-			ctx.fillStyle = ink;
-			ctx.globalAlpha = warning ? 0.18 : 0.5;
-			ctx.fillRect(x - RAKE_HALF, ZONE_TOP, 2 * RAKE_HALF, lo - ZONE_TOP);
-			ctx.fillRect(x - RAKE_HALF, hi, 2 * RAKE_HALF, H - hi);
-			ctx.globalAlpha = 1;
-			for (let y = ZONE_TOP + 4; y < H; y += 8) {
-				if (y >= lo && y <= hi) continue;
-				glyph(ctx, warning ? (attack.dir === 1 ? '›' : '‹') : '╳', x, y, ink, 10);
-			}
-			for (let at = 14; at < W; at += 16) {
-				glyph(ctx, '·', at, lo, ink);
-				glyph(ctx, '·', at, hi, ink);
-			}
-			if (warning) glyph(ctx, 'GAP', W / 2, attack.gap, ink, 9);
-			return;
-		}
+		case 'rake':
+			drawRake(ctx, attack, warning, t, ink);
+			break;
 		case 'sleet':
-			return drawSleet(ctx, attack, warning, due, t);
+			drawSleet(ctx, attack, warning, due, t, clock, ink);
+			break;
 		case 'craters':
-			for (const ring of attack.rings) drawRing(ctx, ring, PLANETS.cinder.ink, warning, warning ? '!' : '✷', due);
-			return;
+			drawCraters(ctx, attack, warning, due, t, ink);
+			break;
 		case 'dayside':
-			return drawDayside(ctx, attack, warning, due, t);
+			drawDayside(ctx, attack, warning, due, t, clock, ink);
+			break;
 		case 'pods':
-			for (const pod of attack.pods) {
-				if (pod.hp <= 0) continue;
-				if (warning) {
-					for (let y = pod.y + 15; y < ZONE_BOTTOM; y += 13) glyph(ctx, '┊', pod.x, y, '#80ab9c');
-				}
-				drawRing(ctx, { ...pod, radius: POD_R }, PLANETS.haze.ink, warning, pod.hp === 2 ? '◎' : '◆');
-			}
-			return;
+			drawPods(ctx, attack, warning, ink);
+			break;
 		case 'toll':
-			return drawToll(ctx, move, attack, due);
+			drawToll(ctx, attack, warning, due, t, ink);
+			break;
 	}
+	ctx.restore();
 }

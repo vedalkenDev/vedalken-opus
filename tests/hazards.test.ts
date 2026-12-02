@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createGame, step, STEP, W, ZONE_TOP, ZONE_BOTTOM, SHIP_EDGE, SHIP_SPEED, type Game, type Vec } from '../src/lib/arcade/sim.ts';
+import { createGame, step, STEP, POWER_TIME, W, ZONE_TOP, ZONE_BOTTOM, SHIP_EDGE, SHIP_SPEED, type Game, type Vec } from '../src/lib/arcade/sim.ts';
 import {
 	createHazards,
 	enterWave,
@@ -51,13 +51,10 @@ test('open space for waves 1 to 3, the belt for 4 to 6, the comet wake for 7 to 
 	assert.equal(sectorBegins({ wave: 5, formation: 1 }), null);
 });
 
-test('hazards ramp within a sector, and a boss gets a lighter dose of the last sector', () => {
+test('hazards ramp within a sector, and a boss keeps its escape routes clear', () => {
 	for (const wave of [4, 5, 6, 7, 8, 9]) {
 		const plan = hazardPlan(wave, false)!;
-		const boss = hazardPlan(wave, true)!;
-		assert.equal(boss.sector, plan.sector);
-		assert.ok(boss.every > plan.every, `wave ${wave} boss spawns less often`);
-		assert.ok(boss.cap < plan.cap || boss.cap === 1, `wave ${wave} boss caps lower`);
+		assert.equal(hazardPlan(wave, true), null);
 		if (wave > 4 && wave !== 7) assert.ok(plan.every < hazardPlan(wave - 1, false)!.every, `wave ${wave} spawns faster`);
 	}
 	assert.deepEqual(hazardPlan(12, false), hazardPlan(9, false));
@@ -337,7 +334,7 @@ test('player shots chip and split rocks for points; enemy shots stop on them', (
 });
 
 for (const [wave, id, rocks, comets] of [[3, 'sentinel', 0, 0], [6, 'manta', 4, 0], [9, 'unwritten', 0, 1]] as const) {
-	test(`wave ${wave} hands off to ${id} with its lighter sector hazards and active pickups`, () => {
+	test(`wave ${wave} hands off to ${id} with clear escape routes and active pickups`, () => {
 		const g: Game = createGame(7);
 		g.stage = { kind: 'banner', next: { wave, formation: 2 }, t: 0 };
 		const idle = { x: 0, y: 0, fire: false };
@@ -351,11 +348,10 @@ for (const [wave, id, rocks, comets] of [[3, 'sentinel', 0, 0], [6, 'manta', 4, 
 		assert.equal(g.hazards.comets.length > 0, comets > 0);
 		g.enemies = [];
 		g.events = [];
-		take(g, {}, 'linger');
 		g.drops.push({ x: g.ship.x, y: g.ship.y, power: 'spread' });
 		advance();
 		assert.ok(g.events.some((e) => e.kind === 'formationCleared'));
-		assert.ok(g.events.some((e) => e.kind === 'power' && e.power === 'spread' && e.seconds === 55));
+		assert.ok(g.events.some((e) => e.kind === 'power' && e.power === 'spread' && e.seconds === POWER_TIME));
 
 		for (let i = 0; i < 4 / STEP && g.stage.kind !== 'boss'; i++) advance();
 		assert.ok(g.stage.kind === 'boss' && g.stage.boss.id === id);
@@ -368,10 +364,8 @@ for (const [wave, id, rocks, comets] of [[3, 'sentinel', 0, 0], [6, 'manta', 4, 
 			peakRocks = Math.max(peakRocks, g.hazards.rocks.length);
 			peakComets = Math.max(peakComets, g.hazards.comets.length);
 		}
-		assert.equal(peakRocks > 0, rocks > 0);
-		assert.equal(peakComets > 0, comets > 0);
-		assert.ok(peakRocks <= rocks);
-		assert.ok(peakComets <= comets);
+		assert.equal(peakRocks, 0);
+		assert.equal(peakComets, 0);
 		assert.equal(boss.mood.kind, 'fighting');
 		assert.equal(g.powers.spread.level, 1);
 	});

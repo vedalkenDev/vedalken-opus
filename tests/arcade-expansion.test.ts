@@ -1,14 +1,13 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-	baseMods, BOSS_HP, createGame, FRONT_LINE, newcomers, POWER_TIME, ROUNDS, SHIP_EDGE, STEP, step, W, ZONE_BOTTOM,
+	baseMods, BOSS_HP, createGame, newcomers, ROUNDS, SHIP_EDGE, STEP, step, W,
 	type Bullet, type Enemy, type Game, type Input, type Round
 } from '../src/lib/arcade/sim.ts';
 import { hazardPlan, SAFE_GAP, safeLanes, sectorBegins, wakeBands } from '../src/lib/arcade/hazards.ts';
 import { ROUND_MODIFIERS, roundModifier, type RoundModifier } from '../src/lib/arcade/rounds.ts';
 import {
-	BRANCHES, offer, parseProgress, PROGRESS_KEY, loadProgress, purchaseShip, refund, saveProgress, selectShip, take, TREE,
-	unlock, type Progress, type UpgradeId
+	parseProgress, PROGRESS_KEY, loadProgress, purchaseShip, refund, saveProgress, selectShip
 } from '../src/lib/arcade/progress.ts';
 import { EVADE_COOLDOWN, SHIPS, SHIP_IDS, SPLIT_OFFSET, type ShipId } from '../src/lib/arcade/ships.ts';
 import { HULL_ART } from '../src/lib/arcade/art.ts';
@@ -152,7 +151,7 @@ test('sector mutations retire old hazards and retain reachable openings in a bas
 	assert.deepEqual(hazardPlan(9, true, 'clear'), hazardPlan(9, true), 'guardian hazard budgets stay fixed');
 });
 
-test('a guardian drops its announced cache once on phase change', () => {
+test('a guardian drops its pickup once on phase change', () => {
 	const g = createGame(62);
 	g.stage = { kind: 'banner', next: 'unwritten', t: 10 };
 	fly(g, 3);
@@ -163,149 +162,10 @@ test('a guardian drops its announced cache once on phase change', () => {
 	step(g, idle, STEP);
 	assert.equal(boss.mood.kind, 'shifting');
 	const power = g.encounters.guardians.unwritten;
-	assert.ok(g.events.some((e) => e.kind === 'cache' && e.power === power));
 	assert.deepEqual(g.drops.map((drop) => ({ x: drop.x, power: drop.power })), [{ x: W / 2, power }]);
 	fly(g, 2);
-	assert.equal(g.events.filter((e) => e.kind === 'cache').length, 1);
-});
-
-test('24 nodes unlock and refund through four branches, and every unlock appears in run offers', () => {
-	const all = TREE.map(({ id }) => id);
-	assert.equal(new Set(all).size, 24);
-	assert.equal(BRANCHES.length, 4);
-	for (const branch of BRANCHES) assert.equal(TREE.filter((s) => s.branch === branch).length, 6);
-	const initial: Progress = { dust: 10_000, unlocked: [], persistent: true };
-	for (const skill of TREE) if (skill.needs) assert.equal(unlock(initial, skill.id), initial);
-	const complete = all.reduce(unlock, initial);
-	assert.deepEqual(complete.unlocked, all);
-	assert.deepEqual(refund(complete), initial);
-	const seen = new Set<UpgradeId>();
-	for (const _ of ROUNDS) {
-		const cards = offer(complete.unlocked, {}, () => 0.87, seen);
-		assert.equal(new Set(cards).size, 3);
-		for (const id of cards) seen.add(id);
-	}
-	for (const id of all) assert.ok(seen.has(id), id);
-	const g = quiet();
-	const once = take(g, {}, 'rail');
-	assert.equal(take(g, once, 'rail'), once);
-});
-
-test('new weapon upgrades speed up, widen or improve a bolt against specific targets', () => {
-	const plain = quiet();
-	const rail = quiet();
-	take(rail, {}, 'rail');
-	step(plain, fire, STEP);
-	step(rail, fire, STEP);
-	assert.equal(rail.bullets[0].vy / plain.bullets[0].vy, 1.3);
-
-	function hit(id: UpgradeId | null, e: Enemy, offset = 0) {
-		const g = quiet();
-		g.enemies = [e];
-		if (id) take(g, {}, id);
-		if (offset) {
-			g.enemies[0].x = g.ship.x + offset;
-			g.enemies[0].y = g.ship.y - 14 - 290 * STEP;
-			step(g, fire, STEP);
-		} else {
-			g.bullets.push(dot(e.x, e.y, 'player'));
-			step(g, idle, STEP);
-		}
-		return g.enemies[0]?.hp ?? 0;
-	}
-	assert.equal(hit(null, foe(), 11), 2);
-	assert.equal(hit('caliber', foe(), 11), 1);
-	assert.equal(hit('pursuit', foe({ motion: { kind: 'returning' }, slot: { x: 0, y: 0 } })), 0.5);
-	assert.equal(hit('pursuit', foe()), 1, 'stationary targets get the normal hit');
-	assert.ok(hit('sunder', foe({ kind: 'warden' })) < hit(null, foe({ kind: 'warden' })));
-});
-
-test('point defence intercepts one bullet per wave, narrow profile avoids grazes, and reboot shortens downtime', () => {
-	const g = quiet();
-	g.stage = { kind: 'wave', ...round(1, 2), diveIn: Infinity };
-	take(g, {}, 'intercept');
-	const shoot = () => g.bullets.push(dot(g.ship.x, g.ship.y, 'enemy'));
-	shoot();
-	step(g, idle, STEP);
-	assert.equal(g.lives, 3);
-	assert.ok(g.events.some((e) => e.kind === 'intercepted'));
-	fly(g, 0.4);
-	shoot();
-	step(g, idle, STEP);
-	assert.equal(g.lives, 2);
-	g.enemies = [];
-	step(g, idle, STEP);
-	assert.equal(g.intercept, true);
-
-	for (const id of [null, 'profile'] as const) {
-		const pilot = quiet();
-		if (id) take(pilot, {}, id);
-		pilot.bullets.push(dot(pilot.ship.x + 5, pilot.ship.y, 'enemy'));
-		step(pilot, idle, STEP);
-		assert.equal(pilot.lives, id ? 3 : 2);
-	}
-	const reboot = quiet();
-	take(reboot, {}, 'reboot');
-	reboot.ship = { kind: 'down', x: 100, y: 260, t: 0 };
-	fly(reboot, 1);
-	assert.equal(reboot.ship.kind, 'alive');
-});
-
-test('salvage upgrades gain reach, time to intercept a falling pickup or a bullet vent', () => {
-	const scoop = quiet();
-	take(scoop, {}, 'scoop');
-	scoop.drops.push({ x: scoop.ship.x + 20, y: scoop.ship.y, power: 'dash' });
-	step(scoop, idle, STEP);
-	assert.equal(scoop.powers.dash.remaining, POWER_TIME);
-
-	const brake = quiet();
-	take(brake, {}, 'brake');
-	brake.drops.push({ x: 40, y: 0, power: 'dash' });
-	fly(brake, 1);
-	assert.ok(brake.drops[0].y >= 26 && brake.drops[0].y < 28);
-
-	const vent = quiet();
-	take(vent, {}, 'vent');
-	vent.drops.push({ x: vent.ship.x, y: vent.ship.y, power: 'rapid' });
-	vent.bullets.push(dot(vent.ship.x, vent.ship.y, 'enemy'), dot(vent.ship.x - 45, vent.ship.y, 'enemy'));
-	step(vent, idle, STEP);
-	assert.equal(vent.lives, 3);
-	assert.equal(vent.bullets.length, 1, 'distant bullets still fly');
-});
-
-test('flight upgrades improve vertical motion, forward movement and escape, and add bounded dash abilities', () => {
-	function travel(id: UpgradeId | null, x: number, y: number, invuln = 0, at = ZONE_BOTTOM - 6) {
-		const g = quiet();
-		if (id) take(g, {}, id);
-		assert.ok(g.ship.kind === 'alive');
-		g.ship.invuln = invuln;
-		g.ship.y = at;
-		step(g, { x, y, fire: false }, STEP);
-		return Math.hypot(g.ship.x - W / 2, g.ship.y - at);
-	}
-	assert.ok(travel('climb', 0, -1) > travel(null, 0, -1) * 1.17);
-	assert.equal(travel('climb', 1, 0), travel(null, 1, 0));
-	assert.ok(travel('skim', 1, 0, 0, FRONT_LINE - 5) > travel(null, 1, 0, 0, FRONT_LINE - 5) * 1.17);
-	assert.equal(travel('skim', 1, 0), travel(null, 1, 0));
-	assert.ok(travel('breakaway', 1, 0, 1) > travel(null, 1, 0, 1) * 1.21);
-	const boost = quiet();
-	take(boost, {}, 'boost');
-	const dash = { ...idle, dash: { x: 1, y: 0 } };
-	step(boost, dash, STEP);
-	assert.ok(boost.dash.remaining > 0);
-	assert.equal(boost.dash.cooldown, 1.6);
-	const long = quiet();
-	take(long, {}, 'boost');
-	take(long, {}, 'longdash');
-	step(long, dash, STEP);
-	assert.ok(long.dash.remaining - boost.dash.remaining > 0.039);
-	const phase = quiet();
-	take(phase, {}, 'boost');
-	take(phase, {}, 'phase');
-	phase.bullets.push(dot(phase.ship.x + 4, phase.ship.y, 'enemy'));
-	step(phase, dash, STEP);
-	assert.equal(phase.lives, 3);
-	assert.equal(phase.bullets.length, 1);
+	assert.equal(g.events.filter((e) => e.kind === 'bossPhase').length, 1);
+	assert.equal(g.drops.length + g.events.filter((e) => e.kind === 'power').length, 1);
 });
 
 test('old progression loads, and ship purchases and selection persist alongside skill unlocks', () => {
@@ -318,15 +178,16 @@ test('old progression loads, and ship purchases and selection persist alongside 
 	});
 	try {
 		const p = loadProgress();
-		assert.deepEqual(p, { ...legacy, persistent: true });
+		assert.deepEqual(p, { dust: 660, unlocked: ['pierce'], persistent: true });
+		assert.deepEqual(loadProgress(), p, 'refund is written back only once');
 		assert.equal(selectShip(p, 'heavy'), p);
 		const purchased = purchaseShip(p, 'twin');
-		assert.equal(purchased.dust, 100);
+		assert.equal(purchased.dust, 560);
 		assert.equal(purchaseShip(purchased, 'twin'), purchased);
 		assert.equal(purchaseShip({ ...p, dust: 84 }, 'heavy').fleet, undefined);
 		saveProgress(selectShip(purchased, 'twin'));
 		assert.deepEqual(loadProgress(), {
-			dust: 100, unlocked: legacy.unlocked, fleet: { unlocked: ['twin'], selected: 'twin' }, persistent: true
+			dust: 560, unlocked: ['pierce'], fleet: { unlocked: ['twin'], selected: 'twin' }, persistent: true
 		});
 		assert.deepEqual(refund(loadProgress()).fleet, { unlocked: ['twin'], selected: 'twin' });
 		assert.deepEqual(parseProgress({ ...legacy, fleet: { unlocked: ['basic', 'swift', 'swift', 'invalid'], selected: 'heavy' } }).fleet,

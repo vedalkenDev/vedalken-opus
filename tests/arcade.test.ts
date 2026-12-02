@@ -161,6 +161,7 @@ test('respawn grants invulnerability', () => {
 
 test('repeat pickups stack to three on the original timer and restart at level one after expiry', () => {
 	const g = createGame(1);
+	arrive(g, { wave: 1, formation: 1 });
 	const atShip = (power: keyof Game['powers']) => ({ x: g.ship.x, y: g.ship.y, power });
 	const pickup = () => {
 		g.drops.push(atShip('rapid'));
@@ -168,7 +169,6 @@ test('repeat pickups stack to three on the original timer and restart at level o
 	};
 	pickup();
 	assert.deepEqual(g.powers.rapid, { level: 1, remaining: POWER_TIME });
-	take(g, {}, 'linger');
 	for (const level of [2, 3, 3]) {
 		const remaining = g.powers.rapid.remaining - STEP;
 		assert.ok(pickup().some((event) => event.kind === 'power' && event.level === level && event.seconds === remaining));
@@ -178,12 +178,12 @@ test('repeat pickups stack to three on the original timer and restart at level o
 	g.drops.push(atShip('spread'), atShip('rapid'));
 	tick(g);
 	assert.deepEqual(g.powers.rapid, { level: 3, remaining: STEP });
-	assert.deepEqual(g.powers.spread, { level: 1, remaining: POWER_TIME + 15 });
+	assert.deepEqual(g.powers.spread, { level: 1, remaining: POWER_TIME });
 	assert.deepEqual(pickup(), [
 		{ kind: 'faded', power: 'rapid' },
-		{ kind: 'power', power: 'rapid', level: 1, seconds: POWER_TIME + 15 }
+		{ kind: 'power', power: 'rapid', level: 1, seconds: POWER_TIME }
 	]);
-	assert.deepEqual(g.powers.rapid, { level: 1, remaining: POWER_TIME + 15 });
+	assert.deepEqual(g.powers.rapid, { level: 1, remaining: POWER_TIME });
 	g.powers.rapid.remaining = STEP;
 	assert.deepEqual(tick(g), [{ kind: 'faded', power: 'rapid' }]);
 	assert.deepEqual(g.powers.rapid, { level: 0, remaining: 0 });
@@ -207,6 +207,7 @@ test('spread adds projectiles and dash requires its power and respects cooldown'
 
 test('reduced motion keeps the dash cues and suppresses the moving trail', () => {
 	const g = createGame(1);
+	arrive(g, { wave: 1, formation: 1 });
 	const paint = (reduced: boolean) => {
 		const marks: [string, number, number][] = [];
 		drawDash({ font: '', fillStyle: '', fillText: (glyph, x, y) => marks.push([glyph, x, y]) }, g, reduced);
@@ -374,6 +375,11 @@ test('a formation wiped in one step regroups once, pays the wave bonus once, and
 	const score = g.score;
 	let events = wipe(g);
 	assert.equal(events.filter((e) => e.kind === 'kill').length, 10);
+	events.push(...tick(g));
+	assert.equal(g.stage.kind, 'banner');
+	const waiting = g.drops.map((drop) => ({ ...drop }));
+	events.push(...tick(g));
+	assert.deepEqual(g.drops, waiting, 'pickups wait until the round card leaves');
 	events.push(...settle(g));
 	assert.equal(g.score - score, 10 * 50, 'formation one pays no wave bonus');
 	assert.deepEqual(
@@ -820,11 +826,48 @@ test('the Manta marks its lane for MARK before it sweeps, and the sweep only hit
 	assert.ok(hit, 'a ship in the lane is hit');
 });
 
+test('the Manta marks a fresh return lane after its late sweep and both vulnerable hulls can fly clear', () => {
+	for (const frame of [{ id: 'heavy' }, { id: 'twin', split: true, cooldown: 0 }] as const) {
+		const { g, boss } = guardian('manta', 4);
+		g.frame = { ...frame };
+		assert.ok(g.ship.kind === 'alive');
+		g.ship.invuln = 0;
+		boss.phase = 2;
+		const marks: number[] = [];
+		let y = g.ship.y;
+		for (let i = 0; i < 900; i++) {
+			const move = boss.move;
+			if (move.kind === 'mark' && move.t === 0) {
+				marks.push(move.lane);
+				y = move.lane < (ZONE_TOP + ZONE_BOTTOM) / 2 ? ZONE_BOTTOM : ZONE_TOP;
+			}
+			step(g, { ...idle, y: Math.sign(y - g.ship.y) }, STEP);
+			if (boss.move.kind === 'rise') break;
+		}
+		assert.equal(boss.move.kind, 'rise');
+		assert.equal(marks.length, 2);
+		assert.ok(Math.abs(marks[0] - marks[1]) > SWEEP_HALF * 2);
+		assert.equal(g.lives, LIVES);
+	}
+});
+
+test('the Unwritten commits to its opening fan before firing at a moving pilot', () => {
+	const { g, boss } = guardian('unwritten');
+	while (boss.volleyAim === null) step(g, idle, STEP);
+	const angle = boss.volleyAim;
+	const x = g.ship.x;
+	while (boss.volleyAim !== null) step(g, { ...idle, x: -1 }, STEP);
+	assert.ok(g.ship.x < x - 30);
+	const shots = g.bullets.filter((b) => b.from === 'enemy');
+	assert.equal(shots.length, 5);
+	assert.ok(Math.abs(Math.atan2(shots[2].vy, shots[2].vx) - angle) < 1e-9);
+});
+
 test('deflector charges absorb the Sentinel lance, Manta sweep, and Unwritten lash', () => {
 	const sentinel = guardian('sentinel');
 	sentinel.boss.move = { kind: 'lance', t: 0, lanes: [W / 2] };
 	const manta = guardian('manta');
-	manta.boss.move = { kind: 'sweep', t: 0.75, lane: manta.g.ship.y, dir: 1 };
+	manta.boss.move = { kind: 'sweep', t: 0.75, returnPass: false, lane: manta.g.ship.y, dir: 1 };
 	const unwritten = guardian('unwritten');
 	unwritten.boss.tentacles[0].lash = { kind: 'strike', t: 0.25, targetX: W / 2 };
 

@@ -1,0 +1,81 @@
+import type { Cue } from './sim.ts';
+
+type Voice = [OscillatorType, number, number, number];
+const effects: Record<Cue, Voice> = {
+	jump: ['triangle', 240, 400, 0.11],
+	slash: ['sawtooth', 410, 72, 0.09],
+	dash: ['triangle', 580, 100, 0.13],
+	shot: ['square', 650, 160, 0.1],
+	hit: ['triangle', 150, 47, 0.09],
+	hurt: ['sawtooth', 122, 42, 0.19],
+	chime: ['sine', 520, 860, 0.26],
+	fall: ['triangle', 220, 41, 0.55],
+	warning: ['triangle', 160, 223, 0.28],
+	clear: ['sine', 440, 880, 0.65]
+};
+const songs = [
+	{ beat: 0.28, notes: [50, 57, 62, 0, 60, 57, 53, 0] },
+	{ beat: 0.41, notes: [47, 0, 54, 0, 58, 57, 0, 50] },
+	{ beat: 0.23, notes: [45, 0, 52, 45, 55, 0, 52, 48] },
+	{ beat: 0.36, notes: [55, 62, 0, 67, 64, 0, 59, 62] },
+	{ beat: 0.31, notes: [48, 55, 58, 0, 56, 51, 55, 0] },
+	{ beat: 0.25, notes: [43, 50, 0, 53, 46, 0, 51, 50] }
+];
+const hz = (midi: number) => 440 * 2 ** ((midi - 69) / 12);
+
+export function knightAudio() {
+	let context: AudioContext | null = null;
+	let enabled = false;
+	let lastBeat = -1;
+
+	function set(on: boolean) {
+		enabled = on;
+		try {
+			if (on && !context) context = new AudioContext();
+			if (context && context.state !== 'closed') void (on ? context.resume() : context.suspend()).catch(() => {});
+		} catch {
+			enabled = false;
+		}
+		return enabled;
+	}
+
+	function voice([type, start, end, duration]: Voice, volume: number) {
+		if (!enabled || !context || context.state !== 'running') return;
+		const at = context.currentTime;
+		const oscillator = context.createOscillator(),
+			gain = context.createGain();
+		oscillator.type = type;
+		oscillator.frequency.setValueAtTime(start, at);
+		if (start !== end) oscillator.frequency.exponentialRampToValueAtTime(end, at + duration);
+		gain.gain.setValueAtTime(0.001, at);
+		gain.gain.exponentialRampToValueAtTime(volume, at + 0.008);
+		gain.gain.exponentialRampToValueAtTime(0.001, at + duration);
+		oscillator.connect(gain).connect(context.destination);
+		oscillator.start(at);
+		oscillator.stop(at + duration + 0.01);
+	}
+
+	function score(stage: number, seconds: number, duel: boolean) {
+		if (!enabled) return;
+		const song = songs[stage],
+			beat = Math.floor(seconds / song.beat);
+		if (beat === lastBeat) return;
+		lastBeat = beat;
+		const note = song.notes[beat % song.notes.length];
+		if (note) voice(['triangle', hz(note + 12), hz(note + 12), song.beat * 1.3], 0.023);
+		if (beat % (duel ? 2 : 4) === 0) {
+			const bass = hz(song.notes[0] - 12 + (beat % 16 >= 8 ? -2 : 0));
+			voice(['sine', bass, bass, song.beat * 2], 0.032);
+		}
+	}
+
+	return {
+		set,
+		score,
+		play: (cue: Cue) => voice(effects[cue], 0.06),
+		dispose() {
+			if (context) void context.close().catch(() => {});
+			context = null;
+		}
+	};
+}

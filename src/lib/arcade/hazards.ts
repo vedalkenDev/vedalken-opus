@@ -1,6 +1,6 @@
 /**
  * Sector hazards: open space for waves 1 to 3, the asteroid belt for 4 to 6, the comet wake for 7
- * to 9, and a lighter dose of the current sector while a boss fights.
+ * to 9. Bosses have their own attacks.
  *
  * Plain data and a fixed-step update on a seeded stream of its own, so hazards never shift the
  * enemy stream. This module owns spawning, motion, fairness and the shape of every hazard; sim.ts
@@ -29,7 +29,7 @@ export type Comet = { id: number; x0: number; x1: number; t: number };
 
 export type Hazards = {
 	seed: number;
-	/** The last wave flown. A boss fight takes the lighter version of its sector. */
+	/** The last wave flown. */
 	wave: number;
 	rocks: Rock[];
 	comets: Comet[];
@@ -116,19 +116,13 @@ const PURSUIT: WakePlan = { sector: 'wake', every: 3, cap: 1, aim: 1 };
 
 export const sectorOf = (wave: number): Sector => (wave >= 7 ? 'wake' : wave >= 4 ? 'belt' : 'open');
 
-/** The plan for a wave, or the lighter one while a boss fights after it. Null in open space. */
+/** Sector hazards belong to formations. Each boss controls its own attack and recovery windows. */
 export function hazardPlan(wave: number, boss: boolean, modifier?: RoundModifier): HazardPlan | null {
 	const sector = sectorOf(wave);
-	if (sector === 'open' || (!boss && modifier === 'clear')) return null;
+	if (boss || sector === 'open' || modifier === 'clear') return null;
 	const tier = Math.min(2, wave - (sector === 'belt' ? 4 : 7));
-	if (sector === 'belt') {
-		if (!boss && modifier === 'debris') return DEBRIS[tier];
-		const p = BELT[tier];
-		return boss ? { ...p, every: p.every * 1.8, volley: [1, 1], large: p.large / 2, aim: 0, cap: 4 } : p;
-	}
-	if (!boss && modifier === 'comet') return PURSUIT;
-	const p = WAKE[tier];
-	return boss ? { ...p, every: p.every * 1.7, cap: 1, aim: p.aim / 2 } : p;
+	if (sector === 'belt') return modifier === 'debris' ? DEBRIS[tier] : BELT[tier];
+	return modifier === 'comet' ? PURSUIT : WAKE[tier];
 }
 
 /** The sector a round opens, if it is the first round of a hazardous one. */

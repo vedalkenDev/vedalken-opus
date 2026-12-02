@@ -8,8 +8,9 @@ const idle: Input = { x: 0, y: 0, fire: false };
 
 function quiet(id: ShipId = 'basic') {
 	const g = createGame(1, baseMods(), id);
-	g.stage = { kind: 'wave', wave: 1, formation: 1, diveIn: Infinity };
-	g.enemies = [];
+	while (g.stage.kind === 'banner') step(g, idle, STEP);
+	assert.ok(g.stage.kind === 'wave');
+	g.stage.diveIn = Infinity;
 	g.events.length = 0;
 	return g;
 }
@@ -50,7 +51,7 @@ test('bumpers stay dim until a dash pickup, then a press dashes that side and re
 	assert.deepEqual(dashReadiness(g), { kind: 'dashing', side: 1 });
 });
 
-test('the dash power fading dims the bumpers, unless Flight Boost keeps dash available', () => {
+test('the dash power fading dims the bumpers, unless Dash drive keeps dash available', () => {
 	const g = quiet();
 	g.powers.dash = { level: 1, remaining: STEP };
 	assert.equal(dashReadiness(g).kind, 'ready');
@@ -59,7 +60,7 @@ test('the dash power fading dims the bumpers, unless Flight Boost keeps dash ava
 
 	const boosted = quiet();
 	take(boosted, {}, 'boost');
-	assert.equal(dashReadiness(boosted).kind, 'ready', 'Flight Boost lights the bumpers without a pickup');
+	assert.equal(dashReadiness(boosted).kind, 'ready', 'Dash drive lights the bumpers without a pickup');
 	boosted.powers.dash = { level: 1, remaining: STEP };
 	step(boosted, idle, STEP);
 	assert.equal(dashReadiness(boosted).kind, 'ready');

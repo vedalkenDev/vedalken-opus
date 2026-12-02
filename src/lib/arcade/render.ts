@@ -19,10 +19,9 @@ import {
 	DASH_TIME,
 	BOSS_NAME,
 	BOSS_SHORT,
-	BOSS_LORE,
+	encounterCard,
 	WAVES,
 	RING_R,
-	OPENING,
 	CHARGE,
 	AIM,
 	LANCE_HALF,
@@ -30,12 +29,10 @@ import {
 	sentinelOpen,
 	bossGuard,
 	enemyArmor,
-	LORE,
 	slotPos,
 	tentacleSegment,
 	lashReach,
 	bannerLength,
-	newcomers,
 	dodgeShift,
 	splitOffset,
 	WARD_WARN,
@@ -53,13 +50,10 @@ import {
 } from './sim.ts';
 import {
 	COMET_WARN,
-	SECTOR_LORE,
-	SECTOR_NAME,
 	WAKE_BURN,
 	WAKE_FADE,
 	cometHeadY,
 	cometX,
-	sectorBegins,
 	wakeAge,
 	type Comet,
 	type RockSize
@@ -88,7 +82,7 @@ import {
 	type Frame,
 	type Sheet
 } from './art.ts';
-import { CACHE_TELL, GUARDIAN_CACHE, ROUND_MODIFIERS, roundModifier } from './rounds.ts';
+import { ROUND_MODIFIERS, roundModifier } from './rounds.ts';
 import type { ShipId } from './ships.ts';
 
 const FONT = 'ui-monospace, "Cascadia Code", "SF Mono", Menlo, Consolas, monospace';
@@ -866,25 +860,6 @@ function drawComet(view: View, c: Comet, time: number) {
 	if (headY < H + 8) sprite(view, 'streak', view.reduced ? 0 : Math.floor(time * 10) & 1, 'ice', cometX(c, headY), headY - 3, view.reduced ? 0 : time);
 }
 
-/** On the first banner of a hazardous sector, a card below the title says what the sector does. */
-function drawSectorCard(view: View, g: Game) {
-	const st = g.stage;
-	if (st.kind !== 'banner' || typeof st.next === 'string') return;
-	if (activePlanet(g)) return;
-	const sector = sectorBegins(st.next);
-	if (!sector) return;
-	const { ctx } = view;
-	ctx.globalAlpha = Math.max(0, Math.min(1, st.t * 3, (bannerLength(st.next) - st.t) * 3));
-	const y = ZONE_TOP + 8;
-	if (sector === 'belt') {
-		sprite(view, 'large', 0, 'rock', W / 2 - 14, y, g.time);
-		sprite(view, 'small', 0, 'rock', W / 2 + 12, y + 2, g.time);
-	} else sprite(view, 'streak', 0, 'ice', W / 2, y, view.reduced ? 0 : g.time);
-	text(ctx, `entering ${SECTOR_NAME[sector]}`, W / 2, y + 20, TONES.amber, 8);
-	text(ctx, SECTOR_LORE[sector].join(' · '), W / 2, y + 32, TONES.cream, 7);
-	ctx.globalAlpha = 1;
-}
-
 export function drawDash(
 	ctx: Parameters<typeof text>[0],
 	g: Pick<Game, 'ship' | 'frame' | 'dash' | 'powers' | 'time' | 'mods'>,
@@ -904,7 +879,7 @@ export function drawDash(
 	const head = Math.abs(x) >= Math.abs(y) ? (x > 0 ? '›' : '‹') : (y > 0 ? '↓' : '↑');
 	text(ctx, head, s.x + x * 20, s.y + y * 20, TONES.cream, 12);
 	if (reduced) return;
-	const length = 15 + 18 * (1 - remaining / (DASH_TIME + g.mods.dashLength));
+	const length = 15 + 18 * (1 - remaining / DASH_TIME);
 	for (let i = 0; i < 3; i++) {
 		const offset = length + i * 7;
 		text(ctx, i < 2 ? head : '·', s.x - x * offset, s.y - y * offset, TONES.teal, 11 - i * 2);
@@ -914,7 +889,7 @@ export function drawDash(
 function drawShip(view: View, g: Game) {
 	const s = g.ship;
 	if (s.kind !== 'alive' || g.stage.kind === 'ended') return;
-	drawDash(view.ctx, g, view.reduced);
+	if (g.stage.kind !== 'banner') drawDash(view.ctx, g, view.reduced);
 	if (!view.reduced && s.invuln > 0 && Math.floor(s.invuln * 12) % 2 === 0) return;
 	const { ctx } = view;
 	const frame = g.frame;
@@ -924,19 +899,18 @@ function drawShip(view: View, g: Game) {
 		drawHull(view, 'split', s.x - split, s.y, g.time);
 		drawHull(view, 'split', s.x + split, s.y, g.time);
 	} else drawHull(view, hullName(frame.id), s.x, s.y, g.time);
-	if (frame.id === 'dodger') {
+	if (frame.id === 'dodger' && g.stage.kind !== 'banner') {
 		const active = frame.evade > 0;
 		text(ctx, active ? '≪   ≫' : frame.cooldown <= 0 ? '‹   ›' : '·   ·', s.x, s.y + 14, active ? TONES.cream : TONES.violet, active ? 14 : 8);
 	}
-	if (view.reduced && s.invuln > 0) text(view.ctx, '+', s.x, s.y - 16, TONES.blue, 8);
+	if (view.reduced && s.invuln > 0 && g.stage.kind !== 'banner') text(view.ctx, '+', s.x, s.y - 16, TONES.blue, 8);
 }
 
 function drawBullets(view: View, g: Game) {
 	const { ctx } = view;
-	for (const drop of g.drops) drawPower(view, drop.power, drop.x, drop.y, g.time);
 	for (const b of g.bullets) {
 		if (b.from === 'player') {
-			text(ctx, b.caliber ? '╫' : (b.formationDamage ?? b.damage ?? 1) > 1 ? '┃' : '|', b.x, b.y, TONES.teal, 9);
+			text(ctx, (b.damage ?? 1) > 1 ? '┃' : '|', b.x, b.y, TONES.teal, 9);
 			text(ctx, '|', b.x, b.y - 1, TONES.cream, 5);
 		} else {
 			text(ctx, '•', b.x, b.y, TONES.coral, 9);
@@ -1004,7 +978,12 @@ function drawTentacles(view: View, boss: Unwritten, fade: number) {
 		if (lash.kind === 'telegraph') {
 			// A dotted line where the lash will land.
 			ctx.globalAlpha = fade * (view.reduced ? 0.55 : 0.35 + 0.2 * Math.sin(boss.clock * 30));
-			for (let y = ZONE_TOP - 20; y < H; y += 10) text(ctx, ':', lash.targetX, y, TONES.coral, 9);
+			const rootX = boss.x + boss.tentacles[k].root;
+			const rootY = boss.y + 14;
+			for (let y = rootY + 14; y < H - 8; y += 9) {
+				const x = rootX + (lash.targetX - rootX) * (y - rootY) / (H - 8 - rootY);
+				text(ctx, ':', x, y, TONES.coral, 9);
+			}
 			ctx.globalAlpha = fade;
 		}
 	}
@@ -1027,7 +1006,7 @@ function drawBoss(view: View, g: Game, boss: Boss) {
 			drawManta(view, g, boss, fade);
 			break;
 		default:
-			drawPlanetAttack(ctx, boss.move, view.reduced ? 0 : boss.clock);
+			drawPlanetAttack(ctx, boss.move, view.reduced ? 0 : boss.clock, fade);
 			planetBody(view, boss.id, boss.x, boss.y, boss.move.kind, boss.phase, view.reduced ? 0 : bodyFrame(boss.id, boss.clock), boss.flash > 0);
 	}
 	ctx.globalAlpha = 1;
@@ -1054,9 +1033,17 @@ function drawUnwritten(view: View, g: Game, boss: Unwritten, fade: number) {
 	const skin: Skin = boss.flash > 0 ? 'flash' : p2 ? 'rage' : 'boss';
 	// Dreamy and half-lidded until the second phase wakes it; it blinks slowly either way.
 	const blink = !view.reduced && Math.sin(boss.clock * 0.9) > 0.985;
-	const awake = p2 || boss.mood.kind === 'shifting';
+	const awake = p2 || boss.volleyAim !== null || boss.mood.kind === 'shifting';
 	const face = blink ? 2 : awake ? 0 : 1;
 	sprite(view, 'boss', face, skin, boss.x, boss.y, boss.clock * (p2 ? 2 : 1));
+	if (boss.volleyAim !== null) {
+		for (let ray = -2; ray <= 2; ray++) {
+			const angle = boss.volleyAim + ray * 0.22;
+			for (const distance of [35, 44, 53]) {
+				text(view.ctx, '·', boss.x + Math.cos(angle) * distance, boss.y + 4 + Math.sin(angle) * distance, TONES.coral, 9);
+			}
+		}
+	}
 	if (face !== 2 && skin !== 'flash') drawBossPupils(view, g, boss, face === 1);
 }
 
@@ -1232,13 +1219,6 @@ function drawHud(view: View, g: Game) {
 		const pips = '◆'.repeat(Math.max(0, g.shield)) + '◇'.repeat(Math.max(0, g.mods.shields - g.shield));
 		text(ctx, pips, W - 6, H - 14, TONES.blue, 7);
 	}
-	if (g.stage.kind === 'wave' && g.refits.lastLightVolleys > 0) {
-		text(ctx, '+'.repeat(g.refits.lastLightVolleys), W - 6, 15, TONES.amber, 8);
-	}
-	if (g.refits.scrapShield || (activePlanet(g) && g.refits.grounded)) {
-		text(ctx, `${g.refits.scrapShield ? '#' : ''}${activePlanet(g) && g.refits.grounded ? '◇' : ''}`, W - 6, H - 33, TONES.amber, 8);
-	}
-	if (g.mods.pointDefense) text(ctx, g.intercept ? '⊙' : '⊘', W - 6, H - 24, TONES.teal, 8);
 	ctx.textAlign = 'center';
 	ctx.globalAlpha = 0.8;
 	text(ctx, roundLabel(g), W / 2, H - 4, TONES.sage, 7);
@@ -1258,75 +1238,20 @@ function roundLabel(g: Game): string {
 	return typeof g.reached === 'string' ? BOSS_SHORT[g.reached] : `wave ${g.reached}/${WAVES.length}`;
 }
 
-/** How a newcomer looks when it is about to do its thing, shown beside its usual self on its first banner. */
-const TELLS: Partial<Record<EnemyKind, { frame: number; skin: Skin }>> = {
-	comet: { frame: 2, skin: 'comet' },
-	moth: { frame: 2, skin: 'moth' },
-	wisp: { frame: 0, skin: 'hurt' },
-	warden: { frame: 0, skin: 'hurt' },
-	prism: { frame: 3, skin: 'prism' }
-};
-
-function drawBanner(view: View, g: Game) {
+function drawBanner(view: View, g: Game, touch: boolean) {
 	const st = g.stage;
 	if (st.kind !== 'banner') return;
 	const { ctx } = view;
-	const a = Math.min(1, st.t * 3, (bannerLength(st.next) - st.t) * 3);
-	ctx.globalAlpha = Math.max(0, a);
-	if (st.next === 'unwritten') {
-		split(ctx, 'WARNING', W / 2, H * 0.4, 16, TONES.coral);
-		text(ctx, BOSS_LORE.unwritten, W / 2, H * 0.4 + 16, TONES.cream, 8);
-		text(ctx, GUARDIAN_CACHE[g.encounters.guardians.unwritten], W / 2, H * 0.4 + 30, TONES.amber, 8);
-		text(ctx, CACHE_TELL, W / 2, H * 0.4 + 42, TONES.cream, 7);
-		ctx.globalAlpha = 1;
-		return;
-	}
+	const { title, tell } = encounterCard(g, st.next, touch);
+	const y = H * 0.32;
+	ctx.globalAlpha = view.reduced ? 1 : Math.max(0, Math.min(1, st.t * 3, (bannerLength(st.next) - st.t) * 3));
+	split(ctx, title.toUpperCase(), W / 2, y, 15);
 	if (typeof st.next === 'string') {
-		// A guardian card: its name, how it looks, and the one thing it asks of the pilot.
-		const id = st.next;
-		const y = H * 0.26;
-		split(ctx, 'WARNING', W / 2, y, 16, TONES.coral);
-		text(ctx, BOSS_NAME[id].toLowerCase(), W / 2, y + 16, TONES.cream, 9);
-		if (isPlanetId(id)) {
-			planetBody(view, id, W / 2, y + 51, 'rest');
-			text(ctx, BOSS_LORE[id], W / 2, y + 84, TONES.cream, 8);
-			text(ctx, 'Fire during recovery.', W / 2, y + 97, PLANETS[id].ink, 8);
-		} else {
-			sprite(view, id, 0, id, W / 2, y + 50, g.time);
-			text(ctx, BOSS_LORE[id], W / 2, y + 84, TONES.sage, 7);
-			text(ctx, GUARDIAN_CACHE[g.encounters.guardians[id]], W / 2, y + 99, TONES.amber, 8);
-			text(ctx, CACHE_TELL, W / 2, y + 111, TONES.cream, 7);
-		}
-		ctx.globalAlpha = 1;
-		return;
+		if (isPlanetId(st.next)) planetBody(view, st.next, W / 2, y + 36, 'rest');
+		else if (st.next === 'unwritten') sprite(view, 'boss', 1, 'boss', W / 2, y + 36, 0);
+		else sprite(view, st.next, 0, st.next, W / 2, y + 36, 0);
 	}
-	const { wave, formation } = st.next;
-	const fresh = newcomers(st.next);
-	// With a newcomer to introduce, the title rises so the whole card sits above the ship's zone.
-	const y = H * (fresh.length ? 0.28 : 0.36);
-	split(ctx, `WAVE ${wave}`, W / 2, y, 16);
-	const world = activePlanet(g);
-	const site = world && PLANETS[world];
-	text(ctx, site ? `${site.name} · ${site.world}` : WAVES[wave - 1].name.toLowerCase(), W / 2, y + 16, site ? site.ink : TONES.sage, 8);
-	text(ctx, `formation ${formation} of 2  ${formation === 1 ? '◆◇' : '◆◆'}`, W / 2, y + 28, TONES.cream, 7);
-	fresh.forEach((kind, i) => {
-		const at = y + 54 + i * 40;
-		const tell = TELLS[kind];
-		sprite(view, kind, 0, kind, W / 2 - (tell ? 18 : 0), at, g.time);
-		if (tell) {
-			text(ctx, '→', W / 2, at, TONES.cream, 8);
-			sprite(view, kind, tell.frame, tell.skin, W / 2 + 18, at, g.time);
-		}
-		text(ctx, `new: ${kind} · ${LORE[kind]}`, W / 2, at + 17, TONES.cream, 7);
-	});
-	const modifier = ROUND_MODIFIERS[roundModifier(g.encounters, st.next)];
-	const note = fresh.length ? y + 82 : y + 47;
-	text(ctx, modifier.name, W / 2, note, TONES.amber, 9);
-	text(ctx, modifier.tell, W / 2, note + 11, TONES.cream, 7);
-	if (site) {
-		text(ctx, site.hazard, W / 2, note + 29, site.ink, 9);
-		text(ctx, site.advice, W / 2, note + 41, TONES.cream, 8);
-	}
+	text(ctx, tell, W / 2, y + (typeof st.next === 'string' ? 70 : 23), TONES.cream, 8);
 	ctx.globalAlpha = 1;
 }
 
@@ -1337,7 +1262,7 @@ function clear(view: View) {
 	ctx.fillRect(0, 0, ctx.canvas.width, ctx.canvas.height);
 }
 
-export function draw(view: View, g: Game): void {
+export function draw(view: View, g: Game, touch = false): void {
 	const { ctx, scale, scaleY } = view;
 	clear(view);
 	// Shake moves whole device pixels so baked sprites stay crisp.
@@ -1356,6 +1281,16 @@ export function draw(view: View, g: Game): void {
 		drawStars(view, view.reduced ? 0 : g.time, g.stage.kind === 'banner' ? 34 : 14);
 		drawOrbit(view);
 	}
+	if (g.stage.kind === 'ended') {
+		split(ctx, g.stage.outcome === 'victory' ? 'VICTORY' : 'SIGNAL LOST', W / 2, H * 0.42, 16);
+		return;
+	}
+	if (g.stage.kind === 'banner') {
+		drawBullets(view, g);
+		drawShip(view, g);
+		drawBanner(view, g, touch);
+		return;
+	}
 	drawZone(ctx);
 	const boss = g.stage.kind === 'boss' ? g.stage.boss : null;
 	if (boss) drawBoss(view, g, boss);
@@ -1363,11 +1298,10 @@ export function draw(view: View, g: Game): void {
 	if (g.atmosphere.anomaly) drawAnomaly(ctx, g.atmosphere.anomaly, view.reduced ? 0 : g.time);
 	drawSlots(view, g);
 	drawEnemies(view, g);
+	for (const drop of g.drops) drawPower(view, drop.power, drop.x, drop.y, g.time);
 	drawBullets(view, g);
 	drawShip(view, g);
 	drawParticles(view, g);
-	drawBanner(view, g);
-	drawSectorCard(view, g);
 	ctx.setTransform(scale, 0, 0, scaleY, 0, 0);
 	if (boss) drawBossBar(view, boss);
 	drawHud(view, g);

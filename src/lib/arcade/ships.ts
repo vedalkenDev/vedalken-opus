@@ -1,47 +1,18 @@
+/** Five ships. Each handles differently, and each has its own special to spend a full charge on. */
+
+type Design = { name: string; cost: number; speed: number; rate: number; damage: number; note: string; special: string; does: string };
+
 export const SHIPS = {
-	basic: {
-		name: 'Pathfinder', cost: 0, speed: 1, rate: 1, damage: 1,
-		description: 'An all-round fighter.'
-	},
-	heavy: {
-		name: 'Reliquary', cost: 85, speed: 0.82, rate: 0.82, damage: 1.5,
-		description: 'Fires heavy bolts.'
-	},
-	swift: {
-		name: 'Pale Comet', cost: 75, speed: 1.22, rate: 0.78, damage: 1,
-		description: 'Flies faster than any other ship.'
-	},
-	twin: {
-		name: 'Sunder Twins', cost: 100, speed: 0.94, rate: 1, damage: 1,
-		description: 'Split into two firing hulls.',
-		action: 'Split / fuse'
-	},
-	dodger: {
-		name: 'Wraith', cost: 95, speed: 1, rate: 0.86, damage: 1,
-		description: 'Evade bullets with a short burst.',
-		action: 'Evade'
-	}
-};
+	basic: { name: 'Pathfinder', cost: 0, speed: 1, rate: 1, damage: 1, note: 'Even in everything.', special: 'Flare', does: 'Clears every bolt around you.' },
+	swift: { name: 'Pale Comet', cost: 75, speed: 1.22, rate: 0.84, damage: 1, note: 'Fast, with a slower gun.', special: 'Slipstream', does: 'Streak forward and cut through anything.' },
+	heavy: { name: 'Reliquary', cost: 85, speed: 0.84, rate: 0.82, damage: 1.5, note: 'Slow, with heavy bolts.', special: 'Bulwark', does: 'Raise a wall that turns bolts back.' },
+	dodger: { name: 'Wraith', cost: 95, speed: 1.06, rate: 0.9, damage: 1, note: 'Quick, and hard to pin down.', special: 'Phase', does: 'Nothing can touch you. They aim at your decoy.' },
+	twin: { name: 'Sunder Twins', cost: 100, speed: 0.96, rate: 1, damage: 1, note: 'Two hulls in one.', special: 'Mirror', does: 'Your twin flies and fires on the far side.' }
+} satisfies Record<string, Design>;
 
 export type ShipId = keyof typeof SHIPS;
 export type UnlockableShip = Exclude<ShipId, 'basic'>;
 
-export const SHIP_IDS: readonly ShipId[] = ['basic', 'heavy', 'swift', 'twin', 'dodger'];
-export const isUnlockableShip = (id: unknown): id is UnlockableShip =>
-	id === 'heavy' || id === 'swift' || id === 'twin' || id === 'dodger';
-
-export type ShipFrame =
-	| { id: Exclude<ShipId, 'twin' | 'dodger'> }
-	| { id: 'twin'; split: boolean; cooldown: number }
-	| { id: 'dodger'; evade: number; cooldown: number };
-
-export function shipFrame(id: ShipId): ShipFrame {
-	if (id === 'twin') return { id, split: false, cooldown: 0 };
-	if (id === 'dodger') return { id, evade: 0, cooldown: 0 };
-	return { id };
-}
-
-export const SPLIT_OFFSET = 16;
-export const FUSE_COOLDOWN = 0.65;
-export const EVADE_TIME = 0.22;
-export const EVADE_COOLDOWN = 2.8;
+export const SHIP_IDS = Object.keys(SHIPS) as ShipId[];
+export const isShip = (id: unknown): id is ShipId => typeof id === 'string' && Object.hasOwn(SHIPS, id);
+export const isUnlockableShip = (id: unknown): id is UnlockableShip => isShip(id) && id !== 'basic';

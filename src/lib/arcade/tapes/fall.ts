@@ -8,21 +8,22 @@ export const fall: Campaign = {
 			env: [{ k: 'well', x: 120, y: 176, pull: 34 }],
 			squads: [
 				{ map: 'd.s.s.d/.d.d.d.', enter: 'spiral', drill: 'carousel' },
-				{ map: 'g.d.d.g/.s...s.', enter: 'loop', drill: 'breathe', when: 2 }
+				{ map: 'g.d.d.g/.s...s.', enter: 'loop', drill: 'breathe', when: 2 },
+				{ map: 's..g..s/d.d.d.d', enter: 'serpent', drill: 'carousel', when: 2 }
 			]
 		},
 		{
-			name: 'Orbital Debris', brief: 'Crates fall toward the well. Reach them first.', goal: { k: 'salvage', need: 7, limit: 48, from: 'drift' }, par: 30, tempo: 3,
+			name: 'Orbital Debris', brief: 'Crates fall toward the well. Reach them first.', goal: { k: 'salvage', need: 7, limit: 48, from: 'drift' }, par: 44, tempo: 3,
 			env: [{ k: 'well', x: 120, y: 196, pull: 40, orbit: 46 }],
 			squads: [{ map: 't...t', enter: 'warp', drill: 'hover' }, { map: 'd.d.d.d', enter: 'loop', drill: 'carousel', when: 1 }]
 		},
 		{
-			name: 'Slingshot', brief: 'Couriers swing round the well to gain speed.', goal: { k: 'hunt', couriers: 3, limit: 56, routes: ['halo', 'eight', 'coil'] }, par: 34, tempo: 3,
+			name: 'Slingshot', brief: 'Couriers swing round the well to gain speed.', goal: { k: 'hunt', couriers: 3, limit: 56, routes: ['halo', 'eight', 'coil'] }, par: 56, tempo: 3,
 			env: [{ k: 'well', x: 120, y: 112, pull: 30 }],
 			squads: [{ map: 's...s', enter: 'flank', drill: 'sway' }]
 		},
 		{
-			name: 'Prism Break', brief: 'A prism becomes three shards. Have room when it does.', goal: { k: 'clear' }, par: 36, tempo: 3.2,
+			name: 'Prism Break', brief: 'A prism becomes three shards. Have room when it does.', goal: { k: 'clear' }, par: 48, tempo: 3.2,
 			squads: [
 				{ map: '.r.r.', enter: 'bloom', drill: 'breathe' },
 				{ map: 'r.d.d.r/..r.r..', enter: 'spiral', drill: 'ripple', when: 2 },
@@ -35,7 +36,7 @@ export const fall: Campaign = {
 			squads: [{ map: 'g.r.g', enter: 'warp', drill: 'sway' }, { map: 'd.d.d.d', enter: 'rain', drill: 'conveyor', when: 1 }]
 		},
 		{
-			name: 'Twin Suns', brief: 'Two wells, and one calm lane between them.', goal: { k: 'clear' }, par: 38, tempo: 3,
+			name: 'Twin Suns', brief: 'Two wells, and one calm lane between them.', goal: { k: 'clear' }, par: 52, tempo: 3,
 			env: [{ k: 'well', x: 52, y: 186, pull: 30 }, { k: 'well', x: 188, y: 186, pull: 30 }],
 			squads: [
 				{ map: 'a.d.d.a/..s.s..', enter: 'pincer', drill: 'swap' },
@@ -44,7 +45,7 @@ export const fall: Campaign = {
 			]
 		},
 		{
-			name: 'The Low Road', brief: 'The freighter cuts across below the well.', goal: { k: 'escort', course: 'cross', time: 32, hull: 18 }, par: 32, tempo: 1.8,
+			name: 'The Low Road', brief: 'The freighter cuts across below the well.', goal: { k: 'escort', course: 'cross', time: 32, hull: 34 }, par: 32, tempo: 1.8,
 			env: [{ k: 'well', x: 120, y: 150, pull: 26 }],
 			squads: [
 				{ map: 'k.s.k', enter: 'pincer', drill: 'carousel' },
@@ -58,10 +59,10 @@ export const fall: Campaign = {
 			squads: [{ map: 'g.g.g', enter: 'warp', drill: 'carousel' }, { map: 'r.r.r', enter: 'bloom', drill: 'breathe', when: 0 }]
 		},
 		{
-			name: 'Ring Station', brief: 'Generators orbit the far side. Curve shots into them.', goal: { k: 'siege', gens: [[60, 92], [180, 92], [120, 118]], core: 40 }, par: 38, tempo: 2.8,
+			name: 'Ring Station', brief: 'Generators orbit the far side. Curve shots into them.', goal: { k: 'siege', gens: [[60, 92], [180, 92], [120, 118]], core: 40 }, par: 32, tempo: 2.8,
 			env: [{ k: 'well', x: 120, y: 210, pull: 36, orbit: 60 }],
 			squads: [{ map: 't.d.d.t', enter: 'flank', drill: 'sway', top: 40 }, { map: 'd.r.r.d', enter: 'spiral', drill: 'carousel', top: 44, when: 1 }]
 		}
 	],
-	lair: { name: 'Accretor', brief: 'Shoot the ring away before it breathes in.', goal: { k: 'boss' }, par: 60 }
+	lair: { name: 'Accretor', brief: 'Shoot the ring away before it breathes in.', goal: { k: 'boss' }, par: 58 }
 };

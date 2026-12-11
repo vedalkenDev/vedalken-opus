@@ -1,7 +1,7 @@
 /** What a wave asks for. A wave ends when its goal says so, not when the sky happens to be empty. */
 
 import { STREAMS, along, type StreamPath } from './formations.ts';
-import { hatch } from './foes.ts';
+import { hardness, hatch } from './foes.ts';
 import { DOWN, H, STEP, W, aim, between, charge, clamp, drop, fan, near, rand, ring, say, type Foe, type Game, type Vec } from './world.ts';
 
 type Spot = readonly [x: number, y: number];
@@ -72,7 +72,7 @@ export function setGoal(g: Game, spec: GoalSpec): GoalState {
 		case 'hunt': return blankGoal(spec.couriers, spec.limit);
 		case 'sequence': return blankGoal(spec.nodes.length, spec.limit);
 		case 'gates': return blankGoal(spec.xs.length - spec.misses);
-		case 'siege': return { ...blankGoal(spec.gens.length + 1), core: { x: W / 2, y: 58, r: 17, hp: spec.core, max: spec.core, t: 0, flash: 0, spin: 0 } };
+		case 'siege': return { ...blankGoal(spec.gens.length + 1), core: { x: W / 2, y: 58, r: 17, hp: spec.core * hardness(g), max: spec.core * hardness(g), t: 0, flash: 0, spin: 0 } };
 	}
 }
 
@@ -82,7 +82,7 @@ export function seedGoal(g: Game, spec: GoalSpec) {
 		spec.nodes.forEach(([x, y], order) => hatch(g, 'node', { x, y }, { k: 'warp', time: 1 + order * 0.08 }, { order, slot: { x, y }, home: { x: W / 2, y: 120 }, drill: spec.spin ? 'carousel' : 'hover' }));
 	}
 	if (spec.k === 'siege') {
-		spec.gens.forEach(([x, y], order) => hatch(g, 'node', { x, y }, { k: 'warp', time: 1 }, { order, slot: { x, y }, home: { x, y }, hp: 8, max: 8 }));
+		spec.gens.forEach(([x, y], order) => hatch(g, 'node', { x, y }, { k: 'warp', time: 1 }, { order, slot: { x, y }, home: { x, y }, hp: 14 * hardness(g), max: 14 * hardness(g) }));
 	}
 }
 

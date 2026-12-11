@@ -12,24 +12,24 @@ type Stats = { name: string; hp: number; r: number; score: number; note: string 
 export const FOES: Record<FoeKind, Stats> = {
 	drone: { name: 'Drone', hp: 1, r: 7, score: 50, note: 'Dives at you, then loops back to its place.' },
 	skimmer: { name: 'Skimmer', hp: 2, r: 8, score: 80, note: 'Drops fire in pairs as it glides.' },
-	gunner: { name: 'Gunner', hp: 3, r: 8, score: 110, note: 'Glows before it fires a burst at you.' },
-	aegis: { name: 'Aegis', hp: 5, r: 9, score: 160, note: 'Only open while it fires.' },
-	lancer: { name: 'Lancer', hp: 3, r: 8, score: 150, note: 'Marks a lane, then falls down it.' },
-	bomber: { name: 'Bomber', hp: 5, r: 10, score: 170, note: 'Lobs bombs that burst into a ring.' },
-	phantom: { name: 'Phantom', hp: 3, r: 8, score: 180, note: 'Fades out and returns somewhere else.' },
-	leech: { name: 'Leech', hp: 2, r: 7, score: 90, note: 'Follows you until one of you is gone.' },
-	prism: { name: 'Prism', hp: 4, r: 9, score: 140, note: 'Splits into three shards.' },
+	gunner: { name: 'Gunner', hp: 4, r: 8, score: 110, note: 'Glows before it fires a burst at you.' },
+	aegis: { name: 'Aegis', hp: 6, r: 9, score: 160, note: 'Only open while it fires.' },
+	lancer: { name: 'Lancer', hp: 5, r: 8, score: 150, note: 'Marks a lane, then falls down it.' },
+	bomber: { name: 'Bomber', hp: 7, r: 10, score: 170, note: 'Lobs bombs that burst into a ring.' },
+	phantom: { name: 'Phantom', hp: 5, r: 8, score: 180, note: 'Fades out and returns somewhere else.' },
+	leech: { name: 'Leech', hp: 3, r: 7, score: 90, note: 'Follows you until one of you is gone.' },
+	prism: { name: 'Prism', hp: 5, r: 9, score: 140, note: 'Splits into three shards.' },
 	shard: { name: 'Shard', hp: 1, r: 5, score: 30, note: 'A piece of a prism.' },
-	weaver: { name: 'Weaver', hp: 4, r: 9, score: 160, note: 'Lays mines. Shoot them to clear a way.' },
-	echo: { name: 'Echo', hp: 4, r: 8, score: 190, note: 'Flies where you were a moment ago.' },
-	snare: { name: 'Snare', hp: 4, r: 8, score: 140, note: 'A pair with a live wire between them.' },
-	mender: { name: 'Mender', hp: 4, r: 8, score: 200, note: 'Repairs the others. Deal with it first.' },
+	weaver: { name: 'Weaver', hp: 6, r: 9, score: 160, note: 'Lays mines. Shoot them to clear a way.' },
+	echo: { name: 'Echo', hp: 7, r: 8, score: 190, note: 'Flies where you were a moment ago.' },
+	snare: { name: 'Snare', hp: 5, r: 8, score: 140, note: 'A pair with a live wire between them.' },
+	mender: { name: 'Mender', hp: 5, r: 8, score: 200, note: 'Repairs the others. Deal with it first.' },
 	carrier: { name: 'Carrier', hp: 16, r: 14, score: 500, note: 'Launches fry until it is destroyed.' },
-	fry: { name: 'Fry', hp: 1, r: 4, score: 20, note: 'Small, fast and never alone.' },
+	fry: { name: 'Fry', hp: 1, r: 4, score: 0, note: 'Small, fast and never alone.' },
 	raider: { name: 'Raider', hp: 2, r: 7, score: 100, note: 'Ignores you to ram what you are guarding.' },
-	turret: { name: 'Turret', hp: 5, r: 9, score: 130, note: 'Holds its ground and tracks you.' },
+	turret: { name: 'Turret', hp: 6, r: 9, score: 130, note: 'Holds its ground and tracks you.' },
 	node: { name: 'Node', hp: 5, r: 8, score: 150, note: 'Locked until it is lit.' },
-	courier: { name: 'Courier', hp: 14, r: 9, score: 600, note: 'Runs, and leaves mines behind it.' }
+	courier: { name: 'Courier', hp: 26, r: 9, score: 600, note: 'Runs, and leaves mines behind it.' }
 };
 
 export const FOE_LETTERS: Readonly<Record<string, FoeKind>> = {
@@ -39,9 +39,12 @@ export const FOE_LETTERS: Readonly<Record<string, FoeKind>> = {
 
 const MAX_FRY = 10;
 
+/** A campaign hands out a module every second wave. Hulls thicken to match, so late waves are not shorter waves. */
+export const hardness = (g: Game) => { const at = g.legs[g.leg].wave; return 1 + (at === 'boss' ? 9 : at) * 0.11; };
+
 export function hatch(g: Game, kind: FoeKind, at: Vec, mode: Mode, rest: Partial<Foe> = {}): Foe {
 	const s = FOES[kind];
-	const hp = s.hp * (hasTwist(g, 'plated') && s.hp > 1 ? 1.5 : 1);
+	const hp = s.hp * (hasTwist(g, 'plated') && s.hp > 1 ? 1.5 : 1) * (kind === 'fry' || kind === 'shard' ? 1 : hardness(g));
 	const foe: Foe = {
 		id: g.nextId++, kind, x: at.x, y: at.y, hp, max: hp, r: s.r, t: 0, mode, slot: { ...at }, home: { ...at }, drill: 'hover',
 		born: g.t, order: 0, flash: 0, cool: between(g, 1.2, 3), gauge: 0, mate: 0, quarry: false, cargo: null, heading: 0, ...rest
@@ -107,15 +110,19 @@ export function link(g: Game, by = 1) {
 }
 
 /** Removes a foe and settles what its death is worth. */
+/** Fry never run out and neither do reinforcements, so neither may be farmed. */
+const worthless = (g: Game, f: Foe) => f.kind === 'fry' || g.tally.time > g.wave.par * 2.5;
+
 export function kill(g: Game, f: Foe) {
 	f.hp = 0;
 	const s = FOES[f.kind];
-	link(g);
-	const worth = award(g, s.score * multiplier(g));
+	const farmed = worthless(g, f);
+	if (!farmed) link(g);
+	const worth = farmed ? 0 : award(g, s.score * multiplier(g));
 	g.tally.kills += 1;
 	charge(g, f.kind === 'fry' || f.kind === 'shard' ? 0.02 : 0.055);
 	g.events.push({ kind: 'kill', foe: f.kind, x: f.x, y: f.y, r: f.r });
-	if (s.score >= 140) say(g, f.x, f.y, String(worth));
+	if (worth && s.score >= 140) say(g, f.x, f.y, String(worth));
 	if (f.kind === 'prism') {
 		for (const side of [-1, 0, 1]) hatch(g, 'shard', f, { k: 'free', vx: side * 58, vy: 46 + (side ? 0 : 30) }, { cool: 0.9 });
 	}
@@ -138,10 +145,22 @@ const bearing = (g: Game, f: Foe) => { const t = target(g, f); return Math.atan2
 
 const canDive = (f: Foe) => f.mode.k === 'hold' && (f.kind === 'drone' || f.kind === 'raider' || f.kind === 'leech' || f.kind === 'skimmer');
 
+const STRAGGLERS = 3;
+
+/** The last few of a squad break formation and look for a new place, so none can sit behind cover for good. */
+function regroup(g: Game) {
+	for (const f of g.foes) {
+		if (f.mode.k !== 'hold' || f.kind === 'echo' || f.kind === 'node' || (f.kind === 'snare' && f.mate)) continue;
+		f.slot = { x: between(g, 28, W - 28), y: between(g, 34, 92) };
+		f.home = { x: W / 2, y: 60 };
+		f.drill = 'hover';
+	}
+}
+
 /** Sends one settled foe at the ship. Called on the wave's own beat. */
 export function strike(g: Game) {
 	const ready = g.foes.filter(canDive);
-	if (!ready.length) return;
+	if (!ready.length) { if (g.foes.length <= STRAGGLERS) regroup(g); return; }
 	const f = pick(g, ready);
 	if (f.kind === 'leech') { f.mode = { k: 'free', vx: 0, vy: 40 }; f.t = 0; return; }
 	const side = f.x < W / 2 ? -1 : 1;
@@ -303,9 +322,9 @@ function fly(g: Game, f: Foe): boolean {
 			}
 			const p = DRILLS[f.drill](f.slot, f.home, Math.max(0, g.t - f.born - 2.2));
 			if (f.kind === 'echo') {
-				// The second of a pair flies the same path in reverse, so two can never stack.
+				// The second of a pair flies the path in reverse about a line that wanders, so the two can be met but never stack.
 				const was = g.ship.trail[0] ?? p.x;
-				p.x = f.order % 2 ? W - was : was;
+				p.x = f.order % 2 ? clamp(W + Math.sin(g.t * 0.45) * 110 - was, 14, W - 14) : was;
 			}
 			if (Math.abs(p.x - f.x) > W / 2) f.x = p.x;
 			f.x += (p.x - f.x) * STEP * 6;

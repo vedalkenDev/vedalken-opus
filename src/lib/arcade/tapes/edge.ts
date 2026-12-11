@@ -4,7 +4,7 @@ export const edge: Campaign = {
 	id: 'edge', name: 'The Unwritten Edge', place: 'Past the last page of the chart', rule: 'Parts of the sky are erased. Leave before they go.', hue: 'violet', boss: 'unwritten',
 	waves: [
 		{
-			name: 'Margin', brief: 'Half the sky goes at a time. Watch which half.', goal: { k: 'clear' }, par: 38, tempo: 3,
+			name: 'Margin', brief: 'Half the sky goes at a time. Watch which half.', goal: { k: 'clear' }, par: 52, tempo: 3,
 			env: [{ k: 'void', plan: 'halves', every: 6.5 }],
 			squads: [
 				{ map: 'p.g.g.p/.d.d.d.', enter: 'warp', drill: 'swap' },
@@ -13,18 +13,18 @@ export const edge: Campaign = {
 			]
 		},
 		{
-			name: 'Redacted', brief: 'A ring is no use where the sky is missing.', goal: { k: 'uplink', zones: [[90, 240], [150, 190], [30, 220], [210, 220]], hold: 3.8, r: 25 }, par: 34, tempo: 2.4,
+			name: 'Redacted', brief: 'A ring is no use where the sky is missing.', goal: { k: 'uplink', zones: [[90, 240], [150, 190], [30, 220], [210, 220]], hold: 3.8, r: 25 }, par: 42, tempo: 2.4,
 			env: [{ k: 'void', plan: 'strips', every: 5.6 }],
 			squads: [{ map: 'g.p.g', enter: 'warp', drill: 'sway' }, { map: 'e.s.s.e', enter: 'flank', drill: 'ripple', when: 1 }]
 		},
 		{
-			name: 'Footnotes', brief: 'The couriers know which parts will last.', goal: { k: 'hunt', couriers: 3, limit: 62, routes: ['coil', 'river', 'eight', 'halo'] }, par: 38, tempo: 2.6,
+			name: 'Footnotes', brief: 'The couriers know which parts will last.', goal: { k: 'hunt', couriers: 3, limit: 62, routes: ['coil', 'river', 'eight', 'halo'] }, par: 70, tempo: 2.6,
 			env: [{ k: 'void', plan: 'iris', every: 7 }],
 			squads: [{ map: 'o', enter: 'warp', drill: 'hover' }, { map: 't...t', enter: 'warp', drill: 'hover', when: 0 }]
 		},
 		{
-			name: 'Second Draft', brief: 'You have flown this yard before. It remembers.', goal: { k: 'clear' }, par: 44, tempo: 2.6,
-			env: [{ k: 'wrecks', count: 3, speed: 20 }, { k: 'mirror', x: 120, y: 150, len: 70, angle: 0, spin: 0.6 }],
+			name: 'Second Draft', brief: 'You have flown this yard before. It remembers.', goal: { k: 'clear' }, par: 92, tempo: 2.6,
+			env: [{ k: 'wrecks', count: 3, speed: 20 }, { k: 'mirror', x: 60, y: 150, len: 70, angle: 0, spin: 0.6 }],
 			squads: [
 				{ map: 'l.g.g.l/.r...r.', enter: 'spiral', drill: 'breathe' },
 				{ map: 'b.o.b/d.d.d', enter: 'warp', drill: 'swap', when: 1, pitch: [30, 24] },
@@ -32,7 +32,7 @@ export const edge: Campaign = {
 			]
 		},
 		{
-			name: 'Struck Through', brief: 'Seven nodes, four corners, two of them gone.', goal: { k: 'sequence', nodes: [[60, 72], [180, 130], [180, 72], [60, 130], [120, 56], [120, 150], [120, 100]], limit: 60 }, par: 34, tempo: 2.8,
+			name: 'Struck Through', brief: 'Seven nodes, four corners, two of them gone.', goal: { k: 'sequence', nodes: [[60, 130], [180, 130], [120, 150], [180, 72], [60, 72], [120, 100], [120, 56]], limit: 60 }, par: 28, tempo: 2.8,
 			env: [{ k: 'void', plan: 'quarters', every: 6 }],
 			squads: [{ map: 'p.p', enter: 'warp', drill: 'hover', top: 40, pitch: [80, 21] }, { map: 'd.d.d.d', enter: 'rain', drill: 'conveyor', top: 30, when: 1 }]
 		},
@@ -42,7 +42,7 @@ export const edge: Campaign = {
 			squads: [{ map: 's.g.s', enter: 'serpent', drill: 'conveyor' }, { map: 'e.n.n.e', enter: 'pincer', drill: 'sway', when: 1 }]
 		},
 		{
-			name: 'Palimpsest', brief: 'Three stations, written over twice already.', goal: { k: 'defend', stations: 3, hull: 7 }, par: 46, tempo: 1.5,
+			name: 'Palimpsest', brief: 'Three stations, written over twice already.', goal: { k: 'defend', stations: 3, hull: 15 }, par: 46, tempo: 1.5,
 			env: [{ k: 'void', plan: 'strips', every: 7 }],
 			squads: [
 				{ map: 'k.p.k.p.k', enter: 'warp', drill: 'sway' },
@@ -51,7 +51,7 @@ export const edge: Campaign = {
 			]
 		},
 		{
-			name: 'The Last Freighter', brief: 'It is carrying everyone who came before you.', goal: { k: 'escort', course: 'weave', time: 44, hull: 24 }, par: 44, tempo: 1.5,
+			name: 'The Last Freighter', brief: 'It is carrying everyone who came before you.', goal: { k: 'escort', course: 'weave', time: 44, hull: 46 }, par: 44, tempo: 1.5,
 			env: [{ k: 'dark', sight: 92, lamps: 2 }, { k: 'well', x: 120, y: 60, pull: 20 }],
 			squads: [
 				{ map: 'k.k.k.k', enter: 'spiral', drill: 'ripple' },
@@ -60,7 +60,7 @@ export const edge: Campaign = {
 			]
 		},
 		{
-			name: 'Final Page', brief: 'Four lines remain. Read all of them.', goal: { k: 'clear' }, par: 58, tempo: 2.2,
+			name: 'Final Page', brief: 'Four lines remain. Read all of them.', goal: { k: 'clear' }, par: 66, tempo: 2.2,
 			env: [{ k: 'void', plan: 'bands', every: 6.4 }],
 			squads: [
 				{ map: 'a.g.a.g.a/.d.....d.', enter: 'serpent', drill: 'march' },
@@ -70,5 +70,5 @@ export const edge: Campaign = {
 			]
 		}
 	],
-	lair: { name: 'The Unwritten', brief: 'It fights like all of them. Strike when the eye opens.', goal: { k: 'boss' }, par: 80 }
+	lair: { name: 'The Unwritten', brief: 'It fights like all of them. Strike when the eye opens.', goal: { k: 'boss' }, par: 136 }
 };

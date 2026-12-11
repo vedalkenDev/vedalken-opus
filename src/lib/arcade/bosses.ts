@@ -156,7 +156,7 @@ export const BOSSES: Record<BossId, Design> = {
 	},
 	leviathan: {
 		name: 'Nacre Leviathan', lesson: 'Only the head can be killed. The coils get in the way.', at: { x: 120, y: 80 },
-		build: () => [part('head', 13, 66, { vital: true }), ...Array.from({ length: 9 }, () => part('coil', 9, 6))],
+		build: () => [part('head', 13, 250, { vital: true }), ...Array.from({ length: 9 }, () => part('coil', 9, 14))],
 		step(g, b) {
 			b.angle += STEP * [0.62, 0.78, 0.95][b.phase - 1];
 			b.x = 120 + Math.sin(b.angle * 1.1) * 88;
@@ -189,7 +189,7 @@ export const BOSSES: Record<BossId, Design> = {
 	},
 	crucible: {
 		name: 'The Crucible', lesson: 'It opens its mouth after it pours.', at: { x: 120, y: 54 },
-		build: () => [part('mouth', 15, 70, { vital: true, open: false }), part('wall', 17, 1, { open: false, angle: -1 }), part('wall', 17, 1, { open: false, angle: 1 })],
+		build: () => [part('mouth', 15, 190, { vital: true, open: false }), part('wall', 17, 1, { open: false, angle: -1 }), part('wall', 17, 1, { open: false, angle: 1 })],
 		step(g, b) {
 			const mouth = find(b, 'mouth');
 			if (b.act === '') act(b, 'pour');
@@ -221,7 +221,7 @@ export const BOSSES: Record<BossId, Design> = {
 	},
 	lamplighter: {
 		name: 'The Lamplighter', lesson: 'It can only be hurt while its lamp burns.', at: { x: 120, y: 70 },
-		build: () => [part('lamp', 14, 62, { vital: true, open: false })],
+		build: () => [part('lamp', 14, 280, { vital: true, open: false })],
 		step(g, b) {
 			const lamp = find(b, 'lamp');
 			if (b.act === '') act(b, 'burn');
@@ -243,7 +243,7 @@ export const BOSSES: Record<BossId, Design> = {
 				if (b.beat > 2.2) {
 					act(b, 'burn');
 					if (b.phase > 1 && !alive(b, 'false').length) {
-						b.parts = [...b.parts.filter((p) => p.key !== 'false'), ...[-1, 1].map((side) => part('false', 11, 4, { x: clamp(b.x + side * 74, 26, W - 26), y: b.y + 26 }))];
+						b.parts = [...b.parts.filter((p) => p.key !== 'false'), ...[-1, 1].map((side) => part('false', 11, 14, { x: clamp(b.x + side * 74, 26, W - 26), y: b.y + 26 }))];
 					}
 				}
 			}
@@ -254,7 +254,7 @@ export const BOSSES: Record<BossId, Design> = {
 	},
 	accretor: {
 		name: 'Accretor', lesson: 'Strip its ring. The core gives once three shards are left.', at: { x: 120, y: 92 },
-		build: () => [...Array.from({ length: 8 }, (_, i) => part('shard', 8, 4, { angle: (i / 8) * Math.PI * 2 })), part('core', 14, 58, { vital: true, open: false })],
+		build: () => [...Array.from({ length: 8 }, (_, i) => part('shard', 8, 10, { angle: (i / 8) * Math.PI * 2 })), part('core', 14, 200, { vital: true, open: false })],
 		step(g, b) {
 			const shards = alive(b, 'shard');
 			const core = find(b, 'core');
@@ -277,14 +277,14 @@ export const BOSSES: Record<BossId, Design> = {
 				// It has run out of ring. It throws what light it has, then gathers more.
 				if (every(b, 0.5, 8)) ring(g, b.x, b.y, 6, 70, b.count * 0.3);
 				if (b.beat < 4.6) return;
-				b.parts = [...Array.from({ length: 5 + b.phase }, (_, i) => part('shard', 8, 4, { angle: (i / (5 + b.phase)) * Math.PI * 2 })), ...b.parts.filter((p) => p.key === 'core')];
+				b.parts = [...Array.from({ length: 5 + b.phase }, (_, i) => part('shard', 8, 10, { angle: (i / (5 + b.phase)) * Math.PI * 2 })), ...b.parts.filter((p) => p.key === 'core')];
 				act(b, 'orbit');
 			}
 		}
 	},
 	parallax: {
 		name: 'Parallax', lesson: 'Three images. The true one faces left.', at: { x: 120, y: 72 },
-		build: () => [part('true', 13, 60, { vital: true, t: 0 }), part('false', 13, 4, { t: 1 }), part('false', 13, 4, { t: 2 })],
+		build: () => [part('true', 13, 280, { vital: true, t: 0 }), part('false', 13, 14, { t: 1 }), part('false', 13, 14, { t: 2 })],
 		step(g, b) {
 			// Each image keeps a place number in `t`. A shuffle deals the places again.
 			const spots = [0, 1, 2].map((i) => ({
@@ -311,7 +311,7 @@ export const BOSSES: Record<BossId, Design> = {
 			}
 			if (b.beat < (b.phase === 1 ? 5.2 : 4.2)) return;
 			const deal = [0, 1, 2].sort(() => rand(g) - 0.5);
-			b.parts = [...b.parts.filter((p) => p.key === 'true'), ...[0, 1].map(() => part('false', 13, 4, { x: b.x, y: b.y }))];
+			b.parts = [...b.parts.filter((p) => p.key === 'true'), ...[0, 1].map(() => part('false', 13, 14, { x: b.x, y: b.y }))];
 			b.parts.forEach((p, i) => (p.t = deal[i]));
 			act(b, 'shuffle');
 		},
@@ -319,7 +319,7 @@ export const BOSSES: Record<BossId, Design> = {
 	},
 	choir: {
 		name: 'Voltaic Choir', lesson: 'Four voices. The song changes each time one stops.', at: { x: 120, y: 80 },
-		build: () => Array.from({ length: 4 }, () => part('pylon', 11, 24, { vital: true })),
+		build: () => Array.from({ length: 4 }, () => part('pylon', 11, 64, { vital: true })),
 		step(g, b) {
 			const live = alive(b, 'pylon');
 			const n = live.length;
@@ -344,14 +344,14 @@ export const BOSSES: Record<BossId, Design> = {
 	},
 	broodmatron: {
 		name: 'The Broodmatron', lesson: 'Burst her sacs before they hatch. She is soft with two or fewer.', at: { x: 120, y: 52 },
-		build: () => [...[-56, -32, 32, 56].map((x) => part('sac', 9, 5, { angle: x })), part('body', 20, 68, { vital: true, open: false })],
+		build: () => [...[-56, -32, 32, 56].map((x) => part('sac', 9, 10, { angle: x })), part('body', 20, 220, { vital: true, open: false })],
 		step(g, b) {
 			const body = find(b, 'body');
 			for (const s of b.parts) {
 				if (s.key !== 'sac') continue;
 				put(s, b.x + s.angle, b.y + (Math.abs(s.angle) > 40 ? 6 : 24));
 				s.t += STEP;
-				if (s.hp <= 0) { if (s.t > 6.5) { s.hp = s.max; s.t = 0; } continue; }
+				if (s.hp <= 0) { if (s.t > 9) { s.hp = s.max; s.t = 0; } continue; }
 				if (s.t < 6) continue;
 				s.t = 0;
 				if (g.foes.length < 12) for (const vx of [-50, 0, 50]) hatch(g, 'fry', s, { k: 'free', vx, vy: 40 }, { slot: { x: s.x, y: s.y } });
@@ -380,7 +380,7 @@ export const BOSSES: Record<BossId, Design> = {
 	},
 	escapement: {
 		name: 'The Escapement', lesson: 'Fire through the gap when the ring brings it round.', at: { x: 120, y: 100 },
-		build: () => [part('core', 13, 44, { vital: true })],
+		build: () => [part('core', 13, 90, { vital: true })],
 		step(g, b) {
 			// The ring advances in ticks, so the gap can be read and met.
 			const tick = [0.62, 0.5, 0.46][b.phase - 1];
@@ -417,7 +417,7 @@ export const BOSSES: Record<BossId, Design> = {
 	},
 	unwritten: {
 		name: 'The Unwritten', lesson: 'It remembers the others. Strike while its eye is open.', at: { x: 120, y: 62 },
-		build: () => [part('eye', 16, 104, { vital: true, open: false })],
+		build: () => [part('eye', 16, 340, { vital: true, open: false })],
 		step(g, b) {
 			const eye = find(b, 'eye');
 			if (!eye) return;
@@ -449,7 +449,7 @@ export const BOSSES: Record<BossId, Design> = {
 					if (every(b, 0.22, 18, 0.5)) for (const arm of [0, 2.1, 4.2]) fire(g, b.x, b.y, b.count * 0.29 + arm, 60);
 				} else {
 					b.x = 120 + Math.sin(b.t * 0.8) * 60;
-					if (!alive(b, 'false').length && b.beat < 0.1) b.parts = [...[-1, 1].map((side) => part('false', 12, 4, { angle: side })), eye];
+					if (!alive(b, 'false').length && b.beat < 0.1) b.parts = [...[-1, 1].map((side) => part('false', 12, 14, { angle: side })), eye];
 					if (every(b, 0.5, 9, 0.3)) {
 						const from = [eye, ...alive(b, 'false')][b.count % (1 + alive(b, 'false').length)];
 						if (b.count % 3 === 0) ring(g, from.x, from.y, 9, 62, b.count * 0.2);

@@ -4,7 +4,7 @@ export const cathedral: Campaign = {
 	id: 'cathedral', name: 'Storm Cathedral', place: 'A thunderhead with a nave', rule: 'Lightning draws a thin line before it lands.', hue: 'blue', boss: 'choir',
 	waves: [
 		{
-			name: 'Static', brief: 'The first bolt looks for you. Keep walking.', goal: { k: 'clear' }, par: 34, tempo: 3,
+			name: 'Static', brief: 'The first bolt looks for you. Keep walking.', goal: { k: 'clear' }, par: 24, tempo: 3,
 			env: [{ k: 'storm', every: 3.4, cols: 2 }],
 			squads: [
 				{ map: 's.s.s.s/.g.d.g.', enter: 'rain', drill: 'march' },
@@ -12,12 +12,12 @@ export const cathedral: Campaign = {
 			]
 		},
 		{
-			name: 'Change Ringing', brief: 'Seven bells, in order. Lightning keeps the time.', goal: { k: 'sequence', nodes: [[36, 60], [64, 96], [92, 60], [120, 96], [148, 60], [176, 96], [204, 60]], limit: 50 }, par: 28, tempo: 3.2,
+			name: 'Change Ringing', brief: 'Seven bells, in order. Lightning keeps the time.', goal: { k: 'sequence', nodes: [[36, 60], [64, 96], [92, 60], [120, 96], [148, 60], [176, 96], [204, 60]], limit: 50 }, par: 22, tempo: 3.2,
 			env: [{ k: 'storm', every: 4, cols: 2 }],
 			squads: [{ map: 'd...d', enter: 'flank', drill: 'sway', top: 130 }]
 		},
 		{
-			name: 'Field Medics', brief: 'Menders undo your work. Find them first.', goal: { k: 'clear' }, par: 38, tempo: 3.2,
+			name: 'Field Medics', brief: 'Menders undo your work. Find them first.', goal: { k: 'clear' }, par: 52, tempo: 3.2,
 			squads: [
 				{ map: '..m../g.g.g', enter: 'drop', drill: 'sway' },
 				{ map: 'm.....m/.a.a.a.', enter: 'scissor', drill: 'breathe', when: 1 },
@@ -30,7 +30,7 @@ export const cathedral: Campaign = {
 			streams: [{ foe: 'skimmer', path: 'swoop', count: 3, gap: 0.7, from: 4, every: 8, swap: true }]
 		},
 		{
-			name: 'Live Wires', brief: 'The pairs sweep low. Pass when the wire is dark.', goal: { k: 'clear' }, par: 38, tempo: 3,
+			name: 'Live Wires', brief: 'The pairs sweep low. Pass when the wire is dark.', goal: { k: 'clear' }, par: 44, tempo: 3,
 			env: [{ k: 'storm', every: 4.4, cols: 1, rows: 1 }],
 			squads: [
 				{ map: 'n.......n/..n...n..', enter: 'drop', drill: 'hover' },
@@ -39,7 +39,7 @@ export const cathedral: Campaign = {
 			]
 		},
 		{
-			name: 'Sanctuary', brief: 'Four shelters and one ship. Choose who you cover.', goal: { k: 'defend', stations: 4, hull: 4 }, par: 40, tempo: 1.5,
+			name: 'Sanctuary', brief: 'Four shelters and one ship. Choose who you cover.', goal: { k: 'defend', stations: 4, hull: 11 }, par: 40, tempo: 1.5,
 			env: [{ k: 'storm', every: 5, cols: 2 }],
 			squads: [
 				{ map: 'k.k.k.k', enter: 'serpent', drill: 'conveyor' },
@@ -53,7 +53,7 @@ export const cathedral: Campaign = {
 			squads: [{ map: 'd.s.d', enter: 'drop', drill: 'conveyor' }]
 		},
 		{
-			name: 'Pilgrims', brief: 'The freighter is dead in the air. Hold until it moves.', goal: { k: 'escort', course: 'tow', time: 42, hull: 20 }, par: 42, tempo: 1.7,
+			name: 'Pilgrims', brief: 'The freighter is dead in the air. Hold until it moves.', goal: { k: 'escort', course: 'tow', time: 42, hull: 54 }, par: 42, tempo: 1.7,
 			env: [{ k: 'storm', every: 4.6, cols: 2 }],
 			squads: [
 				{ map: 'k.k.k', enter: 'pincer', drill: 'sway' },
@@ -62,7 +62,7 @@ export const cathedral: Campaign = {
 			]
 		},
 		{
-			name: 'Crescendo', brief: 'The whole choir at once, and the storm on top.', goal: { k: 'clear' }, par: 48, tempo: 2.4,
+			name: 'Crescendo', brief: 'The whole choir at once, and the storm on top.', goal: { k: 'clear' }, par: 30, tempo: 2.4,
 			env: [{ k: 'storm', every: 3, cols: 3 }],
 			squads: [
 				{ map: 'g.s.s.s.g/.d.d.d.d.', enter: 'serpent', drill: 'ripple' },
@@ -71,5 +71,5 @@ export const cathedral: Campaign = {
 			]
 		}
 	],
-	lair: { name: 'Voltaic Choir', brief: 'Four voices share live wires. Silence them one at a time.', goal: { k: 'boss' }, par: 62 }
+	lair: { name: 'Voltaic Choir', brief: 'Four voices share live wires. Silence them one at a time.', goal: { k: 'boss' }, par: 52 }
 };

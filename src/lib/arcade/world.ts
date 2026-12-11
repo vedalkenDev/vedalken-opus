@@ -12,6 +12,7 @@ import type { Drill, Entry, StreamPath } from './formations.ts';
 import type { CampaignId, Wave } from './campaigns.ts';
 import type { ShipId } from './ships.ts';
 import type { Twist } from './missions.ts';
+import type { ModuleId } from './modules.ts';
 
 export type { FoeKind };
 
@@ -31,8 +32,13 @@ export type Mode =
 	| { k: 'enter'; path: readonly Vec[]; time: number }
 	| { k: 'warp'; time: number }
 	| { k: 'hold' }
-	| { k: 'stream'; path: StreamPath; time: number; flip: boolean; lane: number; shots: number }
-	| { k: 'strike'; from: Vec; to: Vec; step: number; mark: number }
+	| { k: 'stream'; path: readonly Vec[]; time: number }
+	/** Swoops at the ship, leaves at the bottom and comes back in from the top. */
+	| { k: 'dive'; path: readonly Vec[]; time: number }
+	/** Marks a lane, waits, then falls down it. */
+	| { k: 'charge'; lane: number }
+	/** Steers itself and never settles. */
+	| { k: 'free'; vx: number; vy: number }
 	| { k: 'return'; from: Vec };
 
 export type Foe = {
@@ -47,7 +53,11 @@ export type Foe = {
 	t: number;
 	mode: Mode;
 	slot: Vec;
-	squad: number;
+	/** The middle of its squad, which the drill turns around. */
+	home: Vec;
+	drill: Drill;
+	/** When its squad set out, so a whole squad drills in step. */
+	born: number;
 	order: number;
 	flash: number;
 	/** General-purpose timer owned by the foe's own behaviour. */
@@ -144,6 +154,8 @@ export type Stage =
 	| { kind: 'play'; t: number }
 	| { kind: 'won'; t: number }
 	| { kind: 'failed'; t: number; why: string }
+	/** The run waits here for a choice. `left` is how many more follow. */
+	| { kind: 'offer'; t: number; picks: ModuleId[]; left: number }
 	| { kind: 'ended'; t: number; outcome: Outcome };
 
 export type Event =
@@ -195,6 +207,12 @@ export type Game = {
 	tally: Tally;
 	/** Medals per leg flown this run, as bit flags. */
 	medals: number[];
+	/** Stardust picked up in flight, on top of what the score earns. */
+	dust: number;
+	/** Modules fitted this run, in order. */
+	fitted: ModuleId[];
+	/** Modules this pilot may be offered. */
+	pool: readonly ModuleId[];
 	events: Event[];
 	nextId: number;
 	/** Seconds of slowed time left after something enormous dies. */

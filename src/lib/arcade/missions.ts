@@ -1,6 +1,7 @@
 /** What a run flies: a campaign from one of its checkpoints, today's signal, or the deep run. */
 
 import { CAMPAIGNS, campaign, type CampaignId } from './campaigns.ts';
+import type { ModuleId } from './modules.ts';
 import { pick, rand, type Leg } from './world.ts';
 
 export type Twist = 'rush' | 'plated' | 'vengeful' | 'blackout' | 'gale' | 'haunted';
@@ -27,6 +28,8 @@ export const OVERDRIVE: Record<CampaignId, readonly Twist[]> = {
 
 export type Mission =
 	| { kind: 'campaign'; campaign: CampaignId; from: Checkpoint; overdrive: boolean }
+	/** One wave on its own, to win the medals it still owes. */
+	| { kind: 'single'; campaign: CampaignId; wave: Leg['wave'] }
 	| { kind: 'daily'; day: string }
 	| { kind: 'deep'; seed: number };
 
@@ -73,7 +76,29 @@ export function deepLegs(seed: number): Leg[] {
 }
 
 export function legsOf(m: Mission): Leg[] {
-	return m.kind === 'campaign' ? campaignLegs(m.campaign, m.from, m.overdrive) : m.kind === 'daily' ? dailyLegs(m.day) : deepLegs(m.seed);
+	switch (m.kind) {
+		case 'campaign': return campaignLegs(m.campaign, m.from, m.overdrive);
+		case 'single': return [{ campaign: m.campaign, wave: m.wave, twists: [] }];
+		case 'daily': return dailyLegs(m.day);
+		case 'deep': return deepLegs(m.seed);
+	}
 }
 
 export const missionSeed = (m: Mission): number | null => (m.kind === 'daily' ? daySeed(m.day) : m.kind === 'deep' ? m.seed : null);
+
+/** Whether a module is offered once this leg is won: every second wave, or every fourth in the deep run. */
+export function offerAfter(m: Mission, leg: number): boolean {
+	switch (m.kind) {
+		case 'campaign': return (m.from + leg) % 2 === 1 && m.from + leg < 9;
+		case 'single': return false;
+		case 'daily': return leg % 2 === 1;
+		case 'deep': return leg % 4 === 3;
+	}
+}
+
+/** A late start is owed the modules it skipped. */
+export const offersOwed = (m: Mission): number => (m.kind === 'campaign' ? Math.floor(m.from / 2) : 0);
+
+/** What a single wave is flown with: about what a run would have by then. */
+const KIT: readonly ModuleId[] = ['rapidcache', 'twin', 'shield', 'spreadcache'];
+export const kitFor = (m: Mission): readonly ModuleId[] => (m.kind === 'single' ? KIT.slice(0, Math.floor((m.wave === 'boss' ? 9 : m.wave) / 2)) : []);

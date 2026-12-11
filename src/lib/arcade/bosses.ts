@@ -6,7 +6,7 @@
 import { hatch } from './foes.ts';
 import { wreck } from './terrain.ts';
 import {
-	DOWN, H, STEP, W, aim, between, clamp, drop, ease, fan, fire, lerp, mark, near, quarry, rand, ring, toSegment,
+	DOWN, H, STEP, W, aim, award, between, clamp, drop, ease, fan, fire, lerp, mark, near, quarry, rand, ring, toSegment,
 	type Game, type Vec
 } from './world.ts';
 
@@ -525,7 +525,7 @@ export function strikeBoss(g: Game, x: number, y: number, r: number, damage: num
 	if (!p.open) { p.flash = 0.04; return 'blocked'; }
 	p.hp -= damage;
 	p.flash = 0.06;
-	g.score += 5;
+	award(g, 5);
 	if (p.hp > 0) return 'hurt';
 	p.hp = 0;
 	g.events.push({ kind: 'blast', x: p.x, y: p.y, r: p.r * 1.6, hue: 'violet' });

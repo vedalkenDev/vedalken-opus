@@ -1,9 +1,9 @@
 /** Every enemy: what it is worth, how it arrives, and the one idea it brings to a fight. */
 
-import { DRILLS, ENTRIES, STREAMS, along, type Drill } from './formations.ts';
+import { DRILLS, ENTRIES, STREAMS, along } from './formations.ts';
 import { blocks, burn } from './terrain.ts';
 import {
-	DOWN, H, STEP, W, aim, between, charge, clamp, drop, ease, fan, fire, hasTwist, lerp, mark, near, pace, pick, quarry, rand, ring, say, toSegment,
+	DOWN, H, STEP, W, aim, award, between, charge, clamp, drop, ease, fan, fire, hasTwist, lerp, mark, near, pace, pick, quarry, rand, ring, say, toSegment,
 	type Foe, type FoeKind, type Game, type Mode, type Squad, type Stream, type Vec
 } from './world.ts';
 
@@ -111,8 +111,7 @@ export function kill(g: Game, f: Foe) {
 	f.hp = 0;
 	const s = FOES[f.kind];
 	link(g);
-	const worth = s.score * multiplier(g);
-	g.score += worth;
+	const worth = award(g, s.score * multiplier(g));
 	g.tally.kills += 1;
 	charge(g, f.kind === 'fry' || f.kind === 'shard' ? 0.02 : 0.055);
 	g.events.push({ kind: 'kill', foe: f.kind, x: f.x, y: f.y, r: f.r });
@@ -303,7 +302,11 @@ function fly(g: Game, f: Foe): boolean {
 				break;
 			}
 			const p = DRILLS[f.drill](f.slot, f.home, Math.max(0, g.t - f.born - 2.2));
-			if (f.kind === 'echo') p.x = g.ship.trail[0] ?? p.x;
+			if (f.kind === 'echo') {
+				// The second of a pair flies the same path in reverse, so two can never stack.
+				const was = g.ship.trail[0] ?? p.x;
+				p.x = f.order % 2 ? W - was : was;
+			}
 			if (Math.abs(p.x - f.x) > W / 2) f.x = p.x;
 			f.x += (p.x - f.x) * STEP * 6;
 			f.y += (p.y - f.y) * STEP * 6;

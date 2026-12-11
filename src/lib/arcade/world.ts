@@ -11,7 +11,7 @@ import type { Terrain } from './terrain.ts';
 import type { Drill, Entry, StreamPath } from './formations.ts';
 import type { CampaignId, Wave } from './campaigns.ts';
 import type { ShipId } from './ships.ts';
-import type { Twist } from './missions.ts';
+import type { Mission, Twist } from './missions.ts';
 import type { ModuleId } from './modules.ts';
 
 export type { FoeKind };
@@ -159,7 +159,8 @@ export type Stage =
 	| { kind: 'ended'; t: number; outcome: Outcome };
 
 export type Event =
-	| { kind: 'shot' } | { kind: 'hit' } | { kind: 'blocked' } | { kind: 'graze' }
+	| { kind: 'shot' }
+	| { kind: 'hit' | 'blocked' | 'graze'; x: number; y: number }
 	| { kind: 'kill'; foe: FoeKind; x: number; y: number; r: number }
 	| { kind: 'blast'; x: number; y: number; r: number; hue: 'amber' | 'blue' | 'rose' | 'violet' }
 	| { kind: 'down'; left: number } | { kind: 'shielded'; left: number }
@@ -167,7 +168,7 @@ export type Event =
 	| { kind: 'pickup'; what: Pickup['kind']; x: number; y: number }
 	| { kind: 'brief' } | { kind: 'warn'; what: string } | { kind: 'goal'; done: number; of: number }
 	| { kind: 'won'; medals: number } | { kind: 'failed'; why: string }
-	| { kind: 'phase'; phase: number } | { kind: 'bossDown' }
+	| { kind: 'phase'; phase: number } | { kind: 'bossDown'; x: number; y: number }
 	| { kind: 'ended'; outcome: Outcome };
 
 export type Float = { x: number; y: number; text: string; t: number; warm: boolean };
@@ -178,6 +179,7 @@ export type Leg = { campaign: CampaignId; wave: number | 'boss'; twists: readonl
 export type Tally = { hits: number; kills: number; grazes: number; escaped: number; time: number; missed: number };
 
 export type Game = {
+	mission: Mission;
 	seed: number;
 	dice: number;
 	t: number;
@@ -199,6 +201,8 @@ export type Game = {
 	pickups: Pickup[];
 	marks: Mark[];
 	floats: Float[];
+	/** Sparks thrown from one foe to the next by the arc coil. */
+	arcs: { from: Vec; to: Vec; t: number }[];
 	terrain: Terrain[];
 	goal: GoalState;
 	boss: Boss | null;
@@ -240,6 +244,13 @@ export function toSegment(px: number, py: number, ax: number, ay: number, bx: nu
 	const dy = by - ay;
 	const u = clamp(((px - ax) * dx + (py - ay) * dy) / (dx * dx + dy * dy || 1), 0, 1);
 	return Math.hypot(px - ax - dx * u, py - ay - dy * u);
+}
+
+export const OVERDRIVE_RATE = 1.5;
+export function award(g: Game, points: number): number {
+	const worth = Math.round(points * (g.mission.kind === 'campaign' && g.mission.overdrive ? OVERDRIVE_RATE : 1));
+	g.score += worth;
+	return worth;
 }
 
 const MAX_BOLTS = 220;

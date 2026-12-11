@@ -3,7 +3,7 @@
  *
  * Every timing window here leans toward the player, after Maddy Thorson's "Celeste & Forgiveness":
  * coyote time, jump buffering, a softer peak while jump is held, corner correction on bonks and a
- * wide wall-jump reach. The campaign replay uses the same physics as the browser.
+ * wide wall-jump reach. The mission replays use the same physics as the browser.
  */
 
 export const TILE = 16;
@@ -34,7 +34,15 @@ export const T = {
 	SUN: 12,
 	MOON: 13,
 	/** Hollow masonry, signalled by loose mortar. */
-	FALSE: 14
+	FALSE: 14,
+	/** Conveyors: solid ground that carries whatever stands on it. */
+	BELT_R: 15,
+	BELT_L: 16,
+	/** Sideways solar wind. */
+	WIND_R: 17,
+	WIND_L: 18,
+	/** A bulkhead. Relays open it. */
+	GATE: 19
 } as const;
 export type TileCode = (typeof T)[keyof typeof T];
 
@@ -50,9 +58,13 @@ export type Terrain = {
 	ghost: Set<number>;
 	/** Whether this ground has eclipse blocks at all, so dashes only turn it when it matters. */
 	eclipse: boolean;
+	/** Moving lifts. The world advances them before the knight moves. */
+	rides: Ride[];
 };
 
 export type Rect = { x: number; y: number; w: number; h: number };
+/** A lift that can be jumped through from below. `was` is its height one step ago. */
+export type Ride = Rect & { was: number };
 export type Body = Rect & { vx: number; vy: number };
 
 export const RUN = 100;
@@ -82,6 +94,10 @@ const DRAFT_ACC = 1800;
 const DRAFT_MAX = 210;
 export const LOW_G = 0.42;
 const CORNER = 5;
+const BELT = 58;
+const WIND_PULL = 62;
+const GLIDE_FALL = 62;
+const RIDE_DROP = 0.16;
 
 export const KNIGHT_W = 10;
 export const KNIGHT_H = 22;
@@ -106,7 +122,7 @@ export type Input = {
 };
 export const NO_INPUT: Input = { x: 0, y: 0, jump: false, attack: false, dash: false, fire: false };
 
-/** What the knight carries. Rebuilt from the save whenever a stage starts. */
+/** What the knight carries. Rebuilt from the save whenever a mission starts. */
 export type Gear = {
 	plunge: boolean;
 	grip: boolean;
@@ -119,6 +135,12 @@ export type Gear = {
 	blade: number;
 	/** Air dashes between landings. */
 	dashes: number;
+	/** Extra sword reach in pixels. */
+	reach: number;
+	/** Holding jump slows a fall. */
+	glide: boolean;
+	/** Blaster recharge speed. */
+	rapid: number;
 };
 
 export type AttackKind = 'slash' | 'up' | 'air' | 'plunge';
@@ -131,6 +153,11 @@ export type Knight = Body & {
 	ground: boolean;
 	/** Tile index under the knight's feet, or -1. */
 	groundTile: number;
+	/** Index of the lift under the knight's feet, or -1. */
+	ride: number;
+	rideDrop: number;
+	/** Carrying cargo leaves no hand for the sword. */
+	laden: boolean;
 	coyote: number;
 	buffer: number;
 	/** Rising from a jump, so releasing the button cuts it short. */
@@ -175,6 +202,9 @@ export function newKnight(x: number, y: number, gear: Gear): Knight {
 		face: 1,
 		ground: false,
 		groundTile: -1,
+		ride: -1,
+		rideDrop: 0,
+		laden: false,
 		coyote: 0,
 		buffer: 0,
 		rising: false,
@@ -221,10 +251,13 @@ export function blocks(t: Terrain, tx: number, ty: number): boolean {
 	switch (t.tiles[i]) {
 		case T.SOLID:
 		case T.POD:
+		case T.BELT_R:
+		case T.BELT_L:
 			return true;
 		case T.CRUMBLE:
 		case T.BREAK:
 		case T.PLATE:
+		case T.GATE:
 			return t.gone[i] === 0;
 		case T.SUN:
 			return t.phase === 0 && !t.ghost.has(i);
@@ -362,8 +395,8 @@ export function attackBox(k: Knight): Rect | null {
 		return a.t >= 0.02 && a.t <= PLUNGE_TIME ? { x: k.x - 4, y: k.y + k.h - 6, w: k.w + 8, h: 20 } : null;
 	}
 	if (a.t < SLASH_ON || a.t > SLASH_OFF) return null;
-	if (a.kind === 'up') return { x: k.x - 7, y: k.y - 22, w: k.w + 14, h: 26 };
-	const reach = a.combo === 2 ? 32 : 27;
+	if (a.kind === 'up') return { x: k.x - 7, y: k.y - 22 - k.gear.reach, w: k.w + 14, h: 26 + k.gear.reach };
+	const reach = (a.combo === 2 ? 32 : 27) + k.gear.reach;
 	return { x: k.face > 0 ? k.x + k.w - 3 : k.x - reach + 3, y: k.y + 1, w: reach, h: 19 };
 }
 
@@ -410,9 +443,9 @@ function pogoTiles(t: Terrain, k: Knight): boolean {
 export function stepKnight(t: Terrain, k: Knight, input: Input, dt: number): void {
 	const prev = k.prev;
 	const pJump = input.jump && !prev.jump;
-	const pAttack = input.attack && !prev.attack;
+	const pAttack = input.attack && !prev.attack && !k.laden;
 	const pDash = input.dash && !prev.dash;
-	const pFire = input.fire && !prev.fire;
+	const pFire = input.fire && !prev.fire && !k.laden;
 	k.jumped = null;
 	k.landed = false;
 	k.dashed = false;
@@ -428,6 +461,7 @@ export function stepKnight(t: Terrain, k: Knight, input: Input, dt: number): voi
 	k.wallLock = Math.max(0, k.wallLock - dt);
 	k.attackCool = Math.max(0, k.attackCool - dt);
 	k.comboT = Math.max(0, k.comboT - dt);
+	k.rideDrop = Math.max(0, k.rideDrop - dt);
 	if (pJump) k.buffer = BUFFER;
 	const air = zone(t, k);
 	const gravityScale = air === T.LOWG ? LOW_G : 1;
@@ -447,7 +481,8 @@ export function stepKnight(t: Terrain, k: Knight, input: Input, dt: number): voi
 		if (t.eclipse) flipPhase(t, k);
 	}
 
-	const drop = k.ground && input.y > 0 && pJump && t.tiles[k.groundTile] === T.ONEWAY;
+	const drop = k.ground && input.y > 0 && pJump && (k.ride >= 0 || t.tiles[k.groundTile] === T.ONEWAY);
+	if (drop && k.ride >= 0) k.rideDrop = RIDE_DROP;
 	if (k.dash > 0) {
 		k.dash -= dt;
 		k.vx = k.dashDir * DASH_V;
@@ -511,11 +546,19 @@ export function stepKnight(t: Terrain, k: Knight, input: Input, dt: number): voi
 			}
 			if (k.vy >= 0) k.rising = false;
 			k.vy = Math.min(k.vy + g * dt, MAX_FALL * (gravityScale < 1 ? 0.6 : 1));
+			if (k.gear.glide && input.jump && k.vy > GLIDE_FALL) k.vy = Math.max(GLIDE_FALL, k.vy - GRAVITY * 2.2 * dt);
 		}
 		const sliding = k.gear.grip && k.wall !== 0 && input.x === k.wall && k.vy > 0;
 		if (sliding) k.vy = Math.min(k.vy, WALL_SLIDE);
 
-		moveX(t, k, k.vx * dt);
+		let push = 0;
+		if (air === T.WIND_R) push = WIND_PULL;
+		else if (air === T.WIND_L) push = -WIND_PULL;
+		if (k.ground && k.groundTile >= 0) {
+			if (t.tiles[k.groundTile] === T.BELT_R) push += BELT;
+			else if (t.tiles[k.groundTile] === T.BELT_L) push -= BELT;
+		}
+		moveX(t, k, (k.vx + push) * dt);
 		const dy = k.vy * dt;
 		if (dy < 0 && boxBlocked(t, { x: k.x, y: k.y + dy, w: k.w, h: k.h })) {
 			// Corner correction: a head that clips a ledge by a few pixels slides past it.
@@ -527,17 +570,28 @@ export function stepKnight(t: Terrain, k: Knight, input: Input, dt: number): voi
 				}
 			}
 		}
+		const before = k.y + k.h;
 		const hit = moveY(t, k, dy, drop);
 		if (hit === 'bonk') {
 			k.vy = 0;
 			k.rising = false;
+		}
+		if (dy > 0 && k.rideDrop <= 0) {
+			for (const r of t.rides) {
+				if (k.x + k.w <= r.x || k.x >= r.x + r.w || before > Math.max(r.was, r.y) + 1 || k.y + k.h < r.y) continue;
+				k.y = r.y - k.h;
+			}
 		}
 	}
 
 	// Ground and walls.
 	const wasGround = k.ground;
 	k.groundTile = support(t, k);
-	k.ground = k.groundTile >= 0 && k.vy >= 0;
+	k.ride = -1;
+	if (k.vy >= 0 && k.rideDrop <= 0 && k.dash <= 0) {
+		k.ride = t.rides.findIndex((r) => k.x + k.w > r.x && k.x < r.x + r.w && Math.abs(k.y + k.h - r.y) < 0.6);
+	}
+	k.ground = (k.groundTile >= 0 || k.ride >= 0) && k.vy >= 0;
 	if (k.ground) {
 		if (k.vy > 0) k.vy = 0;
 		k.airJumps = k.gear.thrust ? 1 : 0;
@@ -545,7 +599,7 @@ export function stepKnight(t: Terrain, k: Knight, input: Input, dt: number): voi
 		k.coyote = COYOTE;
 		k.rising = false;
 		if (!wasGround) k.landed = true;
-		if (t.tiles[k.groundTile] === T.POD && k.dash <= 0) {
+		if (k.groundTile >= 0 && t.tiles[k.groundTile] === T.POD && k.dash <= 0) {
 			k.vy = -POD_V;
 			k.ground = false;
 			k.coyote = 0;
@@ -606,7 +660,7 @@ export function stepKnight(t: Terrain, k: Knight, input: Input, dt: number): voi
 			k.recharge = RECHARGE_DELAY + RECHARGE;
 		}
 		k.charge = 0;
-	} else if (input.fire && k.gear.arc && k.dash <= 0) {
+	} else if (input.fire && k.gear.arc && k.dash <= 0 && !k.laden) {
 		k.charge += dt;
 	} else if (!input.fire && prev.fire) {
 		if (k.gear.arc && k.charge >= CHARGE_TIME && k.cells >= 1) {
@@ -617,7 +671,7 @@ export function stepKnight(t: Terrain, k: Knight, input: Input, dt: number): voi
 		k.charge = 0;
 	}
 	if (k.cells < k.gear.cells && !input.fire) {
-		k.recharge -= dt;
+		k.recharge -= dt * k.gear.rapid;
 		if (k.recharge <= 0) {
 			k.cells++;
 			k.recharge = RECHARGE;

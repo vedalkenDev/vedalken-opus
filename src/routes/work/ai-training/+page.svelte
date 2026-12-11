@@ -1,5 +1,6 @@
 <script lang="ts">
 	import AgentWorkshop from '#lib/components/AgentWorkshop.svelte';
+	import StarterKitInspector from '#lib/components/StarterKitInspector.svelte';
 </script>
 
 <p class="back"><a href="/work">← Work</a></p>
@@ -44,6 +45,7 @@
 
 <h2>A starter kit for real work</h2>
 <p>Each job gets a folder with a short map and separate stages for inbox, research, drafts, review and final files. Brand context and shared skills are available when needed. The approach is inspired by Jake Van Clief’s Interpretable Context Methodology.</p>
+<StarterKitInspector />
 <AgentWorkshop />
 
 <p><a href="/#work">← Back to the AI systems archive</a></p>

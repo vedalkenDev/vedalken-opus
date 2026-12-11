@@ -1,9 +1,9 @@
 <script lang="ts">
-	import AgentArchive from '#lib/components/AgentArchive.svelte';
 	import { onDestroy, tick } from 'svelte';
 	import type Arcade from '#lib/components/Arcade.svelte';
 	import Contact from '#lib/components/Contact.svelte';
 	import Helmet from '#lib/components/Helmet.svelte';
+	import StarterKitInspector from '#lib/components/StarterKitInspector.svelte';
 	import WordVideo from '#lib/components/WordVideo.svelte';
 	import { projects } from '#lib/projects.ts';
 
@@ -93,9 +93,12 @@
 			</li>
 		{/each}
 	</ul>
-	<div class="agents-section">
-		<AgentArchive />
-	</div>
+	<section class="agents-section" aria-labelledby="agents-title">
+		<h2 id="agents-title">AI agents &amp; studio tools</h2>
+		<p>I built this job-folder starter kit for <a href="/work/ai-training">two sessions on using AI agents</a> at Cerebro Creative. Select a file to see its instructions and an example of the work.</p>
+		<StarterKitInspector />
+		<p>My studio work also includes <a href="/work/for-recruiters#ai-heading">catalogue agents and content repurposing tools</a> and the <a href="/work/more/mip-brands">Figma-to-site workflow for MIP Brands</a>.</p>
+	</section>
 	<h2 class="additional-heading">More work</h2>
 	<ul class="additional-work"><li><a class="additional-link" href="/work/earlier"><span class="additional-copy"><strong>Earlier web work</strong><span class="additional-summary">Bargain Xpress, Bargain Wholesalers and MIP Brands.</span><span class="detail-label">View projects →</span></span></a></li></ul>
 </section>
@@ -149,6 +152,7 @@
 	}
 
 	.agents-section { margin-top: 2.5rem; }
+	.agents-section > p:last-child { margin-top: 1rem; }
 
 	.additional-heading {
 		margin: 2.5rem 0 0;

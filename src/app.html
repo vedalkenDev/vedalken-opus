@@ -4,6 +4,17 @@
 		<meta charset="utf-8" />
 		<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 		<meta name="text-scale" content="scale" />
+		<script>
+			if (location.pathname === '/' && !location.hash && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+				try {
+					if (!sessionStorage.getItem('rom-boot')) {
+						sessionStorage.setItem('rom-boot', '1');
+						document.documentElement.dataset.boot = 'rom';
+						setTimeout(() => delete document.documentElement.dataset.boot, 1500);
+					}
+				} catch { /* Keep the static entrance when storage is unavailable. */ }
+			}
+		</script>
 		<script defer src="/_vercel/insights/script.js"></script>
 		<style>
 			html {

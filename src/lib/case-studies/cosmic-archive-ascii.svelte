@@ -1,11 +1,15 @@
 <script lang="ts">
+	import { page } from '$app/state';
 	import CaseMetric from '#lib/components/CaseMetric.svelte';
+	import Compare from '#lib/edition/Compare.svelte';
 </script>
 
 <article>
-<p><strong>Drop in a photo, pick a look, and get ASCII art you can copy or save.</strong></p>
-<p><img loading="lazy" decoding="async" src="/work/ascii-image-generator/cells-80-columns.webp" alt="Cells mode at 80 columns"></p>
-<p><strong>Role</strong> · Design and engineering</p>
+<h2>Choosing a look before tuning it</h2>
+<p>My first sidebar put every setting in front of you at once. I moved the fine controls under Tune and used the uploaded photo for each preview. Now you can compare patterns before learning what any of their names mean.</p>
+
+
+<Compare />
 <h2>What it is</h2>
 <p>Cosmic Archive ASCII converts still images into ASCII and glyph art. It&#39;s the ASCII generator for <a href="https://vedalken.dev">Cosmic Archive</a>, and it follows that brand&#39;s visual rules: cream on near-black, visor colour used as light, ASCII as the medium.</p>
 <p>It isn&#39;t a photo editor. The sidebar works like a catalogue of the photo you loaded: you choose a look, and then you can fine-tune it.</p>
@@ -20,7 +24,7 @@
 <li>Designers and artists who want ASCII or glyph versions of images for posters, social posts, album art or UI textures.</li>
 <li>Anyone who needs output that still works in other tools. SVG export opens in Figma, and text exports paste into terminals, READMEs and chat.</li>
 </ul>
-<h2>How it works</h2>
+<h2 id="workflow">How it works</h2>
 <p>The sidebar asks four questions in order, and puts everything optional behind <strong>Tune</strong>:</p>
 <div class="table-wrap">
 <table>
@@ -53,6 +57,7 @@
 </tbody></table>
 </div>
 <p><img loading="lazy" decoding="async" src="/work/ascii-image-generator/chars-80-columns.webp" alt="Chars mode at 80 columns"></p>
+<details open={page.url.hash === '#engineering'}><summary>Rendering, benchmarks and development notes</summary>
 <h3>Under the hood</h3>
 <ol>
 <li><strong>Load.</strong> PNG, JPEG, WebP, GIF, BMP, TIFF and SVG are decoded inside the app. SVG goes through <a href="https://github.com/linebender/resvg">resvg</a>, so nothing depends on ImageMagick. In the browser you can drag an image in straight from another tab.</li>
@@ -106,7 +111,7 @@
 <li><strong>Shared thumbnail sampling.</strong> The look thumbnails reuse one sampled grid instead of resampling the photo seven times.</li>
 <li><strong>Smaller, faster build.</strong> The release build now optimises across the whole program (<code>lto = &quot;fat&quot;</code>, one codegen unit). The WebAssembly download dropped from 8.5MB to 7.7MB.</li>
 </ul>
-<p><strong>Results</strong> (12MP photo, 400 columns, headless Chrome on an Apple M1 GPU):</p>
+<p id="engineering"><strong>Results</strong> (12MP photo, 400 columns, headless Chrome on an Apple M1 GPU):</p>
 <CaseMetric title="Cells · work per frame while hovering" before={19.4} after={2.0} unit="ms" context="12MP photo, 400 columns, headless Chrome on an Apple M1 GPU." />
 <CaseMetric title="Cells · columns slider drag" before={1433} after={462} unit="ms" context="12MP photo, 400 columns, headless Chrome on an Apple M1 GPU." />
 <CaseMetric title="WebAssembly download" before={8.47} after={7.67} unit="MB" context="Release build size before and after optimisation." />
@@ -184,6 +189,7 @@
 <li>Every change went through a pull request, a release build, screenshot comparison and performance measurement before merging.</li>
 <li>Each merge deploys automatically through GitHub Actions to <a href="https://vedalkendev.github.io/ascii-image-generator/">GitHub Pages</a>.</li>
 </ul>
+</details>
 <h2>What I&#39;d do next</h2>
 <ul>
 <li>Profile and tune the narrow, high-DPI layout that Retina laptops fall into.</li>

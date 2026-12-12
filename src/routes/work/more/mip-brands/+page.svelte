@@ -1,8 +1,8 @@
 <p class="back"><a href="/work">← Work</a></p>
 <header>
-	<h1>From Figma to a live product catalogue</h1>
-	<p class="intro">I directed Claude Code to build a WordPress website for MIP Brands, from a supplied Figma design through to launch.</p>
-	<p class="meta">My role: creative direction, review and launch</p>
+	<h1>MIP Brands</h1>
+	<p class="intro">The client had a Figma design and 32 products. I was responsible for turning those files into a WordPress catalogue their team could edit.</p>
+	<p class="meta">Creative direction, review and launch</p>
 	<p class="at-glance">32 products <span>·</span> 8 working days <span>·</span> WordPress + WooCommerce</p>
 	<p><a href="https://mipbrands.co.za/" target="_blank" rel="noopener noreferrer">Visit the live site ↗</a></p>
 </header>
@@ -14,8 +14,8 @@
 
 <section aria-labelledby="overview">
 	<h2 id="overview">The brief</h2>
-	<p>Marburg Importers &amp; Prepackers needed a product-catalogue website. I used the supplied Figma design and client assets to direct an AI agent through the build, review and launch.</p>
-	<p>The client supplied the design source, logos, product imagery, banners and company copy. The agent wrote the production code; I set the direction, made decisions and reviewed the results.</p>
+	<p>Marburg Importers &amp; Prepackers needed to manage five brands and six sub-brands in one catalogue.</p>
+	<p>The client supplied the design source, logos, product imagery, banners and company copy. Claude Code wrote the production code. I reviewed the site against the supplied design and handled the launch.</p>
 	<dl class="facts">
 		<div><dt>8</dt><dd>working days of active sessions</dd></div>
 		<div><dt>32</dt><dd>products in the launch catalogue</dd></div>
@@ -26,7 +26,7 @@
 </section>
 
 <section aria-labelledby="workflow">
-	<h2 id="workflow">Figma → Claude Code → live site</h2>
+	<h2 id="workflow">Building the catalogue</h2>
 	<p>I used the same workflow across the site: bring together the design and client material, direct the agent to build, then review and correct the result.</p>
 	<ol class="flow" aria-label="Website production workflow">
 		<li><strong>Figma &amp; assets</strong><span>Design, logos, product images and approved copy</span></li>
@@ -68,8 +68,8 @@
 </section>
 
 <section class="next">
-	<h2>More AI-directed work</h2>
-	<p>See how I directed an agent to build a reusable training programme for a creative team.</p>
+	<h2>Teaching the team</h2>
+	<p>I also teach the designers at Cerebro how to brief an agent and review its work.</p>
 	<p><a href="/work/ai-training">Explore the training programme →</a></p>
 	<p><a href="/about">About my work →</a></p>
 </section>
@@ -80,7 +80,7 @@
 	.intro { max-width: 54ch; font-size: 1.1rem; line-height: 1.6; }
 	.meta, figcaption, .caption { color: #c3c6b9; font-size: .75rem; }
 	.at-glance { color: var(--sage); font-size: .78rem; line-height: 1.7; }
-	.at-glance span { color: #e5c09a; }
+	.at-glance span { color: var(--ice); }
 	a { color: inherit; text-underline-offset: .22em; }
 	a:focus-visible { outline: 2px solid var(--teal); outline-offset: 4px; }
 	section { margin-top: 3.5rem; }
@@ -91,7 +91,7 @@
 	figcaption { margin-top: .5rem; line-height: 1.5; }
 	.hero { margin-top: 2rem; }
 	.facts { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1rem; margin: 1.5rem 0 .5rem; padding: 1rem 0; border-block: 1px solid color-mix(in srgb, var(--cream) 25%, transparent); }
-	dt { color: #e5c09a; font-size: 1.35rem; font-weight: 700; }
+	dt { color: var(--ice); font-size: 1.35rem; font-weight: 700; }
 	dd { margin: .25rem 0 0; color: #d0d1c8; font-size: .75rem; line-height: 1.4; }
 	.flow { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: .5rem; }
 	.flow li { padding: .8rem; border: 1px solid color-mix(in srgb, var(--cream) 25%, transparent); }

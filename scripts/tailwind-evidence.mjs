@@ -119,10 +119,10 @@ async function capture(server, profile, label) {
 		await page.screenshot({ path: join(output, `${label}-home.png`), fullPage: true, animations: 'disabled' });
 		const contact = page.locator('#contact');
 		await contact.screenshot({ path: join(output, `${label}-contact.png`), animations: 'disabled' });
-		await contact.getByRole('button', { name: '> send' }).press('Enter');
+		await contact.getByRole('button', { name: /^(> send|Open email app|Send message)$/i }).press('Enter');
 		await page.waitForFunction(() => document.activeElement?.matches('input[name="name"]'));
-		assert.equal(await contact.getByRole('textbox', { name: 'name' }).getAttribute('aria-describedby'), 'error-name');
-		assert.equal(await contact.getByText('Please fill in this field.', { exact: true }).count(), 3);
+		assert.equal(await contact.getByRole('textbox', { name: /name/i }).getAttribute('aria-describedby'), 'error-name');
+		assert.equal(await contact.locator('[aria-invalid=true]').count(), 3);
 		await contact.screenshot({ path: join(output, `${label}-validation.png`), animations: 'disabled' });
 		assert.deepEqual(errors, []);
 	} finally {

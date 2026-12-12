@@ -1,186 +1,393 @@
 <script lang="ts">
 	import './contact-utilities.css';
+	import { onDestroy, tick } from 'svelte';
+	import { selectedWork } from '#lib/projects.ts';
+	import ClosingHelmet from './ClosingHelmet.svelte';
+	import { spectrum } from './helmet-light';
+
+	let { project }: { project: string } = $props();
+
+	const address = 'hello@vedalken.dev';
+	let copyState = $state<'idle' | 'copied' | 'manual'>('idle');
+	let timer: ReturnType<typeof setTimeout>;
+	async function copyEmail() {
+		try {
+			await navigator.clipboard.writeText(address);
+			copyState = 'copied';
+		} catch {
+			copyState = 'manual';
+		}
+		clearTimeout(timer);
+		timer = setTimeout(() => copyState = 'idle', 3500);
+	}
+	onDestroy(() => clearTimeout(timer));
+
+	type Field = 'name' | 'email' | 'company' | 'detail' | 'idea';
+	type Blank = Field | 'intent' | 'work';
+	/** `ends` marks a blank that closes its sentence. */
+	type Piece = string | { at: Blank; ends?: boolean };
+
+	// The API caps a message at 2000 characters. These limits plus the fixed wording stay under it.
+	const fields: Record<Field, { label: string; placeholder: string; missing: string; max: number; autocomplete: 'name' | 'email' | 'organization' | 'off' }> = {
+		name: { label: 'Your name', placeholder: 'your name', missing: 'Please add your name.', max: 80, autocomplete: 'name' },
+		email: { label: 'Your email address', placeholder: 'you@example.com', missing: 'Please add your email address.', max: 120, autocomplete: 'email' },
+		company: { label: 'Your company', placeholder: 'your company', missing: 'Please add your company.', max: 80, autocomplete: 'organization' },
+		detail: { label: 'What it involves', placeholder: 'a booking site', missing: 'Please say what it involves.', max: 160, autocomplete: 'off' },
+		idea: { label: 'What you have in mind', placeholder: 'tell me anything', missing: 'Please say what you have in mind.', max: 500, autocomplete: 'off' }
+	};
+	const NOTE_MAX = 1000;
+
+	type Intent = { lead: string; label: string; join?: string; blank?: Field | 'work' };
+	const intents = {
+		team: { lead: 'I’d like to', label: 'bring you onto our team', join: 'at', blank: 'company' },
+		project: { lead: 'I’d like to', label: 'discuss a project involving', blank: 'detail' },
+		collaborate: { lead: 'I’d like to', label: 'collaborate with you on', blank: 'detail' },
+		work: { lead: 'I’d like to', label: 'talk about', blank: 'work' },
+		hello: { lead: 'I’d like to', label: 'just say hello' },
+		other: { lead: 'I have', label: 'something else', join: 'in mind:', blank: 'idea' }
+	} satisfies Record<string, Intent>;
+	type IntentId = keyof typeof intents;
+
+	const emptyValues = (): Record<Field, string> => ({ name: '', email: '', company: '', detail: '', idea: '' });
+	let values = $state(emptyValues());
+	let intent = $state<IntentId>('team');
+	let work = $state(selectedWork[0].title);
+	let note = $state<string | null>(null);
+	let website = $state('');
+
+	// One list of pieces renders the editable letter and writes the submitted one.
+	const letter = $derived.by((): Piece[] => {
+		const { lead, join, blank }: Intent = intents[intent];
+		return [
+			'Hey Luqmaan, I’m ', { at: 'name', ends: true }, ` ${lead} `, { at: 'intent', ends: !blank },
+			...(blank ? [join ? ` ${join} ` : ' ', { at: blank, ends: true }] : []),
+			' Let’s talk at ', { at: 'email', ends: true }
+		];
+	});
+	const isField = (at: Blank): at is Field => at in fields;
+	const visible = $derived(letter.flatMap((piece) => typeof piece !== 'string' && isField(piece.at) ? [piece.at] : []));
+
+	function read(at: Blank) {
+		if (at === 'intent') return intents[intent].label;
+		if (at === 'work') return work;
+		return values[at].trim().replace(/\s+/g, ' ');
+	}
+	/** Skips the full stop when the visitor already typed closing punctuation. */
+	const stop = (piece: Exclude<Piece, string>) => piece.ends && !/[.!?…]$/.test(read(piece.at)) ? '.' : '';
+	const message = $derived([
+		letter.map((piece) => typeof piece === 'string' ? piece : read(piece.at) + stop(piece)).join(''),
+		note?.trim()
+	].filter(Boolean).join('\n\n'));
+
+	function problem(at: Field) {
+		const value = read(at);
+		const { label, missing, max } = fields[at];
+		if (!value) return missing;
+		if (value.length > max) return `${label} can be up to ${max} characters.`;
+		// The same test the API applies.
+		if (at === 'email' && !/^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(value)) return 'Please enter a valid email address.';
+		return '';
+	}
+	let attempted = $state(false);
+	const errors = $derived(attempted ? visible.map((at) => ({ at, text: problem(at) })).filter(({ text }) => text) : []);
 
 	const directSend = import.meta.env.VITE_CONTACT_DIRECT_SEND === 'true';
-	let errors = $state<Record<string, string>>({});
-	function validate(input: HTMLInputElement | HTMLTextAreaElement) {
-		const value = input.value.trim();
-		errors[input.name] = !value ? 'Please fill in this field.' : input.type === 'email' && !input.validity.valid ? 'Please enter a valid email address.' : '';
-	}
 	let status = $state<'idle' | 'sending' | 'sent' | 'error' | 'mail-app'>('idle');
+	let form: HTMLFormElement;
+	let submitButton: HTMLButtonElement;
+	let noteInput = $state<HTMLTextAreaElement>();
+	let noteButton = $state<HTMLButtonElement>();
+
+	async function addNote() {
+		note = '';
+		await tick();
+		noteInput?.focus();
+	}
+	async function removeNote() {
+		note = null;
+		if (status !== 'sending') status = 'idle';
+		await tick();
+		noteButton?.focus();
+	}
+	function submitOnEnter(event: KeyboardEvent) {
+		if (event.key !== 'Enter' || event.isComposing) return;
+		event.preventDefault();
+		form.requestSubmit();
+	}
 
 	async function send(event: SubmitEvent) {
 		event.preventDefault();
 		if (status === 'sending') return;
-		const form = event.currentTarget;
-		if (!(form instanceof HTMLFormElement)) return;
-		const fields = Array.from(form.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>('[required]'));
-		fields.forEach(validate);
-		if (fields.some((field) => errors[field.name])) { fields.find((field) => errors[field.name])?.focus(); return; }
-		const data = new FormData(form);
-		if (!directSend) {
-			const name = String(data.get('name') ?? '').trim();
-			const email = String(data.get('email') ?? '').trim();
-			const message = String(data.get('message') ?? '').trim();
-			const subject = encodeURIComponent(`Cosmic Archive — ${name}`);
-			const body = encodeURIComponent(`${message}\n\n— ${name}\n${email}`);
-			status = 'mail-app';
-			window.location.href = `mailto:hello@vedalken.dev?subject=${subject}&body=${body}`;
+		attempted = true;
+		if (errors.length) {
+			const first = errors[0].at;
+			status = 'idle';
+			await tick();
+			form.querySelector<HTMLElement>(`[name="${first}"]`)?.focus();
 			return;
 		}
+		const name = read('name');
+		if (!directSend) {
+			status = 'mail-app';
+			window.location.href = `mailto:${address}?subject=${encodeURIComponent(`Cosmic Archive — ${name}`)}&body=${encodeURIComponent(message)}`;
+			return;
+		}
+		// The letter locks while sending, so keep focus on something that stays enabled.
+		submitButton.focus({ preventScroll: true });
 		status = 'sending';
 		try {
 			const response = await fetch('/api/contact', {
 				method: 'POST',
 				headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-				body: JSON.stringify({ name: data.get('name'), email: data.get('email'), message: data.get('message'), website: data.get('website') })
+				body: JSON.stringify({ name, email: read('email'), message, website })
 			});
 			if (!response.ok) throw new Error('Submission failed');
-			form.reset();
+			values = emptyValues();
+			intent = 'team';
+			work = selectedWork[0].title;
+			note = null;
+			website = '';
+			attempted = false;
 			status = 'sent';
 		} catch {
 			status = 'error';
 		}
 	}
+
+	// The film's end stops are too dark to read as a focus line.
+	const film = $derived(spectrum(project).slice(1, 6).join(', '));
+	const shared = (at: Field) => ({
+		name: at,
+		placeholder: fields[at].placeholder,
+		maxlength: fields[at].max,
+		autocomplete: fields[at].autocomplete,
+		required: true,
+		'aria-label': fields[at].label,
+		'aria-invalid': errors.some((error) => error.at === at),
+		'aria-describedby': errors.some((error) => error.at === at) ? `error-${at}` : undefined
+	});
 </script>
 
-<section id="contact">
-	<h2>Contact</h2>
-	<form class="panel tw:box-border tw:w-full" onsubmit={send} novalidate>
-		<p class="lede">A note for the archive.{directSend ? '' : ' It opens in your mail app.'}</p>
-		<div class="tw:grid tw:grid-cols-[1fr_1fr] tw:gap-[0.85rem] tw:[@media(max-width:540px)]:grid-cols-[1fr]">
-			<label>
-				<span>name</span>
-				<input name="name" autocomplete="name" required maxlength="80" aria-invalid={!!errors.name} aria-describedby={errors.name ? "error-name" : undefined} oninput={(e) => { if (errors.name) validate(e.currentTarget); }} />
-				{#if errors.name}<span id="error-name" class="field-error">{errors.name}</span>{/if}
-			</label>
-			<label>
-				<span>email</span>
-				<input name="email" type="email" autocomplete="email" required maxlength="120" aria-invalid={!!errors.email} aria-describedby={errors.email ? "error-email" : undefined} oninput={(e) => { if (errors.email) validate(e.currentTarget); }} />
-				{#if errors.email}<span id="error-email" class="field-error">{errors.email}</span>{/if}
-			</label>
-		</div>
-		<label>
-			<span>message</span>
-			<textarea name="message" rows="7" required maxlength="2000" aria-invalid={!!errors.message} aria-describedby={errors.message ? "error-message" : undefined} oninput={(e) => { if (errors.message) validate(e.currentTarget); }}></textarea>
-			{#if errors.message}<span id="error-message" class="field-error">{errors.message}</span>{/if}
-		</label>
-		<div class="trap" aria-hidden="true">
-			<label>Website <input name="website" tabindex="-1" autocomplete="off" /></label>
-		</div>
-		<div class="tw:flex tw:flex-wrap tw:items-baseline tw:gap-[0.8rem]">
-			<button class="tw:text-(--cream)" type="submit" disabled={status === 'sending'}>{status === 'sending' ? 'Sending…' : '> send'}</button>
-			<p class="status" role="status">{status === 'sent' ? 'Message sent. Thank you.' : status === 'error' ? 'Could not send. Please try again or email me directly.' : status === 'mail-app' ? 'Opening your mail app.' : ''}</p>
-			<a class="direct" href="mailto:hello@vedalken.dev">hello@vedalken.dev</a>
-		</div>
-	</form>
+{#snippet wrapping(at: 'detail' | 'idea')}
+	<textarea {...shared(at)} rows="1" enterkeyhint="send" onkeydown={submitOnEnter} bind:value={() => values[at], (value) => values[at] = value.replace(/\s*[\r\n]+\s*/g, ' ')}></textarea>
+{/snippet}
+
+<section id="contact" aria-labelledby="contact-title" style:--film={film}>
+	<h2 id="contact-title">What shall we make?</h2>
+	<div class="desk">
+		<form bind:this={form} onsubmit={send} oninput={() => { if (status !== 'sending') status = 'idle'; }} aria-labelledby="contact-title" aria-busy={status === 'sending'} novalidate>
+			<fieldset class="tw:min-w-0 tw:m-0 tw:p-0 tw:border-0" disabled={status === 'sending'}>
+				<legend class="unseen">Your letter</legend>
+				<div class="letter">
+					{#each letter as piece, i (typeof piece === 'string' ? i : piece.at)}
+						{#if typeof piece === 'string'}{piece}{:else}{@const at = piece.at}{@const wraps = at === 'detail' || at === 'idea'}<span class="keep"><span class="blank" class:wraps>
+							{#if at === 'intent'}
+								<span class="size shown" aria-hidden="true">{read(at)}<svg viewBox="0 0 12 8"><path d="M1 1.5l5 5 5-5" /></svg></span>
+								<select name="intent" aria-label="What you’d like to do" bind:value={intent}>
+									{#each Object.entries(intents) as [id, option] (id)}<option value={id}>{option.label}</option>{/each}
+								</select>
+							{:else if at === 'work'}
+								<span class="size shown" aria-hidden="true">{work}<svg viewBox="0 0 12 8"><path d="M1 1.5l5 5 5-5" /></svg></span>
+								<select name="work" aria-label="Which project" bind:value={work}>
+									{#each selectedWork as { slug, title } (slug)}<option value={title}>{title}</option>{/each}
+								</select>
+							{:else}
+								<span class="size" aria-hidden="true">{values[at] || fields[at].placeholder}{#if wraps}<span class="stop">{stop(piece)}</span>{/if}</span>
+								{#if at === 'email'}
+									<input type="email" {...shared(at)} bind:value={values.email} />
+								{:else if at === 'detail' || at === 'idea'}
+									{@render wrapping(at)}
+								{:else}
+									<input type="text" {...shared(at)} bind:value={values[at]} />
+								{/if}
+							{/if}
+						</span>{wraps ? '' : stop(piece)}</span>{/if}
+					{/each}
+				</div>
+				{#if errors.length}
+					<ul class="errors">
+						{#each errors as { at, text } (at)}<li id="error-{at}">{text}</li>{/each}
+					</ul>
+				{/if}
+				{#if note === null}
+					<button class="quiet" type="button" bind:this={noteButton} onclick={addNote}><span aria-hidden="true">+</span> Add a personal note</button>
+				{:else}
+					<div class="note">
+						<div class="note-head">
+							<label for="contact-note">Personal note (optional)</label>
+							<button class="quiet" type="button" onclick={removeNote}>Remove note</button>
+						</div>
+						<span class="blank wraps">
+							<span class="size" aria-hidden="true">{note + ' '}</span>
+							<textarea id="contact-note" name="note" rows="1" maxlength={NOTE_MAX} bind:this={noteInput} bind:value={note}></textarea>
+						</span>
+					</div>
+				{/if}
+			</fieldset>
+			<div class="trap" aria-hidden="true">
+				<label>Website <input name="website" tabindex="-1" autocomplete="off" bind:value={website} /></label>
+			</div>
+			<div class="send">
+				<button type="submit" bind:this={submitButton} aria-disabled={status === 'sending'}>{status === 'sending' ? 'Sending…' : directSend ? 'Send message' : 'Open email app'}</button>
+				<p class="status" role="status">{status === 'sent' ? 'Message sent. Thank you.' : status === 'error' ? `Your message is still here. Try again or copy it into an email to ${address}.` : status === 'mail-app' ? 'Send the draft in your email app. If it didn’t open, your message is still here.' : ''}</p>
+			</div>
+			{#if !directSend && status === 'idle'}<p class="hint">You can review the draft before sending.</p>{/if}
+		</form>
+		<aside class:nod={status === 'sent'} aria-label="Other ways to reach me">
+			<ClosingHelmet {project} />
+			<p>I’m open to remote roles across EMEA.</p>
+			<div class="address">
+				<a href="mailto:{address}">{address}</a>
+				<button class="copy" type="button" onclick={copyEmail} aria-label="Copy email address">
+					{#if copyState === 'copied'}
+						<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2 10l5 5L18 4" /></svg>
+					{:else}
+						<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7 7H18V18H7Z M3 13H2V2H13V3" /></svg>
+					{/if}
+					<span aria-live="polite">{copyState === 'copied' ? 'Copied' : 'Copy'}</span>
+				</button>
+			</div>
+			{#if copyState === 'manual'}<p role="status">Select the email address to copy it manually.</p>{/if}
+			<a href="https://www.linkedin.com/in/ml-sayed">LinkedIn ↗</a>
+			<a href="/work/for-recruiters">CV and design files</a>
+		</aside>
+	</div>
 </section>
 
 <style>
-	section {
-		margin-top: 3rem;
-		scroll-margin-top: 1.5rem;
-	}
+	section { margin-top: 5rem; padding-top: clamp(2.5rem, 5vw, 4.5rem); border-top: 1px solid var(--line); scroll-margin-top: 1rem; }
+	h2 { margin: 0 0 clamp(2.25rem, 5vw, 4.25rem); font: 600 clamp(3rem, 9.3vw, 8.55rem)/.9 var(--display); letter-spacing: -.058em; }
+	.desk { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 3fr); gap: clamp(2rem, 5vw, 4.5rem); align-items: start; }
 
-	.panel {
-		margin-top: 0.4rem;
-		padding: 1.25rem 1.35rem 1.15rem;
-		border: 1px solid color-mix(in srgb, var(--cream) 48%, transparent);
-		background: color-mix(in srgb, var(--cream) 4%, var(--ground));
-		box-shadow:
-			1px 0 var(--coral),
-			-1px 0 var(--teal);
+	.letter {
+		--leading: 1.6;
+		--drop: .17em;
+		font: 400 clamp(1.7rem, 3.05vw, 2.6rem)/var(--leading) var(--display);
+		letter-spacing: -.035em;
 	}
-
-	.lede,
-	.status,
-	.direct {
-		margin: 0;
-	}
-
-	.lede {
-		margin-bottom: 0.9rem;
-		max-width: none;
-		opacity: 0.72;
-		font-size: 0.85rem;
-	}
-
-	label {
-		display: grid;
-		gap: 0.25rem;
-		margin: 0 0 0.75rem;
-		font-size: 0.68rem;
-		letter-spacing: 0.14em;
-		text-transform: uppercase;
-	}
-
-	input,
-	textarea {
-		min-height: 44px;
-		width: 100%;
+	/* Keeps a full stop attached to the blank before it. */
+	.keep { white-space: nowrap; }
+	/* The hidden copy sets the size and baseline. The control sits exactly over it. */
+	.blank {
+		--row: calc(var(--leading) * 1em);
+		position: relative;
+		display: inline-block;
 		box-sizing: border-box;
+		min-width: 2.5ch;
+		max-width: calc(100% - .4em);
+		border-radius: 2px;
+	}
+	.size { display: block; overflow: clip; visibility: hidden; padding: 0 .14em 0 .06em; white-space: pre; }
+	.size.shown { visibility: visible; padding-right: .85em; white-space: normal; }
+	.size svg { position: absolute; right: .16em; bottom: calc(var(--row) / 2 - .2em); width: .42em; fill: none; stroke: currentColor; stroke-width: 1.6; }
+	.wraps .size { padding-right: .42em; white-space: pre-wrap; overflow-wrap: anywhere; }
+	/* Follows the last typed word without taking width, so both copies wrap alike. */
+	.stop { position: absolute; visibility: visible; }
+	.blank :is(input, textarea, select) {
+		position: absolute;
+		inset: 0;
+		box-sizing: border-box;
+		width: 100%;
+		height: 100%;
+		min-width: 0;
 		margin: 0;
-		padding: 0.45rem 0.5rem;
-		border: 1px solid color-mix(in srgb, var(--cream) 55%, transparent);
+		padding: 0 .06em;
+		border: 0;
 		border-radius: 0;
-		background: var(--ground);
+		outline: 0;
+		background: none;
 		color: var(--cream);
 		font: inherit;
-		font-size: 0.92rem;
-		letter-spacing: 0;
-		text-transform: none;
+		letter-spacing: inherit;
 	}
+	.blank textarea { padding-right: .36em; overflow: hidden; resize: none; white-space: pre-wrap; overflow-wrap: anywhere; }
+	/* Invisible but native: the wrapped copy beneath shows the chosen option. */
+	.blank select { opacity: 0; cursor: pointer; }
+	.blank option { background: var(--ground); color: var(--cream); font-size: 1rem; }
+	.blank ::placeholder { color: var(--muted); opacity: .72; }
+	.blank :autofill { -webkit-text-fill-color: var(--cream); caret-color: var(--cream); box-shadow: inset 0 0 0 100vmax var(--ground); }
 
-	textarea {
-		resize: vertical;
-		min-height: 9.5rem;
-	}
-
-	input:focus-visible,
-	textarea:focus-visible {
-		outline: 2px solid var(--cream);
-		outline-offset: 1px;
-	}
-
-	.trap {
+	/* One rule under every row, including wrapped ones. */
+	.blank::before, .blank::after {
+		content: '';
 		position: absolute;
-		left: -10000px;
-		width: 1px;
-		height: 1px;
-		overflow: hidden;
+		inset: 0;
+		z-index: 1;
+		pointer-events: none;
+		mask: repeating-linear-gradient(transparent 0 calc(var(--row) - var(--drop)), #000 0 calc(var(--row) - var(--drop) + var(--rule)), transparent 0 var(--row));
+	}
+	.blank::before { --rule: 2px; background: color-mix(in srgb, var(--cream) 62%, transparent); }
+	.blank::after {
+		--rule: 3px;
+		background:
+			linear-gradient(100deg, transparent 42%, #fff 50%, transparent 58%) 0 0 / 250% 100% no-repeat,
+			linear-gradient(90deg, var(--film));
+		clip-path: inset(0 100% 0 0);
+	}
+	.blank:hover::before { background: var(--cream); }
+	.blank:focus-within { background: color-mix(in srgb, var(--ice) 9%, transparent); }
+	.blank:focus-within::after { clip-path: inset(0); }
+	.blank:has([aria-invalid='true'])::before { background: #ffb3a5; }
+
+	.errors { margin: 1.1rem 0 0; padding: 0; list-style: none; color: #ffb3a5; font-size: .95rem; }
+	.quiet { min-height: 44px; padding: 0; border: 0; background: none; color: var(--muted); font: .85rem var(--mono); }
+	.quiet:hover { color: var(--ice); }
+	fieldset > .quiet { margin-top: 1.1rem; }
+	.note { margin-top: 1.5rem; }
+	.note-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 1rem; color: var(--muted); font: .85rem var(--mono); }
+	.note .blank { --leading: 1.9; --drop: .3em; display: block; max-width: none; font: 1.125rem/var(--leading) Inter, Arial, sans-serif; }
+	.note .blank::before, .note .blank::after { --rule: 1px; }
+	.note .size { min-height: calc(var(--row) * 2); }
+
+	.send { display: flex; flex-wrap: wrap; align-items: center; gap: .8rem 1.1rem; margin-top: 1.4rem; }
+	[type='submit'] { min-height: 48px; padding: .4rem 1.15rem; border: 1px solid var(--ice); border-radius: 0; background: transparent; color: var(--cream); font: .9rem var(--mono); }
+	[type='submit']:not([aria-disabled='true']):is(:hover, :focus-visible) { background: var(--ice); color: var(--ground); }
+	.status, .hint { margin: 0; color: var(--muted); font-size: .9rem; }
+	.status { flex: 1 1 16rem; min-height: 1.6em; }
+	.status:empty { position: absolute; min-height: 0; }
+	.hint { margin-top: .6rem; }
+	.unseen { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+	.trap { position: absolute; left: -10000px; width: 1px; height: 1px; overflow: hidden; }
+
+	aside :global(.orbit) { width: min(100%, 250px); margin: 0 0 1.25rem; perspective: 600px; }
+	/* The helmet is centred by its own transform, so this origin is its neck. */
+	aside :global(.orbit > :is(img, canvas)) { transform-origin: 0 32%; }
+	aside p { margin: 0 0 .4rem; color: var(--muted); }
+	aside a { display: block; width: fit-content; padding: .55rem 0; color: var(--ice); }
+	.address { display: flex; flex-wrap: wrap; align-items: center; gap: 0 .9rem; }
+	.address a { user-select: all; }
+	.copy { display: flex; align-items: center; gap: .45rem; min-width: 5.4rem; min-height: 44px; padding: 0; border: 0; background: none; color: var(--muted); font: .8rem var(--mono); }
+	.copy:hover { color: var(--ice); }
+	.copy svg { width: 1rem; fill: none; stroke: currentColor; stroke-width: 1.6; }
+
+	@media (max-width: 760px) {
+		section { margin-top: 3rem; padding-top: 2.25rem; }
+		h2 { font-size: clamp(3rem, 15.5vw, 6rem); }
+		.desk { grid-template-columns: minmax(0, 1fr); gap: 3rem; }
+		.letter { --leading: 1.75; --drop: .24em; font-size: clamp(1.6rem, 6.9vw, 2.2rem); }
+		aside :global(.orbit) { width: min(62%, 210px); }
 	}
 
-	.direct {
-		margin-left: auto;
-	}
-
-	button {
-		min-height: 44px;
-		padding: 0.35rem 0.7rem;
-		border: 1px solid var(--cream);
-		background: transparent;
-		font: inherit;
-		letter-spacing: 0.12em;
-		text-transform: uppercase;
-	}
-
-	button:hover {
-		text-shadow:
-			1px 0 var(--coral),
-			-1px 0 var(--teal);
-	}
-
-	button:focus-visible { outline: 2px solid var(--cream); outline-offset: 3px; }
-	.field-error { color: #ffb3a5; font-size: .75rem; letter-spacing: 0; text-transform: none; }
-	.status {
-		min-height: 1.2em;
-		opacity: 0.6;
-		font-size: 0.8rem;
-	}
-
-	@media (max-width: 540px) {
-		.direct {
-			margin-left: 0;
+	@media (prefers-reduced-motion: no-preference) {
+		.copy svg { animation: imprint 210ms ease-out; }
+		.quiet, .copy, [type='submit'] { transition: color .18s, background-color .18s; }
+		.blank { transition: background-color .18s; }
+		.blank::after { transition: clip-path 320ms cubic-bezier(.22, 1, .36, 1); }
+		.blank:focus-within::after { animation: glint 760ms ease-out; }
+		aside :global(.orbit > :is(img, canvas)) { transition: rotate 520ms cubic-bezier(.22, 1, .36, 1); }
+		form:focus-within + aside :global(.orbit > :is(img, canvas)) { rotate: -4deg; }
+		aside.nod :global(.orbit > :is(img, canvas)) { animation: nod 820ms ease-in-out; }
+		@keyframes imprint { from { transform: scale(.6); opacity: .3; } }
+		@keyframes glint { from { background-position: 100% 0, 0 0; } to { background-position: 0 0, 0 0; } }
+		@keyframes nod {
+			32% { rotate: x -20deg; translate: 0 5px; }
+			60% { rotate: x 4deg; translate: 0 -1px; }
+			80% { rotate: x -7deg; translate: 0 2px; }
 		}
+	}
+
+	@media (forced-colors: active) {
+		.blank { border-bottom: 1px solid CanvasText; }
+		.blank:focus-within { outline: 2px solid Highlight; }
 	}
 </style>

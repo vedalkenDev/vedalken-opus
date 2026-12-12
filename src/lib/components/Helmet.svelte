@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
+	import { daylight, spectrum } from './helmet-light';
 	import { CELLS, COLS, DEPTH_LEVELS, ROWS } from '#lib/helmet-cells.ts';
 	import { getDurbanWeather, nextWeatherRefreshMs, type WeatherCue } from '#lib/weather.ts';
 
@@ -39,7 +40,7 @@
 	};
 	const CREAM_RGB = [0xf4, 0xf3, 0xe8] as const;
 	const GRAY_RGB = [0x24, 0x2a, 0x30] as const;
-	const PALETTE = ['#592AA4', '#4277A2', '#3FB6AF', '#939E7A', '#C18D5D', '#D96350', '#592AA4'];
+
 	/**
 	 * Visor advection vs wall clock. Field speeds are 0.12–0.22 rad/s of this time.
 	 * 1 = ~36s mean vector period (too slow to read on load). 3.2 = ~11s, visible in ~1s.
@@ -85,12 +86,14 @@
 
 	let {
 		onactivate,
+		project = '',
 		asleep = false
 	}: {
 		/** Gives the page a hook on helmet presses. Without it the helmet stays purely decorative. */
 		onactivate?: (canvas: HTMLCanvasElement) => void;
 		/** Stops the draw loop while something covers the helmet. */
 		asleep?: boolean;
+		project?: string;
 	} = $props();
 
 	let wake: (() => void) | undefined;
@@ -107,7 +110,9 @@
 		return [(n >> 16) & 255, (n >> 8) & 255, n & 255] as const;
 	};
 
-	const paletteRgb = PALETTE.map(hexRgb);
+	const paletteRgb = daylight.map((hex) => [...hexRgb(hex)]);
+	const targetRgb = $derived(spectrum(project).map(hexRgb));
+	let closing = $state(false);
 
 	const zAt = new Int16Array(COLS * ROWS).fill(-1);
 	const kindAt = new Int8Array(COLS * ROWS).fill(-1);
@@ -237,7 +242,7 @@
 	 * does the work that depends on gaze, time, or canvas size.
 	 */
 	const N = CELLS.length;
-	const kinds = new Int8Array(N);
+	const scatter = new Float32Array(N);
 	/** 1 = visor glass. Painted after the shell. */
 	const glass = new Uint8Array(N);
 	const z01s = new Float64Array(N);
@@ -272,7 +277,7 @@
 			const cell = CELLS[i];
 			const z01 = cell.z / DEPTH_SPAN;
 			const isGlass = cell.k >= 2;
-			kinds[i] = cell.k;
+			scatter[i] = ((cell.c * 53 + cell.r * 97 + cell.c * cell.r * 13) % 211) / 211;
 			glass[i] = isGlass ? 1 : 0;
 			z01s[i] = z01;
 			baseX[i] = (cell.c + 0.5 - cx) / cx - visorPivot.x;
@@ -351,9 +356,12 @@
 	let visG = 0;
 	let visB = 0;
 	/** Domain-warped thin-film. Glyphs stay put; UV advects through VISOR_FLOW. Writes visR/G/B. */
-	const visorRgb = (i: number) => {
-		let u = uBase[i];
-		let v = vBase[i];
+	const visorRgb = (i: number, yaw: number, pitch: number, dawn: number) => {
+		// Reflections slide against the gaze and curve around the visor bowl.
+		const xGlass = punchUx[i] + yaw * 0.95;
+		const yGlass = punchUy[i] + pitch * 1.25;
+		let u = uBase[i] + 0.18 * yaw;
+		let v = vBase[i] + 0.28 * pitch;
 		flowAt(u, v, flow0);
 		u += flowX * 0.28;
 		v += flowY * 0.28;
@@ -367,9 +375,20 @@
 		const f = x - j;
 		const a = paletteRgb[j];
 		const b = paletteRgb[j + 1];
-		visR = (a[0] + (b[0] - a[0]) * f) | 0;
-		visG = (a[1] + (b[1] - a[1]) * f) | 0;
-		visB = (a[2] + (b[2] - a[2]) * f) | 0;
+		// Bowed planetary limb, light from the rising sun and a pair of window glints.
+		const horizon = yGlass - 0.23 - xGlass * (0.13 + xGlass * 0.42) + dawn * 0.28;
+		const rimLight = 1 / (1 + 620 * horizon * horizon);
+		const ground = Math.max(0, Math.min(1, 0.5 + horizon * 15));
+		const sun = 1 / (1 + 55 * ((xGlass - 0.31) ** 2 + horizon ** 2));
+		const pane = xGlass + 0.62 - yGlass * yGlass * 0.35;
+		const glint = Math.max(0, 1 - (yGlass + 0.4) ** 2 * 7)
+			* (0.62 / (1 + pane * pane * 400) + 0.27 / (1 + (pane - 0.13) ** 2 * 720));
+		const light = glint + rimLight * (0.28 + 0.19 * dawn);
+		const value = (1 - ground * (0.38 + 0.23 * dawn)) * (1 - 0.24 * Math.min(1, punchLen[i] ** 2));
+		const flare = sun * (0.53 + dawn);
+		visR = Math.min(255, (a[0] + (b[0] - a[0]) * f) * value + 180 * light + 220 * flare);
+		visG = Math.min(255, (a[1] + (b[1] - a[1]) * f) * value + 234 * light + 170 * flare);
+		visB = Math.min(255, (a[2] + (b[2] - a[2]) * f) * value + 255 * light + 112 * flare);
 	};
 
 	/** Visor colors are integer RGB, so the CSS strings repeat. Cache them. */
@@ -404,7 +423,14 @@
 		let onScreen = true;
 		let stageW = stage?.clientWidth ?? 0;
 		let fontPx = 8;
-		const ctx = canvas?.getContext('2d') ?? null;
+		let lastContext: CanvasRenderingContext2D | undefined;
+		// The two locations share one set of glyphs, motion state and draw loop.
+		const hero = canvas;
+		const destination = document.querySelector<HTMLCanvasElement>('[data-closing-helmet]');
+		let destinationW = destination?.clientWidth ?? 0;
+		let arrival = 0;
+		let lastMove = -Infinity;
+		let disposed = false;
 
 		// Per-frame scratch. Reused, never reallocated.
 		const px = new Float64Array(N);
@@ -519,7 +545,7 @@
 
 		/** Draw again soon. The loop keeps itself going only while motion is allowed and on screen. */
 		const kick = () => {
-			if (raf === 0) raf = requestAnimationFrame(draw);
+			if (!disposed && !asleep && (onScreen || closing) && raf === 0) raf = requestAnimationFrame(draw);
 		};
 		wake = kick;
 
@@ -533,6 +559,8 @@
 				rest();
 				return;
 			}
+			if (closing || !onScreen) return;
+			lastMove = performance.now();
 			const box = stage.getBoundingClientRect();
 			// Gaze at the pointer's current position vs the visor, not stage-normalized follow.
 			const visorX = box.left + ((visorC + 0.5) / COLS) * box.width;
@@ -551,31 +579,40 @@
 			// A direct call can land while a frame is queued. Drop it so only one loop runs.
 			if (raf !== 0) cancelAnimationFrame(raf);
 			raf = 0;
+			if (asleep || (!onScreen && !closing)) return;
+			// A full refresh rate is only useful while the gaze is tracking the pointer.
+			if (!reduce.matches && (closing || now - lastMove > 900) && now - prevNow < 31) {
+				kick();
+				return;
+			}
+			const canvas = closing ? destination : hero;
+			const ctx = canvas?.getContext('2d');
 			if (!canvas || !ctx) return;
 
 			const dpr = Math.min(2, window.devicePixelRatio || 1);
-			const cssW = docked ? Math.max(stageW, 384) : stageW;
+			const cssW = closing ? destinationW : docked ? Math.max(stageW, 384) : stageW;
 			const cssH = cssW * ((ROWS * CELL_H) / (COLS * CELL_W));
 			if (canvas.width !== Math.round(cssW * dpr) || canvas.height !== Math.round(cssH * dpr)) {
 				canvas.width = Math.round(cssW * dpr);
 				canvas.height = Math.round(cssH * dpr);
-				canvas.style.width = '100%';
-				canvas.style.height = 'auto';
 			}
 			// Resizing the canvas resets context state, so set text state every frame. It is cheap
 			// when the string is unchanged.
 			const nextFont = Math.max(8, (canvas.height / ROWS) * 0.92);
-			if (nextFont !== fontPx || ctx.textAlign !== 'center') {
+			if (ctx !== lastContext || nextFont !== fontPx || ctx.textAlign !== 'center') {
+				lastContext = ctx;
 				fontPx = nextFont;
 				ctx.font = `${fontPx}px ui-monospace, "Cascadia Code", "SF Mono", Menlo, Consolas, monospace`;
 				ctx.textAlign = 'center';
 				ctx.textBaseline = 'middle';
 			}
 
+			const t = reduce.matches ? 0 : (now - start) / 1000;
+			const dawn = closing ? arrival : 0;
 			const dt = prevNow === 0 ? 1 / 60 : Math.min(0.032, (now - prevNow) / 1000);
 			prevNow = now;
 			if (reduce.matches) {
-				yaw = 0;
+				yaw = closing ? 0.17 : 0;
 				pitch = 0;
 				yawV = 0;
 				pitchV = 0;
@@ -585,11 +622,19 @@
 					const nextV = vel + acc * dt;
 					return [pos + nextV * dt, nextV] as const;
 				};
-				[yaw, yawV] = pull(yaw, yawV, tx);
-				[pitch, pitchV] = pull(pitch, pitchV, ty);
+				const idle = Math.min(1, Math.max(0, (now - lastMove - 2800) / 1600));
+				const drift = Math.sin(t * 0.67) * 0.042;
+				const tilt = Math.sin(t * 0.91) * 0.025;
+				[yaw, yawV] = pull(yaw, yawV, closing ? 0.17 + drift : tx + idle * (drift - tx));
+				[pitch, pitchV] = pull(pitch, pitchV, closing ? tilt : ty + idle * (tilt - ty));
 			}
 
-			const t = reduce.matches ? 0 : (now - start) / 1000;
+			const mix = reduce.matches ? 1 : 1 - Math.exp(-dt * 5);
+			for (let j = 0; j < paletteRgb.length; j++) {
+				for (let channel = 0; channel < 3; channel++) {
+					paletteRgb[j][channel] += (targetRgb[j][channel] - paletteRgb[j][channel]) * mix;
+				}
+			}
 			const flowT = reduce.matches ? 0 : t * FLOW_RATE;
 			const cyA = Math.cos(yaw);
 			const syA = Math.sin(yaw);
@@ -647,7 +692,7 @@
 			sortOrder();
 
 			const elapsed = (now - revealAt) / 1000;
-			const revealed = reduce.matches || elapsed >= revealEnd;
+			const revealed = closing || reduce.matches || elapsed >= revealEnd;
 			fillFlow(flowT, flow0);
 			fillFlow(flowT * 0.85 + 1.7, flow1);
 			const gx = yaw / MAX_YAW;
@@ -661,6 +706,15 @@
 				const i = order[k];
 				if (!visible[i]) continue;
 				let alpha = 1;
+				if (closing && dawn < 1) {
+					// The outer shell settles last as glyphs spiral into their original positions.
+					const loose = Math.min(1, Math.max(0, (1 - dawn) * 1.65 - scatter[i] * 0.42 - glass[i] * 0.2));
+					const dx = px[i] - restVisorX;
+					const dy = py[i] - restVisorY;
+					px[i] += (dx * 0.42 - dy * 0.61) * loose ** 2;
+					py[i] += (dx * 0.61 + dy * 0.42) * loose ** 2;
+					alpha = 1 - loose;
+				}
 				if (!revealed) {
 					const x = (elapsed - appearStart[i]) / appearDur[i];
 					if (x <= 0) continue;
@@ -672,7 +726,7 @@
 				}
 				let fill: string;
 				if (glass[i]) {
-					visorRgb(i);
+					visorRgb(i, yaw, pitch, dawn);
 					let punch = 0;
 					if (punchOn) {
 						const along = (punchUx[i] * gx + punchUy[i] * gy) / (mag * punchLen[i]);
@@ -691,9 +745,11 @@
 				ctx.fillText(glyphs[i], px[i], py[i]);
 			}
 			ctx.globalAlpha = 1;
-			if (!painted && stageW > 0) painted = true;
+			if (closing) {
+				if (!canvas.hasAttribute('data-painted')) canvas.setAttribute('data-painted', '');
+			} else if (!painted && stageW > 0) painted = true;
 
-			const settled = revealed;
+			const settled = revealed && !closing && !docked;
 			const reach2 = (fontPx * 0.62) ** 2;
 			if (settled && (cue === 'sun' || cue === 'rain')) {
 				buildGrid(fontPx * 0.62, canvas.width, canvas.height);
@@ -756,7 +812,7 @@
 
 			// Reduced motion renders a still frame: nothing changes until resize or weather.
 			// Off screen there is nothing to see; the observer restarts the loop.
-			if (!reduce.matches && onScreen && !asleep) raf = requestAnimationFrame(draw);
+			if (!reduce.matches) kick();
 			else prevNow = 0;
 		}
 
@@ -768,11 +824,13 @@
 		const loadWeather = async () => {
 			try {
 				const weather = await getDurbanWeather();
+				if (disposed) return;
 				cue = weather.cue;
 				kick();
 			} catch {
 				/* keep last cue */
 			}
+			if (disposed) return;
 			window.clearTimeout(weatherTimer);
 			weatherTimer = window.setTimeout(loadWeather, nextWeatherRefreshMs() || TTL_MS);
 		};
@@ -780,14 +838,30 @@
 		const resize = new ResizeObserver(() => {
 			if (!stage) return;
 			stageW = stage.clientWidth;
+			destinationW = destination?.clientWidth ?? 0;
+			updateDock();
 			kick();
 		});
 		if (stage) resize.observe(stage);
+		if (destination) resize.observe(destination);
 
 		const updateDock = () => {
 			if (!home) return;
 			const rect = home.getBoundingClientRect();
-			const nextDock = rect.bottom <= 0;
+			const end = destination?.getBoundingClientRect();
+			const wasClosing = closing;
+			closing = !!end && rect.bottom <= 0 && end.top < window.innerHeight && end.bottom > 0;
+			if (closing && end) {
+				const progress = Math.min(1, (window.innerHeight - end.top) / Math.max(1, Math.min(end.height, window.innerHeight) * 0.83));
+				arrival = reduce.matches ? 1 : progress * progress * (3 - 2 * progress);
+				destination?.parentElement?.style.setProperty('--bearing', `${(1 - arrival) * -72}deg`);
+				if (!reduce.matches || !wasClosing) kick();
+			}
+			if (wasClosing && !closing) {
+				rest();
+				kick();
+			}
+			const nextDock = !closing && rect.bottom <= 0 && window.innerWidth >= 1520;
 			if (nextDock === desiredDock) return;
 			desiredDock = nextDock;
 			window.clearTimeout(moveTimer);
@@ -812,7 +886,8 @@
 		});
 		if (home) visibility.observe(home);
 		window.addEventListener('scroll', updateDock, { passive: true });
-		mobile.addEventListener('change', updateDock);
+		window.addEventListener('resize', updateDock);
+		reduce.addEventListener('change', updateDock);
 		updateDock();
 
 		reduce.addEventListener('change', kick);
@@ -824,11 +899,13 @@
 		document.documentElement.addEventListener('mouseleave', rest);
 
 		return () => {
+			disposed = true;
 			resize.disconnect();
 			visibility.disconnect();
 			window.clearTimeout(moveTimer);
 			window.removeEventListener('scroll', updateDock);
-			mobile.removeEventListener('change', updateDock);
+			window.removeEventListener('resize', updateDock);
+			reduce.removeEventListener('change', updateDock);
 			reduce.removeEventListener('change', kick);
 			cancelAnimationFrame(raf);
 			window.clearTimeout(weatherTimer);
@@ -840,16 +917,18 @@
 	});
 
 	$effect(() => {
+		// Repaint changed project colors even when reduced motion has stopped the loop.
+		void targetRgb;
 		if (!asleep) wake?.();
 	});
 </script>
 
 <div bind:this={home} class="home" style:aspect-ratio="{COLS * CELL_W} / {ROWS * CELL_H}">
-	<div bind:this={stage} class="stage" class:docked class:moving>
+	<div bind:this={stage} class="stage" class:docked class:moving class:closing inert={closing || moving}>
 		<canvas bind:this={canvas} class="helmet" width="384" height="388" aria-hidden="true"></canvas>
 		<img class="helmet-still" class:painted src="/helmet-still.webp" width="384" height="388" alt="" fetchpriority="high" />
 		{#if onactivate}
-			<button type="button" class="activate" aria-label="Helmet" onclick={() => canvas && onactivate(canvas)}></button>
+			<button type="button" class="activate" aria-label="Space helmet. Activate four times in quick succession to play the arcade." onclick={() => canvas && onactivate(canvas)}></button>
 		{/if}
 	</div>
 </div>
@@ -876,6 +955,8 @@
 		pointer-events: none;
 		transition: opacity 180ms ease;
 	}
+
+	.stage.closing { visibility: hidden; }
 
 	.stage.moving {
 		opacity: 0;
@@ -922,7 +1003,7 @@
 		border-radius: 40%;
 		background: none;
 		pointer-events: auto;
-		cursor: default;
+		cursor: pointer;
 		touch-action: manipulation;
 		-webkit-tap-highlight-color: transparent;
 	}

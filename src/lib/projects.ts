@@ -24,36 +24,36 @@ export type Project = {
 
 export const projects: Project[] = [
 	{
+		slug: 'plancheck',
+		title: 'PlanCheck',
+		year: '2026',
+		summary: 'I built PlanCheck to catch missing details in building plans. Architects can upload the same PDF they send to council.',
+		role: 'Founder, product design & development',
+		result: 'Private beta with six testers',
+		preview: '/work/plancheck/inspection.jpg',
+		liveUrl: 'https://plancheck.vedalken.dev/waitlist',
+		liveLabel: 'Join the PlanCheck waitlist',
+		cover: cartCovers.plancheck
+	},
+	{
 		slug: 'toolmac',
 		title: 'Toolmac',
 		year: '2025',
-		summary: 'An online store for retail shoppers and trade buyers.',
+		summary: 'Some customers asked for a brand. Others just needed a drill. I made room for both in Toolmac’s catalogue.',
 		role: 'Research, design & development',
-		result: 'Homepage load: 12 sec → 0.5 sec',
+		result: 'Reported homepage load time fell from 12 seconds to 0.5 seconds',
 		preview: '/work/toolmac/storefront.webp',
 		cover: cartCovers.toolmac,
 		liveUrl: 'https://toolmac.co.za/',
 		liveLabel: 'Visit the Toolmac store'
 	},
 	{
-		slug: 'plancheck',
-		title: 'PlanCheck',
-		year: '2026',
-		summary: 'A pre-submission drawing check for South African architects.',
-		role: 'Founder, product design & development',
-		result: 'Testing with six beta users',
-		preview: '/work/plancheck/poster.png',
-		liveUrl: 'https://plancheck.vedalken.dev/waitlist',
-		liveLabel: 'Join the PlanCheck waitlist',
-		cover: cartCovers.plancheck
-	},
-	{
 		slug: 'ascii-image-generator',
 		title: 'Cosmic Archive ASCII',
 		year: '2026',
-		summary: 'A Rust app that turns photos into glyph art on the web and desktop.',
+		summary: 'I built a web and desktop tool that previews each effect on your own image before you choose it.',
 		role: 'Design & engineering',
-		result: 'Hover rendering: 19.4 ms → 2.0 ms per frame',
+		result: 'Hover preview fell from 19.4 to 2.0 ms per frame in my benchmark',
 		preview: '/work/ascii-image-generator/cells-80-columns.webp',
 		cover: cartCovers['ascii-image-generator'],
 		liveUrl: 'https://vedalkendev.github.io/ascii-image-generator/',
@@ -100,7 +100,7 @@ export const additionalWork = [
 		slug: 'mip-brands',
 		title: 'MIP Brands',
 		image: '/work/additional/mip-brands.webp',
-		summary: 'An AI-directed WordPress product catalogue, built from a Figma design.',
+		summary: 'I directed the WordPress build and reviewed it against the client’s Figma file.',
 		url: 'https://mipbrands.co.za/'
 	},
 	{
@@ -129,4 +129,15 @@ export const additionalWork = [
 		image: '/work/additional/bargain-group.webp',
 		summary: 'Designed and built a retail site in WordPress and Divi with Cerebro Creative’s senior director.'
 	}
+];
+
+export const selectedWork = [
+	{ ...getProject('plancheck')!, discipline: 'Product design', plate: 'Plan review · Beta', width: 1920, height: 1080, alternate: null },
+	{ ...getProject('toolmac')!, discipline: 'E-commerce', plate: 'Storefront', width: 1440, height: 980, alternate: { label: 'Catalogue', src: '/work/toolmac/catalogue.webp' } },
+	{
+		slug: 'ai-training', title: 'Cerebro Creative', discipline: 'AI systems & training', plate: 'Workshop 02', width: 1920, height: 1080, alternate: { label: 'Workshop 01', src: '/work/ai-training/chatbot-to-coworker.webp' },
+		summary: 'I taught two sessions on AI agents. For the second, the designers brought back what they’d built and showed us where it broke.',
+		preview: '/work/ai-training/show-and-tell.webp'
+	},
+	{ ...getProject('ascii-image-generator')!, discipline: 'Creative coding', plate: 'Cells', width: 1280, height: 900, alternate: { label: 'Characters', src: '/work/ascii-image-generator/chars-80-columns.webp' } }
 ];

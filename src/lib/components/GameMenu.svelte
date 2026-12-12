@@ -3,8 +3,11 @@
 
 	const items = [
 		{ label: 'Home', href: '/' },
-		{ label: 'About', href: '/#about' },
-		{ label: 'Projects', href: '/#work' },
+		{ label: 'Studio practice', href: '/studio' },
+		{ label: 'Agent workbench', href: '/studio#workbench' },
+		{ label: 'About', href: '/about' },
+		{ label: 'Projects', href: '/work' },
+		{ label: 'For recruiters', href: '/work/for-recruiters' },
 		{ label: 'Shelf', href: '/shelf' },
 		{ label: 'Contact', href: '/#contact' }
 	];
@@ -74,13 +77,13 @@
 
 <button
 	type="button"
-	class="shortcut"
+	class="shortcut" aria-label="Open navigation index"
 	aria-keyshortcuts="Control+K Meta+K"
 	aria-haspopup="dialog"
 	aria-controls="game-menu"
 	onclick={open}
 >
-	Index · {shortcut}
+	<span>Index</span> {shortcut}
 </button>
 
 <dialog
@@ -176,38 +179,10 @@
 	}
 
 	.shortcut {
-		position: fixed;
-		left: 1rem;
-		bottom: 1rem;
-		z-index: 8;
-		margin: 0;
-		padding: 0.2rem 0.15rem;
-		border: 0;
-		background: transparent;
-		color: inherit;
-		font: inherit;
-		font-size: 0.75rem;
-		letter-spacing: 0.08em;
-		opacity: 0.8;
+		display: flex; align-items: center; gap: .6rem; min-height: 44px;
+		color: var(--muted); background: transparent; border: 0;
+		padding: 0; font: 12px var(--mono);
 	}
-
-	.shortcut:hover,
-	.shortcut:focus-visible {
-		opacity: 0.95;
-		text-shadow:
-			1px 0 var(--coral),
-			-1px 0 var(--teal);
-	}
-	.shortcut:focus-visible { outline: 2px solid var(--cream); outline-offset: 3px; }
-
-	@media (max-width: 960px) {
-		.shortcut {
-			position: static;
-			display: inline-flex;
-			align-items: center;
-			min-height: 44px;
-			margin-top: 0.25rem;
-			padding: 0.2rem 0;
-		}
-	}
+	.shortcut:hover { color: var(--ice); }
+	@media(max-width: 940px) { .shortcut span { display: none; } }
 </style>

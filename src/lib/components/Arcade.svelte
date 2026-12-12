@@ -1,8 +1,6 @@
 <script lang="ts">
 	import { onDestroy, tick } from 'svelte';
-	import CosmicShooter from './CosmicShooter.svelte';
-	import CosmicKnight from './CosmicKnight.svelte';
-	import visor from '#lib/assets/favicon.svg';
+	import type { Component } from 'svelte';
 
 	type GameId = 'shooter' | 'knight';
 	type Screen = 'closed' | 'reveal' | 'select' | GameId;
@@ -10,18 +8,42 @@
 		shooter: {
 			name: 'Cosmic Arcade',
 			genre: 'Space shooter',
-			line: 'Nine waves beyond the outer planets.',
+			line: 'Pilot your ship beyond the outer planets.',
 			number: '01'
 		},
 		knight: {
 			name: 'Cosmic Knight',
 			genre: 'Action platformer',
-			line: 'Break the siege of the Astral King.',
+			line: 'Cross the ruins of the astral kingdom.',
 			number: '02'
 		}
 	} as const;
 	let { open = $bindable(false) }: { open?: boolean } = $props();
 	let screen = $state<Screen>('closed');
+	let Game = $state.raw<Component<{ onback: () => void }>>();
+	let pending = $state(false);
+	let loadError = $state(false);
+	let request = 0;
+
+	async function startGame() {
+		if (pending) return;
+		const id = ++request;
+		const choice = selected;
+		pending = true;
+		loadError = false;
+		try {
+			const module = choice === 'shooter'
+				? await import('./CosmicShooter.svelte')
+				: await import('./CosmicKnight.svelte');
+			if (id !== request) return;
+			Game = module.default;
+			screen = choice;
+		} catch {
+			if (id === request) loadError = true;
+		} finally {
+			if (id === request) pending = false;
+		}
+	}
 	let selected = $state<GameId>('shooter');
 	let game = $derived(games[selected]);
 	let dialog: HTMLDialogElement;
@@ -54,6 +76,9 @@
 	function exit() {
 		if (screen === 'closed') return;
 		clearTimeout(revealTimer);
+		request++;
+		pending = false;
+		loadError = false;
 		screen = 'closed';
 		open = false;
 		dialog?.close();
@@ -68,6 +93,8 @@
 	}
 
 	function cycle() {
+		if (pending) return;
+		loadError = false;
 		selected = selected === 'shooter' ? 'knight' : 'shooter';
 	}
 
@@ -96,7 +123,7 @@
 <dialog
 	bind:this={dialog}
 	class="arcade-host"
-	aria-label="Vedalken arcade"
+	aria-label="Cosmic Archive games"
 	oncancel={(event) => {
 		event.preventDefault();
 		if (screen === 'select' || screen === 'reveal') exit();
@@ -108,7 +135,7 @@
 			<div class="machine">
 				<div class="marquee">
 					<span class="marquee-lines" aria-hidden="true"></span>
-					<div><img src={visor} alt="" /><strong>VEDALKEN</strong></div>
+					<div><img src="/brand/rom.svg" alt="" /><strong>VEDALKEN</strong></div>
 					<span class="marquee-lines" aria-hidden="true"></span>
 				</div>
 				<div class="housing">
@@ -120,12 +147,12 @@
 						<div class="caption" aria-live="polite" aria-atomic="true">
 							<small>{game.genre}</small>
 							<h2>{game.name}</h2>
-							<p>{game.line}</p>
+							<p role="status">{loadError ? 'Could not load the game. Select Play to retry.' : game.line}</p>
 						</div>
 						<div class="selection">
 							<button type="button" aria-label="Previous game" onclick={cycle}>◀</button>
-							<button type="button" class="play" bind:this={play} onclick={() => (screen = selected)}
-								>Play {game.name} <span aria-hidden="true">▸</span></button
+							<button type="button" class="play" bind:this={play} onclick={startGame} aria-disabled={pending}
+								>{pending ? "Loading…" : "Play " + game.name} <span aria-hidden="true">▸</span></button
 							>
 							<button type="button" aria-label="Next game" onclick={cycle}>▶</button>
 						</div>
@@ -143,10 +170,8 @@
 				</div>
 			</div>
 		</div>
-	{:else if screen === 'shooter'}
-		<CosmicShooter onback={arcade} />
-	{:else if screen === 'knight'}
-		<CosmicKnight onback={arcade} />
+	{:else if Game && (screen === 'shooter' || screen === 'knight')}
+		<Game onback={arcade} />
 	{/if}
 </dialog>
 
@@ -162,7 +187,7 @@
 		max-width: none;
 		color: var(--cream);
 		background: var(--ground);
-		font: inherit;
+		font: 15px/1.5 var(--mono);
 		overflow: hidden;
 	}
 	.arcade-host::backdrop {
@@ -187,7 +212,7 @@
 		align-content: safe center;
 		padding: max(3.3rem, env(safe-area-inset-top)) 0.8rem 1.2rem;
 		isolation: isolate;
-		background: radial-gradient(ellipse at 50% 48%, #233340 0%, #11141f 40%, #06080c 74%);
+		background: var(--ground);
 	}
 	.room::before {
 		content: '';
@@ -268,7 +293,7 @@
 	}
 	.marquee img {
 		width: clamp(27px, 5vw, 47px);
-		mix-blend-mode: screen;
+		height: auto;
 	}
 	.marquee strong {
 		font:
@@ -360,7 +385,7 @@
 		text-shadow: 0 1px 3px #000;
 	}
 	.caption small {
-		color: #ffd08b;
+		color: var(--ice);
 		font-size: clamp(0.65rem, 1.1vw, 0.83rem);
 		font-weight: 700;
 		text-transform: uppercase;

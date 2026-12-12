@@ -109,13 +109,13 @@
 	const pad = (n: number) => String(n).padStart(3, '0');
 </script>
 
-<header>
-	<div><h1>My library</h1><p>Books I own, collected here on my shelf.</p><p class="hint">Hover to reveal ASCII. Tap or press a cover to see it in full.</p></div>
+<header class="archive-page">
+	<div><h1>Bookshelf</h1><p class="hint">Hover to reveal ASCII. Tap or press a cover to see it in full.</p></div>
 	<span class="count" aria-live="polite">{visible.length} of {books.length} books shown</span>
 </header>
 
 {#if books.length === 0}
-	<p class="empty">Nothing on the shelf yet.</p>
+	<p class="empty">The shelf is empty. <a href="/work">Browse projects instead →</a></p>
 {:else}
 	<p class="filter-heading">Browse the collection</p>
 	<div class="filters" role="group" aria-label="Filter my library">
@@ -135,7 +135,7 @@
 		{/if}
 	</div>
 	{#if !visible.length}
-		<p class="empty" role="status">No books match these filters. Try a different combination or clear the filters.</p>
+		<p class="empty" role="status">No books match {selected.filter(Boolean).join(' · ')}. <button class="clear-filters" onclick={() => updateFilter()}>Show all {books.length} books</button></p>
 	{/if}
 	<ol>
 		{#each visible as book, i (book.isbn)}
@@ -183,22 +183,23 @@
 
 	header h1 {
 		margin: 0;
-		font-size: clamp(1.35rem, 3vw, 1.8rem);
-		letter-spacing: .01em;
+		font-size: clamp(2.8rem, 6vw, 5.5rem);
+		letter-spacing: -.05em;
 	}
-	header p { margin: .6rem 0 0; max-width: 40ch; color: #c3c6b9; line-height: 1.5; }
-	header .hint { font-size: .75rem; color: #b6c5a5; }
+	header p { margin: .6rem 0 0; max-width: 40ch; color: var(--muted); line-height: 1.5; }
+	header .hint { font-size: .75rem; color: var(--muted); }
 	@media (max-width: 520px) { header { display: block; margin-bottom: 1.25rem; padding-bottom: 1rem; } .count { display: block; margin-top: .65rem; } .filter-heading { margin-bottom: .55rem; } .filters { margin-bottom: 1.25rem; } }
 
 	.count,
 	.no,
 	.author,
 	.empty {
-		color: color-mix(in srgb, var(--cream) 55%, transparent);
+		color: color-mix(in srgb, var(--cream) 75%, transparent);
 	}
 
 	.count,
 	.no {
+		font-family: var(--mono);
 		font-size: 0.7rem;
 		letter-spacing: 0.16em;
 		text-transform: uppercase;

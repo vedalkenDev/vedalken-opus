@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" fill="#f4f3e8">
+<title>Signal — a helmet cut from horizontal scan lines</title>
+<defs>
+<linearGradient id="s" gradientUnits="userSpaceOnUse" x1="30" y1="88" x2="88" y2="36">
+<stop stop-color="#592aa4"/><stop offset=".22" stop-color="#4277a2"/><stop offset=".45" stop-color="#3fb6af"/><stop offset=".65" stop-color="#939e7a"/><stop offset=".85" stop-color="#c18d5d"/><stop offset="1" stop-color="#d96350"/>
+</linearGradient>
+</defs>
+<path d="M5 52 16 22 38 7h44l22 15 11 30H98l-8-23-13-8H43l-13 8-8 23ZM5 62h17l8 15 13 11 6 20-30-19Zm110 0H98l-8 15-13 11-6 20 30-19Z"/>
+<path fill="url(#s)" d="M44 30h32l10 7H34ZM32 43h56l3 8H29Zm-4 14h64l-3 8H31Zm6 14h52l-8 8H42Zm14 14h24l-3 8H51Zm5 14h14l-3 9h-8Z"/>
+</svg>

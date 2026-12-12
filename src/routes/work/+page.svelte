@@ -1,25 +1,61 @@
 <script lang="ts">
-	import { projects } from '#lib/projects.ts';
+	import { additionalWork, selectedWork } from '#lib/projects.ts';
 </script>
 
-<h1>Work</h1>
-<ul>
-	{#each projects as project}
-		<li>
-			<a href="/work/{project.slug}">{project.title}</a>
-			<span class="summary">{project.summary}</span>
-			{#if project.result}<span class="result">{project.result}</span>{/if}
-		</li>
+<div class="archive-page">
+	<div class="mast">
+		<h1>Work</h1>
+		<a href="/work/for-recruiters">CV &amp; design files</a>
+	</div>
+	<h2>Case studies</h2>
+	{#each selectedWork as item, i}
+		<a class="record" href="/work/{item.slug}">
+			<span aria-hidden="true">0{i+1}</span>
+			<img src={item.preview} alt="" />
+			<strong>{item.title}</strong>
+			<small>{item.discipline}</small>
+			<span aria-hidden="true">→</span>
+		</a>
 	{/each}
-</ul>
-<h2>More work</h2>
-<ul><li><a href="/work/earlier">Earlier web work</a><span class="summary">Bargain Xpress, Bargain Wholesalers and MIP Brands.</span></li><li><a href="/#work">AI agents &amp; studio tools</a></li></ul>
+	<h2><a href="/work/earlier">Earlier websites</a></h2>
+	<div class="earlier">
+		{#each additionalWork as item}
+			{#if item.slug && item.image}
+				<a href="/work/more/{item.slug}">
+					<img src={item.image} loading="lazy" alt="" />
+					{item.title}{item.slug === 'mrbuild-landing' ? ' (concept)' : ''}
+				</a>
+			{/if}
+		{/each}
+	</div>
+</div>
 
 <style>
-	h2 { margin-top: 2.5rem; font-size: 1rem; }
-	ul { margin: 0; padding: 0; list-style: none; border-top: 1px solid color-mix(in srgb, var(--cream) 22%, transparent); }
-	li { display: grid; gap: 0.2rem; border-bottom: 1px solid color-mix(in srgb, var(--cream) 22%, transparent); padding: 0.9rem 0; }
-	a { width: fit-content; font-weight: 700; text-underline-offset: 0.2em; }
-	.summary { color: color-mix(in srgb, var(--cream) 75%, transparent); font-size: 0.85rem; }
-	.result { color: #dfb990; font-size: 0.8rem; }
+	.mast { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; flex-wrap: wrap; }
+	h1 { margin: 0; }
+	.mast a, h2 { color: var(--ice); }
+	h2 { margin: 3rem 0 1rem; font: .88rem var(--mono); letter-spacing: .03em; }
+	.record, .earlier a { text-decoration: none; display: grid; align-items: center; border-top: 1px solid var(--line); }
+	.record { grid-template-columns: 3ch 16% 1fr 22% auto; gap: 3%; padding-block: 1.1rem; }
+	strong { font: 550 clamp(1.4rem, 3vw, 2.65rem)/1.1 var(--display); letter-spacing: -.045em; }
+	img { width: 100%; aspect-ratio: 2; object-fit: cover; object-position: top; }
+	span, small { font: .85rem var(--mono); color: var(--muted); }
+	span:last-child { font-size: 1.4rem; color: var(--ice); }
+	.earlier { display: grid; grid-template-columns: repeat(2, 1fr); column-gap: 5%; }
+	.earlier a { grid-template-columns: 24% 1fr; gap: 6%; padding-block: 1rem; }
+	:is(.record,.earlier a):is(:hover,:focus-visible) { border-color: var(--ice); }
+	@media(prefers-reduced-motion: no-preference) {
+		.record strong, .record span:last-child { transition: transform .2s ease-out; }
+		.record:is(:hover,:focus-visible) strong { transform: translateX(.25rem); }
+		.record:is(:hover,:focus-visible) span:last-child { transform: translateX(.4rem); }
+	}
+	@media(max-width: 700px) {
+		.record { grid-template-columns: 25% 1fr auto; gap: .35rem 4%; }
+		span:first-child { display: none; }
+		.record img { grid-row: 1 / 3; aspect-ratio: 1.35; object-fit: contain; object-position: center; }
+		strong { align-self: end; font-size: 1.23rem; }
+		small { grid-column: 2; align-self: start; font-size: .72rem; }
+		span:last-child { grid-area: 1 / 3 / 3; }
+		.earlier { grid-template-columns: 1fr; }
+	}
 </style>

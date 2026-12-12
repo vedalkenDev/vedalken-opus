@@ -12,7 +12,7 @@ The prerendered site includes a homepage, project case studies, an about page, a
 
 - The homepage introduces Luqmaan, shows the interactive ASCII helmet, and lists featured work and AI tools.
 - Featured projects are PlanCheck, Toolmac, and Cosmic Archive ASCII. Their data lives in `src/lib/projects.ts`.
-- Activate the helmet four times, with less than five seconds between activations, to open Cosmic Arcade. The arcade loads on demand. See [arcade design principles](docs/arcade-design-principles.md).
+- Activate the helmet four times, with less than five seconds between activations, to open the game selector. Cosmic Arcade has 90 waves across ten worlds. Cosmic Knight has 66 missions across six sectors. Each game loads on demand. See [arcade design principles](docs/arcade-design-principles.md).
 - The contact form supports direct delivery through `/api/contact` when configured, with a mail-app fallback. See [contact delivery](docs/contact-form.md).
 - The shelf has category, author, and series filters and reveals ASCII versions of the book covers.
 
@@ -39,6 +39,10 @@ npm run check        # svelte-check
 ```
 
 Do not send Luqmaan localhost links (he often checks from his phone). Put preview evidence in the Project store `media/` instead.
+
+## Identity
+
+[ROM](static/brand/rom.svg) is the primary mark for the site header and arcade cabinet. Use the [small drawing](static/brand/rom-16.svg) at 16px. Preserve the stepped silhouette and original visor colours. The interactive ASCII helmet remains the homepage artwork. See the [brand study](docs/brand/index.html) for size and colour proofs.
 
 ## Palette
 
@@ -165,3 +169,18 @@ Helmet look-at is not done unless proof shows the visor **facing** the pointer�
 4. `npm run check` and exercise the real preview.
 5. Prove it works (recording for motion).
 6. Commit product work only. Push the PR branch. **Do not merge.**
+
+## Portfolio artwork and CV
+
+Edit [the printable CV](docs/brand/cv.html) and the project entries in [projects.ts](src/lib/projects.ts). Run `node scripts/portfolio-assets.mjs` from the project root with Chrome and the Playwright environment described in [the verification skill](.agents/skills/verify-cosmic-archive/SKILL.md). This writes the PDF, ROM icons and 1200 × 630 sharing images under `static`. Run `npm run build` afterwards. The assets ship with the site, so ordinary builds do not require Chrome.
+
+The static build includes `404.html` for hosts serving an error document, and the SvelteKit error route handles in-app navigation.
+
+## Agent workbench
+
+Go to Studio → Try the agent workbench, or open `/studio#workbench`. The three fictional jobs simulate a production review entirely in the browser. The files and operations are scripted examples. The workbench does not connect to an AI service, save client information or upload artwork.
+
+- Edit briefs, source files and checks in [jobs.ts](src/lib/workbench/jobs.ts).
+- Edit the original vector artwork and annotation positions in [Proof.svelte](src/lib/workbench/Proof.svelte). Keep the illustration self-contained so the exported SVG opens outside the site.
+- [Workbench.svelte](src/lib/workbench/Workbench.svelte) keeps a separate run per job until the page unmounts. Changing a source resets that job’s draft and revisions.
+- Run the [workbench verification](.agents/skills/verify-cosmic-archive/features/workbench.md) after changing approval rules or artwork.

@@ -3,27 +3,28 @@
 	import type Arcade from '#lib/components/Arcade.svelte';
 	import Contact from '#lib/components/Contact.svelte';
 	import Helmet from '#lib/components/Helmet.svelte';
-	import StarterKitInspector from '#lib/components/StarterKitInspector.svelte';
-	import WordVideo from '#lib/components/WordVideo.svelte';
-	import { projects } from '#lib/projects.ts';
+	import Gallery from '#lib/components/Gallery.svelte';
 
+	let project = $state('');
 	let arcade: Arcade | undefined = $state();
 	let arcadeOpen = $state(false);
 	let ArcadeComponent: typeof import('#lib/components/Arcade.svelte').default | undefined = $state();
 	let loadingArcade = false;
 	let alive = true;
-	let hits = 0;
+	let hits = $state(0);
+	let resetSignal: ReturnType<typeof setTimeout>;
 	let lastHit = 0;
 	let pulse: HTMLDivElement | undefined;
 	let arcadeMessage = $state('');
 
-	onDestroy(() => { alive = false; });
+	onDestroy(() => { alive = false; clearTimeout(resetSignal); });
 
 	async function activateHelmet(canvas: HTMLCanvasElement) {
 		if (loadingArcade || arcadeOpen) return;
 		const now = performance.now();
 		hits = now - lastHit < 5000 ? hits + 1 : 1;
 		lastHit = now;
+		clearTimeout(resetSignal);
 		if (pulse?.animate) {
 			pulse.style.setProperty('--ring', `${3 + hits * 3}px`);
 			const peak = Math.min(1, 0.3 + hits * 0.18);
@@ -36,6 +37,10 @@
 		}
 		if (hits < 4) {
 			arcadeMessage = `Signal ${hits} of 4.`;
+			resetSignal = setTimeout(() => {
+				hits = 0;
+				arcadeMessage = '';
+			}, 5000);
 			return;
 		}
 		hits = 0;
@@ -52,58 +57,38 @@
 				await arcade.launch(canvas);
 			}
 		} catch {
-			if (alive) arcadeMessage = 'Could not load the arcade. Click the helmet four times to try again.';
+			if (alive) arcadeMessage = 'Load failed. Tap 4 times to retry.';
 		} finally {
 			loadingArcade = false;
 		}
 	}
 </script>
 
-<section id="about">
-	<p>I design and build websites in Durban, from first sketch to launch. I’m also building <a class="intro-link" href="/work/plancheck">PlanCheck</a>, a tool for checking architectural drawings against SANS 10400.</p>
-	<p>This is my <WordVideo src="/videos/cosmic-archive.mp4">cosmic archive</WordVideo> of websites, <WordVideo src="/work/ascii-image-generator/cells-80-columns.webp" image project>interfaces</WordVideo> and <WordVideo src="/videos/plancheck-preview.mp4" poster="/videos/plancheck-preview.webp" project>motion</WordVideo>.</p>
-</section>
-<section class="hero" aria-label="ASCII helmet"><Helmet onactivate={activateHelmet} asleep={arcadeOpen} /></section>
+<section class="hero" id="about" aria-labelledby="identity">
+	<div class="intro">
 
+		<h1 id="identity">Luqmaan<br />Sayed</h1>
+		<p class="role">Web Designer &amp; Developer</p>
+		<p class="bio">I lead web design and development at <a href="/studio">Cerebro Creative</a>. I’m building <a href="/work/plancheck">PlanCheck</a> with architects who test it on their own drawings.</p>
+		<p class="location">Durban, ZA · Open to remote work in EMEA</p>
+		<div class="actions"><a href="mailto:hello@vedalken.dev">hello@vedalken.dev</a><a href="/luqmaan-sayed-cv.pdf">CV (PDF)</a><a href="/work/for-recruiters">For recruiters</a></div>
+	</div>
+	<div class="instrument">
+		<img class="rom" src="/brand/rom.svg" alt="" aria-hidden="true" />
+		<Helmet {project} onactivate={activateHelmet} asleep={arcadeOpen} />
+		<svg class="dial" viewBox="0 0 400 400" aria-hidden="true">
+			{#each Array(72) as _, i}
+				<path transform="rotate({i * 5} 200 200)" d={i % 18 === 0 ? 'M200 17v13' : i % 3 === 0 ? 'M200 17v7' : 'M200 17v3'} style:--tick="{i * 8}ms" class:lit={i < hits * 18} />
+			{/each}
+		</svg>
+		<div class="legend">{arcadeMessage || 'Arcade · Tap 4 times'}</div>
+	</div>
+</section>
 <section id="work">
-	<h2>Projects</h2>
-	<ul class="projects">
-		{#each [...projects].sort((a, b) => Number(b.slug === 'plancheck') - Number(a.slug === 'plancheck')) as project}
-			<li>
-				<a class="project" href="/work/{project.slug}">
-					<span class="project-copy">
-						<span class="project-title">{project.title}</span>
-						<span class="project-summary">{project.summary}</span>
-						{#if project.role}<span class="project-role"><span class="meta-label">Role</span> {project.role}</span>{/if}
-						{#if project.result}<span class="project-result"><span class="meta-label">Result</span> {project.result}</span>{/if}
-						{#if project.slug === 'toolmac' || project.slug === 'ascii-image-generator'}
-							<span class="project-signal" aria-hidden="true">
-								<span class="signal-before"></span>
-								<span class:toolmac-signal={project.slug === 'toolmac'} class="signal-after"></span>
-							</span>
-						{:else if project.slug === 'plancheck'}
-							<span class="flow-signal" aria-hidden="true"><span>PDF</span><span>→</span><span>CHECK</span><span>→</span><span>REPORT</span></span>
-						{/if}
-					</span>
-					<span class="project-year">{project.year}</span>
-					{#if project.preview || project.cover.art}
-						<img class="project-preview" src={project.preview ?? project.cover.art} alt="" loading="lazy" decoding="async" />
-					{/if}
-				</a>
-			</li>
-		{/each}
-	</ul>
-	<section class="agents-section" aria-labelledby="agents-title">
-		<h2 id="agents-title">AI agents &amp; studio tools</h2>
-		<p>I built this job-folder starter kit for <a href="/work/ai-training">two sessions on using AI agents</a> at Cerebro Creative. Select a file to see its instructions and an example of the work.</p>
-		<StarterKitInspector />
-		<p>My studio work also includes <a href="/work/for-recruiters#ai-heading">catalogue agents and content repurposing tools</a> and the <a href="/work/more/mip-brands">Figma-to-site workflow for MIP Brands</a>.</p>
-	</section>
-	<h2 class="additional-heading">More work</h2>
-	<ul class="additional-work"><li><a class="additional-link" href="/work/earlier"><span class="additional-copy"><strong>Earlier web work</strong><span class="additional-summary">Bargain Xpress, Bargain Wholesalers and MIP Brands.</span><span class="detail-label">View projects →</span></span></a></li></ul>
+	<div class="heading"><h2>Selected work</h2><a href="/work">Full archive</a></div>
+	<Gallery onproject={(slug) => project = slug} />
 </section>
-
-<Contact />
+<Contact {project} />
 
 <div class="arcade-pulse" bind:this={pulse} aria-hidden="true"></div>
 <p class="arcade-status" aria-live="polite">{arcadeMessage}</p>
@@ -133,178 +118,55 @@
 		clip-path: inset(50%);
 		white-space: nowrap;
 	}
-	.hero { margin-bottom: 0; }
-	#about + .hero { margin-top: .5rem; }
-	.hero + #work { margin-top: -1.25rem; }
-	.hero :global(.home) { margin-top: 0; margin-bottom: 0; }
-
-	.intro-link { display: inline-flex; align-items: center; min-height: 44px; }
-
-	#about p + p { margin-top: 0.75rem; }
-
-	section[id] {
-		scroll-margin-top: 1.5rem;
-	}
-
-	p {
-		margin: 0;
-		max-width: 38rem;
-	}
-
-	.agents-section { margin-top: 2.5rem; }
-	.agents-section > p:last-child { margin-top: 1rem; }
-
-	.additional-heading {
-		margin: 2.5rem 0 0;
-		font-size: 1rem;
-	}
-
-	.additional-work {
-		list-style: none;
-		margin: 1rem 0 0;
-		padding: 0;
-		border-top: 1px solid color-mix(in srgb, var(--cream) 22%, transparent);
-	}
-
-	.additional-work li {
-		display: grid;
-		gap: 0.2rem;
-		padding: 0.9rem 0;
-		border-bottom: 1px solid color-mix(in srgb, var(--cream) 22%, transparent);
-	}
-
-	.additional-summary {
-		font-size: 0.85rem;
-		color: color-mix(in srgb, var(--cream) 75%, transparent);
-	}
-
-
-	.additional-link {
-		display: grid;
-		grid-template-columns: minmax(0, 1fr) minmax(6rem, 10rem);
-		gap: 1rem;
-		align-items: center;
-		color: inherit;
-		text-decoration: none;
-	}
-	.additional-copy { display: grid; gap: 0.25rem; }
-	.additional-link strong { text-decoration: underline; text-underline-offset: 0.2em; }
-	.additional-link:focus-visible { outline: 2px solid var(--cream); outline-offset: 5px; }
-	.detail-label { font-size: 0.75rem; color: var(--sage); }
-	@media (max-width: 420px) { .additional-link { grid-template-columns: 1fr 5.5rem; gap: 0.7rem; } }
-
-	.meta-label { color: color-mix(in srgb, var(--cream) 70%, transparent); margin-right: 0.35rem; }
-
-	.project-signal { display: grid; grid-template-columns: 5rem 5rem; gap: 0.35rem; width: fit-content; margin-top: 0.3rem; }
-	.project-signal span { display: block; height: 0.22rem; background: color-mix(in srgb, var(--cream) 15%, transparent); position: relative; }
-	.project-signal span::after { content: ''; position: absolute; inset: 0 auto 0 0; background: var(--amber); width: 100%; }
-	.project-signal .signal-after::after { width: 10.31%; background: var(--teal); }
-	.project-signal .toolmac-signal::after { width: 4.17%; }
-	.flow-signal { display: flex; flex-wrap: wrap; gap: .45rem; color: var(--sage); font-size: .65rem; letter-spacing: .04em; margin-top: .3rem; }
-	.flow-signal span:nth-child(even) { color: var(--teal); }
-	@media (hover: hover) and (prefers-reduced-motion: no-preference) {
-		.project-signal span::after { transform-origin: left; transition: transform 220ms cubic-bezier(.22,1,.36,1); }
-		.project:hover .signal-after::after { transform: scaleY(1.8); }
-	}
-
-	.project-role { font-size: 0.75rem; color: var(--sage); }
-	.project-result { font-size: 0.8rem; color: #dfb990; }
-	.project-title { font-weight: 700; }
-	.project:hover .project-title { text-decoration-thickness: 2px; }
-
-	.projects {
-		list-style: none;
-		margin: 1.5rem 0 0;
-		padding: 0;
-		border-top: 1px solid color-mix(in srgb, var(--cream) 22%, transparent);
-	}
-
-	.project {
-		position: relative;
-		display: flex;
-		justify-content: space-between;
-		gap: 1rem;
-		padding: 1rem 0;
-		border-bottom: 1px solid color-mix(in srgb, var(--cream) 22%, transparent);
-		color: inherit;
-		text-decoration: none;
-	}
-
-	.project:focus-visible {
-		outline: 2px solid var(--cream);
-		outline-offset: 4px;
-	}
-
-	.project-copy {
-		display: grid;
-		gap: 0.2rem;
-		max-width: 38rem;
-	}
-
-	.project-title {
-		text-decoration: underline;
-		text-underline-offset: 0.2em;
-	}
-
-	.project-summary,
-	.project-year {
-		font-size: 0.85rem;
-		color: color-mix(in srgb, var(--cream) 75%, transparent);
-	}
-
-	.project-year {
-		flex-shrink: 0;
-	}
-
-	.project-preview {
-		display: block;
-		flex: 0 0 clamp(5rem, 23vw, 9rem);
-		width: clamp(5rem, 23vw, 9rem);
-		aspect-ratio: 4 / 3;
-		object-fit: contain;
-		background: var(--ground);
-		border: 1px solid color-mix(in srgb, var(--cream) 30%, transparent);
-	}
-
-	@media (max-width: 520px) {
-		#about { font-size: 13px; line-height: 1.35; }
-		#about p + p { margin-top: .4rem; }
-		.projects { margin-top: .5rem; }
-		.project { padding: .5rem 0; }
-		.project { display: grid; grid-template-columns: minmax(0, 1fr) 5.25rem; gap: 0.6rem; }
-		.project-copy { grid-column: 1; grid-row: 1 / 3; min-width: 0; }
-		.project-year { grid-column: 2; grid-row: 1; text-align: right; }
-		.project-preview { grid-column: 2; grid-row: 2; width: 100%; }
-	}
-
-	@media (hover: hover) and (pointer: fine) and (min-width: 900px) {
-		.project-preview {
+	.hero { display: grid; grid-template-columns: 1.05fr 1fr; align-items: center; padding-block: clamp(2.4rem, 4.5vw, 4.5rem); }
+	.intro h1 { margin: 0 0 1.8rem; font: 600 clamp(5rem, 9.3vw, 8.55rem)/.88 var(--display); letter-spacing: -.058em; }
+	.location { text-wrap: balance; font: clamp(.72rem, 3.3vw, .82rem)/1.6 var(--mono); color: var(--muted); margin: 0; }
+	.role { font: 500 clamp(1.4rem, 2.3vw, 2rem)/1.2 var(--display); letter-spacing: -.045em; margin: 0; color: var(--cream); }
+	.bio { font-size: clamp(1rem, 1.25vw, 1.125rem); max-width: 43ch; color: var(--muted); margin: 1.25rem 0 1.65rem; text-wrap: pretty; }
+	.actions, .actions a, .heading { display: flex; align-items: center; }
+	.actions { gap: 0 clamp(.9rem, 2vw, 1.75rem); flex-wrap: wrap; }
+	.actions a, .heading a { font: 500 clamp(.82rem, 1.16vw, .94rem) Inter, sans-serif; text-underline-offset: .3em; min-height: 46px; }
+	.instrument { position: relative; display: grid; place-items: center; aspect-ratio: 1; width: min(100%, 480px); justify-self: end; }
+	.instrument :global(.home) { width: 95%; margin: 0; }
+	.rom { display: none; position: absolute; width: 66%; pointer-events: none; }
+	@media (prefers-reduced-motion: no-preference) {
+		:global(html[data-boot]) .instrument:not(:focus-within) .rom {
 			display: block;
-			position: absolute;
-			left: calc(100% + 2rem);
-			width: min(9rem, calc((100vw - 42rem) / 2 - 3rem));
-			top: 50%;
-			aspect-ratio: 4 / 3;
-			object-fit: contain;
-			background: var(--ground);
-			border: 1px solid color-mix(in srgb, var(--cream) 35%, transparent);
-			opacity: 1;
-			transform: translateY(-50%);
-			pointer-events: none;
-			transition: opacity 180ms ease, transform 180ms ease;
-			z-index: 2;
+			animation: decode 760ms steps(16) both;
 		}
-
-		.project:hover .project-preview,
-		.project:focus-visible .project-preview {
-			opacity: 1;
-			transform: translateY(-50%);
+		:global(html[data-boot]) .instrument:not(:focus-within) :global(.helmet),
+		:global(html[data-boot]) .instrument:not(:focus-within) :global(.helmet-still) {
+			animation: resolve-helmet 760ms steps(16) both;
+		}
+		:global(html[data-boot]) .dial path { animation: tick-on 360ms var(--tick) backwards; }
+		@keyframes decode {
+			0% { transform: scale(.2); }
+			28% { transform: scale(1); clip-path: inset(0); }
+			100% { clip-path: inset(100% 0 0); visibility: hidden; }
+		}
+		@keyframes resolve-helmet {
+			0%, 28% { clip-path: inset(0 0 100%); }
+			100% { clip-path: inset(0); }
+		}
+		@keyframes tick-on {
+			0% { opacity: .05; }
+			35% { stroke: var(--teal); stroke-opacity: 1; }
 		}
 	}
-
-	@media (prefers-reduced-motion: reduce) {
-		.project-preview {
-			transition: none;
-		}
+	.dial { position: absolute; inset: 0; width: 100%; pointer-events: none; stroke: var(--muted); stroke-opacity: .38; }
+	.dial path:nth-child(18n+1) { stroke: var(--ice); stroke-opacity: 1; }
+	.dial path.lit { stroke: var(--teal); stroke-opacity: 1; stroke-width: 2.5; }
+	.legend { position: absolute; text-align: center; width: 100%; bottom: -1rem; color: var(--muted); font: 11px var(--mono); text-transform: uppercase; letter-spacing: .13em; }
+	#work { scroll-margin-top: 1rem; border-top: 1px solid var(--line); }
+	.heading { justify-content: space-between; padding: 1.75rem 0; }
+	.heading h2 { margin: 0; font-size: clamp(1.7rem, 2.75vw, 2.5rem); font-weight: 550; letter-spacing: -.055em; }
+	.heading a { display: inline-flex; align-items: center; color: var(--ice); }
+	@media(max-width: 760px) {
+		.hero { grid-template-columns: 1fr; padding: 2.5rem 0 3rem; }
+		.intro h1 { font-size: clamp(4rem, 18vw, 6rem); margin: 0 0 1.4rem; }
+		.bio { margin: 1rem 0 1.3rem; }
+		.instrument { justify-self: center; width: min(72%, 300px); margin-top: .6rem; }
+		.legend { bottom: -1rem; font-size: 10px; }
+		.heading { padding-block: 1.4rem; }
 	}
 </style>

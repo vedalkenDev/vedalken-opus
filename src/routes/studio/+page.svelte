@@ -1,0 +1,94 @@
+<script lang="ts">
+	import Workbench from '#lib/workbench/Workbench.svelte';
+	let concept = $state(false);
+</script>
+
+<div class="archive-page">
+	<p class="eyebrow">Cerebro Creative · Durban</p>
+	<h1>Studio practice</h1>
+	<p class="lead">I lead web design and development at Cerebro. I review the work before it ships and teach our designers to use the tools I build.</p>
+	<a class="jump" href="#workbench">Try the agent workbench ↓</a>
+
+	<section aria-labelledby="review">
+		<div class="notes">
+			<p class="eyebrow">01 / Art direction</p>
+			<h2 id="review">The banner was hiding the button.</h2>
+			<p>MIP Brands supplied the Figma file. When we put the real copy and photography in, two banner options made the message and the button hard to see. I chose a full-width banner.</p>
+			<p>I reviewed the crops, spacing and mobile layouts and handled the launch. Claude Code wrote the production code.</p>
+			<a href="/work/more/mip-brands#decisions">Read my review notes →</a>
+		</div>
+		<figure>
+			<div class="options" role="group" aria-label="MIP Brands homepage">
+				<button aria-pressed={concept} onclick={() => concept = true}>Supplied Figma</button>
+				<button aria-pressed={!concept} onclick={() => concept = false}>Live site</button>
+			</div>
+			<div class="proof" class:concept>
+				<img src="/work/mip/live-desktop.webp" alt="MIP homepage with a product photograph beside the catalogue and enquiry buttons" aria-hidden={concept} width="1280" height="800" />
+				<img src="/work/mip/figma-hero.webp" alt="Client’s original homepage concept with packaged goods and placeholder copy" aria-hidden={!concept} width="1440" height="900" />
+			</div>
+			<figcaption aria-live="polite">{concept ? 'Client concept with placeholder copy and product imagery.' : 'MIP Brands at launch. The catalogue and enquiry links sit on a solid background.'}</figcaption>
+		</figure>
+	</section>
+
+	<section aria-labelledby="teaching">
+		<div class="notes">
+			<p class="eyebrow">02 / Teaching designers</p>
+			<h2 id="teaching">What broke when you tried it?</h2>
+			<p>In our first workshop, we wrote briefs for AI agents. In the second, designers brought back what they’d built. We looked at what went wrong and which files the agent actually needed.</p>
+			<p>I applied the same discipline to my own slides. One idea per slide. Short lines. Speaker notes on my screen so the designers could follow the demo on theirs.</p>
+			<a href="/work/ai-training#context-demo-title">Try the folder exercise →</a>
+		</div>
+		<figure>
+			<img loading="lazy" src="/work/ai-training/show-and-tell.webp" width="1920" height="1080" alt="Show and Tell, your agents live" />
+			<figcaption>Opening slide from the second workshop. I briefed and reviewed the deck. An agent produced the layouts and animation.</figcaption>
+		</figure>
+	</section>
+
+	<section aria-labelledby="handover">
+		<div class="notes">
+			<p class="eyebrow">03 / Studio tools</p>
+			<h2 id="handover">Who takes over tomorrow?</h2>
+			<p>On MIP, the first build used a custom plugin for the category tiles. I asked whether the client could do the same thing in Divi. They could. We removed the plugin.</p>
+			<p>Inside the studio I’m the person maintaining the tools, so teaching the team how to use them is part of my job.</p>
+		</div>
+		<dl>
+			<dt>Supermarket catalogues</dt>
+			<dd>I maintain three studio agents. One helps keep product listings current across supermarket websites.</dd>
+			<dt>Content adaptation</dt>
+			<dd>I built a tool for two designers who adapt the same material for different formats. I also train the team on our internal tools.</dd>
+			<dt>Job folders</dt>
+			<dd>I put together a starter kit with a place for the brief, drafts, review notes and final files. <a href="/work/ai-training#job-folder">Open the kit →</a></dd>
+		</dl>
+	</section>
+	<Workbench />
+	<nav aria-label="Continue exploring"><a href="/about">My experience</a><a href="/work">All work →</a></nav>
+</div>
+
+<style>
+	.jump { display: inline-flex; align-items: center; min-height: 44px; }
+	.lead { font: 450 clamp(1.2rem,2.25vw,1.85rem)/1.42 var(--display); max-width: 46ch; letter-spacing: -.025em; text-wrap: pretty; }
+	section { border-top: 1px solid var(--line); margin-top: clamp(2rem,4vw,4rem); padding-top: clamp(1rem,2.6vw,2.75rem); display: grid; grid-template-columns: minmax(0, 1fr) minmax(0,1.7fr); gap: 7%; align-items: center; }
+	h2 { font-size: clamp(2rem,3.15vw,3rem); line-height: 1.04; margin: .8rem 0 1.25rem; }
+	.notes p, dd { text-wrap: pretty; }
+	.notes p:not(.eyebrow), dd, figcaption { color: var(--muted); }
+	.eyebrow, figure, dl { margin: 0; }
+	.options { display: flex; gap: 1.3rem; }
+	button { min-height: 44px; padding: 0; background: none; border: none; color: var(--muted); font: .85rem var(--mono); }
+	button[aria-pressed=true] { color: var(--cream); text-decoration: underline; text-underline-offset: .4rem; }
+	button:hover, a { color: var(--ice); }
+	.proof { display: grid; }
+	img { width: 100%; height: auto; display: block; grid-area: 1 / 1; }
+	.proof img:last-child { clip-path: inset(0 100% 0 0); }
+	.concept img:last-child { clip-path: inset(0); }
+	@media(prefers-reduced-motion:no-preference) { .proof img:last-child { transition: clip-path .34s ease-out; } }
+	figcaption { font: .8rem/1.6 var(--mono); margin-top: .85rem; min-height: 3.2em; }
+	dt { font: 550 1.4rem var(--display); letter-spacing: -.03em; }
+	dd { margin: .45rem 0 1.4rem; max-width: 56ch; }
+	nav { display: flex; justify-content: space-between; margin-top: 3rem; border-top: 1px solid var(--line); padding-top: 1.5rem; }
+	@media(max-width: 850px) {
+		section { grid-template-columns: 1fr; gap: 1.2rem; }
+		section:first-of-type figure { grid-row: 1; }
+		.notes { max-width: 62ch; }
+		figcaption { min-height: 4.8em; }
+	}
+</style>

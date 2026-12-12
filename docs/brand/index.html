@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Luqmaan Sayed · Cosmic Archive identity studies</title>
+<style>
+@font-face{font-family:Space;src:url('../../static/fonts/space-grotesk.woff2');font-weight:300 700}
+@font-face{font-family:Inter;src:url('../../static/fonts/inter.woff2');font-weight:100 900}
+@font-face{font-family:Plex;src:url('../../static/fonts/ibm-plex-mono.woff2')}
+:root{--ground:#050508;--shell:#f4f3e8;--silver:#e9f1ff;--ice:#8ecaff;--type:var(--shell);--soft:#d0ccbe;--rule:#242a30;--mono:Plex,monospace;--display:Space,Arial,sans-serif}
+body{margin:0 auto;max-width:960px;font:15px/1.5 Inter,Arial,sans-serif;color:var(--foreground,#17181b)}
+*{box-sizing:border-box}
+h1,h2,h3,p,figure{margin:0}
+button{font:inherit;cursor:pointer;color:inherit}
+section{margin:0 0 30px}
+h2{font:600 24px/1.15 var(--display);letter-spacing:-.04em;margin:0 0 12px}
+p{max-width:67ch;text-wrap:pretty}
+small,.code,figcaption{font:12px/1.5 var(--mono);letter-spacing:0}
+.sheet{background:var(--ground);color:var(--type);padding:clamp(16px,4vw,36px);border-radius:var(--radius,0);container-type:inline-size}
+.line,.row,.name,.lockups,.tabs{display:flex;align-items:center}
+.line{justify-content:space-between;gap:12px;padding-bottom:16px;border-bottom:1px solid var(--rule)}
+.name{gap:9px;font:600 18px/1 var(--display);letter-spacing:-.04em}
+.name img{width:34px;height:34px;object-fit:contain}
+.line small{color:var(--soft)}
+.tabs{gap:18px;flex-wrap:wrap;margin:0 0 12px}
+button{background:none;border:0;border-bottom:2px solid transparent;min-height:44px;padding:5px 0;font-size:14px}
+button[aria-pressed=true]{border-color:currentColor;font-weight:650}
+button:focus-visible{outline:2px solid currentColor;outline-offset:3px}
+.note{margin-top:12px;min-height:3em}
+.marks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;background:var(--ground);color:var(--shell);border-radius:var(--radius,0);overflow:hidden}
+.marks button{display:grid;justify-items:center;gap:20px;align-content:center;padding:clamp(20px,4vw,36px) 0 18px;font:13px var(--mono);border:0;border-bottom:3px solid transparent}
+.marks button[aria-pressed=true]{border-color:var(--ice);color:var(--ice)}
+.marks button:hover{background:var(--rule)}
+.marks button:focus-visible{outline-offset:-4px}
+.marks img{width:65%;max-width:152px;aspect-ratio:1}
+.marks button+button{border-left:1px solid var(--rule)}
+.size-line{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:20px 0 0}
+.size-line figure{display:flex;align-items:center;gap:10px;color:var(--soft)}
+.size-line img{display:block}
+.name img{width:36px;height:36px}
+#plate{margin-top:14px}
+#plate .line small{word-spacing:14px}
+#plate[data-ink="print"] img{filter:brightness(0) invert(1)}
+#plate[data-ink="paper"]{background:var(--shell);color:var(--ground)}
+#plate[data-ink="paper"] img{filter:brightness(0)}
+#plate[data-ink="paper"] :is(small,figure){color:var(--ground)}
+#plate[data-ink="print"] img,#plate[data-ink="paper"] img{image-rendering:auto}
+#note{margin:14px 0 8px}
+@media(max-width:540px){.marks button{font-size:11px;gap:12px}.marks img{width:72%}.name{font-size:15px}.name img{width:24px;height:24px}#plate .line small{font-size:10px;word-spacing:2px}.size-line figure{gap:5px}.size-line figure:last-child{display:none}}
+.palette{display:grid;grid-template-columns:repeat(6,1fr);gap:3px;margin:20px 0}
+.swatch{height:52px;margin-bottom:6px}
+.palette small{display:block;font-size:11px}
+.type{margin-top:18px;display:grid;gap:18px}
+.type div{display:grid;grid-template-columns:1fr 2fr;align-items:baseline;gap:10px;border-top:1px solid var(--rule);padding-top:12px}
+.type b{font:600 32px/1.1 var(--display);letter-spacing:-.04em}
+.type small{color:var(--soft)}
+.type code{font:13px var(--mono);color:var(--ice)}
+.copy{padding:18px 0;border-top:1px solid var(--border,#aaa);display:grid;grid-template-columns:1fr 2fr;gap:16px}
+.copy:last-child{padding-bottom:0}
+@media(max-width:590px){
+.palette{grid-template-columns:repeat(3,1fr);row-gap:14px}
+.type div,.copy{grid-template-columns:1fr;gap:6px}
+.type b{font-size:28px}
+}
+</style>
+<main>
+<section>
+<h2>ROM · Primary mark</h2>
+<p>Use ROM beside Cosmic Archive in the header and on the arcade cabinet. Keep the full ASCII helmet for the homepage. Flight and Signal are studies.</p>
+</section>
+<section>
+<div class="marks" role="group" aria-label="Choose a helmet design">
+<button data-mode="flight" aria-pressed="false"><img src="flight.svg" alt="">01 Flight</button>
+<button data-mode="rom" aria-pressed="true"><img src="../../static/brand/rom.svg" alt="">02 ROM</button>
+<button data-mode="signal" aria-pressed="false"><img src="signal.svg" alt="">03 Signal</button>
+</div>
+<p class="note" id="note" aria-live="polite">The master uses a 24-pixel grid. The stepped shell and six colours come from the ASCII helmet. The 16px version has its own drawing with fewer colours and a wider gap around the glass.</p>
+<div class="tabs" role="group" aria-label="Test mark reproduction">
+<button data-proof="colour" aria-pressed="true">Colour</button>
+<button data-proof="print" aria-pressed="false">White ink</button>
+<button data-proof="paper" aria-pressed="false">Black ink</button>
+</div>
+<div id="plate" class="sheet">
+<div class="line"><div class="name"><img src="../../static/brand/rom.svg" alt="">Cosmic Archive</div><small>Work About Shelf</small></div>
+<div class="size-line">
+<figure><img src="../../static/brand/rom-16.svg" width="16" height="16" alt=""><figcaption>16px</figcaption></figure>
+<figure><img src="../../static/brand/rom.svg" width="24" height="24" alt=""><figcaption>24px</figcaption></figure>
+<figure><img src="../../static/brand/rom.svg" width="32" height="32" alt=""><figcaption>32px</figcaption></figure>
+<figure><img src="../../static/brand/rom.svg" width="48" height="48" alt=""><figcaption>48px</figcaption></figure>
+<figure><img src="../../static/brand/rom.svg" width="64" height="64" alt=""><figcaption>64px</figcaption></figure>
+</div></div>
+</section>
+<section>
+<h2>Light and lettering</h2>
+<div class="tabs" role="group" aria-label="Compare text colours">
+<button data-ink="shell" aria-pressed="true">Original cream</button>
+<button data-ink="silver" aria-pressed="false">Rebuild silver</button>
+</div>
+<div class="sheet">
+<div class="line"><span class="code" id="colour">Cream #F4F3E8</span><span class="code">Ground #050508</span></div>
+<div class="palette" id="palette"></div>
+<p>Keep iridescence inside the visor. Let them move across the glass while the shell stays planted. In reduced motion, hold the first frame.</p>
+<div class="type">
+<div><small>Space Grotesk / 600</small><b>PlanCheck</b></div>
+<div><small>Inter / 400</small><p>Architects use different drawing programs. They all send a PDF to council. That’s the file I chose to check.</p></div>
+<div><small>IBM Plex Mono / 400</small><code>Durban, ZA · 2026</code></div>
+</div>
+</div>
+<p class="note">The typefaces are proposals from the rebuild. Cream matches the helmet shell. Silver cools the page. Use blue for links and controls. Keep sage in the visor.</p>
+</section>
+<section>
+<h2>Writing in your voice</h2>
+<div class="copy"><small>Introduction</small><p>I design and build websites, practise product design through projects like PlanCheck, and teach designers how to work with AI.</p></div>
+<div class="copy"><small>Design decisions</small><p>Some Toolmac customers knew the brand. Others knew which tool they needed. I put both routes in the menu.</p></div>
+<div class="copy"><small>Credit</small><p>The client supplied the Figma file. Claude Code wrote the production code. I reviewed the site against the design and handled the launch.</p></div>
+</section>
+</main>
+<script>
+const find = id => document.getElementById(id);
+const tiny=find('plate').querySelector('img[width="16"]').src;
+const notes = {
+ flight:'Flight follows the curve of the original shell. The dark gap around the glass separates it from the cheek plates, even in one colour.',
+ rom:find('note').textContent,
+ signal:'Signal cuts the visor into six horizontal bands. It reads like a low-resolution display and works best at larger sizes.'
+};
+function choices(key, onSelect) {
+ const buttons = document.querySelectorAll('button[data-'+key+']');
+ for(const btn of buttons) btn.addEventListener('click',()=>{
+  for(const other of buttons) other.setAttribute('aria-pressed',String(btn===other));
+  onSelect(btn.dataset[key]);
+ });
+}
+choices('mode',mode=>{
+ const source=document.querySelector('button[data-mode='+mode+'] img').src;
+ for(const image of document.querySelectorAll('#plate img'))image.src=mode==='rom' && image.width===16 ? tiny : source;
+ find('note').textContent=notes[mode];
+});
+choices('proof',proof=>find('plate').dataset.ink=proof);
+choices('ink', ink=>{
+ document.documentElement.style.setProperty('--type','var(--'+ink+')');
+ find('colour').textContent=ink==='shell'?'Cream #F4F3E8':'Silver #E9F1FF';
+});
+for(const [label,hex] of Object.entries({Violet:'592AA4',Blue:'4277A2',Teal:'3FB6AF',Sage:'939E7A',Amber:'C18D5D',Coral:'D96350'})){
+ const chip=document.createElement('div');
+ chip.innerHTML='<div class="swatch" style="background:#'+hex+'"></div><small>'+label+'<br>#'+hex+'</small>';
+ find('palette').append(chip);
+}
+</script>
+</html>

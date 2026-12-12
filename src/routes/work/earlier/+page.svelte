@@ -1,12 +1,27 @@
 <script lang="ts">
- import { additionalWork } from '#lib/projects.ts';
+	import { additionalWork } from '#lib/projects.ts';
 </script>
-<a href="/work">← Work</a>
-<h1>Earlier web work</h1>
-<p>Websites designed and built with the Cerebro Creative team.</p>
-<ul>
- {#each additionalWork.filter((item) => item.graphic !== 'agents') as item}
-  <li><a href="/work/more/{item.slug}">{item.title}</a><p>{item.summary}</p></li>
- {/each}
-</ul>
-<style>a { display: inline-flex; align-items: center; min-height: 44px; } li { margin-block: 1rem; } li p { margin: 0; }</style>
+
+<div class="archive-page">
+	<a href="/work">← Selected work</a>
+	<h1>Earlier websites</h1>
+	<ul>
+		{#each additionalWork as item}
+			{#if item.slug && item.image}
+				<li><a href="/work/more/{item.slug}">
+					<img src={item.image} loading="lazy" alt="" />
+					<div><h2>{item.title} ↗</h2><p>{item.summary}</p></div>
+				</a></li>
+			{/if}
+		{/each}
+	</ul>
+</div>
+<style>
+	h1 { margin: 1.5rem 0 2.5rem; }
+	ul { list-style: none; margin: 0; padding: 0; }
+	li a { display: grid; grid-template-columns: 36% 1fr; align-items: center; gap: 5%; padding-block: 2rem; text-decoration: none; border-top: 1px solid var(--line); }
+	img { width: 100%; aspect-ratio: 1.75; object-fit: cover; object-position: top; }
+	h2 { margin: 0; }
+	p { color: var(--muted); max-width: 50ch; }
+	@media(max-width:640px) { li a { grid-template-columns: 1fr; gap: 1.25rem; } }
+</style>

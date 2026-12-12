@@ -1,0 +1,123 @@
+<script lang="ts">
+	import { selectedWork } from '#lib/projects.ts';
+	import Cover from '#lib/edition/Cover.svelte';
+	import { accents } from '#lib/edition/accent.ts';
+
+	let { onproject }: { onproject: (slug: string) => void } = $props();
+	let active = $state<Record<string, string>>({});
+	let unavailable = $state<Record<string, boolean>>({});
+	let demo = $state<HTMLVideoElement>();
+
+	function follow(element: HTMLElement, slug: string) {
+		const watch = new IntersectionObserver(([entry]) => {
+			if (entry.isIntersecting) onproject(slug);
+		}, { rootMargin: '-25% 0px -40% 0px' });
+		watch.observe(element);
+		const enter = () => onproject(slug);
+		element.addEventListener('pointerenter', enter);
+		element.addEventListener('focusin', enter);
+		return { destroy() {
+			watch.disconnect();
+			element.removeEventListener('pointerenter', enter);
+			element.removeEventListener('focusin', enter);
+		} };
+	}
+
+	function play(event: MouseEvent) {
+		if (!demo || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+		event.preventDefault();
+		active.plancheck = 'demo';
+		unavailable.demo = false;
+		if (demo.error) demo.load();
+		demo.play().catch(() => unavailable.demo = true);
+	}
+</script>
+
+<div class="collection">
+	{#each selectedWork as item, i}
+		{@const chosen = active[item.slug] || 'Cover'}
+		<article use:follow={item.slug} class="entry {item.slug}" id="feature-{item.slug}" style:--accent={accents[item.slug]}>
+			<figure>
+				<div class="frame" data-art={item.slug}>
+					<a class="art" href="/work/{item.slug}" aria-label="View {item.title}" tabindex="-1">
+						<Cover slug={item.slug} />
+						{#if item.alternate && chosen !== 'Cover'}
+							{@const src = chosen === item.plate ? item.preview : item.alternate.src}
+							{#key src}
+								{#if src && unavailable[src]}
+									<span class="offline">Preview unavailable · Read {item.title} →</span>
+								{:else}
+									<img class="second" {src} alt="" onerror={() => { if (src) unavailable[src] = true; }} />
+								{/if}
+							{/key}
+						{/if}
+					</a>
+					{#if item.slug === 'plancheck'}
+						<video hidden={chosen !== 'demo'} bind:this={demo} controls playsinline muted preload="none"
+							src="/work/plancheck/demo.mp4" aria-label="PlanCheck product demo" onerror={() => unavailable.demo = true}></video>
+						{#if chosen === 'demo' && unavailable.demo}
+							<div class="offline">The demo couldn’t play. <a href="/work/plancheck/demo.mp4" onclick={play}>Try again</a></div>
+						{/if}
+					{/if}
+				</div>
+				<figcaption>
+					<span>0{i+1} / 04</span>
+					{#if item.alternate}
+						{#each ['Cover', item.plate, item.alternate.label] as label}
+							<button aria-pressed={chosen === label} onclick={() => active[item.slug] = label}>{label}</button>
+						{/each}
+					{:else if chosen === 'demo'}
+						<button onclick={() => { demo?.pause(); active.plancheck = 'Cover'; }}>Close demo ×</button>
+					{:else}
+						<a href="/work/plancheck/demo.mp4" onclick={play} aria-label="Play PlanCheck demo">▶ Play demo · 0:24</a>
+					{/if}
+				</figcaption>
+			</figure>
+			<a class="description" href="/work/{item.slug}">
+				<h3>{item.title}</h3>
+				<div class="discipline">{item.discipline}</div>
+				<p>{item.summary}</p>
+				<span>Read case study <b aria-hidden="true">→</b></span>
+			</a>
+		</article>
+	{/each}
+</div>
+
+<style>
+	.collection { display: grid; grid-template-columns: minmax(0,1.14fr) minmax(0,1fr); gap: clamp(3rem,6vw,6rem) 6%; }
+	.plancheck, .ascii-image-generator { grid-column: 1/-1; }
+	.ai-training { margin-top: clamp(4rem,9vw,9rem); }
+	figure { margin: 0; }
+	.frame, .art { position: relative; display: block; }
+	.art { overflow: hidden; }
+	.offline, .second, video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; background: #101116; }
+	.offline { display: grid; place-content: center; text-align: center; color: var(--ice); }
+	figcaption { display: flex; align-items: center; gap: clamp(.55rem,1.45vw,1.5rem); font: clamp(.69rem,1.04vw,.84rem) var(--mono); border-bottom: 1px solid var(--line); }
+	figcaption span { color: var(--accent); margin-right: auto; }
+	figcaption a, button { color: var(--muted); padding: 0; font: inherit; min-height: 48px; display: inline-flex; align-items: center; background: none; border: none; }
+	button[aria-pressed=true], button:hover { color: var(--cream); text-decoration: underline; text-underline-offset: .4rem; }
+	.description { display: block; margin-top: 1.25rem; text-decoration: none; }
+	h3 { font: 550 clamp(2.2rem,4.3vw,4.2rem)/1.02 var(--display); letter-spacing: -.063em; margin: 0; }
+	.discipline { font: .83rem/1.5 var(--mono); color: var(--accent); margin-top: .65rem; }
+	p { max-width: 46ch; color: var(--muted); margin: 1.15rem 0; font-size: clamp(1rem,1.25vw,1.15rem); }
+	.description span { text-decoration: underline; text-underline-offset: .32em; font-size: .95rem; }
+	b { display: inline-block; margin-left: .4rem; }
+	.description:hover { color: var(--accent); }
+	@media(min-width: 761px) {
+		:is(.plancheck,.ascii-image-generator) .description { display: grid; grid-template-columns: 48% 46%; gap: .6rem 6%; align-items: start; }
+		:is(.plancheck,.ascii-image-generator) p { grid-area: 1 / 2; margin: 0; }
+		:is(.plancheck,.ascii-image-generator) .discipline { margin: 0; }
+	}
+	@media(prefers-reduced-motion:no-preference) {
+		b { transition: transform .2s ease; }
+		.description:is(:hover,:focus-visible) b { transform: translateX(.5rem); }
+		.second { animation: expose .32s cubic-bezier(.2,.7,.2,1); }
+		@keyframes expose { from { clip-path: inset(0 100% 0 0); } }
+	}
+	@media(max-width: 760px) {
+		.collection { grid-template-columns: minmax(0,1fr); }
+		.ai-training { margin-top: 0; }
+		.frame { margin-inline: -5vw; }
+		figcaption { font-size: clamp(.66rem,2.92vw,.82rem); }
+	}
+</style>

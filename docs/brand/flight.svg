@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" fill="#f4f3e8">
+<title>Flight — helmet and reflected star</title>
+<defs>
+ <linearGradient id="coat" x1="0" y1=".8" x2="1" y2=".18">
+  <stop stop-color="#592aa4"/><stop offset=".22" stop-color="#4277a2"/><stop offset=".45" stop-color="#3fb6af"/><stop offset=".69" stop-color="#939e7a"/><stop offset=".86" stop-color="#c18d5d"/><stop offset="1" stop-color="#d96350"/>
+ </linearGradient>
+ <radialGradient id="light" cx=".22" cy=".09" r=".9">
+  <stop stop-color="#8ecaff"/><stop offset=".65" stop-color="#3fb6af" stop-opacity="0"/>
+ </radialGradient>
+ <path id="glass" d="M60 23C34 23 28 28 28 56c0 17 5 20 16 31l5 9c4 6 18 6 22 0l5-9c11-11 16-14 16-31C92 28 86 23 60 23Z"/>
+ <path id="cheek" d="M5 68h12c4 11 10 16 18 24l6 13-22-12-4-9H9Z"/>
+</defs>
+<path d="M5 57C6 29 21 12 46 8l3-4h22l3 4c25 4 40 21 41 49H101C99 24 91 16 60 16S21 24 19 57Z"/>
+<use href="#cheek"/><use href="#cheek" transform="translate(120) scale(-1 1)"/>
+<path d="m43 106 9 4h16l9-4-3 8-6 2H52l-6-2Z"/>
+<use href="#glass" fill="url(#coat)"/><use href="#glass" fill="url(#light)"/>
+<path d="M37 57c0-19 4-24 22-26-12 5-17 11-22 26Z"/>
+<path d="M75 37c1 11 4 14 14 15-10 1-13 4-14 15-1-11-4-14-14-15 10-1 13-4 14-15Z"/>
+</svg>

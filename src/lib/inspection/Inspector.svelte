@@ -14,8 +14,6 @@
 	const options = $derived(views[slug]);
 	const shot = $derived(options?.[view] ?? options?.[0]);
 	const note = $derived(shot?.notes[selected]);
-	const cropX = $derived(note[0] < 22 ? 0 : note[0] >= 75 ? 100 : (note[0] - 20) / .6);
-	const cropY = $derived(note[1] < 24 ? 0 : note[1] >= 78 ? 100 : (note[1] - 22) / .56);
 
 	const typeNotes: Record<string, string> = {
 		plancheck: 'Type hierarchy · Bright task names sit above quieter references. The longer instruction gets its own line.',
@@ -59,8 +57,7 @@
 {#snippet picture(expanded: boolean)}
 	<div class="picture" style:aspect-ratio={shot.width + ' / ' + shot.height}
 		style:width={expanded ? `min(${zoom * 100}%, ${zoom * 58 * shot.width / shot.height}dvh)` : undefined}
-		class:portrait={shot.height > shot.width && !expanded}
-		style:--x="{cropX}%" style:--y="{cropY}%">
+		class:portrait={shot.height > shot.width && !expanded}>
 		<img src="/work/{slug}/{shot.file}" alt={shot.alt} width={shot.width} height={shot.height} loading="lazy" />
 		{#if expanded && grid}
 			{#each shot.columns as x}
@@ -122,6 +119,7 @@
 
 		<dialog bind:this={dialog} aria-label="Design inspection">
 			<div class="bar">
+				<strong>Design notes</strong>
 				{@render switcher()}
 				<button class="action" type="button" onclick={() => dialog?.close()}>Close ×</button>
 			</div>
@@ -166,8 +164,8 @@
 	}
 	.bar, .controls {
 		flex-wrap: wrap;
-		gap: 0 .5rem;
-		padding-block: .35rem;
+		gap: .5rem;
+		padding-block: .5rem;
 	}
 	.bar strong {
 		font: 600 1.1rem var(--display);
@@ -190,6 +188,7 @@
 		color: var(--highlight);
 		box-shadow: inset 0 -2px var(--highlight);
 	}
+	.switcher { gap: .5rem; }
 	.action, .zoom { margin-left: auto; gap: .5rem; }
 	.action { padding-right: .25rem; }
 	.board { padding: clamp(1.2rem,3.2vw,3rem) 11%; }
@@ -262,9 +261,8 @@
 	.title { font: 600 1.15rem/1.4 var(--display); }
 	.title span { color: var(--highlight); font: .78rem var(--mono); margin-right: .55rem; white-space: nowrap; }
 	.copy { margin-top: .4rem; color: var(--muted); font-size: .96rem; line-height: 1.6; max-width: 68ch; }
-	.arrows { align-self: start; font-size: 1.2rem; }
+	.arrows { align-self: start; gap: .5rem; font-size: 1.2rem; }
 	.arrows button { border: 1px solid var(--line); }
-	.arrows button + button { border-left: none; }
 	.arrows button:hover { background: var(--line); }
 	dialog {
 		margin: auto;
@@ -290,25 +288,37 @@
 	.column { top: 0; height: 100%; width: 1px; }
 	.row { left: 0; width: 100%; height: 1px; }
 	@media (max-width: 700px) {
-		.board { padding: .7rem; }
-		.board .picture:not(.portrait) { height: clamp(215px,60vw,310px); overflow: hidden; aspect-ratio: auto !important; }
-		.board .picture:not(.portrait) img { width: min(268%, 960px); height: auto; max-width: none; position: absolute; top: var(--y); left: var(--x); transform: translate(calc(-1 * var(--x)), calc(-1 * var(--y))); }
-		.board .picture:not(.portrait) .pin { display: none; }
-		.plancheck .board .picture:not(.portrait) img { width: min(230%, 900px); }
-		@media (prefers-reduced-motion: no-preference) {
-			.board .picture img { transition: transform .28s ease-out, left .28s ease-out, top .28s ease-out; }
+		.bar, .controls { font-size: .8rem; gap: .75rem; padding-block: .75rem; }
+		.bar .switcher { order: 3; width: 100%; }
+		.switcher button { flex: 1; padding-inline: .25rem; border: 1px solid var(--line); }
+		.board { margin-inline: calc(-100% / 18); padding: .5rem; }
+		.board:has(.portrait) { padding-block: 1.5rem; }
+		.board .picture { box-shadow: none; }
+		/* The whole screenshot fits here, so notes sit on the artwork as small dots inside 44px targets. */
+		.board .picture:not(.portrait) .pin { left: clamp(22px, var(--position), 100% - 22px); }
+		.board .picture:not(.portrait) .pin::before { display: none; }
+		.board .picture:not(.portrait) .pin span {
+			width: 8px;
+			height: 8px;
+			font-size: 0;
+			background: white;
+			border: none;
+			box-shadow: 0 0 0 2px #050508b3;
 		}
-		.controls button, .switcher button { padding-inline: .45rem; }
-		dialog .bar { gap: 0; }
-		dialog .bar .action { padding-inline: .2rem; }
-		.bar, .controls { font-size: .72rem; }
+		.board .picture:not(.portrait) .pin[aria-pressed=true] span {
+			width: 24px;
+			height: 24px;
+			background: none;
+			border: 2px solid var(--highlight);
+			box-shadow: 0 0 0 2px #050508b3, inset 0 0 0 1px #050508b3;
+		}
+		/* Counter and arrows share a row above the note, so the arrows stay put when the copy changes length. */
+		.caption { grid-template-columns: 1fr; padding-block: 1rem 1.5rem; }
+		.caption > div { grid-area: 1 / 1; }
+		.caption .arrows { justify-self: end; }
+		.title span { display: block; margin: 0 0 .5rem; line-height: 44px; }
 	}
 	@media (max-width: 540px) {
-		.bar:has(strong) .switcher { order: 3; width: 100%; }
-		.caption { grid-template-columns: 1fr; gap: .5rem; }
-		.arrows { justify-self: end; }
-		.pin span { width: 23px; height: 23px; top: 0; left: 0; font-size: .75rem; }
-		.zoom { gap: 0; }
-		.controls { gap: 0; }
+		dialog .pin span { width: 23px; height: 23px; top: 0; left: 0; font-size: .75rem; }
 	}
 </style>

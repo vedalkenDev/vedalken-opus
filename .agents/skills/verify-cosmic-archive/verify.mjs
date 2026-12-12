@@ -257,7 +257,7 @@ async function work(p, shot) {
 	await p.getByRole('link', { name: 'Play PlanCheck demo' }).click();
 	await p.waitForFunction(() => document.querySelector('video')?.currentTime > 0);
 	await p.locator('video').evaluate(player => player.pause());
-	for (const name of ['Catalogue', 'Workshop 01', 'Characters']) {
+	for (const name of ['Catalogue', 'Workshop 01', 'Proofs']) {
 		const control = button(p, name);
 		if (width < 700) await control.tap();
 		else await control.press('Enter');
@@ -281,6 +281,20 @@ async function work(p, shot) {
 	await p.waitForURL('**/work');
 	await p.getByRole('link', { name: /^Cerebro Creative/ }).click();
 	await p.waitForURL('**/work/ai-training');
+	const viewer = p.getByRole('region', { name: 'Design inspection' });
+	for (const label of ['Job kit', 'Session 1', 'Session 2']) {
+		await button(viewer, label).click();
+		const fits = await viewer.locator('.board img').evaluate(async image => {
+			await image.decode();
+			const frame = image.parentElement.getBoundingClientRect();
+			const rect = image.getBoundingClientRect();
+			return rect.left >= frame.left - 1 && rect.right <= frame.right + 1 &&
+				rect.top >= frame.top - 1 && rect.bottom <= frame.bottom + 1 &&
+				Math.abs(rect.height - rect.width * image.naturalHeight / image.naturalWidth) < 2;
+		});
+		assert.ok(fits, label + ' should fit the inline viewer without cropping or stretching');
+		await shot(label.replace(' ', '-'));
+	}
 	await p.getByRole('link', { name: /Try the context demonstration/ }).click();
 	const folder = button(p, '02 / Focused folder');
 	await folder.click();

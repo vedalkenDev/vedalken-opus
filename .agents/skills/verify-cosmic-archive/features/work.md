@@ -6,7 +6,7 @@ Visitors can follow a project decision into a case study and try a training exer
 
 - `work.featured` Play and pause the demo, inspect alternate images, then open PlanCheck and jump to The report.
 - `work.next` Choose Next · Toolmac.
-- `work.lesson` Open Work, choose Cerebro Creative, then Try the context demonstration and 02 / Focused folder.
+- `work.lesson` Open Cerebro Creative from Work. Check that Job kit, Session 1 and Session 2 fit the viewer at their original proportions. Choose Try the context demonstration and 02 / Focused folder.
 
 ## How to get to it (user POV)
 
@@ -17,9 +17,9 @@ Start in Selected work on the homepage. Use the PlanCheck case link, its next-pr
 Preconditions: PlanCheck, Toolmac and Cerebro Creative are published. Follow the parent skill’s Launch instructions.
 
 - **Run.** `"$verify" work 1280` and `"$verify" work 390` perform these actions in order. Inspect `work.zip` and the matching screenshots.
-- **Featured.** Play and pause the demo, inspect alternate images, then open PlanCheck and jump to The report. Catalogue, Workshop 01 and Characters each show a second image. The report opens at /work/plancheck#report.
+- **Featured.** Play and pause the demo, inspect alternate images, then open PlanCheck and jump to The report. Catalogue, Workshop 01 and Proofs each show a second image. The report opens at /work/plancheck#report.
 - **Next.** Choose Next · Toolmac. The URL and heading both change to Toolmac.
-- **Lesson.** Open Work, choose Cerebro Creative, then Try the context demonstration and 02 / Focused folder. The focused-folder control is pressed and the demonstration appears in the capture.
+- **Lesson.** Open Cerebro Creative from Work. Check that Job kit, Session 1 and Session 2 fit the viewer at their original proportions. Choose Try the context demonstration and 02 / Focused folder. The focused-folder control is pressed and the demonstration appears in the capture.
 
 ## Gotchas
 

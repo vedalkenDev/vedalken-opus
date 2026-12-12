@@ -5,53 +5,104 @@
 </script>
 
 <Frontispiece slug="ai-training" />
-<p class="intro">Our designers were using AI to answer questions. I wanted to see what happened when they handed it a whole job. I ran two workshops and built a starter kit the team could use on their next brief.</p>
-<p>At Cerebro I also teach the team to use the tools I’ve built for catalogue updates and content repurposing.</p>
-<p><a href="#workshop-title">Try the interactive training ↓</a> · <a href="/studio">Studio practice</a></p>
+<p class="overview">Our designers were using AI to answer questions. I wanted to see what happened when they handed it a whole job. I ran two workshops and built a starter kit the team could use on their next brief.</p>
+<dl class="credit">
+	<div><dt>My role</dt><dd>Wrote the brief and slide rules, reviewed every pass and taught both sessions.</dd></div>
+	<div><dt>Format</dt><dd>Two workshops, 51 slides and an interactive job folder.</dd></div>
+</dl>
+<nav class="chapters" aria-label="In this case study">
+	<a href="#sessions">Two sessions</a>
+	<a href="#build-heading">Making the slides</a>
+	<a href="#job-folder">Job folder</a>
+	<a href="#workshop-title">Try the training</a>
+</nav>
 
+<article>
+	<h2 id="sessions">Brief it, then bring back what broke</h2>
+	<p>The designers left the first session with a way to brief an agent. They came to the second with the work it had produced.</p>
+	<div class="wide sessions">
+		<section aria-labelledby="session-one">
+			<img loading="lazy" decoding="async" src="/work/ai-training/chatbot-to-coworker.webp" width="1920" height="1080" alt="Opening slide of session one. Chatbot, a right arrow, then Co-worker in orange." />
+			<div class="meta">Session one · 27 slides</div>
+			<h3 id="session-one">What goes in a brief?</h3>
+			<p>We started with what an agent does between reading a brief and returning a draft. I covered tools, memory and goals, then the boundaries to set before handing over a job.</p>
+			<a href="#loop-title">Step through the agent loop ↓</a>
+		</section>
+		<section aria-labelledby="session-two">
+			<img loading="lazy" decoding="async" src="/work/ai-training/show-and-tell.webp" width="1920" height="1080" alt="Opening slide of session two. Show and Tell, with Your agents, live beneath it." />
+			<div class="meta">Session two · 24 slides</div>
+			<h3 id="session-two">What broke on the first try?</h3>
+			<p>The team demonstrated what they’d built and where it went wrong. I used those examples to show how a job folder keeps an agent on the files it needs.</p>
+			<a href="#context-demo-title">Try the context demonstration ↓</a>
+		</section>
+	</div>
 
-<h2>What goes in a brief?</h2>
-<p>The first session introduces the agent loop, tools, memory and goals. It gives the team a practical way to brief work and set boundaries.</p>
-<p class="deck">Session one · 27 slides · briefing agents</p>
-
-<h2>What broke on the first try?</h2>
-<p>The second session covers what the team built, what broke, and how to use job folders to keep agent context focused.</p>
-<p><a href="#context-demo-title">Try the context demonstration ↓</a></p>
-<p class="deck">Session two · 24 slides · demos and context</p>
-
-<section class="build-story" aria-labelledby="build-heading">
-	<h2 id="build-heading">How I built the programme</h2>
-	<p>I wrote the brief and the rules for the slides. An agent produced the layouts and animations. I reviewed each pass before I taught the sessions.</p>
-	<ol class="build-steps">
-		<li><strong>Set the rules</strong><span>I turned David JP Phillips’ presentation principles into a written rulebook: one message per slide, short text, large type and strong contrast.</span></li>
-		<li><strong>Brief the agent</strong><span>I gave it the audience, goal, story, tone and rules. It produced the layouts, animation and formatting; I directed the work.</span></li>
-		<li><strong>Build once, reuse</strong><span>The agent built a shared generator so a design change could update every slide. A settings file changes the programme’s name, tagline, URL and colours.</span></li>
-		<li><strong>Check and revise</strong><span>An automated checker captured and tested the slides against the rules. I reviewed the screenshots, gave notes, and the agent revised before the checks ran again.</span></li>
+	<h2 id="build-heading">I used an agent to make the slides</h2>
+	<p>I wrote the brief and the rules. An agent produced the layouts and animations, and I reviewed each pass before I taught from it.</p>
+	<ol>
+		<li><h3>Set the rules</h3><p>I turned David JP Phillips’ presentation principles into a written rulebook. Each slide gets one message, short text, large type and strong contrast.</p></li>
+		<li><h3>Brief the agent</h3><p>The brief covered the audience, goal, story and tone, with the rulebook attached.</p></li>
+		<li><h3>Build once, reuse</h3><p>A shared generator applies one design change to every slide. A settings file holds the programme’s name, tagline, URL and colours.</p></li>
+		<li><h3>Check and revise</h3><p>An automated checker captured each slide and tested it against the rules. I reviewed the screenshots and gave notes. The agent revised and the checks ran again.</p></li>
 	</ol>
-	<p class="build-result">I kept the speaker notes separate from the audience screen so the team could follow the demo without reading my script.</p>
-</section>
+	<p>I kept the speaker notes off the audience screen so the team could follow the demo without reading my script.</p>
 
-<p><a href="/studio#workbench">Review a fictional job in the agent workbench →</a></p>
-<h2 id="job-folder">Inside a job folder</h2>
-<p>Each job gets a folder with a short map and separate stages for inbox, research, drafts, review and final files. Brand context and shared skills are available when needed. The approach is inspired by Jake Van Clief’s Interpretable Context Methodology.</p>
-<StarterKitInspector />
-<AgentWorkshop />
+	<h2 id="job-folder">Inside a job folder</h2>
+	<p>Each job gets a folder with a short map and separate stages for inbox, research, drafts, review and final files. The agent opens brand context and shared skills when the task needs them. The approach is inspired by Jake Van Clief’s Interpretable Context Methodology.</p>
+	<div class="wide kit"><StarterKitInspector /></div>
 
-<p><a href="/work/ascii-image-generator">Next project · Cosmic Archive ASCII →</a></p>
+	<AgentWorkshop />
+
+	<h2>Where this fits at the studio</h2>
+	<p>At Cerebro I also teach the team to use the tools I’ve built for catalogue updates and content repurposing.</p>
+	<p class="links">
+		<a href="/studio">Studio practice</a>
+		<a href="/studio#workbench">Review a fictional job in the agent workbench →</a>
+	</p>
+</article>
+
+<nav class="continue" aria-label="Continue exploring">
+	<a href="/work">← All work</a>
+	<a href="/work/ascii-image-generator">Next · Cosmic Archive ASCII →</a>
+</nav>
 
 <style>
-	.deck { font: .8rem var(--mono); color: var(--accent); }
-	.intro { font-size: clamp(1.15rem,2vw,1.5rem); line-height: 1.5; max-width: 50ch; }
-	h2 { margin: 2.4rem 0 .5rem; font-size: clamp(1.6rem, 3vw, 2.3rem); }
-	p { max-width: 62ch; line-height: 1.7; }
-	.build-story { margin-top: 3rem; }
-	.build-story h2 { margin-bottom: .7rem; }
-	.build-steps { list-style: none; margin: 1.4rem 0; padding: 0; border-top: 1px solid color-mix(in srgb, var(--cream) 22%, transparent); }
-	.build-steps li { display: grid; grid-template-columns: minmax(8rem, 11rem) 1fr; gap: 1rem; padding: 1rem 0; border-bottom: 1px solid color-mix(in srgb, var(--cream) 22%, transparent); }
-	.build-steps strong { color: var(--sage); }
-	.build-steps span { line-height: 1.6; }
-	.build-result { color: var(--muted); }
+	.overview { font-size: clamp(1.15rem,2vw,1.5rem); line-height: 1.5; max-width: 50ch; }
+	.credit { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin: 1.5rem 0; padding-top: 1rem; border-top: 1px solid var(--line); }
+	dt { color: var(--accent); font: .78rem var(--mono); }
+	dd { margin: .35rem 0 0; font-size: .94rem; line-height: 1.5; }
+	.chapters { display: flex; flex-wrap: wrap; column-gap: 1.25rem; border-block: 1px solid var(--line); }
+	.chapters a { display: inline-flex; align-items: center; font: .8rem var(--mono); min-height: 44px; }
+	.chapters a::before { content: '↓'; margin-right: .4rem; }
 
+	h2 { margin: clamp(4rem,8vw,6.5rem) 0 1rem; max-width: 24ch; }
+	.chapters + article > h2:first-child { margin-top: clamp(3rem,6vw,4.5rem); }
+	p { max-width: 62ch; }
+	article p { color: #c7d3e5; }
 
-	@media (max-width: 540px) { .build-steps li { grid-template-columns: 1fr; gap: .4rem; } }
+	.wide { width: min(1180px,88vw); margin-inline: calc((100% - min(1180px,88vw)) / 2); }
+	.sessions { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: clamp(2rem,4vw,4rem); margin-top: clamp(2rem,4vw,3rem); }
+	.sessions img { display: block; width: 100%; height: auto; }
+	.meta { margin-top: 1.25rem; font: .8rem/1.5 var(--mono); color: var(--accent); }
+	.sessions h3 { margin: .6rem 0 .75rem; font-size: clamp(1.5rem,2.6vw,2.1rem); }
+	.sessions p { margin: 0 0 .5rem; }
+	.sessions a, .links a { display: inline-flex; align-items: center; min-height: 44px; }
+
+	ol { list-style: none; margin: 2rem 0; padding: 0; border-bottom: 1px solid var(--line); counter-reset: step; }
+	li { display: grid; grid-template-columns: minmax(0,13rem) minmax(0,1fr); gap: .5rem 1.5rem; padding: 1.35rem 0; border-top: 1px solid var(--line); counter-increment: step; }
+	li h3 { display: flex; gap: .85rem; align-items: baseline; margin: 0; font-size: 1.2rem; line-height: 1.4; }
+	li h3::before { content: counter(step); font: .8rem var(--mono); letter-spacing: 0; color: var(--accent); }
+	li p { margin: 0; }
+	.kit { margin-top: 2rem; }
+	.links { display: flex; flex-wrap: wrap; gap: 0 1.5rem; margin: .7rem 0; }
+	.continue { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 1rem; border-top: 1px solid var(--line); padding-top: 1.5rem; margin-top: 4rem; }
+
+	@media (max-width: 840px) { .wide { width: 100%; margin-inline: 0; } }
+	@media (max-width: 700px) { .sessions { grid-template-columns: minmax(0,1fr); gap: 3rem; } }
+	@media (max-width: 550px) {
+		.credit { grid-template-columns: 1fr; gap: .65rem; }
+		.credit div { display: grid; grid-template-columns: 6rem 1fr; align-items: baseline; }
+		dd { margin: 0; }
+		li { grid-template-columns: minmax(0,1fr); }
+	}
 </style>

@@ -1,24 +1,39 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { BOSS_STAGE, STAGES, UPGRADES } from '../src/lib/knight/levels.ts';
-import { attackBox, NO_INPUT, STEP, type Input } from '../src/lib/knight/physics.ts';
+import { LAST_KEEP, KEEPS, UPGRADES } from '../src/lib/knight/keeps.ts';
+import { attackBox, NO_INPUT, type Input } from '../src/lib/knight/physics.ts';
 import {
+	bank,
 	beginning,
 	equipment,
+	forge,
+	isOpen,
 	loadCampaign,
+	marksOf,
+	outfitFor,
 	parseCampaign,
+	purse,
 	SAVE_KEY,
-	storeCampaign
+	settle,
+	storeCampaign,
+	wear
 } from '../src/lib/knight/progress.ts';
-import { newWorld, nextStage, stepWorld, type World } from '../src/lib/knight/sim.ts';
+import { wake } from '../src/lib/knight/bosses.ts';
+import { middle, newWorld, shoot, type World } from '../src/lib/knight/world.ts';
+import { keepOf, MISSIONS, missionsIn } from '../src/lib/knight/missions.ts';
+import { PARS } from '../src/lib/knight/pars.ts';
+import { fromTape } from './support/knight-pilot.ts';
+import { readTapes } from './support/record-knight.ts';
+import { featMet } from '../src/lib/knight/tasks.ts';
+import { stepWorld } from '../src/lib/knight/sim.ts';
 
 function advance(w: World, frames: number, buttons: Partial<Input> = {}) {
 	for (let i = 0; i < frames; i++) stepWorld(w, { ...NO_INPUT, ...buttons });
 }
 
 test('running stops at masonry, a held jump clears it and dash has a cooldown', () => {
-	const w = newWorld(beginning());
+	const w = newWorld(keepOf(0), outfitFor(beginning(), keepOf(0)));
 	advance(w, 140, { x: 1 });
 	const wall = w.knight.x;
 	advance(w, 20, { x: 1 });
@@ -35,7 +50,7 @@ test('running stops at masonry, a held jump clears it and dash has a cooldown', 
 });
 
 test('sword damages once per swing and blaster cells recharge between shots', () => {
-	const w = newWorld(beginning());
+	const w = newWorld(keepOf(0), outfitFor(beginning(), keepOf(0)));
 	advance(w, 30);
 	const f = w.foes.find((f) => f.kind === 'sentry')!;
 	f.x = w.knight.x + 22;
@@ -56,17 +71,18 @@ test('sword damages once per swing and blaster cells recharge between shots', ()
 });
 
 test('falling returns to the last activated beacon with the equipment recovered there', () => {
-	const w = newWorld(beginning()),
+	const w = newWorld(keepOf(0), outfitFor(beginning(), keepOf(0))),
 		p = w.level.beacons[0];
 	w.knight.x = p.x - 5;
 	w.knight.y = p.y - w.knight.h;
 	advance(w, 1);
-	assert.equal(w.save.beacon, 0);
-	assert.ok(w.events.some((e) => e.save));
+	assert.equal(w.keep.beacon, 0);
+	assert.ok(w.saved);
+	w.hp = 1;
 	w.knight.y = w.level.h * 16 + 32;
 	advance(w, 1);
 	assert.equal(w.mode, 'fallen');
-	const retry = newWorld(w.save);
+	const retry = newWorld(keepOf(0), outfitFor(bank(beginning(), w), keepOf(0)));
 	assert.equal(retry.knight.x, p.x - 5);
 	assert.equal(retry.knight.y, p.y - retry.knight.h);
 	assert.equal(retry.hp, retry.knight.gear.hearts);
@@ -81,7 +97,12 @@ test('invalid, duplicated and out-of-campaign save values are normalized', () =>
 		upgrades: ['heart-1', 'heart-1', 'heart-5', 'bogus'],
 		cleared: true
 	});
-	assert.deepEqual(save, { stage: 1, beacon: -1, upgrades: ['heart-1'], cleared: false, ward: false });
+	assert.deepEqual(save.upgrades, ['heart-1']);
+	assert.equal(save.beacon, -1);
+	assert.equal(save.cleared, false);
+	assert.ok(isOpen(save, keepOf(1)));
+	assert.equal(isOpen(save, keepOf(2)), false);
+	assert.deepEqual(parseCampaign(save), save);
 	assert.equal(equipment(save).hearts, 6);
 	assert.ok(equipment(save).plunge);
 	assert.equal(equipment(save).thrust, false);
@@ -112,46 +133,102 @@ test('a corrupt knight save recovers, and saving leaves the shooter storage unto
 	}
 });
 
-/**
- * Recorded controller inputs. L/R move, U/V aim, J jumps, S swings, D dashes and B fires.
- * The trailing count is measured in 60 Hz frames. Each paragraph is a stage.
- * The replay exercises live combat, gates and traversal from the actual campaign entry.
- */
-test('a continuous campaign reaches all ten hidden upgrades and defeats the Astral King', () => {
-	const stages = readFileSync(new URL('./fixtures/knight-campaign.txt', import.meta.url), 'utf8')
-		.trim()
-		.split(/\n\n/);
-	assert.equal(stages.length, STAGES.length);
+
+test('every mission can earn all three marks using only the starting kit of its sector', () => {
+	const tapes = new Map(readTapes().map((t) => [t.id, t]));
+	assert.equal(MISSIONS.length, 66);
+	assert.equal(tapes.size, 66);
+	assert.equal(new Set(MISSIONS.map((m) => m.name)).size, 66);
+	const layouts = new Set<string>();
 	let save = beginning();
-	for (const [index, tape] of stages.entries()) {
-		const w = newWorld(save);
-		assert.equal(w.level.index, index);
-		let metWarden = false,
-			metKing = false,
-			patterns = new Set<string>();
-		for (const word of tape.split(/\s+/)) {
-			const [, keys, frames] = /^([LRUVJSDB-]+)(\d+)$/.exec(word)!;
-			const input: Input = {
-				x: keys.includes('L') ? -1 : keys.includes('R') ? 1 : 0,
-				y: keys.includes('U') ? -1 : keys.includes('V') ? 1 : 0,
-				jump: keys.includes('J'),
-				attack: keys.includes('S'),
-				dash: keys.includes('D'),
-				fire: keys.includes('B')
-			};
-			for (let f = 0; f < Number(frames); f++) {
-				stepWorld(w, input);
-				if (w.king?.guise === 'king') {
-					metKing = true;
-					patterns.add(w.king.pattern);
-				} else if (w.king) metWarden = true;
-				w.events.length = 0;
-			}
-		}
-		assert.equal(w.mode, index === BOSS_STAGE ? 'victory' : 'clear', w.level.stage.name);
-		assert.ok(index === BOSS_STAGE ? metKing && patterns.size >= 2 : metWarden);
-		save = parseCampaign(nextStage(w));
+	for (const m of MISSIONS) {
+		const recording = tapes.get(m.id)!;
+		assert.ok(recording, m.id);
+		assert.ok(isOpen(save, m), m.id);
+		const level = m.level();
+		layouts.add(JSON.stringify([level.w, level.tiles, level.start, level.spawns, level.exit]));
+		const w = newWorld(m, outfitFor({ ...beginning(), stage: m.sector }, m));
+		for (const input of fromTape(recording.tape)) stepWorld(w, input);
+		assert.equal(w.mode, 'clear', m.id);
+		assert.ok(featMet(w), m.id);
+		assert.ok(w.time <= PARS[m.id], m.id);
+		const first = settle(save, w);
+		assert.deepEqual(first.gained, { clear: true, par: true, feat: true }, m.id);
+		save = parseCampaign(first.save);
+		assert.deepEqual(settle(save, w).gained, { clear: false, par: false, feat: false }, m.id);
 	}
-	assert.equal(save.cleared, true);
+	assert.equal(layouts.size, 66);
+	assert.equal(marksOf(save), 198);
+	assert.ok(save.cleared);
+});
+
+test('a continuous campaign finds all ten upgrades and defeats each warden and the Astral King', () => {
+	const tapes = readFileSync(new URL('./fixtures/knight-campaign.txt', import.meta.url), 'utf8').trim().split(/\n\n/);
+	assert.equal(tapes.length, KEEPS.length);
+	let save = beginning();
+	for (const [index, tape] of tapes.entries()) {
+		const m = keepOf(index);
+		const w = newWorld(m, outfitFor(save, m));
+		assert.equal(save.stage, index);
+		const patterns = new Set<string>();
+		for (const input of fromTape(tape)) {
+			stepWorld(w, input);
+			if (w.boss) patterns.add(w.boss.pattern);
+			if (w.saved) save = parseCampaign(bank(save, w));
+		}
+		assert.equal(w.mode, 'clear', m.id);
+		assert.ok(w.keep.ward && patterns.size >= (index === LAST_KEEP ? 2 : 1), m.id);
+		save = parseCampaign(settle(save, w).save);
+	}
+	assert.ok(save.cleared);
 	assert.deepEqual(save.upgrades.toSorted(), Object.keys(UPGRADES).toSorted());
+});
+
+test('five distinct sorties open the keep and forging spends marks only once', () => {
+	const missions = missionsIn(0);
+	const tapes = readTapes();
+	let save = beginning();
+	assert.equal(missions.filter((m) => isOpen(save, m)).length, 3);
+	assert.equal(forge(save, 'magnet'), save);
+	for (const m of missions.slice(0, 5)) {
+		assert.equal(isOpen(save, keepOf(0)), false);
+		const w = newWorld(m, outfitFor(save, m));
+		for (const input of fromTape(tapes.find((t) => t.id === m.id)!.tape)) stepWorld(w, input);
+		assert.equal(w.mode, 'clear');
+		save = settle(save, w).save;
+	}
+	assert.ok(isOpen(save, keepOf(0)));
+	assert.equal(isOpen(save, keepOf(1)), false);
+	save = parseCampaign(forge(save, 'magnet'));
+	assert.equal(purse(save), 12);
+	assert.deepEqual(save.worn, ['magnet']);
+	assert.equal(forge(save, 'magnet'), save);
+	assert.deepEqual(wear(save, 'magnet').worn, []);
+	save = forge(forge(save, 'reach'), 'feather');
+	assert.equal(purse(save), 0);
+	assert.deepEqual(save.worn, ['magnet', 'reach']);
+	assert.equal(outfitFor(save, missions[0]).gear.reach, 8);
+	assert.equal(wear(save, 'feather'), save);
+});
+
+test('an old first-sector save with a hidden upgrade can return to the keep before its first beacon', () => {
+	const migrated = parseCampaign({ stage: 0, beacon: -1, upgrades: ['sigil-1'], cleared: false, ward: false });
+	assert.ok(isOpen(migrated, keepOf(0)));
+	assert.equal(equipment(migrated).blade, 3);
+	assert.equal(isOpen(beginning(), keepOf(0)), false);
+});
+
+test('a killing blow cancels enemy projectiles still in flight on the same frame', () => {
+	const m = keepOf(0);
+	const w = newWorld(m, outfitFor(beginning(), m));
+	wake(w, 'marshal', w.level.lair!);
+	const still = { vx: 0, vy: 0 };
+	shoot(w, 'knight', 'arc', middle(w.boss!), still, { damage: 100 });
+	shoot(w, 'foe', 'bolt', middle(w.knight), still);
+	w.immune = 0;
+	stepWorld(w, NO_INPUT);
+	assert.equal(w.boss, null);
+	assert.ok(w.keep.ward);
+	assert.equal(w.hp, w.knight.gear.hearts);
+	assert.deepEqual(w.bolts, []);
 });

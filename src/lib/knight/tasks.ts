@@ -16,8 +16,8 @@ import {
 } from './world.ts';
 
 const TIDE_LEASH = { left: 200, below: 150 };
-const EYE_REACH = 118;
-const EYE_HALF = 0.26;
+export const EYE_REACH = 118;
+export const EYE_HALF = 0.26;
 const LANTERN_SPEED = 38;
 const LANTERN_LEASH = 104;
 
@@ -199,6 +199,8 @@ export const goalMet = (w: World) => (w.arena === 'none' || w.arena === 'open') 
 /** Whether a finished run also earned the mission's feat. */
 export function featMet(w: World): boolean {
 	switch (w.mission.feat) {
+		case 'treasure':
+			return w.level.upgrades.every((item) => w.keep.upgrades.includes(item.id));
 		case 'unhurt':
 			return w.tally.hurts === 0;
 		case 'shards':
@@ -218,7 +220,7 @@ export function featMet(w: World): boolean {
 export function readout(w: World): { label: string; value: string; gauge: number | null } {
 	const t = w.task;
 	const goal = w.mission.goal;
-	if (goalMet(w) && w.level.exit) return { label: 'Reach the star arch', value: '', gauge: null };
+	if (t.kind !== 'stealth' && t.kind !== 'flee' && goalMet(w) && w.level.exit) return { label: 'Reach the star arch', value: '', gauge: null };
 	switch (t.kind) {
 		case 'relays':
 			return { label: 'Strike the relays', value: `${t.lit.length}/${w.level.relays.length}`, gauge: null };

@@ -58,6 +58,7 @@ function* movesOf(w: World, ban: Feat | null): Generator<Move> {
 			w.foes.some((f) => overlaps(around, f)) ||
 			(w.boss && overlaps(around, w.boss)) ||
 			(t.kind === 'relays' && w.level.relays.some((p, i) => !t.lit.includes(i) && overlaps(around, { x: p.x - 7, y: p.y - 22, w: 14, h: 22 }))) ||
+			(t.kind === 'stealth' && w.level.eyes.some((p, i) => t.blind[i] <= 0 && overlaps(around, { x: p.x - 8, y: p.y - 8, w: 16, h: 16 }))) ||
 			nearTile(w, c, 3, (code, i) => code === T.BREAK && !w.terrain.gone[i]);
 		if (marks) {
 			for (const x of SIDES) yield { x, y: 0, jump: k.prev.jump ? 'hold' : 'off', tap: 'attack' };
@@ -101,6 +102,12 @@ function inputsOf(m: Move, wasJumping: boolean): Input[] {
 	}));
 }
 
+function missionStairs(w: World, next: Point): Point | null {
+	if (w.mission.theme === 'ramparts' && next.y < 8 * TILE && w.knight.y > 10 * TILE)
+		return { x: 73 * TILE, y: 10 * TILE };
+	return null;
+}
+
 /** Lower is closer to winning. */
 function outlook(w: World, map: KnightMap, feat: Feat | null): number {
 	const k = w.knight;
@@ -110,7 +117,7 @@ function outlook(w: World, map: KnightMap, feat: Feat | null): number {
 	const goal = w.mission.goal;
 	/** One stage of a mission outweighs anything that can vary inside it. */
 	const then = 4000;
-	const base = w.tally.hurts * 16 + (k.hazard ? 10 : 0);
+	const base = w.tally.hurts * 16 + (k.hazard ? 10 : 0) + (t.kind === 'stealth' ? t.alarm * 50 : 0);
 	const to = (p: Point) => map.reach(w, p);
 	/** Foes left, weighted by their health, plus the walk to the nearest. */
 	const hunt = (weight: number) => {
@@ -129,6 +136,15 @@ function outlook(w: World, map: KnightMap, feat: Feat | null): number {
 		return 900 + waves + w.boss.hp * 7 + Math.max(0, Math.abs(middle(w.boss).x - c.x) - 34) * 0.06;
 	};
 	if (w.arena === 'sealed' || w.boss) return base + (w.arena === 'sealed' ? then : then * 3) + fight();
+	if (feat === 'treasure') {
+		const left = level.upgrades.filter((p) => !w.keep.upgrades.includes(p.id));
+		if (left.length) {
+			// The ramparts hide their second vault above the stairs behind the tower.
+			const next = level.theme === 'catacombs' ? left[left.length - 1] : left[0];
+			const stairs = missionStairs(w, next);
+			return base + then * (w.keep.ward ? 2.5 : 5) + left.length * 500 + (stairs ? 300 + to(stairs) : to(next));
+		}
+	}
 	if (feat === 'shards') {
 		const left = level.shards.filter((_, i) => !w.taken.includes(i));
 		if (left.length) return base + then * 5 + left.length * 90 + Math.min(...left.map((p) => to({ x: p.x, y: p.y + 8 })));
@@ -196,6 +212,7 @@ function dedupeKey(w: World): string {
 		w.boss?.hp ?? -1,
 		w.tally.hurts,
 		w.taken.length,
+		w.keep.upgrades.length,
 		step,
 		w.terrain.phase
 	].join();
@@ -250,6 +267,7 @@ export function fly(
 				}
 				if (w.mode === 'fallen') continue;
 				if (feat === 'unhurt' && w.tally.hurts > 0) continue;
+				if (feat === 'treasure' && w.arena === 'sealed' && !featMet(w)) continue;
 				if (feat === 'pacifist' && w.tally.kills > 0) continue;
 				if (w.mode === 'clear') {
 					if (feat && !featMet(w)) continue;

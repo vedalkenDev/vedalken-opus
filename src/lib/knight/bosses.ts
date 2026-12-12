@@ -314,7 +314,8 @@ export function harmBoss(w: World, damage: number, pierces = false): boolean {
 	w.boss = null;
 	w.tally.kills++;
 	w.hp = Math.min(w.knight.gear.hearts, w.hp + 2);
-	w.bolts = w.bolts.filter((bolt) => bolt.owner === 'knight');
+	// A bolt may have landed the final hit while stepBolts is iterating.
+	for (const bolt of w.bolts) if (bolt.owner === 'foe') bolt.life = 0;
 	if (w.mission.goal.kind === 'keep') {
 		w.keep.ward = true;
 		w.saved = true;

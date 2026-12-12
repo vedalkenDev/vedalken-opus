@@ -84,7 +84,7 @@ export type Goal =
 export type GoalKind = Goal['kind'];
 
 /** The third mark asks for a different way to play the same map. */
-export type Feat = 'unhurt' | 'shards' | 'slayer' | 'pacifist' | 'grounded' | 'bladeless';
+export type Feat = 'unhurt' | 'shards' | 'slayer' | 'pacifist' | 'grounded' | 'bladeless' | 'treasure';
 
 export type Point = { x: number; y: number };
 export type Spawn = Point & { kind: EnemyKind; face: 1 | -1; vertical: boolean };

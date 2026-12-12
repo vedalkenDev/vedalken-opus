@@ -1,7 +1,10 @@
-import { foeArt, kingArt, knightArt, line, poly, rect, type Ink } from './art.ts';
-import type { Theme } from './levels.ts';
+import { foeArt, bossArt, knightArt, line, poly, rect, type Ink } from './art.ts';
+import { beamHeat, type Theme, type Point } from './atlas.ts';
+import { buried, sightline } from './foes.ts';
+import { EYE_HALF, EYE_REACH, gaze, goalMet, lead, ringOrder } from './tasks.ts';
+import { ventHeat } from './sim.ts';
 import { blocks, T, TILE } from './physics.ts';
-import type { World } from './sim.ts';
+import { middle, type Tint, type World } from './world.ts';
 
 type Palette = {
 	night: string;
@@ -130,12 +133,31 @@ function tileSet(theme: Theme) {
 
 export function createScene(canvas: HTMLCanvasElement, w: World) {
 	const c = canvas.getContext('2d', { alpha: false })!;
-	const theme = w.level.stage.theme,
+	const theme = w.level.theme,
 		p = palettes[theme],
 		tiles = tileSet(theme);
 	const back = new Image();
 	back.src = '/arcade/' + theme + '.webp';
 	const camera = { x: NaN, y: NaN };
+	const particles: { x: number; y: number; dx: number; dy: number; life: number; color: string }[] = [];
+	const colors: Record<Tint, string> = {
+		teal: '#57ffe5', gold: '#ffcd73', ember: '#ff7c68', violet: '#ce91ff', ice: '#b8e7ff', stone: p.edge, green: '#9fff8a'
+	};
+	function effects() {
+		for (let i = particles.length - 1; i >= 0; i--) {
+			const f = particles[i];
+			f.x += f.dx;
+			f.y += f.dy;
+			f.dy += 0.045;
+			if (--f.life <= 0) particles.splice(i, 1);
+		}
+		for (const fx of w.fx)
+			for (let i = 0; i < fx.n && particles.length < 180; i++) {
+				const angle = i * Math.PI * 2 / fx.n;
+				const speed = fx.style === 'ring' ? 1.6 : 0.4 + i % 5 * 0.35;
+				particles.push({ x: fx.x, y: fx.y, dx: Math.cos(angle) * speed, dy: Math.sin(angle) * speed - 0.4, life: 14 + i % 9, color: colors[fx.tint] });
+			}
+	}
 	function draw(reduced: boolean) {
 		const bounds = canvas.getBoundingClientRect();
 		// The window grows on wide displays and gains vertical look-ahead on portrait phones.
@@ -149,7 +171,8 @@ export function createScene(canvas: HTMLCanvasElement, w: World) {
 		c.imageSmoothingEnabled = false;
 		const k = w.knight,
 			t = reduced ? 0 : w.time;
-		const targetX = Math.max(0, Math.min(w.level.w * TILE - width, k.x - width * 0.43));
+		const span = w.level.w * TILE - width;
+		const targetX = span < 0 ? span / 2 : Math.max(0, Math.min(span, k.x - width * 0.43));
 		const targetY =
 			height > w.level.h * TILE
 				? (w.level.h * TILE - height) * 0.75
@@ -170,7 +193,7 @@ export function createScene(canvas: HTMLCanvasElement, w: World) {
 			const travel = Math.max(1, w.level.w * TILE - width);
 			const shift = Math.round((skyWidth - width) * Math.min(1, Math.max(0, x / travel)));
 			c.drawImage(back, -shift, 0, skyWidth, height);
-			rect(c, '#11152636', 0, 0, width, height);
+			rect(c, '#090d2d40', 0, 0, width, height);
 		}
 		const visible = (px: number, py: number) =>
 			px > x - 40 && px < x + width + 40 && py > y - 55 && py < y + height + 40;
@@ -183,7 +206,23 @@ export function createScene(canvas: HTMLCanvasElement, w: World) {
 					xx = tx * TILE,
 					yy = ty * TILE;
 				if (!code || w.terrain.gone[i]) continue;
-				if (code === T.SOLID || code === T.FALSE || code === T.BREAK || code === T.CRUMBLE || code === T.PLATE) {
+				if (code === T.GATE) {
+					rect(c, '#1d1938', xx, yy, 16, 16);
+					for (const offset of [2, 7, 12]) rect(c, '#fb9772', xx + offset, yy, 2, 16);
+				} else if (code === T.BELT_L || code === T.BELT_R) {
+					const d = code === T.BELT_L ? -1 : 1;
+					rect(c, p.seam, xx, yy, 16, 16);
+					rect(c, '#ffa45d', xx, yy, 16, 2);
+					for (let n = 0; n < 2; n++) {
+						const at = xx + n * 8 + 2 + d * (Math.floor(t * 24) % 4);
+						line(c, '#ffd18f', at, yy + 5, at + d * 3, yy + 8);
+						line(c, '#ffd18f', at, yy + 11, at + d * 3, yy + 8);
+					}
+				} else if (code === T.WIND_L || code === T.WIND_R) {
+					const d = code === T.WIND_L ? -1 : 1;
+					const at = xx + ((Math.floor(t * 35) * d + ty * 21) % 16 + 16) % 16;
+					rect(c, '#a2d9ff99', at, yy + (tx + ty) % 12, 6, 1);
+				} else if (code === T.SOLID || code === T.FALSE || code === T.BREAK || code === T.CRUMBLE || code === T.PLATE) {
 					const cap = !blocks(w.terrain, tx, ty - 1);
 					c.drawImage(tiles, ((tx * 7 + ty * 3) % 8) * 16, cap ? 16 : 0, 16, 16, xx, yy, 16, 16);
 					if (code === T.BREAK || code === T.CRUMBLE || code === T.FALSE) {
@@ -243,7 +282,7 @@ export function createScene(canvas: HTMLCanvasElement, w: World) {
 				rect(c, p.seam, b.x - 8, b.y - 3, 16, 3);
 				rect(c, p.metal, b.x - 3, b.y - 24, 6, 23);
 				rect(c, p.edge, b.x - 2, b.y - 24, 1, 23);
-				const lit = w.save.beacon === i;
+				const lit = w.keep.beacon === i;
 				poly(c, lit ? '#8affdc' : '#eab865', [b.x, b.y - 32, b.x + 5, b.y - 25, b.x, b.y - 18, b.x - 5, b.y - 25]);
 				rect(c, '#fff0be', b.x - 1, b.y - 27, 2, 4);
 				line(c, p.edge, b.x + 3, b.y - 23, b.x + 15, b.y - 23);
@@ -264,23 +303,23 @@ export function createScene(canvas: HTMLCanvasElement, w: World) {
 			if (visible(l.x, l.y)) {
 				line(c, p.metal, l.x, l.y - 13, l.x, l.y);
 				rect(c, p.edge, l.x - 4, l.y - 3, 8, 2);
-				ellipse(c, w.lamps.has(i) ? '#3a6870' : '#63d4c9', l.x, l.y + 2, 3, 5);
+				ellipse(c, w.lamps.includes(i) ? '#3a6870' : '#63d4c9', l.x, l.y + 2, 3, 5);
 				rect(c, p.metal, l.x - 3, l.y + 7, 6, 1);
 			}
 		for (const [i, s] of w.level.shards.entries())
-			if (!w.taken.has(i) && visible(s.x, s.y)) {
+			if (!w.taken.includes(i) && visible(s.x, s.y)) {
 				const yy = s.y + Math.round(Math.sin(t * 3 + i) * 2);
 				poly(c, '#6ce6df', [s.x, yy - 4, s.x + 3, yy, s.x, yy + 4, s.x - 3, yy]);
 				rect(c, '#ecffdd', s.x - 1, yy - 2, 2, 2);
 			}
 		for (const [i, s] of w.level.tonics.entries())
-			if (!w.tonics.has(i) && visible(s.x, s.y)) {
+			if (!w.drunk.includes(i) && visible(s.x, s.y)) {
 				rect(c, p.edge, s.x - 2, s.y - 11, 4, 3);
 				rect(c, '#dc8f88', s.x - 4, s.y - 8, 8, 7);
 				rect(c, '#fff2cc', s.x - 2, s.y - 6, 1, 3);
 			}
 		for (const s of w.level.upgrades)
-			if (!w.save.upgrades.includes(s.id) && visible(s.x, s.y)) {
+			if (!w.keep.upgrades.includes(s.id) && visible(s.x, s.y)) {
 				poly(c, '#553a56', [s.x, s.y - 21, s.x + 8, s.y - 12, s.x, s.y - 3, s.x - 8, s.y - 12]);
 				line(c, '#ffdd7d', s.x, s.y - 21, s.x + 8, s.y - 12);
 				rect(c, '#ffcd7d', s.x - 4, s.y - 14, 8, 3);
@@ -289,11 +328,11 @@ export function createScene(canvas: HTMLCanvasElement, w: World) {
 		for (const v of w.level.vents)
 			if (visible(v.x, v.y)) {
 				rect(c, p.metal, v.x - 8, v.y - 3, 16, 3);
-				const beat = (w.time + v.x / 93) % 3.4;
-				if (beat > 1.75)
+				const beat = ventHeat(v.x, w.time);
+				if (beat > 0)
 					for (let j = 0; j < 3; j++) {
-						const h = beat > 2.5 ? 25 + j * 6 : 4 + j;
-						poly(c, beat > 2.5 ? '#f8ad78' : '#e3c499', [
+						const h = beat === 1 ? 25 + j * 6 : 4 + j;
+						poly(c, beat === 1 ? '#f8ad78' : '#e3c499', [
 							v.x - 6 + j * 4,
 							v.y - 3,
 							v.x - 4 + j * 4,
@@ -305,19 +344,33 @@ export function createScene(canvas: HTMLCanvasElement, w: World) {
 			}
 		const e = w.level.exit;
 		if (e && visible(e.x, e.y)) {
-			const ink = w.arena === 'open' ? '#95efda' : '#bb8b69';
+			const ink = goalMet(w) ? '#95efda' : '#bb8b69';
 			poly(c, p.seam, [e.x - 13, e.y, e.x - 13, e.y - 26, e.x, e.y - 39, e.x + 13, e.y - 26, e.x + 13, e.y]);
 			line(c, ink, e.x - 13, e.y - 26, e.x, e.y - 39, 2);
 			line(c, ink, e.x, e.y - 39, e.x + 13, e.y - 26, 2);
 			for (const side of [-1, 1]) rect(c, p.edge, e.x + side * 12, e.y - 25, 3, 25);
-			if (w.arena === 'open') {
+			if (goalMet(w)) {
 				rect(c, ink, e.x - 6, e.y - 17, 9, 2);
 				line(c, ink, e.x + 2, e.y - 20, e.x + 6, e.y - 16);
 				line(c, ink, e.x + 6, e.y - 16, e.x + 2, e.y - 12);
 			}
 		}
-		for (const f of w.foes) if (visible(f.x, f.y)) foeArt(c, f, t);
-		const b = w.king;
+		fixtures(c, w, t);
+		for (const f of w.foes) if (visible(f.x, f.y)) {
+			if (buried(f)) rect(c, '#ff995b', f.x, f.y + f.h - 3, f.w, 3);
+			else foeArt(c, f, t);
+			if (f.warded) rect(c, '#eb97ff', f.x, f.y - 3, f.w, 2);
+			if (f.kind === 'prism' && (f.phase === 'tell' || f.phase === 'strike')) {
+				const ray = sightline(f);
+				for (let d = 0; d < 260; d += 2) {
+					const px = ray.x + d * ray.dx, py = ray.y + d * ray.dy;
+					if (blocks(w.terrain, Math.floor(px / TILE), Math.floor(py / TILE))) break;
+					if (f.phase === 'strike') rect(c, '#ff687e', px, py, 4, 4);
+					else if (d % 6 === 0) rect(c, '#ffc669', px, py, 1, 1);
+				}
+			}
+		}
+		const b = w.boss;
 		if (b) {
 			if (b.phase !== 'recover') {
 				const sx = b.x + (b.face > 0 ? b.w + 2 : -5);
@@ -325,7 +378,7 @@ export function createScene(canvas: HTMLCanvasElement, w: World) {
 				line(c, '#a0ede6', sx + 2, b.y + 7, sx + 2, b.y + 20);
 			}
 			if (b.phase === 'tell') {
-				if (b.pattern === 'comet')
+				if (b.targets.length)
 					for (const target of b.targets) {
 						for (let dy = b.y - 65; dy < b.y + b.h; dy += 6) rect(c, '#e7a07f', target, dy, 1, 3);
 						rect(c, '#ffcf88', target - 6, b.y + b.h - 2, 13, 2);
@@ -336,12 +389,9 @@ export function createScene(canvas: HTMLCanvasElement, w: World) {
 					for (let i = 0; i < 5; i++)
 						rect(c, '#ffcb8e', b.x + b.w / 2 + (i - 2) * 7, b.y - 4 - Math.sin((i * Math.PI) / 4) * 8, 3, 3);
 			}
-			if (b.guise === 'king') kingArt(c, b, t);
-			else {
-				foeArt(c, { ...b, kind: b.guise, vx: 0, id: 0, phase: b.phase === 'tell' ? 'tell' : 'strike' }, t, 1.5);
-				for (const xx of [b.x0, b.x1 - 2])
-					for (let yy = b.y - 32; yy < b.y + b.h; yy += 7) rect(c, '#bfa88b', xx, yy, 2, 3);
-			}
+			bossArt(c, b, t);
+			for (const xx of [b.x0, b.x1 - 2])
+				for (let yy = b.floor - 108; yy < b.floor; yy += 7) rect(c, '#ff99ab', xx, yy, 2, 3);
 		}
 		for (const b of w.bolts) {
 			const ink = b.owner === 'knight' ? '#52dce2' : '#ff937c';
@@ -349,8 +399,115 @@ export function createScene(canvas: HTMLCanvasElement, w: World) {
 			rect(c, '#fff3c0', b.x, b.y + 1, b.w, Math.max(1, b.h - 3));
 		}
 		knightArt(c, k, t, w.immune > 0, reduced);
-		if (!reduced) for (const s of w.sparks) rect(c, s.color, s.x, s.y, 2, 1);
+		if (!reduced) for (const s of particles) rect(c, s.color, s.x, s.y, 2, 1);
+		pointer(c, w, x, y, width, height);
 		c.restore();
 	}
-	return draw;
+	return { draw, effects };
+}
+
+function diamond(c: Ink, x: number, y: number, r: number, color: string) {
+	poly(c, color, [x, y - r, x + r, y, x, y + r, x - r, y]);
+}
+
+function fixtures(c: Ink, w: World, t: number) {
+	const l = w.level, task = w.task;
+	const gold = '#ffc678', cyan = '#65fff2', red = '#ff506d';
+	for (const [i, ride] of w.terrain.rides.entries()) {
+		const { from, to } = l.tracks[i];
+		line(c, '#cad6ff55', from.x, from.y - TILE, to.x, to.y - TILE);
+		rect(c, '#0c1836', ride.x, ride.y, ride.w, ride.h);
+		rect(c, cyan, ride.x, ride.y, ride.w, 2);
+		for (const offset of [2, ride.w - 8]) rect(c, '#74abff', ride.x + offset, ride.y + 4, 6, 2);
+	}
+	for (const b of l.beams) {
+		const heat = beamHeat(b, w.time);
+		rect(c, '#271d43', b.x - 5, b.y0 - 3, 10, 6);
+		rect(c, heat ? red : cyan, b.x - 3, b.y0 + 1, 6, 2);
+		if (heat === 1) {
+			rect(c, '#ff356781', b.x - 4, b.y0, 9, b.y1 - b.y0);
+			rect(c, red, b.x - 2, b.y0, 5, b.y1 - b.y0);
+			rect(c, '#ffe5d6', b.x, b.y0, 1, b.y1 - b.y0);
+		} else if (heat) for (let y = b.y0; y < b.y1; y += 5) rect(c, gold, b.x, y, 1, 3);
+	}
+	for (const { x, y } of l.warps) {
+		ellipse(c, '#8e71fb', x, y - 14, 9, 16);
+		ellipse(c, '#18102d', x, y - 14, 7, 14);
+		diamond(c, x, y - 14, 4 + Math.round(Math.sin(t * 4)), '#eac6ff');
+	}
+	if (task.kind === 'relays') l.relays.forEach(({ x, y }, i) => {
+		const color = task.lit.includes(i) ? cyan : gold;
+		rect(c, '#16203c', x - 6, y - 20, 12, 20);
+		rect(c, color, x - 7, y - 3, 14, 3);
+		diamond(c, x, y - 14, 8, color);
+		diamond(c, x, y - 14, 4, task.lit.includes(i) ? '#fff' : '#69244e');
+	});
+	if (task.kind === 'race') ringOrder(w).forEach(({ x, y }, i) => {
+		if (i < task.next) return;
+		for (let j = 0; j < 24; j++) {
+			const angle = Math.PI * j / 12 + t * 2;
+			rect(c, i === task.next ? gold : '#b8caff88', x + Math.cos(angle) * 11, y + Math.sin(angle) * 11, 2, 2);
+		}
+		if (i === task.next) diamond(c, x, y, 3, '#fff');
+	});
+	if (task.kind === 'stealth') l.eyes.forEach(({ x, y }, i) => {
+		const color = task.blind[i] ? '#514a72' : task.seen === i ? red : gold;
+		if (!task.blind[i]) {
+			const cone = [x, y];
+			for (let j = -10; j <= 10; j++) {
+				const a = gaze(i, w.time) + j * EYE_HALF / 10;
+				let d = 8;
+				for (; d < EYE_REACH; d += 6)
+					if (blocks(w.terrain, Math.floor((x + d * Math.cos(a)) / TILE), Math.floor((y + d * Math.sin(a)) / TILE))) break;
+				cone.push(x + Math.cos(a) * d, y + Math.sin(a) * d);
+			}
+			poly(c, color + '55', cone);
+		}
+		ellipse(c, color, x, y, 8, 5);
+		ellipse(c, '#190f2e', x, y, 3, 4);
+	});
+	if (l.socket) {
+		const { x, y } = l.socket;
+		rect(c, '#201735', x - 12, y - 6, 24, 6);
+		for (const d of [-1, 1]) rect(c, gold, x + d * 10, y - 16, 3, 16);
+		diamond(c, x, y - 13, 6, '#ffffff88');
+	}
+	if (task.kind === 'guard' || task.kind === 'courier' || task.kind === 'escort') {
+		const p = task.kind === 'guard' ? l.ward! : task.at;
+		const y = p.y - (task.kind === 'guard' ? 15 : task.kind === 'escort' || task.placed ? 0 : 10);
+		const r = task.kind === 'guard' ? 13 : 8;
+		diamond(c, p.x, y, r + 3, '#10152e');
+		diamond(c, p.x, y, r, gold);
+		diamond(c, p.x, y, r - 3, '#ff6b42');
+		diamond(c, p.x, y, r - 5, '#fffeca');
+	}
+	if (task.kind === 'flee' && w.mission.goal.kind === 'flee') {
+		const wide = l.w * TILE, tall = l.h * TILE;
+		if (w.mission.goal.from === 'left') {
+			rect(c, '#470655eb', 0, 0, task.edge, tall);
+			rect(c, '#ff4ca0', task.edge - 3, 0, 3, tall);
+		} else {
+			rect(c, '#470655eb', 0, task.edge, wide, tall - task.edge);
+			rect(c, '#ff4ca0', 0, task.edge, wide, 3);
+		}
+	}
+}
+
+function pointer(c: Ink, w: World, x: number, y: number, width: number, height: number) {
+	const hero = middle(w.knight);
+	const arrow = (p: Point | null, color: string) => {
+		if (!p || (p.x > x && p.x < x + width && p.y > y && p.y < y + height)) return;
+		c.save();
+		c.translate(Math.max(x + 10, Math.min(p.x, x + width - 10)), Math.max(y + 12, Math.min(p.y, y + height - 12)));
+		c.rotate(Math.atan2(p.y - hero.y, p.x - hero.x));
+		poly(c, '#081028', [-6, -6, 8, 0, -6, 6]);
+		poly(c, color, [-4, -4, 5, 0, -4, 4]);
+		c.restore();
+	};
+	arrow(lead(w), '#ffdb8f');
+	if (w.charms.includes('survey')) {
+		const distance = (p: Point) => Math.hypot(hero.x - p.x, hero.y - p.y);
+		const shards = w.level.shards.filter((_, i) => !w.taken.includes(i));
+		arrow(shards.sort((a, b) => distance(a) - distance(b))[0], '#66ffe8');
+	}
 }

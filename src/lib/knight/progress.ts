@@ -170,7 +170,7 @@ export function parseCampaign(value: unknown): Campaign {
 		worn: []
 	};
 	// Before the star chart there was no log. Whatever that save reached stays reached.
-	if (!('log' in raw)) save.pass = stage > 0 || beacon >= 0 ? stage : -1;
+	if (!('log' in raw)) save.pass = stage > 0 || beacon >= 0 || save.ward || save.upgrades.length ? stage : -1;
 	else if (isIndex(raw.pass, KEEPS.length)) save.pass = Math.min(raw.pass, stage);
 	for (let s = 0; s < stage + Number(save.cleared); s++) save.log[keepOf(s).id] ??= { best: null, par: false, feat: false };
 	if (purse(save) < 0) save.owned = [];

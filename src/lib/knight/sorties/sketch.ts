@@ -1,5 +1,5 @@
 /** How sorties are drawn: sections of glyphs, left to right, set on a shared floor. */
-import type { EnemyKind, Feat, Goal, Legend, Theme } from '../atlas.ts';
+import type { Feat, Goal, Legend, Theme } from '../atlas.ts';
 
 export type Sortie = {
 	id: string;
@@ -41,5 +41,3 @@ export function sketch({ map, roof }: Pick<Sortie, 'map' | 'roof'>): string[] {
 	}
 	return rows;
 }
-
-export const repeat = (times: number, company: EnemyKind[]): EnemyKind[][] => Array.from({ length: times }, () => company);

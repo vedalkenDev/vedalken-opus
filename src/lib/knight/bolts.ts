@@ -75,6 +75,7 @@ export function stepBolts(w: World) {
 	const count = w.bolts.length;
 	for (let n = 0; n < count; n++) {
 		const b = w.bolts[n];
+		if (b.life <= 0) continue;
 		if (b.spin) {
 			const c = Math.cos(b.spin * STEP);
 			const s = Math.sin(b.spin * STEP);

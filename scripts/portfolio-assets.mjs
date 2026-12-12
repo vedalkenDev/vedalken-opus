@@ -8,7 +8,7 @@ const { chromium } = await import(process.env.PLAYWRIGHT_PATH ? pathToFileURL(re
 const browser = await chromium.launch({ channel: process.env.CHROME_CHANNEL || undefined });
 const url = file => pathToFileURL(resolve(file)).href;
 const projects = [
-	...selectedWork,
+	...selectedWork.filter(item => item.slug !== 'ai-training'),
 	...additionalWork.filter(item => item.slug).map(item => ({
 		...item, preview: item.image, discipline: item.slug === 'mrbuild-landing' ? 'Design concept' : 'Web design'
 	})),
@@ -17,13 +17,23 @@ const projects = [
 
 try {
 	const page = await browser.newPage({ viewport: { width: 1200, height: 630 } });
+	await mkdir('static/share', { recursive: true });
+	await page.goto(url('docs/brand/share.html'));
+	await page.evaluate(() => Promise.all([document.fonts.ready, ...Array.from(document.images, img => img.decode())]));
+	await page.locator('#home').screenshot({ path: 'static/social-preview.png' });
+	await page.locator('#workshop').screenshot({ path: 'static/share/ai-training.png' });
+	if (!process.argv.includes('--cards-only')) await generateRemainingAssets(page);
+} finally {
+	await browser.close();
+}
+
+async function generateRemainingAssets(page) {
 	await page.goto(url('docs/brand/cv.html'));
 	await page.evaluate(() => document.fonts.ready);
 	const height = await page.locator('body').evaluate(el => el.getBoundingClientRect().height);
 	if (height > 297 * 96 / 25.4) throw Error('CV exceeds one A4 page');
 	await page.pdf({ path: 'static/luqmaan-sayed-cv.pdf', preferCSSPageSize: true, printBackground: true, tagged: true });
 
-	await mkdir('static/share', { recursive: true });
 	await page.setContent(`<!doctype html><style>
 		@font-face{font-family:Space;src:url("${url('static/fonts/space-grotesk.woff2')}");font-weight:300 700}
 		@font-face{font-family:Plex;src:url("${url('static/fonts/ibm-plex-mono.woff2')}")}
@@ -57,6 +67,4 @@ try {
 		await page.setContent(`<style>body{margin:${inset}px;background:${inset ? '#050508' : 'transparent'}}</style>${mark}`);
 		await page.screenshot({ path, omitBackground: !inset });
 	}
-} finally {
-	await browser.close();
 }

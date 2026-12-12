@@ -279,7 +279,7 @@ async function work(p, shot) {
 	await shot('toolmac');
 	await primary(p, 'Work').click();
 	await p.waitForURL('**/work');
-	await p.getByRole('link', { name: /^Cerebro Creative/ }).click();
+	await p.getByRole('link', { name: /^AI agents for designers/ }).click();
 	await p.waitForURL('**/work/ai-training');
 	const viewer = p.getByRole('region', { name: 'Design inspection' });
 	for (const label of ['Job kit', 'Session 1', 'Session 2']) {

@@ -7,7 +7,7 @@
 <dl>
 <dt>Timeline</dt><dd>March to July 2025</dd>
 <dt>Tools</dt><dd>Figma, WordPress, WooCommerce, Elementor, Woodmart theme, Slider Revolution, WP Fastest Cache</dd>
-<dt>Team</dt><dd>I led design and development at Cerebro Creative and worked directly with Toolmac</dd>
+<dt>Team</dt><dd>I led design and development and worked directly with Toolmac</dd>
 </dl>
 <h2>The problem</h2>
 <p>Toolmac Industrial Supplies has been selling tools since 1971, mostly to workshops and businesses. They wanted a store for retail customers too, where anyone could buy a heat gun or a set of hand taps online.</p>

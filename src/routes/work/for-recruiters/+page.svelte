@@ -9,7 +9,7 @@
 <section class="intro">
 	<p class="back"><a href="/work">← All work</a></p>
 	<h1>Luqmaan Sayed</h1>
-	<p class="intro-copy">I’m a web designer and developer based in Durban. I lead web design and development at Cerebro Creative and I’m building <a href="/work/plancheck">PlanCheck</a> for South African architects.</p>
+	<p class="intro-copy">I’m a web designer and developer based in Durban. I’m building <a href="/work/plancheck">PlanCheck</a> for South African architects.</p>
 	<p class="availability">Open to remote roles across EMEA</p>
 	<div class="intro-actions"><a class="primary-action" href="/luqmaan-sayed-cv.pdf">Download CV <span aria-hidden="true">↗</span></a><a href="mailto:hello@vedalken.dev">Get in touch ↗</a></div>
 	<nav class="jump-links" aria-label="On this page"><a href="#figma-heading">Figma</a><a href="#wordpress-heading">WordPress</a><a href="#creative-heading">Products & concepts</a><a href="#ai-heading">Studio practice</a></nav>
@@ -46,7 +46,7 @@
 </section>
 
 <section aria-labelledby="ai-heading">
-	<div class="section-heading"><h2 id="ai-heading">Studio practice at Cerebro Creative</h2></div>
+	<div class="section-heading"><h2 id="ai-heading">Studio practice</h2></div>
 	<p>I maintain three agents at the studio. One helps keep supermarket catalogues up to date. Two designers also use a tool I built to adapt content for different formats.</p>
 	<p>In the first workshop, we practised writing a brief for an agent. In the second, we reviewed the team’s own attempts together.</p>
 	<p>I also directed the MIP Brands launch. I reviewed the build against the client’s Figma file and replaced a custom plugin with components their team could edit.</p>

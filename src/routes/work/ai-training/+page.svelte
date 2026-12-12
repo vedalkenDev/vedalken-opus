@@ -54,7 +54,7 @@
 	<AgentWorkshop />
 
 	<h2>Where this fits at the studio</h2>
-	<p>At Cerebro I also teach the team to use the tools I’ve built for catalogue updates and content repurposing.</p>
+	<p>I also teach the team to use the tools I’ve built for catalogue updates and content repurposing.</p>
 	<p class="links">
 		<a href="/studio">Studio practice</a>
 		<a href="/studio#workbench">Review a fictional job in the agent workbench →</a>

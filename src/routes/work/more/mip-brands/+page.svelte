@@ -69,7 +69,7 @@
 
 <section class="next">
 	<h2>Teaching the team</h2>
-	<p>I also teach the designers at Cerebro how to brief an agent and review its work.</p>
+	<p>I also teach designers how to brief an agent and review its work.</p>
 	<p><a href="/work/ai-training">Explore the training programme →</a></p>
 	<p><a href="/about">About my work →</a></p>
 </section>

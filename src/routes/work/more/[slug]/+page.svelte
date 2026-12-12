@@ -14,7 +14,7 @@
 {:else}
 	<dl>
 		<div><dt>My contribution</dt><dd>Web design and development</dd></div>
-		<div><dt>Collaboration</dt><dd>Cerebro Creative’s senior director</dd></div>
+		<div><dt>Collaboration</dt><dd>Senior director</dd></div>
 		<div><dt>Platform</dt><dd>WordPress and Divi</dd></div>
 	</dl>
 {/if}

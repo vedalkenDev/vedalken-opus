@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Cosmic Archive sharing cards</title>
+<base href="../../static/">
+<style>
+	@font-face { font-family: Space; src: url(fonts/space-grotesk.woff2); font-weight: 300 700 }
+	@font-face { font-family: Mono; src: url(fonts/ibm-plex-mono.woff2) }
+	body { margin: 0; font: 550 30px Space; letter-spacing: -.05em }
+	section { position: relative; width: 1200px; height: 630px; overflow: hidden }
+	header, footer { position: absolute; left: 66px; display: flex; align-items: center; gap: 16px }
+	header { top: 54px }
+	header img { width: 44px }
+	footer { bottom: 54px; font: 24px Mono; letter-spacing: -.04em }
+	h1 { position: absolute; top: 151px; left: 58px; margin: 0; font: 600 143px/.89 Space; letter-spacing: -.085em }
+	p { position: absolute; left: 66px; top: 439px; margin: 0; font-size: 42px }
+	section { color: #f3f5fa; background: radial-gradient(ellipse 420px 390px at 76% 49%, #14333f, #0c1020 60%, #050509) }
+	footer { color: #93e0d6 }
+	footer::before { content: ''; width: 30px; height: 16px; background: linear-gradient(90deg,#aa98f8 33%,#66aea8 33% 66%,#eeae7f 66%); }
+	.helmet { position: absolute; width: 636px; top: -9px; left: 582px; image-rendering: pixelated; transform: rotate(9deg) }
+	.orbit { position: absolute; left: 557px; top: 202px; width: 678px; height: 227px; transform: rotate(-34deg); border: 2px solid #93e0d699; border-radius: 50% }
+	.orbit.back { clip-path: polygon(0 0, 21% 0, 21% 50%, 79% 50%, 79% 0, 100% 0, 100% 75%, 0 75%) }
+	.orbit.front { clip-path: inset(70% 0 0) }
+	.orbit.front::after { content: ''; position:absolute; inset: auto auto -8px 48%; width: 18px; height: 18px; background:#ffba82 }
+	#workshop h1 { top: 190px; font-size: 93px; line-height: .94; letter-spacing: -.076em }
+	#workshop p { font-size: 32px; top: 400px }
+	#workshop footer { font-size: 22px }
+	.slide { position: absolute; width: 450px; box-shadow: 0 2px #f7f5ed,0 5px #898698,0 7px #faf8eb,0 10px #9896a8,0 13px #d8d4cb,0 0 0 2px #83cfcf70,0 32px 45px #000b }
+	.one { top: 63px; left: 602px; transform: rotate(-7deg) }
+	.two { top: 310px; left: 674px; transform: rotate(6deg) }
+</style>
+<section id="home">
+	<canvas width="1200" height="630"></canvas>
+	<div class="orbit back"></div>
+	<img class="helmet" src="helmet-still.webp" alt="">
+	<div class="orbit front"></div>
+	<header><img src="brand/rom.svg" alt=""> Cosmic Archive</header>
+	<h1>Luqmaan<br>Sayed</h1>
+	<p>Web Designer &amp; Developer</p>
+	<footer>vedalken.dev</footer>
+</section>
+<section id="workshop">
+	<canvas width="1200" height="630"></canvas>
+	<header><img src="brand/rom.svg" alt=""> Cosmic Archive</header>
+	<h1>AI agents<br>for designers</h1>
+	<p>Two workshops and a starter kit</p>
+	<img class="slide one" src="work/ai-training/chatbot-to-coworker.webp" alt="">
+	<img class="slide two" src="work/ai-training/show-and-tell.webp" alt="">
+	<footer>Luqmaan Sayed　/　vedalken.dev</footer>
+</section>
+<script>
+	// Keep the same star positions on every export.
+	const sky = document.querySelector('canvas').getContext('2d');
+	for (let i = 1; i <= 310; i++) {
+		const x = Math.round(600 + 600 * ((i * .754877666) % 1));
+		const y = Math.round(630 * ((i * .569840296) % 1));
+		const size = i % 5 === 0 ? 3 : 2;
+		sky.fillStyle = ['#a8bcf260', '#a0eee999', '#f9d5a888'][i % 3];
+		sky.fillRect(x, y, size, size);
+	}
+	for (const [x,y] of [[667,140], [1135,419], [807,557], [1082,60]]) {
+		sky.fillStyle = '#f5eee5';
+		sky.fillRect(x-10,y-2,24,4);
+		sky.fillRect(x,y-12,4,24);
+		sky.fillRect(x-3,y-5,10,10);
+	}
+	document.querySelector('#workshop canvas').getContext('2d').drawImage(sky.canvas, 20, 0);
+</script>
+</html>

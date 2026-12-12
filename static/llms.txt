@@ -2,7 +2,7 @@
 
 > Web Designer & Developer
 
-I lead web design and development at Cerebro Creative. I'm building PlanCheck with architects who test it on their own drawings.
+I lead web design and development and teach designers to work with AI agents. I'm building PlanCheck with architects who test it on their own drawings.
 
 Durban, ZA. Open to remote work in EMEA.
 
@@ -16,7 +16,7 @@ Toolmac (E-commerce)
 Some customers asked for a brand. Others just needed a drill. I made room for both in Toolmac's catalogue.
 https://vedalken.dev/work/toolmac
 
-Cerebro Creative (AI systems & training)
+AI agents for designers (AI systems & training)
 I taught two sessions on AI agents. For the second, the designers brought back what they'd built and showed us where it broke.
 https://vedalken.dev/work/ai-training
 

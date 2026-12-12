@@ -4,9 +4,9 @@
 </script>
 
 <div class="archive-page">
-	<p class="eyebrow">Cerebro Creative · Durban</p>
+	<p class="eyebrow">Durban, South Africa</p>
 	<h1>Studio practice</h1>
-	<p class="lead">I lead web design and development at Cerebro. I review the work before it ships and teach our designers to use the tools I build.</p>
+	<p class="lead">I review websites before they ship and teach designers to use the tools I build.</p>
 	<a class="jump" href="#workbench">Try the agent workbench ↓</a>
 
 	<section aria-labelledby="review">

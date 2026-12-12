@@ -19,7 +19,7 @@
 		<div class="part"><Bearing /></div>
 		<div class="strip"></div>
 	{:else if slug === 'ai-training'}
-		<div class="stamp">Cerebro Creative　 /　 Workshop archive</div>
+		<div class="stamp">AI agents　 /　 Workshop archive</div>
 		<div class="stack">
 			<div class="slide one"><img src="/work/ai-training/chatbot-to-coworker.webp" alt="" /></div>
 			<div class="slide two"><img src="/work/ai-training/show-and-tell.webp" alt="" /></div>

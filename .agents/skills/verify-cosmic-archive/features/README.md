@@ -7,7 +7,7 @@ Start with [Launch and Doctor](../SKILL.md). Use the repository root and the sam
 | [navigation](navigation.md) | Identity, sound control, About, home, command index and recruiter PDF |
 | [studio](studio.md) | Studio practice, client concept, live build, review notes and kit |
 | [workbench](workbench.md) | Agent simulations, annotations, approval and exported SVGs |
-| [work](work.md) | Featured work, next case, work index and Cerebro lesson |
+| [work](work.md) | Featured work, next case, work index and AI training lesson |
 | [inspection](inspection.md) | Four project covers, inspection controls, comparison, history and contact helmet |
 | [shelf](shelf.md) | Author filters, reload, ASCII covers and reset |
 | [contact](contact.md) | Contact anchor, validation, keyboard focus and absence of delivery |

@@ -83,14 +83,14 @@ export const additionalWork = [
 		title: 'Bargain Xpress',
 		url: 'https://bargainxpress.co.za/',
 		image: '/work/additional/bargain-xpress.webp',
-		summary: 'Designed and built a retail site in WordPress and Divi with Cerebro Creative’s senior director.'
+		summary: 'Designed and built a retail site in WordPress and Divi with a senior director.'
 	},
 	{
 		slug: 'bargain-wholesalers',
 		title: 'Bargain Wholesalers',
 		url: 'https://bargainwholesalers.co.za/',
 		image: '/work/additional/bargain-wholesalers.webp',
-		summary: 'Designed and built a wholesale site in WordPress and Divi with Cerebro Creative’s senior director.'
+		summary: 'Designed and built a wholesale site in WordPress and Divi with a senior director.'
 	},
 
 	{
@@ -103,7 +103,7 @@ export const additionalWork = [
 	{
 		title: 'AI agents and studio tools',
 		graphic: 'agents',
-		summary: 'Built internal AI agents and a content repurposing system for Cerebro Creative, including catalogue maintenance for supermarket websites.'
+		summary: 'Built internal AI agents and a content repurposing system, including catalogue maintenance for supermarket websites.'
 	},
 	{
 		slug: 'mrbuild-landing',
@@ -124,7 +124,7 @@ export const additionalWork = [
 		title: 'Bargain Group',
 		url: 'https://bargaingroup.co.za/',
 		image: '/work/additional/bargain-group.webp',
-		summary: 'Designed and built a retail site in WordPress and Divi with Cerebro Creative’s senior director.'
+		summary: 'Designed and built a retail site in WordPress and Divi with a senior director.'
 	}
 ];
 
@@ -132,7 +132,7 @@ export const selectedWork = [
 	{ ...getProject('plancheck')!, discipline: 'Product design', plate: 'Plan review · Beta', width: 1920, height: 1080, alternate: null },
 	{ ...getProject('toolmac')!, discipline: 'E-commerce', plate: 'Storefront', width: 1440, height: 980, alternate: { label: 'Catalogue', src: '/work/toolmac/catalogue.webp' } },
 	{
-		slug: 'ai-training', title: 'Cerebro Creative', discipline: 'AI systems & training', plate: 'Workshop 02', width: 1920, height: 1080, alternate: { label: 'Workshop 01', src: '/work/ai-training/chatbot-to-coworker.webp' },
+		slug: 'ai-training', title: 'AI agents for designers', discipline: 'AI systems & training', plate: 'Workshop 02', width: 1920, height: 1080, alternate: { label: 'Workshop 01', src: '/work/ai-training/chatbot-to-coworker.webp' },
 		summary: 'I taught two sessions on AI agents. For the second, the designers brought back what they’d built and showed us where it broke.',
 		preview: '/work/ai-training/show-and-tell.webp'
 	},

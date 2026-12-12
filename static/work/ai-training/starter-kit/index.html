@@ -66,6 +66,14 @@ svg text{font-family:var(--sans)}
 .lbl.is-hot text{fill:#fff}
 .lbl.is-hot polyline{stroke:var(--l1)}
 .lbl.box text{fill:var(--l2)}
+.boxg{cursor:pointer}
+.compact .lbl text{stroke:none;font-size:12px}
+.compact .lbl circle{fill:#71d2ca}
+.compact .lbl.box circle{display:none}
+.compact .lbl:active text,.compact .lbl.is-hot text{fill:#8de9de}
+.compact .lbl:active .hit,.compact .lbl.is-hot .hit{fill:#71d2ca18}
+.compact .part .ft.mono{fill:#96e2df}
+.compact .part .face{stroke:#a7bbc7}
 
 .slider input{flex:1 1 auto;min-width:60px;appearance:none;-webkit-appearance:none;background:transparent;height:26px;margin:0;cursor:pointer}
 .slider input::-webkit-slider-runnable-track{height:9px;background:
@@ -858,6 +866,18 @@ h2.md::before{content:"## ";font-size:12.5px}
 @media(max-width:620px){.mast-name{font-size:16px}.spec-label h2{font-size:16px}.sheet .folio{margin-bottom:14px}.sheet .board-head h2{font-size:15px}.sheet .d-h1{font-size:18px}}
 @media(hover:hover) and (pointer:fine){.sheet .pick:hover,.sheet .asset-choice:hover .mini{border-color:#85b5b7}}
 
+#toggle{min-height:42px;background:#102727;border-color:#39645f;color:#a4eee6;touch-action:manipulation}
+#toggle:active{background:#205052}
+@media(max-width:950px){.slider span{display:none}}
+@media(max-width:325px){.dock .position{display:none}}
+.slider input{height:42px;touch-action:pan-y}
+@media(max-width:620px){
+  .stage{bottom:86px}
+  .overview-tools{bottom:12px}
+  .ctl-kit{gap:14px}
+  .slider input::-webkit-slider-thumb{width:19px;height:19px;margin-top:-5px;box-shadow:0 0 0 1px #71d2ca;background:#91e4db}
+  .hint{margin-top:7px}
+}
 </style>
 </head>
 <body>
@@ -872,7 +892,7 @@ h2.md::before{content:"## ";font-size:12.5px}
     <div class="overview-tools">
       <div class="ctl-kit"><button class="btn-d" type="button" id="toggle" aria-pressed="true">Assemble</button>
         <label class="slider"><span>Assembled</span><input id="explode" type="range" min="0" max="1000" value="1000" aria-label="Separate the pieces"><span>Exploded</span></label></div>
-      <p class="hint">Select a piece to inspect.</p>
+      <p class="hint">Select a file or tap the drawing.</p>
     </div>
     <section class="panel" id="panel" aria-label="Kit files"></section>
     <section class="bench" id="bench" aria-labelledby="objectName" inert>
@@ -1067,13 +1087,13 @@ const DEFS = `<defs>
 </defs>`;
 
 let K = null;          // kit layout
-const st = {id:null, view:'example', hot:null, e:1, v:0, target:1, turn:0};
+const st = {id:null, view:'example', hot:null, e:1, target:1, turn:0};
 
 function layoutKit(){
   const Wd = stage.clientWidth, Hd = stage.clientHeight;
   if(Wd < 120) return;
   const narrow = (Q.get('cam') ? Q.get('cam')==='depth' : Wd < 520);
-  const psi = narrow ? 78 : 31, theta = narrow ? 26 : 11;
+  const psi = narrow ? 86 : 31, theta = narrow ? 38 : 11;
   const unit = camera(psi, theta, 1);
   const order = PARTS;
   const ext = order.map(p => p.g.ext);
@@ -1092,7 +1112,7 @@ function layoutKit(){
     for(const [aa,uu,vv] of [[0,0,0],[0,W,0],[0,0,214],[0,W,214],[E.end,box.u0,0],[E.end,box.u1,0],[E.end,box.u0,box.h],[E.end,box.u1,box.h],[E.bmin,box.u1,0],[E.bmin,box.u0,box.h]]) add(pr(c,aa-m,uu,vv));
     return {x0,x1,y0,y1,w:x1-x0,h:y1-y0};
   };
-  const pad = narrow ? {l:4,r:4,t:16,b:10} : {l:10,r:10,t:40,b:40};
+  const pad = narrow ? {l:3,r:Math.min(136, Math.max(117, Wd*.36)),t:10,b:10} : {l:10,r:10,t:40,b:40};
   const availW = Wd-pad.l-pad.r, availH = Hd-pad.t-pad.b;
   // solve D so that the exploded drawing's aspect matches the space, then scale to fit
   let lo=8, hi=200;
@@ -1114,7 +1134,7 @@ function layoutKit(){
 
 function buildKit(){
   const {c, box, Lb} = K;
-  let s = DEFS + '<g id="cons"></g>';
+  let s = DEFS + '<g id="cons"><path class="cons"/><path class="cons r"/><path class="cons r"/></g>';
   // box: inner far faces (drawn before cards) and outer near faces (drawn after cards it holds)
   const P = (a,u,v) => pr(c,a,u,v);
   const back = [
@@ -1139,7 +1159,7 @@ function buildKit(){
     `<path class="ln f" d="${dpath([P(0,cu-32,26),P(0,cu+32,26),P(0,cu+32,46),P(0,cu-32,46)])}"/>`,
   ].join('');
   s += `<g class="boxg" id="boxBack">${back}</g>`;
-  for(const p of K.order) s += `<g class="part" data-id="${p.id}">${partMarkup(c, p)}</g>`;
+  for(const p of [...K.order].reverse()) s += `<g class="part" data-id="${p.id}">${partMarkup(c, p)}</g>`;
   s += `<g class="boxg" id="boxFront">${front}</g>`;
   s += '<path class="thread" id="thread"/>';
   s += '<g id="labels"></g>';
@@ -1154,6 +1174,34 @@ function buildKit(){
   lab.innerHTML = ls;
   K.labels = {}; lab.querySelectorAll('.lbl').forEach(g => K.labels[g.dataset.id||'box'] = g);
   for(const p of K.order){ const t = K.labels[p.id].querySelector('text'); t.textContent = p.label; }
+  K.guides = kitSvg.querySelectorAll('#cons path');
+  K.thread = kitSvg.querySelector('#thread');
+  K.drop = K.Hd + 24 - Math.min(K.boxFront.getBBox().y, K.boxBack.getBBox().y) - boxAAt()*c.A[1];
+  kitSvg.classList.toggle('compact', K.narrow);
+  if(K.narrow){
+    // Match the stack's back-to-front order. Keep the entire index usable at any slider position.
+    const q = pr(c, boxAAt()+K.Lb, W/2, 223);
+    K.labels.box.setAttribute('transform', `translate(${f2(q[0])} ${f2(q[1]-6)})`);
+    K.labels.box.querySelector('text').setAttribute('text-anchor','middle');
+    const row = Math.min(46, K.Hd / K.order.length);
+    for(const p of K.order){
+      const label = K.labels[p.id];
+      const x = K.Wd - 98, y = K.Hd/2 + ((K.order.length-1)/2 - p.i)*row;
+      label.setAttribute('transform', `translate(${x} ${y})`);
+      label.querySelector('text').setAttribute('y', 4);
+      label.querySelector('circle').setAttribute('cx', -9);
+      const hit = label.querySelector('.hit');
+      hit.setAttribute('x', -16); hit.setAttribute('width', 114);
+      hit.setAttribute('y', -row/2); hit.setAttribute('height', row);
+    }
+  } else {
+    for(const p of K.order) p.labelWidth = K.labels[p.id].querySelector('text').getComputedTextLength();
+    const box = K.labels.box, [x,y] = pr(c, boxAAt(), K.box.u1-10, K.box.h*.3);
+    const text = box.querySelector('text');
+    text.setAttribute('x', x); text.setAttribute('y', K.Hd-8); text.setAttribute('text-anchor','middle');
+    box.querySelector('polyline').setAttribute('points', `${x},${y} ${x},${K.Hd-24}`);
+    box.querySelector('circle').setAttribute('cx', x); box.querySelector('circle').setAttribute('cy', y);
+  }
   wireKit();
 }
 /* Assembly linework projected onto each plate. */
@@ -1176,53 +1224,23 @@ function clipArt(art, x0, x1){ // keep each folded panel's art on its own panel
 
 function aAt(i, e){ const {asm, ex, midE, midA} = K; return (asm[i]-midA)*(1-e) + (ex[i]-midE)*e; }
 function boxAAt(){ return K.boxAsm[0]-K.midA; }
-const boxMotion = {position: 1, velocity: 0, target: 1, frame: 0, time: 0};
-function boxDropAt(){
-  const top = Math.min(K.boxFront.getBBox().y, K.boxBack.getBBox().y) + boxAAt()*K.c.A[1];
-  return (K.Hd - top + 24) * boxMotion.position;
-}
-function drawBox(){
-  if(!K) return;
-  const a = boxAAt(), y = a*K.c.A[1] + boxDropAt();
-  for(const box of [K.boxBack, K.boxFront]) box.setAttribute('transform', `translate(${f2(a*K.c.A[0])} ${f2(y)})`);
-}
-function moveBox(open, instant){
-  boxMotion.target = open ? 1 : 0;
-  if(instant || RM.matches){
-    cancelAnimationFrame(boxMotion.frame); boxMotion.frame = 0;
-    boxMotion.position = boxMotion.target; boxMotion.velocity = 0; drawBox(); return;
-  }
-  if(boxMotion.frame) return;
-  boxMotion.time = performance.now();
-  const tickBox = time => {
-    const dt = Math.min(.034, (time-boxMotion.time)/1000); boxMotion.time = time;
-    const w = 11;
-    boxMotion.velocity += (-w*w*(boxMotion.position-boxMotion.target)-2*w*boxMotion.velocity)*dt;
-    boxMotion.position += boxMotion.velocity*dt;
-    if(Math.abs(boxMotion.position-boxMotion.target)<.0008 && Math.abs(boxMotion.velocity)<.002){
-      boxMotion.position = boxMotion.target; boxMotion.velocity = 0; boxMotion.frame = 0; drawBox(); return;
-    }
-    drawBox(); boxMotion.frame = requestAnimationFrame(tickBox);
-  };
-  boxMotion.frame = requestAnimationFrame(tickBox);
-}
-
 function applyE(e){
   if(!K) return;
-  const {c} = K;
-  const items = [];
-  K.order.forEach((p,i)=>{ const a=aAt(i,e); items.push({el:K.groups[p.id], key:a, a}); K.groups[p.id].setAttribute('transform',`translate(${f2(a*c.A[0])} ${f2(a*c.A[1])})`); p._a = a; });
-  const ba = boxAAt(e);
-  drawBox();
-  items.push({el:K.boxBack, key:ba+K.Lb}, {el:K.boxFront, key:ba-0.01});
-  items.sort((x,y)=>y.key-x.key);
-  const labels = kitSvg.querySelector('#labels'), thread = kitSvg.querySelector('#thread');
-  let prev = kitSvg.querySelector('#cons');
-  for(const it of items){ if(prev.nextSibling !== it.el) prev.after(it.el); prev = it.el; }
-  // construction lines along the explode axis
+  const {c, thread, guides} = K;
+  for(const p of K.order){
+    const a = p._a = aAt(p.i,e);
+    K.groups[p.id].setAttribute('transform',`translate(${f2(a*c.A[0])} ${f2(a*c.A[1])})`);
+  }
+  const a = boxAAt(), drop = K.drop * Math.min(1, e*2);
+  const transform = `translate(${f2(a*c.A[0])} ${f2(a*c.A[1]+drop)})`;
+  K.boxBack.setAttribute('transform', transform);
+  K.boxFront.setAttribute('transform', transform);
   const first = aAt(0,e), last = aAt(K.order.length - 1,e);
-  const cl = (u,v,cls) => { const A=pr(c,first-14,u,v), B=pr(c,last+14,u,v); return `<path class="cons ${cls}" d="M${f2(A[0])} ${f2(A[1])}L${f2(B[0])} ${f2(B[1])}"/>`; };
-  kitSvg.querySelector('#cons').innerHTML = cl(W/2,96,'') + cl(0,0,'r') + cl(W,0,'r');
+  const guide = (i,u,v) => {
+    const A=pr(c,first-14,u,v), B=pr(c,last+14,u,v);
+    guides[i].setAttribute('d', `M${f2(A[0])} ${f2(A[1])}L${f2(B[0])} ${f2(B[1])}`);
+  };
+  guide(0,W/2,96); guide(1,0,0); guide(2,W,0);
   // CLAUDE.md's thread to the map
   const tg = BY.claude, ag = BY.agents;
   const T1 = pr(c,tg._a,124,199), T2 = pr(c,ag._a,118,206);
@@ -1234,54 +1252,28 @@ function applyE(e){
 
 function placeLabels(e){
   const {c, narrow, Wd, Hd} = K;
+  K.labels.box.style.display = e > 0 ? 'none' : '';
+  if(narrow) return;
   const op = Math.max(0, Math.min(1, (e-.55)/.4));
   const rows = {T:[], B:[]};
   for(const p of K.order){
     const g = K.labels[p.id], t = g.querySelector('text'), l = g.querySelector('polyline'), dot = g.querySelector('circle'), hit = g.querySelector('.hit');
     g.style.opacity = op; g.style.pointerEvents = op > .5 ? 'auto' : 'none';
-    if(narrow){
-      // callouts sit beside a corner, never on a card edge: right of the lower right corner,
-      // or left of the top left corner when the right side runs out. The tag's sits on the map behind it.
-      l.setAttribute('points',''); dot.style.display='none';
-      const tw = p._tw || (p._tw = t.getComputedTextLength() || 70);
-      let x, y, anchor;
-      if(p.kind === 'tag'){ const q = pr(c, p._a, 100, 186); x = q[0]; y = q[1]; anchor = 'end'; }
-      else {
-        const k = p.g.fold ? p.g.fold.k*(W-p.g.fold.u0) : 0;
-        const R = pr(c, p._a + k, W, 0);
-        if(R[0] + 10 + tw <= Wd - 4){ x = R[0] + 10; y = R[1] + 4; anchor = 'start'; }
-        else { const L = pr(c, p._a, 0, p.g.H); x = L[0] - 8; y = L[1] + 9; anchor = 'end'; }
-      }
-      x=anchor==='end'?Math.max(tw+4,Math.min(Wd-4,x)):Math.max(4,Math.min(Wd-tw-4,x));
-      t.setAttribute('x', f2(x)); t.setAttribute('y', f2(y)); t.setAttribute('text-anchor', anchor);
-      // a fingertip target: 28px tall, filling most of the gap to the next callout, reaching away from the cards more than toward them
-      hit.setAttribute('x', f2(anchor === 'end' ? x-tw-12 : x-6)); hit.setAttribute('y', f2(y-18)); hit.setAttribute('width', f2(tw+18)); hit.setAttribute('height', 28);
-      continue;
-    }
-    dot.style.display='';
     let att;
     if(p.row==='T'){
       if(p.g.tab) att = pr(c,p._a,p.g.tab.tx+15,p.g.H+p.g.tab.th);
       else if(p.kind==='tag') att = pr(c,p._a,124,206);
       else att = pr(c,p._a,W*.5,p.g.H);
     } else att = pr(c,p._a,W*.5,0);
-    const tw = p._tw || (p._tw = t.getComputedTextLength() || 70);
+    const tw = p.labelWidth;
     rows[p.row].push({g, t, l, dot, hit, att, w:tw, x:att[0], top:p.row==='T'});
   }
-  const boxItem = (()=>{ if(narrow) return null; const g = K.labels.box, t = g.querySelector('text');
-    const att = pr(c, boxAAt(e), K.box.u1-10, K.box.h*.3); return {g, t, l:g.querySelector('polyline'), dot:g.querySelector('circle'), att, w:t.getComputedTextLength()||90, x:att[0], top:false, box:true}; })();
-  // the box stands at the bottom of the drawing, so its label hangs below it: a leader from above would cross the cards
-  if(boxItem && st.target===0) rows.B.push(boxItem);
   for(const key of ['T','B']){
-    const all = rows[key], gap = 14, lo = 6; let hi = Wd-6;
-    // the box label keeps its own place under the box; the file labels pack to its left, so none ever overlap
-    const fixed = all.find(it => it.box);
-    const r = all.filter(it => !it.box).sort((a,b)=>a.x-b.x);
-    if(fixed){ const need = r.reduce((n,it) => n + it.w + gap, 0); // room the file labels need on its left
-      fixed.x = Math.min(Math.max(fixed.att[0], lo + need + fixed.w/2), hi - fixed.w/2); hi = fixed.x - fixed.w/2 - gap; }
+    const gap = 14, lo = 6, hi = Wd-6;
+    const r = rows[key].sort((a,b)=>a.x-b.x);
     for(let i=0;i<r.length;i++){ const min = i ? r[i-1].x + r[i-1].w/2 + gap + r[i].w/2 : lo + r[i].w/2; r[i].x = Math.max(r[i].x, min); }
     for(let i=r.length-1;i>=0;i--){ const max = i<r.length-1 ? r[i+1].x - r[i+1].w/2 - gap - r[i].w/2 : hi - r[i].w/2; r[i].x = Math.min(r[i].x, max); }
-    for(const it of all){
+    for(const it of r){
       const ty = it.top ? 18 : Hd-8, x = it.x;
       it.t.setAttribute('x', f2(x)); it.t.setAttribute('y', f2(ty)); it.t.setAttribute('text-anchor','middle');
       // leader: a short vertical drop from the label, then straight to the part
@@ -1291,45 +1283,30 @@ function placeLabels(e){
       if(it.hit){ it.hit.setAttribute('x', f2(x-it.w/2-6)); it.hit.setAttribute('y', f2(ty-14)); it.hit.setAttribute('width', f2(Math.max(0,it.w+12))); it.hit.setAttribute('height', 20); }
     }
   }
-  // the folder itself
-  const g = K.labels.box, t = g.querySelector('text'), l = g.querySelector('polyline'), dot = g.querySelector('circle');
-  const ba = boxAAt(e);
-  g.setAttribute('transform', `translate(0 ${f2(boxDropAt(e))})`);
-  g.style.opacity = st.target > 0 ? 0 : 1;
-  g.style.pointerEvents = st.target > 0 ? 'none' : 'auto';
-  if(narrow){
-    const q = pr(c, ba+K.Lb, (K.box.u0+K.box.u1)/2, K.box.h);
-    t.setAttribute('x', f2(q[0])); t.setAttribute('y', f2(Math.max(14,q[1]-8))); t.setAttribute('text-anchor','middle'); dot.style.display='none';
-  }
 }
 
-/* ------------------------------------------------------------ explode spring */
-let raf = 0, lastT = 0;
-function tick(t){
-  const dt = Math.min(.034, (t - lastT)/1000 || .016); lastT = t;
-  const w = 11; // critically damped: no overshoot, velocity carries through a reversal
-  const acc = -w*w*(st.e - st.target) - 2*w*st.v;
-  st.v += acc*dt; st.e += st.v*dt;
-  if(Math.abs(st.e-st.target) < .0008 && Math.abs(st.v) < .002){ st.e = st.target; st.v = 0; applyE(st.e); syncControls(); raf = 0; return; }
-  applyE(st.e); syncControls(true);
-  raf = requestAnimationFrame(tick);
-}
+let raf = 0;
 function setTarget(v, how){
+  cancelAnimationFrame(raf);
   st.target = v;
-  moveBox(v > 0, how === 'instant');
-  applyE(st.e);
-  if(how === 'instant' || how === 'drag' || RM.matches){
-    st.e = v; st.v = 0; if(raf){ cancelAnimationFrame(raf); raf = 0; }
-    applyE(v); syncControls();
-    return;
+  const start = performance.now(), from = st.e;
+  const duration = how === 'instant' || how === 'drag' || RM.matches ? 0 : 240 * Math.sqrt(Math.abs(v-from));
+  function draw(){
+    const t = duration ? Math.min(1,(performance.now()-start)/duration) : 1;
+    st.e = t === 1 ? v : from + (v-from)*(1-(1-t)**3);
+    applyE(st.e);
+    syncControls();
+    raf = t < 1 ? requestAnimationFrame(draw) : 0;
   }
-  if(!raf){ lastT = performance.now(); raf = requestAnimationFrame(tick); }
+  draw();
 }
 const toggle = document.getElementById('toggle'), slider = document.getElementById('explode');
-function syncControls(moving){
+function syncControls(){
   const open = st.target > .5;
-  toggle.textContent = open ? 'Assemble' : 'Explode';
-  toggle.setAttribute('aria-pressed', String(open));
+  if(toggle.getAttribute('aria-pressed') !== String(open)){
+    toggle.textContent = open ? 'Assemble' : 'Explode';
+    toggle.setAttribute('aria-pressed', String(open));
+  }
   slider.value = Math.round(st.e*1000);
   slider.setAttribute('aria-valuetext', st.e > .98 ? 'Exploded' : st.e < .02 ? 'Assembled' : Math.round(st.e*100)+'% apart');
 }
@@ -1354,7 +1331,7 @@ function wireKit(){
     g.addEventListener('pointerleave', ev => { if(ev.pointerType === 'mouse' && matchMedia('(hover:hover) and (pointer:fine)').matches) setHot(null); });
     g.addEventListener('click', ev => { ev.stopPropagation(); openPart(g.dataset.id, 'pointer'); });
   });
-  kitSvg.querySelectorAll('.lbl.box').forEach(g => g.addEventListener('click', () => setTarget(st.target > .5 ? 0 : 1)));
+  kitSvg.querySelectorAll('.lbl.box, .boxg').forEach(g => g.addEventListener('click', () => setTarget(st.target > .5 ? 0 : 1)));
   if(st.hot){ const h = st.hot; st.hot = null; setHot(h); }
 }
 
@@ -1812,7 +1789,7 @@ new ResizeObserver(()=>{
   layoutFrame=requestAnimationFrame(()=>{if(stage.clientWidth!==K?.Wd || stage.clientHeight!==K?.Hd){stopMotion();layoutKit()}});
 }).observe(stage);
 if(Q.has('e')){const v=Number(Q.get('e'));if(Number.isFinite(v))st.e=st.target=Math.max(0,Math.min(1,v))}
-boxMotion.position=boxMotion.target=st.target>0?1:0;
+
 layoutKit();renderIndex();syncNav();syncControls();
 if(BY[Q.get('part')]){openPart(Q.get('part'),'instant');if(Q.get('item')==='src')toggleSource()}
 window.__kit={st,PARTS,openPart,showAll,setTarget,step,get K(){return K}};

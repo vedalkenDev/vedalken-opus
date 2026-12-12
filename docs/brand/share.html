@@ -28,6 +28,35 @@
 	.slide { position: absolute; width: 450px; box-shadow: 0 2px #f7f5ed,0 5px #898698,0 7px #faf8eb,0 10px #9896a8,0 13px #d8d4cb,0 0 0 2px #83cfcf70,0 32px 45px #000b }
 	.one { top: 63px; left: 602px; transform: rotate(-7deg) }
 	.two { top: 310px; left: 674px; transform: rotate(6deg) }
+	.feature h1 { top: 182px; font-size: 108px; line-height: .94; letter-spacing: -.076em }
+	.feature p { font-size: 32px; top: 417px; color: #cbd6e6 }
+	.feature footer { font-size: 22px }
+	.feature aside { position: absolute; inset: 0 0 0 600px }
+	.feature aside > * { position: absolute }
+	#about aside img { width: 434px; left: 76px; top: 97px; transform: rotate(-10deg) }
+	#about h1 { font-size: 117px; top: 164px }
+	#shelf h1 { top: 228px }
+	#shelf p { top: 358px }
+	#shelf aside img { width: 265px; height: 400px; object-fit: cover; top: 110px; box-shadow: 3px 4px #eee8d9, 6px 8px #958b85, 7px 10px #191826, 0 12px 55px #000d }
+	#shelf img:nth-child(1) { left: 26px; transform: rotate(-14deg) }
+	#shelf img:nth-child(2) { left: 264px; transform: rotate(14deg) }
+	#shelf img:nth-child(3) { left: 143px; top: 124px; transform: rotate(-2deg) }
+	.panel { width: 456px; height: 269px; object-fit: cover; object-position: top; border: 2px solid #43515f; box-shadow: 0 22px 44px #030409ba }
+	#work .panel { height: 235px; transform: rotate(-8deg) skewX(6deg) }
+	#work img:nth-child(1) { top: 54px; left: 3px }
+	#work img:nth-child(2) { top: 191px; left: 39px }
+	#work img:nth-child(3) { top: 326px; left: 75px }
+	#earlier aside { transform: rotate(8deg); display: grid; grid-template-columns: repeat(2, 314px); gap: 20px; align-content: center; left: 635px }
+	#earlier .panel { position: static; width: 310px; height: 203px }
+	#studio .panel:first-child { top: 85px; left: 10px; transform: rotate(-6deg) }
+	#studio .panel:last-child { top: 271px; left: 81px; transform: rotate(5deg) }
+	#recruiters .cv { width: 390px; height: 455px; left: 29px; top: 70px; padding: 34px; background: #eff1f4; color: #151922; transform: rotate(-7deg); box-shadow: -3px 5px #95a7b9, -6px 9px #46566a }
+	.cv strong { display: block; font-size: 41px; letter-spacing: -.07em }
+	.cv img { float: right; width: 48px; padding: 9px; background: #050508 }
+	.cv small { font: 500 21px Space; letter-spacing: -.03em }
+	.cv::after { content: ''; display: block; height: 306px; margin-top: 25px; border-top: 5px solid #469eab; background: repeating-linear-gradient(transparent 0 20px,#bbc4cf 20px 25px) }
+	#recruiters .panel { left: 82px; top: 255px; transform: rotate(7deg) }
+	#starter-kit aside img { width: 500px; height: 516px; top: 57px; left: 39px; object-fit: cover; object-position: left; transform: rotate(5deg); border: 2px solid #3a505c; box-shadow: 0 22px 44px #0008 }
 </style>
 <section id="home">
 	<canvas width="1200" height="630"></canvas>
@@ -48,6 +77,62 @@
 	<img class="slide two" src="work/ai-training/show-and-tell.webp" alt="">
 	<footer>Luqmaan Sayed　/　vedalken.dev</footer>
 </section>
+<section id="about" class="feature">
+	<h1>About<br>Luqmaan</h1>
+	<p>Web designer &amp; developer in Durban</p>
+	<aside><img src="../docs/brand/flight.svg" alt=""></aside>
+</section>
+<section id="shelf" class="feature">
+	<h1>Bookshelf</h1>
+	<p>Book covers in ASCII</p>
+	<aside>
+		<img src="shelf/9780593201732-600.webp" alt="">
+		<img src="shelf/9780593201749-600.webp" alt="">
+		<img src="shelf/9780441013593-600.webp" alt="">
+	</aside>
+</section>
+<section id="work" class="feature">
+	<h1>Selected<br>work</h1>
+	<p>Websites, products and tools</p>
+	<aside>
+		<img class="panel" src="work/plancheck/poster.png" alt="">
+		<img class="panel" src="work/toolmac/storefront.webp" alt="">
+		<img class="panel" src="work/ascii-image-generator/riso.webp" alt="">
+	</aside>
+</section>
+<section id="earlier" class="feature">
+	<h1>Earlier<br>websites</h1>
+	<p>Retail, wholesale and industry</p>
+	<aside>
+		<img class="panel" src="work/additional/bargain-xpress.webp" alt="">
+		<img class="panel" src="work/additional/ffs-refiners.webp" alt="">
+		<img class="panel" src="work/additional/mip-brands.webp" alt="">
+		<img class="panel" src="work/additional/bargain-group.webp" alt="">
+		<img class="panel" src="work/additional/bargain-wholesalers.webp" alt="">
+		<img class="panel" src="work/additional/mrbuild-landing.webp" alt="">
+	</aside>
+</section>
+<section id="studio" class="feature">
+	<h1>Studio<br>practice</h1>
+	<p>Art direction and teaching</p>
+	<aside>
+		<img class="panel" src="work/mip/figma-hero.webp" alt="">
+		<img class="panel" src="work/mip/live-desktop.webp" alt="">
+	</aside>
+</section>
+<section id="recruiters" class="feature">
+	<h1>CV &amp;<br>design files</h1>
+	<p>For recruiters</p>
+	<aside>
+		<div class="cv"><img src="brand/rom.svg" alt=""><strong>Luqmaan Sayed</strong><small>Web Designer &amp; Developer</small></div>
+		<img class="panel" src="work/mip/figma-hero.webp" alt="">
+	</aside>
+</section>
+<section id="starter-kit" class="feature">
+	<h1>Agent<br>starter kit</h1>
+	<p>Explore the interactive job folder</p>
+	<aside><img src="work/ai-training/intake.png" alt=""></aside>
+</section>
 <script>
 	// Keep the same star positions on every export.
 	const sky = document.querySelector('canvas').getContext('2d');
@@ -64,6 +149,12 @@
 		sky.fillRect(x,y-12,4,24);
 		sky.fillRect(x-3,y-5,10,10);
 	}
-	document.querySelector('#workshop canvas').getContext('2d').drawImage(sky.canvas, 20, 0);
+	for (const card of document.querySelectorAll('.feature')) {
+		card.prepend(sky.canvas.cloneNode(), document.querySelector('#workshop header').cloneNode(true));
+		card.append(document.querySelector('#workshop footer').cloneNode(true));
+	}
+	for (const canvas of document.querySelectorAll('section:not(#home) canvas')) {
+		canvas.getContext('2d').drawImage(sky.canvas, 20, 0);
+	}
 </script>
 </html>

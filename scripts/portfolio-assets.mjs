@@ -11,8 +11,7 @@ const projects = [
 	...selectedWork.filter(item => item.slug !== 'ai-training'),
 	...additionalWork.filter(item => item.slug).map(item => ({
 		...item, preview: item.image, discipline: item.slug === 'mrbuild-landing' ? 'Design concept' : 'Web design'
-	})),
-	{ slug: 'studio', title: 'Studio practice', discipline: 'Direction & teaching', preview: '/work/mip/live-desktop.webp' }
+	}))
 ];
 
 try {
@@ -20,8 +19,11 @@ try {
 	await mkdir('static/share', { recursive: true });
 	await page.goto(url('docs/brand/share.html'));
 	await page.evaluate(() => Promise.all([document.fonts.ready, ...Array.from(document.images, img => img.decode())]));
-	await page.locator('#home').screenshot({ path: 'static/social-preview.png' });
-	await page.locator('#workshop').screenshot({ path: 'static/share/ai-training.png' });
+	const paths = { home: 'social-preview', workshop: 'share/ai-training', recruiters: 'social-preview-recruiters' };
+	for (const card of await page.locator('section').all()) {
+		const id = await card.getAttribute('id');
+		await card.screenshot({ path: `static/${paths[id] ?? 'share/' + id}.png` });
+	}
 	if (!process.argv.includes('--cards-only')) await generateRemainingAssets(page);
 } finally {
 	await browser.close();

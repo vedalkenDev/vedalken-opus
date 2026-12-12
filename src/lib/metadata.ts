@@ -7,21 +7,28 @@ export function metadataFor(pathname: string) {
 	const path = pathname === '/' ? '/' : pathname.replace(/\/+$/, '');
 	const pages: Record<string, { title: string; description: string; image?: string }> = {
 		'/': { title: 'Luqmaan Sayed · Web Designer & Developer', description: homeDescription },
-		'/work/earlier': { title: 'Earlier websites · Luqmaan Sayed', description: 'A selection of retail, wholesale and industrial websites.' },
-		'/work': { title: 'Work · Luqmaan Sayed', description: 'Selected websites, products and tools designed and built by Luqmaan Sayed.' },
+		'/work/earlier': { title: 'Earlier websites · Luqmaan Sayed', description: 'A selection of retail, wholesale and industrial websites.', image: '/share/earlier.png' },
+		'/work': { title: 'Work · Luqmaan Sayed', description: 'Selected websites, products and tools designed and built by Luqmaan Sayed.', image: '/share/work.png' },
 		'/studio': { title: 'Studio practice · Luqmaan Sayed', description: 'How I review design work, teach designers and build internal tools.', image: '/share/studio.png' },
 		'/404': { title: 'Page missing · Cosmic Archive', description: 'Return to Luqmaan Sayed’s work.' },
-		'/about': { title: 'About · Luqmaan Sayed', description: 'Luqmaan Sayed is a web designer and developer in Durban, working across design, development and AI systems.' },
-		'/shelf': { title: 'My library · Luqmaan Sayed', description: 'A personal library of books collected by Luqmaan Sayed.' },
+		'/about': { title: 'About · Luqmaan Sayed', description: 'Luqmaan Sayed is a web designer and developer in Durban, working across design, development and AI systems.', image: '/share/about.png' },
+		'/shelf': { title: 'My library · Luqmaan Sayed', description: 'A personal library of books collected by Luqmaan Sayed.', image: '/share/shelf.png' },
 		'/work/for-recruiters': { title: 'For recruiters · Luqmaan Sayed', description: 'Figma files, WordPress sites, creative range and CV for UI/UX and brand design roles.', image: '/social-preview-recruiters.png' }
 	};
 	for (const project of selectedWork) pages[`/work/${project.slug}`] = { title: `${project.title} · Luqmaan Sayed`, description: project.summary, image: `/share/${project.slug}.png` };
 	for (const project of additionalWork) if (project.slug) pages[`/work/more/${project.slug}`] = { title: `${project.title} · Luqmaan Sayed`, description: project.summary, image: `/share/${project.slug}.png` };
 	const page = pages[path] ?? pages['/'];
-	const alt = path === '/work/ai-training'
-		? 'AI agents for designers. Two workshop decks, Chatbot to Co-worker and Show & Tell, by Luqmaan Sayed.'
-		: page.image?.startsWith('/share/') ? page.title : 'Luqmaan Sayed, web designer and developer, with a pixel-art space helmet.';
+	const descriptions: Record<string, string> = {
+		'/about': 'About Luqmaan, a web designer and developer in Durban. A star reflects in a space helmet.',
+		'/shelf': 'Bookshelf with the covers of Dune, Dune Messiah and Children of Dune.',
+		'/work': 'Selected work by Luqmaan Sayed, featuring PlanCheck, Toolmac and Cosmic Archive ASCII.',
+		'/work/earlier': 'A gallery of earlier retail, wholesale and industrial websites by Luqmaan Sayed.',
+		'/studio': 'Studio practice. The design concept and finished homepage for MIP Brands.',
+		'/work/for-recruiters': 'Luqmaan Sayed’s CV and design files, with a mockup of the MIP Brands website.',
+		'/work/ai-training': 'AI agents for designers. Two workshop decks, Chatbot to Co-worker and Show & Tell, by Luqmaan Sayed.'
+	};
 	const image = page.image ?? '/social-preview.png';
-	const version = image === '/social-preview.png' || image === '/share/ai-training.png' ? '?v=2' : '';
+	const alt = descriptions[path] ?? (page.image ? page.title : 'Luqmaan Sayed, web designer and developer, with a pixel-art space helmet.');
+	const version = ['/social-preview.png', '/social-preview-recruiters.png', '/share/ai-training.png', '/share/studio.png'].includes(image) ? '?v=2' : '';
 	return { ...page, alt, url: `${origin}${path}`, image: `${origin}${image}${version}` };
 }

@@ -1,6 +1,7 @@
 import { cartCovers, type CartCover } from '#lib/cart-covers.ts';
 
 export type ProjectStill = {
+	subject: string;
 	before: string;
 	after: string;
 	caption: string;
@@ -51,25 +52,21 @@ export const projects: Project[] = [
 		slug: 'ascii-image-generator',
 		title: 'Cosmic Archive ASCII',
 		year: '2026',
-		summary: 'I built a web and desktop tool that previews each effect on your own image before you choose it.',
+		summary: 'I built a print studio around my ASCII generator. Try eight treatments on one image, save a print or turn it into a short loop.',
 		role: 'Design & engineering',
-		result: 'Hover preview fell from 19.4 to 2.0 ms per frame in my benchmark',
-		preview: '/work/ascii-image-generator/cells-80-columns.webp',
+		result: 'Prints up to 2,400 px, silent clips and editable project files',
+		preview: '/work/ascii-image-generator/riso.webp',
+		liveLabel: 'Open the studio',
 		cover: cartCovers['ascii-image-generator'],
 		liveUrl: 'https://vedalkendev.github.io/ascii-image-generator/',
 		githubUrl: 'https://github.com/vedalkenDev/ascii-image-generator',
 		stills: [
 			{
+				subject: 'Eagle Nebula',
 				before: '/work/ascii-image-generator/before-eagle.webp',
 				after: '/carts/ascii-image-generator.webp',
 				caption:
-					'Pinterest pin of a Pixabay Eagle Nebula still, then Visor in the generator.'
-			},
-			{
-				before: '/work/ascii-image-generator/before-seahorse.webp',
-				after: '/work/ascii-image-generator/after-seahorse.webp',
-				caption:
-					'Pinterest pin of NASA APOD 2014 Nov 30 (Seahorse of the LMC), then Visor in the generator.'
+					'Eagle Nebula, from a Pixabay photograph shared on Pinterest. The right image uses the original Visor treatment.'
 			}
 		]
 	}
@@ -139,5 +136,5 @@ export const selectedWork = [
 		summary: 'I taught two sessions on AI agents. For the second, the designers brought back what they’d built and showed us where it broke.',
 		preview: '/work/ai-training/show-and-tell.webp'
 	},
-	{ ...getProject('ascii-image-generator')!, discipline: 'Creative coding', plate: 'Cells', width: 1280, height: 900, alternate: { label: 'Characters', src: '/work/ascii-image-generator/chars-80-columns.webp' } }
+	{ ...getProject('ascii-image-generator')!, discipline: 'Creative coding', plate: 'Riso', width: 1440, height: 960, alternate: { label: 'Proofs', src: '/work/ascii-image-generator/proofs.webp' } }
 ];

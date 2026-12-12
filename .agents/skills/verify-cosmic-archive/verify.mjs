@@ -291,7 +291,7 @@ async function work(p, shot) {
 async function inspection(p, shot) {
 	const activate = el => width < 700 ? el.tap() : el.press('Enter');
 	const projects = [
-		['plancheck', 'Report'], ['toolmac', 'Mobile'], ['ai-training', 'Session 2'], ['ascii-image-generator', 'Cells']
+		['plancheck', 'Report'], ['toolmac', 'Mobile'], ['ai-training', 'Session 2'], ['ascii-image-generator', 'Press']
 	];
 	for (const [slug, alternate] of projects) {
 		const artwork = p.locator('#feature-' + slug + ' .art');
@@ -329,6 +329,15 @@ async function inspection(p, shot) {
 		else await p.keyboard.press('Escape');
 		await expanded.waitFor({ state: 'hidden' });
 		if (slug === 'ascii-image-generator') {
+			await activate(button(inline, 'Motion'));
+			await inline.locator('.board img').evaluate(img => img.decode());
+			await shot('motion-controls');
+			const clip = p.locator('article video');
+			await clip.scrollIntoViewIfNeeded();
+			await clip.evaluate(video => video.play());
+			await p.waitForFunction(() => document.querySelector('article video').currentTime > .15);
+			await clip.evaluate(video => video.pause());
+			await shot('motion-clip');
 			const slider = p.getByRole('slider', { name: 'Show original photo' });
 			await slider.press('End');
 			assert.equal(await slider.inputValue(), '100');

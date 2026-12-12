@@ -6,7 +6,7 @@
 		plancheck: 'A pre-submission checklist for South African architects.',
 		toolmac: 'One catalogue for trade buyers and people shopping for their first drill.',
 		'ai-training': 'Two workshops and a working starter kit for the design team.',
-		'ascii-image-generator': 'An image editor that draws with type.'
+		'ascii-image-generator': 'A browser studio for type, print and motion.'
 	};
 	const item = $derived(selectedWork.find(entry => entry.slug === slug)!);
 </script>

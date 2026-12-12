@@ -12,7 +12,7 @@
 	const chapters: Record<string, string[][]> = {
 		plancheck: [['testing', 'Testing with architects'], ['report', 'The report'], ['outcome', 'Beta results']],
 		toolmac: [['layout', 'Layout'], ['navigation', 'Store navigation'], ['outcome', 'Load time']],
-		'ascii-image-generator': [['workflow', 'Workflow'], ['engineering', 'Benchmarks'], ['examples', 'Before & after']]
+		'ascii-image-generator': [['workflow', 'Editor'], ['print', 'Print Studio'], ['motion', 'Motion'], ['engineering', 'Benchmarks'], ['examples', 'Before & after']]
 	};
 	const next = $derived(selectedWork[position + 1]);
 </script>
@@ -21,7 +21,7 @@
 <p class="overview">{project.summary}</p>
 <dl class="credit">
 	<div><dt>My role</dt><dd>{project.role}</dd></div>
-	<div><dt>{project.slug === 'plancheck' ? 'Status' : 'Performance'}</dt><dd>{project.result}</dd></div>
+	<div><dt>{project.slug === 'plancheck' ? 'Status' : project.slug === 'ascii-image-generator' ? 'Output' : 'Performance'}</dt><dd>{project.result}</dd></div>
 </dl>
 {#if project.liveUrl || project.githubUrl}
 	<p class="links">
@@ -52,13 +52,12 @@
 {/if}
 
 {#if project.stills?.length}
-	<section id="examples" class="stills" aria-label="Before and after">
-		{#each project.stills as shot, i}
-			{@const subject = i === 0 ? "Eagle Nebula" : "Seahorse of the Large Magellanic Cloud"}
+	<section class="stills" aria-label="Before and after">
+		{#each project.stills as shot}
 			<figure>
 				<div class="pair">
-					<img src={shot.before} alt="Original photograph of the {subject}" loading="lazy" decoding="async" />
-					<img src={shot.after} alt="{subject} rendered as a grid of coloured glyphs in the Visor palette" loading="lazy" decoding="async" />
+					<img src={shot.before} alt="Original photograph of the {shot.subject}" loading="lazy" decoding="async" />
+					<img src={shot.after} alt="{shot.subject} rendered as a grid of coloured glyphs in the Visor palette" loading="lazy" decoding="async" />
 				</div>
 				<figcaption>{shot.caption}</figcaption>
 			</figure>
@@ -75,7 +74,7 @@
 	.chapters { display: flex; flex-wrap: wrap; column-gap: 1.25rem; border-block: 1px solid var(--line); margin-bottom: 1.5rem; }
 	.chapters a { display: inline-flex; align-items: center; font: .8rem var(--mono); min-height: 44px; }
 	.chapters a::before { content: '↓'; margin-right: .4rem; }
-	:global(main > article > [id]), #examples { scroll-margin-top: 2rem; }
+	:global(main > article > [id]) { scroll-margin-top: 2rem; }
 	:global(main > article > :target) { color: var(--accent); }
 	@media (prefers-reduced-motion: no-preference) {
 		:global(main > article > :target) { animation: locate 500ms ease-out; }

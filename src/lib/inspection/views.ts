@@ -103,27 +103,39 @@ export const views: Record<string, View[]> = {
 	],
 	'ascii-image-generator': [
 		{
-			label: 'Chars',
-			file: 'chars-80-columns.webp',
-			alt: 'Visor rendered in rows of text glyphs, with a pattern picker and tuning controls on the right.',
-			width: 1280, height: 900,
-			columns: [1.2, 74, 76, 99], rows: [18, 43, 64, 82],
+			label: 'Proofs',
+			file: 'proofs.webp',
+			alt: 'A ringed planet beside eight proofs of the same image, from full colour to stippled dots.',
+			width: 1440, height: 960,
+			columns: [1.7, 74, 75.5, 87.5], rows: [6.5, 29.5, 83.5, 94],
 			notes: [
-				[48, 49, 'Fit the glyph to the cell', 'At 80 columns the character grid uses 25 rows. Each mark stretches to its cell, so the image reaches the same right edge as the square version in Cells.'],
-				[78, 35, 'Preview the actual marks', 'The pattern picker renders the same characters as the canvas. Look at the wide Scan strip to see the glyphs fill the entire row.'],
-				[79, 70, 'Keep tuning optional', 'The column slider stays visible. Less common adjustments collapse into “Show tuning”, leaving the export formats within reach below.']
+				[83, 51, 'Compare the same detail', 'Look at the rings in Terminal and Amber CRT. Each proof uses the open image, so you can judge how much of that fine line survives.'],
+				[83, 22, 'Hold one choice steady', 'Lock the palette before generating variations and all six studies keep your colours. I wanted to change the texture without losing a colour combination I liked.'],
+				[41, 44, 'Keep one proof large', 'Choosing a thumbnail updates this print and the editor. You can go back to adjust a single value without rebuilding the effect.']
 			]
 		},
 		{
-			label: 'Cells',
-			file: 'cells-80-columns.webp',
-			alt: 'Visor rendered in square cells at 80 columns, with seven matching pattern previews.',
-			width: 1280, height: 900,
-			columns: [1.2, 74, 76, 99], rows: [18, 43, 64, 82],
+			label: 'Press',
+			file: 'riso.webp',
+			alt: 'Riso turns the planet and rings into a coral and violet print with a visible dot pattern.',
+			width: 1440, height: 960,
+			columns: [1.7, 74, 75.5, 99], rows: [6.5, 17.5, 44, 54, 94],
 			notes: [
-				[48, 49, 'Double the row count', 'The square version fits 50 rows into the same height as 25 rows of characters. Switch between the two views to compare the edges of the preview.'],
-				[78, 35, 'Compare patterns on the same image', 'Each thumbnail uses the loaded gradient. Visor breaks it into squares at the top, while Hatch cuts diagonal lines through the same colours.'],
-				[78, 56, 'Separate mark from colour', 'The outlined Cells button sits above a separate row of palette swatches. Spectrum stays selected as the mark changes.']
+				[36, 48, 'Start with the source', 'Riso works from the original image. Switching back to Editor brings back the ASCII treatment you were working on.'],
+				[86, 29, 'Compare five presses', 'I kept the same crop when switching between Photocopy, Riso, Dot matrix, Thermal and Teletext. Watch what happens to the shadow on the right of the planet.'],
+				[86, 51, 'Let the photograph through', 'Keep original lets you preserve the centre or edges of the photo. The soft mask can move with the subject off centre.']
+			]
+		},
+		{
+			label: 'Motion',
+			file: 'motion.webp',
+			alt: 'The phone layout gives the Riso preview most of the screen, with playback and two collapsed menus beneath it.',
+			width: 390, height: 844,
+			columns: [3, 68, 97], rows: [12, 75, 84, 90, 95],
+			notes: [
+				[39, 45, 'Leave room for the picture', 'On a phone I collapsed the source and export settings so the preview stays in view while you try a movement.'],
+				[31, 80, 'Pair movement with playback', 'Choose Exposure wave and press Play beside it. You can see the light change across a single still before exporting anything.'],
+				[77, 92, 'Set expectations before export', 'The closed export row shows the duration and tells you the clip is silent. Open it to choose a format.']
 			]
 		}
 	]

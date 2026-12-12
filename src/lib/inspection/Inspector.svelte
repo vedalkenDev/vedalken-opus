@@ -21,7 +21,7 @@
 		plancheck: 'Type hierarchy · Bright task names sit above quieter references. The longer instruction gets its own line.',
 		toolmac: 'Type hierarchy · Oversized offers compete for attention, so the compact navigation stays on one dark band.',
 		'ai-training': 'Type hierarchy · Compare the small file labels in the kit with the large titles designed to read across a room.',
-		'ascii-image-generator': 'Type hierarchy · Fixed-width marks build the picture. Small interface labels stay separate in the settings rail.'
+		'ascii-image-generator': 'Type hierarchy · The active tab and the export button use amber. Smaller labels describe the proof, its dimensions and the controls.'
 	};
 
 	async function centre() {

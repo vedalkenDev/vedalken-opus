@@ -155,14 +155,14 @@ export const BOSSES: Record<BossId, Design> = {
 		}
 	},
 	leviathan: {
-		name: 'Nacre Leviathan', lesson: 'Only the head can be killed. The coils get in the way.', at: { x: 120, y: 80 },
+		name: 'Nacre Leviathan', lesson: 'Only the head can be killed. The coils get in the way.', at: { x: 120, y: 112 + Math.sin(1) * 66 },
 		build: () => [part('head', 13, 250, { vital: true }), ...Array.from({ length: 9 }, () => part('coil', 9, 14))],
 		step(g, b) {
 			b.angle += STEP * [0.62, 0.78, 0.95][b.phase - 1];
 			b.x = 120 + Math.sin(b.angle * 1.1) * 88;
 			b.y = 112 + Math.sin(b.angle * 1.73 + 1) * 66;
 			const last = b.trail[b.trail.length - 1] ?? { x: b.x, y: b.y };
-			if (Math.hypot(b.x - last.x, b.y - last.y) > 3) b.trail.push({ x: b.x, y: b.y });
+			if (!b.trail.length || Math.hypot(b.x - last.x, b.y - last.y) > 3) b.trail.push({ x: b.x, y: b.y });
 			if (b.trail.length > 60) b.trail.shift();
 			const head = find(b, 'head');
 			if (head) { put(head, b.x, b.y); head.angle = Math.atan2(b.y - last.y, b.x - last.x); }

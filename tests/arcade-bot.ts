@@ -221,4 +221,3 @@ export function flyMission(setup: Setup, limit = 240): Flight {
 	}
 	return { game, outcome: game.stage.kind === 'ended' ? game.stage.outcome : 'stuck', time, legs, why };
 }
-

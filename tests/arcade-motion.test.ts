@@ -1,129 +1,130 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-// The simulation loads before the renderer, as it does in the app; planets and sim import each other.
-import '../src/lib/arcade/sim.ts';
-import { breath, enemyFrame, hullPainter, idleFrame } from '../src/lib/arcade/render.ts';
-import type { Enemy, EnemyKind, EnemyMotion } from '../src/lib/arcade/sim.ts';
-import { DRONE, WISP, WARDEN, COMET, MOTH, PRISM, FRY, type Sheet } from '../src/lib/arcade/art.ts';
-import { SHIP_IDS } from '../src/lib/arcade/ships.ts';
+import { createGame, stepGame } from '../src/lib/arcade/sim.ts';
+import { IDLE, stepShip, stepShots, struck, type Input } from '../src/lib/arcade/pilot.ts';
+import { SHIP_IDS, type ShipId } from '../src/lib/arcade/ships.ts';
+import { FOE_ART, MODULE_ART, SHIP_ART } from '../src/lib/arcade/sprites.ts';
+import { sky } from '../src/lib/arcade/skies.ts';
+import { PALETTE } from '../src/lib/arcade/pixel.ts';
+import { CAMPAIGN_IDS } from '../src/lib/arcade/campaigns.ts';
+import { H, W, CEILING, FLOOR, fire } from '../src/lib/arcade/world.ts';
+import { hatch } from '../src/lib/arcade/foes.ts';
 
-const SHEETS: Record<EnemyKind, Sheet> = { drone: DRONE, wisp: WISP, warden: WARDEN, comet: COMET, moth: MOTH, prism: PRISM, fry: FRY };
-const KINDS = Object.keys(SHEETS) as EnemyKind[];
-const TIMES = Array.from({ length: 400 }, (_, i) => i * 0.037);
-
-const formation: EnemyMotion = { kind: 'formation' };
-const path = { a: { x: 0, y: 0 }, b: { x: 0, y: 0 }, c: { x: 0, y: 0 }, d: { x: 0, y: 0 }, dur: 1 };
-const diving: EnemyMotion = { kind: 'diving', path, t: 0, shots: 0, nextShot: 0, speed: 1 };
-const poised: EnemyMotion = { kind: 'poised', t: 0, shots: 0, speed: 1, targetX: 0 };
-
-function foe(kind: EnemyKind, id: number, motion: EnemyMotion = formation): Enemy {
-	const core = { id, hp: 1, slot: null, x: 0, y: 0, flash: 0, motion };
-	if (kind === 'moth') return { ...core, kind, dodge: { kind: 'ready' } };
-	if (kind === 'prism') return { ...core, kind, ward: { kind: 'open', t: 1 } };
-	return { ...core, kind };
+function game(ship: ShipId = 'basic') {
+	const g = createGame({ mission: { kind: 'single', campaign: 'salvage', wave: 0 }, ship, seed: 8, pool: [] });
+	g.stage = { kind: 'play', t: 0 };
+	g.ship.safe = 0;
+	return g;
 }
 
-test('reduced motion holds every critter on its first open frame', () => {
-	for (const kind of KINDS)
-		for (const t of TIMES) {
-			assert.equal(idleFrame(kind, 7, t, true), 0);
-			assert.equal(enemyFrame(foe(kind, 7), t, true), 0);
-		}
+function move(input: Partial<Input>, frames: number, ship: ShipId = 'basic') {
+	const g = game(ship);
+	for (let i = 0; i < frames; i++) stepShip(g, { ...IDLE, ...input });
+	return g;
+}
+
+test('diagonal movement is normalized and the pilot stays in the arena', () => {
+	const straight = move({ y: -1 }, 15).ship;
+	const diagonal = move({ x: 1, y: -1 }, 15).ship;
+	const origin = game().ship;
+	assert(Math.abs(origin.y - straight.y - Math.hypot(diagonal.x - origin.x, diagonal.y - origin.y)) < 0.01);
+	assert.equal(move({ y: -1 }, 300).ship.y, CEILING);
+	assert.equal(move({ y: 1 }, 300).ship.y, FLOOR);
+	assert(move({ x: 1 }, 300).ship.x < W);
+	assert(move({ x: -1 }, 300).ship.x > 0);
 });
 
-test('idle frames are deterministic and stay inside each sheet', () => {
-	for (const kind of KINDS)
-		for (const t of TIMES)
-			for (const motion of [formation, diving, poised]) {
-				const e = foe(kind, 3, motion);
-				const frame = enemyFrame(e, t, false);
-				assert.equal(frame, enemyFrame(e, t, false));
-				assert.ok(frame >= 0 && frame < SHEETS[kind].length, `${kind} frame ${frame}`);
-			}
+test('dragging to a point takes time and does not overshoot', () => {
+	const to = { x: 210, y: 190 };
+	const a = move({ to }, 1).ship;
+	assert(a.x > 120 && a.x < 130 && a.y < 278);
+	const b = move({ to }, 90).ship;
+	assert.deepEqual({ x: b.x, y: b.y }, to);
 });
 
-test('a formation never idles in unison, and each critter keeps cycling', () => {
-	const ids = [1, 2, 3, 4, 5, 6, 7, 8];
-	for (const kind of KINDS) {
-		if (kind === 'prism') continue;
-		for (const t of TIMES) {
-			const frames = new Set(ids.map((id) => idleFrame(kind, id, t, false)));
-			assert.equal(frames.size, 2, `${kind} at ${t.toFixed(2)}s moved as one`);
-		}
+test('swift trades fire cadence for speed, heavy trades speed for damage', () => {
+	const input = { y: -1, fire: true };
+	const basic = move(input, 80);
+	const fast = move(input, 80, 'swift');
+	const heavy = move(input, 80, 'heavy');
+	assert(fast.ship.y < basic.ship.y && basic.ship.y < heavy.ship.y);
+	assert(move({ fire: true }, 180, 'swift').ship.volley < move({ fire: true }, 180).ship.volley);
+	assert(heavy.shots[0].damage > basic.shots[0].damage);
+});
+
+test('respawn grants temporary invulnerability and a shield takes one hit', () => {
+	const g = game();
+	g.ship.shield = 1;
+	struck(g);
+	assert.equal(g.lives, 3);
+	assert.equal(g.ship.shield, 0);
+	struck(g);
+	assert.equal(g.lives, 3);
+	for (let i = 0; i < 100; i++) stepShip(g, IDLE);
+	struck(g);
+	assert.equal(g.lives, 2);
+	assert(g.ship.gone > 0);
+	for (let i = 0; i < 90; i++) stepShip(g, IDLE);
+	assert.equal(g.ship.gone, 0);
+	struck(g);
+	assert.equal(g.lives, 2);
+});
+
+for (const id of SHIP_IDS) test(id + ' spends a full charge once on its own special', () => {
+	const g = game(id);
+	const { x, y } = g.ship;
+	const press = { ...IDLE, special: true, fire: true };
+	g.ship.charge = 0.99;
+	stepShip(g, press);
+	assert.equal(g.ship.special, 0);
+	g.ship.cool = 0;
+	g.shots = [];
+	g.ship.charge = 1;
+	fire(g, x, y - 20, Math.PI / 2, 40);
+	stepShip(g, press);
+	assert.equal(g.ship.charge, 0);
+	assert(g.ship.special > 0);
+	switch (id) {
+		case 'basic': assert.equal(g.bolts.length, 0); break;
+		case 'heavy': assert.equal(g.bolts.length, 0); assert(g.shots.some(s => s.look === 'side')); break;
+		case 'twin': assert.equal(g.shots.length, 4); break;
+		case 'swift': assert(g.ship.y < y - 5); assert.equal(g.shots.length, 0); break;
+		case 'dodger': assert.deepEqual(g.ship.decoy, { x, y }); assert(g.ship.safe > 2); break;
 	}
-	for (const kind of KINDS) assert.equal(new Set(TIMES.map((t) => idleFrame(kind, 4, t, false))).size, 2, kind);
-	// A prism's crown glints now and then rather than blinking on the beat.
-	const glints = TIMES.filter((t) => idleFrame('prism', 4, t, false) === 1).length / TIMES.length;
-	assert.ok(glints > 0.08 && glints < 0.25, `prism glints ${glints}`);
+	stepShip(g, press);
+	assert.equal(g.events.filter(e => e.kind === 'special').length, 1);
 });
 
-test('attack tells hold their silhouette whatever the idle is doing', () => {
-	for (const t of TIMES) {
-		for (const kind of KINDS) assert.equal(enemyFrame(foe(kind, 9, diving), t, false), 1, `${kind} dive`);
-		assert.equal(enemyFrame(foe('comet', 9, poised), t, false), 2);
-		assert.equal(enemyFrame({ ...foe('moth', 9), kind: 'moth', dodge: { kind: 'resting', t: 1 } }, t, false), 2);
-		assert.equal(enemyFrame({ ...foe('prism', 9), kind: 'prism', ward: { kind: 'warning', t: 1 } }, t, false), 2);
-		assert.equal(enemyFrame({ ...foe('prism', 9, diving), kind: 'prism', ward: { kind: 'shut', t: 1 } }, t, false), 3);
-	}
+test('piercing shots pass through their first target without damaging it twice', () => {
+	const g = game();
+	g.mods.pierce = 1;
+	const a = hatch(g, 'gunner', { x: 120, y: 230 }, { k: 'hold' });
+	const b = hatch(g, 'gunner', { x: 120, y: 195 }, { k: 'hold' });
+	stepShip(g, { ...IDLE, fire: true });
+	for (let i = 0; i < 20; i++) stepShots(g);
+	assert.equal(a.hp, a.max - 1);
+	assert.equal(b.hp, b.max - 1);
+	assert.equal(g.shots.length, 0);
 });
 
-test('engine breath eases between bounds without snapping', () => {
-	let previous = breath(0, 4);
-	for (let t = 0; t < 6; t += 1 / 120) {
-		const b = breath(t, 4);
-		assert.ok(b >= 0 && b <= 1);
-		assert.ok(Math.abs(b - previous) < 0.1, `jump at ${t.toFixed(3)}s`);
-		previous = b;
-	}
-});
-
-type Mark = { glyph: string; x: number; y: number; alpha: number };
-
-/** A canvas that records each glyph a painter sets, and the bake canvases it asks for. */
-function canvas(marks: Mark[]) {
-	const ctx = {
-		font: '',
-		fillStyle: '',
-		globalAlpha: 1,
-		textAlign: '',
-		textBaseline: '',
-		scale() {},
-		setTransform() {},
-		translate() {},
-		save() {},
-		restore() {},
-		clearRect() {},
-		drawImage() {},
-		measureText: () => ({ actualBoundingBoxLeft: 1, actualBoundingBoxRight: 1, actualBoundingBoxAscent: 1, actualBoundingBoxDescent: 1 }),
-		fillText(glyph: string, x: number, y: number) {
-			marks.push({ glyph, x, y, alpha: ctx.globalAlpha });
-		}
+test('a replay with the same seed and steering reaches the same visible state', () => {
+	const replay = () => {
+		const g = game();
+		for (let i = 0; i < 600; i++) stepGame(g, { ...IDLE, x: i % 120 < 60 ? 1 : -1, fire: true });
+		return g;
 	};
-	return { width: 0, height: 0, getContext: () => ctx } as unknown as HTMLCanvasElement;
-}
+	const g = replay();
+	assert(g.score > 0);
+	assert.deepEqual(replay(), g);
+});
 
-test('the hangar portrait breathes, holds still under reduced motion, and keeps its plume on canvas', () => {
-	const offscreen: Mark[] = [];
-	(globalThis as { document?: unknown }).document = { createElement: () => canvas(offscreen) };
-	for (const id of SHIP_IDS) {
-		const marks: Mark[] = [];
-		const target = canvas(marks);
-		const paint = hullPainter(target);
-		assert.ok(paint);
-		const take = (t: number, reduced: boolean) => {
-			marks.length = 0;
-			paint(id, t, reduced);
-			return marks.map((m) => ({ ...m }));
-		};
-		assert.deepEqual(take(0.3, true), take(2.9, true), `${id} is still under reduced motion`);
-		assert.notDeepEqual(take(0.3, false), take(0.9, false), `${id} breathes`);
-		const size = target.width / 7;
-		for (const t of TIMES) {
-			for (const m of take(t, false).filter((m) => m.glyph === '╵' || m.glyph === '·')) {
-				// A '╵' inks the upper half of its cell; a '·' sits on its centre.
-				const bottom = m.glyph === '╵' ? m.y : m.y + 0.5;
-				assert.ok(bottom <= size && m.alpha <= 0.71, `${id} plume at ${m.y} alpha ${m.alpha}`);
-			}
-		}
+test('all sprites have visible pixels and each sector has a distinct full-size sky', () => {
+	for (const p of [...Object.values(SHIP_ART), ...Object.values(FOE_ART).flat(), ...Object.values(MODULE_ART)]) {
+		assert.equal(p.data.length, p.w * p.h);
+		assert(p.data.some(i => i >= 2));
+		assert(p.data.every(i => i < PALETTE.length));
 	}
+	const skies = CAMPAIGN_IDS.map(id => sky(id));
+	assert(skies.every(p => p.w === W && p.h === H));
+	assert.equal(new Set(skies.map(p => Buffer.from(p.data).toString('base64'))).size, 10);
 });

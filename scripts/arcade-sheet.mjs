@@ -2,8 +2,10 @@
 import { writeFileSync } from 'node:fs';
 import { deflateSync, crc32 } from 'node:zlib';
 import { PALETTE } from '../src/lib/arcade/pixel.ts';
-import * as sprites from '../src/lib/arcade/sprites.ts';
+import * as cast from '../src/lib/arcade/sprites.ts';
+import * as bosses from '../src/lib/arcade/boss-art.ts';
 
+const sprites = { ...cast, ...bosses };
 const [out = 'sheet.png', scaleArg = '4', only] = process.argv.slice(2);
 const scale = Number(scaleArg);
 const isPix = (v) => v && v.data instanceof Uint8Array;

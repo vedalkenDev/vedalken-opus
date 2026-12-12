@@ -281,4 +281,3 @@ export function mastered(g: Game): boolean {
 		default: return g.tally.time <= g.wave.par;
 	}
 }
-

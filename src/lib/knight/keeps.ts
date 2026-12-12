@@ -1,45 +1,18 @@
 /**
- * Cosmic Knight's six stages, authored as 20 by 12 tile screens laid out on a grid.
+ * The six keeps that close each sector, authored as 20 by 12 tile screens laid out on a grid.
  *
  * Screens are arranged in a world grid. Their solid borders, openings and equipment
  * determine which neighboring chambers the player can enter.
  */
-import { T, TILE, type TileCode } from './physics.ts';
+import { chart, type BossId, type EnemyKind, type Legend, type Level, type Theme, type UpgradeId } from './atlas.ts';
+import { TILE } from './physics.ts';
 
-export const SCREEN_W = 20;
-export const SCREEN_H = 12;
+const SCREEN_W = 20;
+const SCREEN_H = 12;
 
 export type RelicId = 'plunge' | 'grip' | 'arc' | 'thrust' | 'astral';
-export type UpgradeId =
-	| 'heart-1'
-	| 'heart-2'
-	| 'heart-3'
-	| 'heart-4'
-	| 'heart-5'
-	| 'cell-1'
-	| 'cell-2'
-	| 'sigil-1'
-	| 'sigil-2'
-	| 'sigil-3';
-export type EnemyKind =
-	| 'sentry'
-	| 'gargoyle'
-	| 'turret'
-	| 'crawler'
-	| 'wisp'
-	| 'phantom'
-	| 'golem'
-	| 'spark'
-	| 'spitter'
-	| 'moth'
-	| 'stalker'
-	| 'duelist'
-	| 'sentinel';
-export type Theme = 'ramparts' | 'catacombs' | 'foundry' | 'gardens' | 'citadel' | 'throne';
 
-type EnemySpec = { kind: EnemyKind; face?: 1 | -1; vertical?: boolean };
-
-export type StageDef = {
+export type KeepDef = {
 	theme: Theme;
 	name: string;
 	/** One line under the title card. */
@@ -48,10 +21,9 @@ export type StageDef = {
 	relic: RelicId | null;
 	/** What fills grid cells with no screen: open sky or rock. */
 	fill: '.' | '#';
-	dark?: boolean;
 	grid: string[];
 	screens: Record<string, string[]>;
-	enemies: Record<string, EnemySpec>;
+	enemies: Legend;
 	/** Hidden upgrades, matched to the stage's U marks from left to right. */
 	upgrades: UpgradeId[];
 	/** Arena waves, spawned in turn at the ! marks. */
@@ -96,7 +68,7 @@ function chamber(roof: number, cuts: readonly [number, number, string][], runs: 
 	return rows.map(r => r.join(''));
 }
 
-const RAMPARTS: StageDef = {
+const RAMPARTS: KeepDef = {
 	theme: 'ramparts',
 	name: 'Shattered Ramparts',
 	tagline: 'The outer walls, under a ringed dusk.',
@@ -218,13 +190,12 @@ const RAMPARTS: StageDef = {
 	}
 };
 
-const CATACOMBS: StageDef = {
+const CATACOMBS: KeepDef = {
 	theme: 'catacombs',
 	name: 'Neon Catacombs',
 	tagline: 'Down through the drowned crypts. Strike the lamps.',
 	relic: 'grip',
 	fill: '#',
-	dark: true,
 	grid: ['AB....', '.CDJ..', '..EF..', '...GHNOPQI'],
 	enemies: { '1': { kind: 'crawler' }, '2': { kind: 'wisp' }, '3': { kind: 'phantom' } },
 	upgrades: ['cell-1', 'heart-2'],
@@ -351,7 +322,7 @@ const CATACOMBS: StageDef = {
 	}
 };
 
-const FOUNDRY: StageDef = {
+const FOUNDRY: KeepDef = {
 	theme: 'foundry',
 	name: 'Reactor Foundry',
 	tagline: 'Climb the forge shafts. Mind the steam.',
@@ -477,7 +448,7 @@ const FOUNDRY: StageDef = {
 	}
 };
 
-const GARDENS: StageDef = {
+const GARDENS: KeepDef = {
 	theme: 'gardens',
 	name: 'Orbital Gardens',
 	tagline: 'Seed domes adrift in thin gravity.',
@@ -604,7 +575,7 @@ const GARDENS: StageDef = {
 	}
 };
 
-const CITADEL: StageDef = {
+const CITADEL: KeepDef = {
 	theme: 'citadel',
 	name: 'Eclipse Citadel',
 	tagline: 'Every dash turns the eclipse.',
@@ -727,7 +698,7 @@ const CITADEL: StageDef = {
 	}
 };
 
-const THRONE: StageDef = {
+const THRONE: KeepDef = {
 	theme: 'throne',
 	name: 'The Astral Throne',
 	tagline: 'The King waits beyond the last door.',
@@ -762,160 +733,44 @@ const THRONE: StageDef = {
 	}
 };
 
-export const STAGES: readonly StageDef[] = [RAMPARTS, CATACOMBS, FOUNDRY, GARDENS, CITADEL, THRONE];
-export const STAGE_COUNT = STAGES.length;
-export const BOSS_STAGE = STAGES.length - 1;
+export const KEEPS: readonly KeepDef[] = [RAMPARTS, CATACOMBS, FOUNDRY, GARDENS, CITADEL, THRONE];
+export const LAST_KEEP = KEEPS.length - 1;
 
-export type Point = { x: number; y: number };
-export type Spawn = Point & { kind: EnemyKind; face: 1 | -1; vertical: boolean };
-export type Gate = { col: number; rows: number[] };
-export type Arena = {
-	left: Gate;
-	right: Gate;
-	/** Pixel span between the gates. */
-	x0: number;
-	x1: number;
-	spawns: Point[];
-	waves: EnemyKind[][];
-};
+/** The warden of each keep, and the part of a screen it guards. The king fights in the arena instead. */
+const WARDENS: readonly { boss: BossId; lair: { screen: string; row: number; left: number; right: number } | null }[] = [
+	{ boss: 'marshal', lair: { screen: 'I', row: 9, left: 1, right: 19 } },
+	{ boss: 'vesper', lair: { screen: 'E', row: 9, left: 2, right: 18 } },
+	{ boss: 'kiln', lair: { screen: 'F', row: 7, left: 1, right: 18 } },
+	{ boss: 'orchid', lair: { screen: 'K', row: 9, left: 1, right: 19 } },
+	{ boss: 'castellan', lair: { screen: 'C', row: 9, left: 2, right: 18 } },
+	{ boss: 'king', lair: null }
+];
+export const wardenOf = (index: number): BossId => WARDENS[index].boss;
 
-export type Level = {
-	index: number;
-	stage: StageDef;
-	w: number;
-	h: number;
-	tiles: Uint8Array;
-	start: Point;
-	/** Feet positions, x at the tile's middle. */
-	beacons: Point[];
-	exit: Point | null;
-	spawns: Spawn[];
-	shards: Point[];
-	tonics: Point[];
-	upgrades: (Point & { id: UpgradeId })[];
-	lamps: Point[];
-	vents: Point[];
-	arena: Arena | null;
-	boss: Point | null;
-};
-
-const TILE_CHARS: Record<string, TileCode> = {
-	'.': T.EMPTY,
-	'#': T.SOLID,
-	'=': T.ONEWAY,
-	'^': T.SPIKE,
-	'~': T.LAVA,
-	'%': T.CRUMBLE,
-	X: T.BREAK,
-	P: T.PLATE,
-	O: T.POD,
-	o: T.BULB,
-	'|': T.DRAFT,
-	',': T.LOWG,
-	S: T.SUN,
-	M: T.MOON,
-	F: T.FALSE
-};
-
-/** Characters that place a thing and leave open air behind. */
-const MARKS = new Set(['@', 'B', 'E', '*', 'h', 'U', 'L', 'v', '[', ']', '!', 'K']);
-
-/** Parses a stage into tiles and placements. Throws on a malformed screen so tests catch it. */
-export function buildLevel(index: number): Level {
-	const stage = STAGES[index];
-	if (!stage) throw new Error(`No stage ${index}`);
-	const gw = Math.max(...stage.grid.map((row) => row.length));
-	const gh = stage.grid.length;
-	const w = gw * SCREEN_W;
-	const h = gh * SCREEN_H;
-	const tiles = new Uint8Array(w * h).fill(stage.fill === '#' ? T.SOLID : T.EMPTY);
-	const level: Level = {
-		index,
-		stage,
-		w,
-		h,
-		tiles,
-		start: { x: TILE * 2, y: TILE * 9 },
-		beacons: [],
-		exit: null,
-		spawns: [],
-		shards: [],
-		tonics: [],
-		upgrades: [],
-		lamps: [],
-		vents: [],
-		arena: null,
-		boss: null
-	};
-	const ups: Point[] = [];
-	const gates: { col: number; row: number; side: 'left' | 'right' }[] = [];
-	const arenaSpawns: Point[] = [];
-	for (let gy = 0; gy < gh; gy++) {
-		for (let gx = 0; gx < gw; gx++) {
-			const key = stage.grid[gy][gx];
-			if (!key || key === '.') continue;
-			const screen = stage.screens[key];
-			if (!screen) throw new Error(`${stage.name}: no screen ${key}`);
-			if (screen.length !== SCREEN_H) throw new Error(`${stage.name} ${key}: ${screen.length} rows`);
-			screen.forEach((line, row) => {
-				if (line.length !== SCREEN_W) throw new Error(`${stage.name} ${key} row ${row}: ${line.length} columns`);
-				for (let col = 0; col < SCREEN_W; col++) {
-					const ch = line[col];
-					const tx = gx * SCREEN_W + col;
-					const ty = gy * SCREEN_H + row;
-					const at = { x: tx * TILE + TILE / 2, y: (ty + 1) * TILE };
-					const air = line[col - 1] === ',' || line[col + 1] === ',' ? T.LOWG : T.EMPTY;
-					if (ch in TILE_CHARS) {
-						tiles[ty * w + tx] = TILE_CHARS[ch];
-						continue;
-					}
-					tiles[ty * w + tx] = air;
-					const enemy = stage.enemies[ch];
-					if (enemy) {
-						level.spawns.push({ ...at, kind: enemy.kind, face: enemy.face ?? -1, vertical: enemy.vertical ?? false });
-						continue;
-					}
-					if (!MARKS.has(ch)) throw new Error(`${stage.name} ${key}: unknown mark ${ch}`);
-					if (ch === '@') level.start = at;
-					else if (ch === 'B') level.beacons.push(at);
-					else if (ch === 'E') level.exit = at;
-					else if (ch === '*') level.shards.push({ x: at.x, y: at.y - TILE / 2 });
-					else if (ch === 'h') level.tonics.push(at);
-					else if (ch === 'U') ups.push(at);
-					else if (ch === 'L') level.lamps.push({ x: at.x, y: at.y - TILE / 2 });
-					else if (ch === 'v') level.vents.push(at);
-					else if (ch === 'K') level.boss = at;
-					else if (ch === '!') arenaSpawns.push(at);
-					else gates.push({ col: tx, row: ty, side: ch === '[' ? 'left' : 'right' });
-				}
-			});
-		}
-	}
-	ups.sort((a, b) => a.x - b.x || a.y - b.y);
-	if (ups.length !== stage.upgrades.length) throw new Error(`${stage.name}: ${ups.length} U marks for ${stage.upgrades.length} upgrades`);
-	level.upgrades = ups.map((p, i) => ({ ...p, id: stage.upgrades[i] }));
-	level.beacons.sort((a, b) => a.x - b.x);
-	const left = gates.find((g) => g.side === 'left');
-	const right = gates.find((g) => g.side === 'right');
-	if (left) {
-		const gate = (g: { col: number; row: number }): Gate => {
-			const rows: number[] = [];
-			for (let ty = g.row; ty >= 0 && rows.length < 8; ty--) {
-				if (tiles[ty * w + g.col] === T.SOLID) break;
-				rows.push(ty);
-			}
-			return { col: g.col, rows };
-		};
-		level.arena = {
-			left: gate(left),
-			right: right ? gate(right) : { col: w - 1, rows: [] },
-			x0: (left.col + 1) * TILE,
-			x1: right ? right.col * TILE : w * TILE,
-			spawns: arenaSpawns,
-			waves: stage.waves
+export function buildKeep(index: number): Level {
+	const keep = KEEPS[index];
+	const columns = Math.max(...keep.grid.map((row) => row.length));
+	const rows = keep.grid.flatMap((line) =>
+		Array.from({ length: SCREEN_H }, (_, row) =>
+			Array.from({ length: columns }, (_, col) => {
+				const key = line[col] ?? '.';
+				if (key === '.') return keep.fill.repeat(SCREEN_W);
+				const text = keep.screens[key]?.[row];
+				if (text?.length !== SCREEN_W) throw new Error(`${keep.name} ${key} row ${row} is not ${SCREEN_W} columns`);
+				return text;
+			}).join('')
+		)
+	);
+	const level = chart({ theme: keep.theme, rows, legend: keep.enemies, upgrades: keep.upgrades, waves: keep.waves });
+	const lair = WARDENS[index].lair;
+	if (lair) {
+		const row = keep.grid.findIndex((r) => r.includes(lair.screen));
+		const left = keep.grid[row].indexOf(lair.screen) * SCREEN_W;
+		level.lair = {
+			x0: (left + lair.left) * TILE,
+			x1: (left + lair.right) * TILE,
+			floor: (row * SCREEN_H + lair.row) * TILE
 		};
 	}
 	return level;
 }
-
-export const tileIndex = (level: Level, p: Point) => Math.floor((p.y - 1) / TILE) * level.w + Math.floor(p.x / TILE);

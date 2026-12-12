@@ -1,7 +1,14 @@
-import type { Cue } from './sim.ts';
+import type { Cue } from './world.ts';
 
 type Voice = [OscillatorType, number, number, number];
 const effects: Record<Cue, Voice> = {
+	land: ['triangle', 120, 60, 0.06],
+	clang: ['square', 720, 180, 0.08],
+	shard: ['sine', 970, 1680, 0.16],
+	switch: ['square', 440, 880, 0.11],
+	bounce: ['triangle', 196, 744, 0.17],
+	warp: ['sine', 1840, 240, 0.32],
+	blast: ['sawtooth', 110, 32, 0.2],
 	jump: ['triangle', 240, 400, 0.11],
 	slash: ['sawtooth', 410, 72, 0.09],
 	dash: ['triangle', 580, 100, 0.13],

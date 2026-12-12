@@ -1,0 +1,95 @@
+import { harmBoss } from './bosses.ts';
+import { harmFoe } from './foes.ts';
+import { blocks, overlaps, STEP, T, TILE, type Rect } from './physics.ts';
+import { strikeFixtures } from './tasks.ts';
+import { burst, charge, cue, harmCharge, hurt, middle, near, shoot, type Bolt, type World } from './world.ts';
+
+/** Opens every tile of one breakable kind inside the box. A reactor plate takes its whole column with it. */
+export function breakTiles(w: World, box: Rect, code: number) {
+	const t = w.terrain;
+	const x1 = Math.min(t.w - 1, Math.floor((box.x + box.w - 0.01) / TILE));
+	const y1 = Math.min(t.h - 1, Math.floor((box.y + box.h - 0.01) / TILE));
+	for (let y = Math.max(0, Math.floor(box.y / TILE)); y <= y1; y++) {
+		for (let x = Math.max(0, Math.floor(box.x / TILE)); x <= x1; x++) {
+			const i = y * t.w + x;
+			if (t.gone[i] || t.tiles[i] !== code) continue;
+			t.gone[i] = 1;
+			if (code === T.PLATE) {
+				for (const step of [-t.w, t.w]) for (let j = i + step; t.tiles[j] === T.PLATE; j += step) t.gone[j] = 1;
+			}
+			burst(w, { x: x * TILE + 8, y: y * TILE + 8 }, 'stone', 7);
+			cue(w, 'blast');
+		}
+	}
+}
+
+/** What is left when a bomb lands or a mine runs out. */
+function burstOpen(w: World, b: Bolt) {
+	const c = middle(b);
+	if (b.shape === 'bomb') {
+		burst(w, c, 'ember', 14, 'ring');
+		cue(w, 'blast');
+		if (near(c, middle(w.knight), 20)) hurt(w);
+		const ward = charge(w);
+		if (ward && near(c, middle(ward), 24)) harmCharge(w);
+	} else if (b.shape === 'mine') {
+		for (let i = 0; i < 6; i++) {
+			const a = (i * Math.PI) / 3;
+			shoot(w, 'foe', 'spore', c, { vx: Math.cos(a) * 92, vy: Math.sin(a) * 92 }, { life: 0.7 });
+		}
+		cue(w, 'blast');
+	}
+}
+
+function land(w: World, b: Bolt) {
+	const ward = charge(w);
+	if (b.owner === 'foe') {
+		if (overlaps(b, w.knight)) {
+			if (b.shape !== 'bomb') hurt(w);
+			b.life = 0;
+		} else if (ward && overlaps(b, ward)) {
+			if (b.shape !== 'bomb') harmCharge(w);
+			b.life = 0;
+		}
+		return;
+	}
+	const pierces = b.shape === 'arc';
+	if (strikeFixtures(w, b)) b.life = 0;
+	for (const f of w.foes) {
+		if (f.hp <= 0 || b.hits.includes(f.id) || !overlaps(b, f) || (f.kind === 'burrower' && f.phase === 'patrol')) continue;
+		b.hits.push(f.id);
+		harmFoe(w, f, b.damage, { x: b.x - b.vx * STEP * 2, y: b.y }, pierces);
+		if (!pierces) {
+			b.life = 0;
+			return;
+		}
+	}
+	if (w.boss && b.life > 0 && overlaps(b, w.boss)) {
+		harmBoss(w, b.damage, pierces);
+		b.life = 0;
+	}
+}
+
+export function stepBolts(w: World) {
+	// Bursts add bolts as this runs. They start moving on the next step.
+	const count = w.bolts.length;
+	for (let n = 0; n < count; n++) {
+		const b = w.bolts[n];
+		if (b.life <= 0) continue;
+		if (b.spin) {
+			const c = Math.cos(b.spin * STEP);
+			const s = Math.sin(b.spin * STEP);
+			[b.vx, b.vy] = [b.vx * c - b.vy * s, b.vx * s + b.vy * c];
+		}
+		b.vy += b.weight * STEP;
+		b.x += b.vx * STEP;
+		b.y += b.vy * STEP;
+		b.life -= STEP;
+		if (b.shape === 'arc') breakTiles(w, b, T.PLATE);
+		const c = middle(b);
+		if (blocks(w.terrain, Math.floor(c.x / TILE), Math.floor(c.y / TILE))) b.life = 0;
+		else land(w, b);
+		if (b.life <= 0 && b.owner === 'foe') burstOpen(w, b);
+	}
+	w.bolts = w.bolts.filter((b) => b.life > 0);
+}

@@ -250,6 +250,7 @@
 			{#if copyState === 'manual'}<p role="status">Select the email address to copy it manually.</p>{/if}
 			<a href="https://www.linkedin.com/in/ml-sayed">LinkedIn ↗</a>
 			<a href="/work/for-recruiters">CV and design files</a>
+			<a href="https://portfolios.here/luqmaan-sayed">On portfolios.here</a>
 		</aside>
 	</div>
 </section>

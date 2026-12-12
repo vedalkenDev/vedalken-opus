@@ -64,6 +64,23 @@
 	}
 </script>
 
+<svelte:head>
+	<link rel="me" href="https://portfolios.here/luqmaan-sayed" />
+	<script type="application/ld+json">
+		{
+			"@context": "https://schema.org",
+			"@type": "Person",
+			"name": "Luqmaan Sayed",
+			"url": "https://vedalken.dev/",
+			"description": "Web Designer & Developer",
+			"sameAs": [
+				"https://www.linkedin.com/in/ml-sayed",
+				"https://github.com/vedalkenDev"
+			]
+		}
+	</script>
+</svelte:head>
+
 <section class="hero" id="about" aria-labelledby="identity">
 	<div class="intro">
 

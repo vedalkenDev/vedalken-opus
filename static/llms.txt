@@ -1,0 +1,31 @@
+# Luqmaan Sayed
+
+> Web Designer & Developer
+
+I lead web design and development at Cerebro Creative. I'm building PlanCheck with architects who test it on their own drawings.
+
+Durban, ZA. Open to remote work in EMEA.
+
+## Selected work
+
+PlanCheck (Product design)
+I built PlanCheck to catch missing details in building plans. Architects can upload the same PDF they send to council.
+https://vedalken.dev/work/plancheck
+
+Toolmac (E-commerce)
+Some customers asked for a brand. Others just needed a drill. I made room for both in Toolmac's catalogue.
+https://vedalken.dev/work/toolmac
+
+Cerebro Creative (AI systems & training)
+I taught two sessions on AI agents. For the second, the designers brought back what they'd built and showed us where it broke.
+https://vedalken.dev/work/ai-training
+
+Cosmic Archive ASCII (Creative coding)
+I built a print studio around my ASCII generator. Try eight treatments on one image, save a print or turn it into a short loop.
+https://vedalken.dev/work/ascii-image-generator
+
+## Contact
+
+Email: hello@vedalken.dev
+LinkedIn: https://www.linkedin.com/in/ml-sayed
+GitHub: https://github.com/vedalkenDev

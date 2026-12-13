@@ -420,7 +420,7 @@
 		let weatherTimer = 0;
 		const start = performance.now();
 		let revealAt = start - revealEnd * 1000;
-		let onScreen = true;
+		let onScreen = false;
 		let stageW = stage?.clientWidth ?? 0;
 		let fontPx = 8;
 		let lastContext: CanvasRenderingContext2D | undefined;
@@ -892,7 +892,6 @@
 
 		reduce.addEventListener('change', kick);
 
-		draw(performance.now());
 		loadWeather();
 		window.addEventListener('pointermove', move);
 		window.addEventListener('pointerdown', down);

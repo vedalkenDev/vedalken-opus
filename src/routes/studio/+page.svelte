@@ -23,8 +23,8 @@
 				<button aria-pressed={!concept} onclick={() => concept = false}>Live site</button>
 			</div>
 			<div class="proof" class:concept>
-				<img src="/work/mip/live-desktop.webp" alt="MIP homepage with a product photograph beside the catalogue and enquiry buttons" aria-hidden={concept} width="1280" height="800" />
-				<img src="/work/mip/figma-hero.webp" alt="Client’s original homepage concept with packaged goods and placeholder copy" aria-hidden={!concept} width="1440" height="900" />
+				<img src="/work/mip/live-desktop.webp" srcset="/thumbs/live-desktop-768.webp 768w, /work/mip/live-desktop.webp 2560w" sizes="(max-width: 850px) 90vw, min(53vw, 700px)" alt="MIP homepage with a product photograph beside the catalogue and enquiry buttons" aria-hidden={concept} width="1280" height="800" />
+				<img src="/work/mip/figma-hero.webp" srcset="/thumbs/figma-hero-768.webp 768w, /work/mip/figma-hero.webp 1440w" sizes="(max-width: 850px) 90vw, min(53vw, 700px)" alt="Client’s original homepage concept with packaged goods and placeholder copy" aria-hidden={!concept} width="1440" height="900" />
 			</div>
 			<figcaption aria-live="polite">{concept ? 'Client concept with placeholder copy and product imagery.' : 'MIP Brands at launch. The catalogue and enquiry links sit on a solid background.'}</figcaption>
 		</figure>

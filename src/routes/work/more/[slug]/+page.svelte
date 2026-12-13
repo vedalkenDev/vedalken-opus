@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { thumbnailSet } from '#lib/work-images.ts';
 	import type { PageProps } from './$types';
 	let { data }: PageProps = $props();
 	const project = $derived(data.project);
@@ -19,7 +20,7 @@
 	</dl>
 {/if}
 <figure>
-	<img src={project.image} alt="{project.title} website homepage" width="1280" height="800" />
+	<img src={project.image} srcset={thumbnailSet(project.image, 2560)} sizes="min(90vw, 832px)" alt="{project.title} website homepage" width="1280" height="800" />
 	<figcaption>{project.slug === 'mrbuild-landing' ? 'Landing page concept, captured November 2026.' : 'The live homepage, captured November 2026.'}</figcaption>
 </figure>
 <p><a href={project.url}>{project.slug === 'mrbuild-landing' ? 'View the concept' : 'Visit the live site'} ↗</a></p>

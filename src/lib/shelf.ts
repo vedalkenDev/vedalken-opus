@@ -26,4 +26,4 @@ const id = (book: Book) => book.isbn.replace(/[\s-]/g, '').toUpperCase();
 
 export const coverSrc = (book: Book) => `/shelf/${id(book)}-600.webp`;
 export const coverSrcset = (book: Book) =>
-	`/shelf/${id(book)}-600.webp 600w, /shelf/${id(book)}-1200.webp 1200w`;
+	`/shelf/${id(book)}-384.webp 384w, /shelf/${id(book)}-600.webp 600w, /shelf/${id(book)}-1200.webp 1200w`;

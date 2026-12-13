@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Builds the /shelf covers as WebP at two widths (600w, 1200w).
+// Builds the /shelf covers as WebP at three widths (384w, 600w, 1200w).
 //
 //   node scripts/shelf.mjs            # only books without covers yet
 //   node scripts/shelf.mjs --force    # rebuild every cover
@@ -22,7 +22,7 @@ const books = JSON.parse(readFileSync(join(root, 'src/lib/shelf.json'), 'utf8'))
 const sources = join(root, 'assets/shelf-sources');
 const out = join(root, 'static/shelf');
 const force = process.argv.includes('--force');
-const WIDTHS = [600, 1200];
+const WIDTHS = [384, 600, 1200];
 const MIN_SOURCE_WIDTH = 300;
 
 mkdirSync(sources, { recursive: true });
@@ -50,7 +50,7 @@ for (const book of pending) {
 		const width = pixelWidth(path);
 		for (const w of WIDTHS) {
 			execFileSync('cwebp', [
-				'-quiet', '-q', '86', '-m', '6', '-sharp_yuv', '-metadata', 'none',
+				'-quiet', '-q', w === 384 ? '83' : '86', '-m', '6', '-sharp_yuv', '-metadata', 'none',
 				'-resize', String(w), '0', '-resize_mode', 'down_only',
 				path, '-o', join(out, `${isbn}-${w}.webp`)
 			]);

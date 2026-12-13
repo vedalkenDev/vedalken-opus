@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { thumbnailSet } from '#lib/work-images.ts';
 	import { additionalWork, selectedWork } from '#lib/projects.ts';
 </script>
 
@@ -11,7 +12,7 @@
 	{#each selectedWork as item, i}
 		<a class="record" href="/work/{item.slug}">
 			<span aria-hidden="true">0{i+1}</span>
-			<img src={item.preview} alt="" />
+			<img src={item.preview} srcset={thumbnailSet(item.preview)} sizes="(max-width: 700px) 22.5vw, min(14vw, 189px)" alt="" />
 			<strong>{item.title}</strong>
 			<small>{item.discipline}</small>
 			<span aria-hidden="true">→</span>
@@ -22,7 +23,7 @@
 		{#each additionalWork as item}
 			{#if item.slug && item.image}
 				<a href="/work/more/{item.slug}">
-					<img src={item.image} loading="lazy" alt="" />
+					<img src={item.image} srcset={thumbnailSet(item.image)} sizes="(max-width: 700px) 22vw, min(10vw, 135px)" loading="lazy" alt="" />
 					{item.title}{item.slug === 'mrbuild-landing' ? ' (concept)' : ''}
 				</a>
 			{/if}

@@ -143,7 +143,7 @@
 			{@const srcset = coverSrcset(book)}
 			<li>
 				<div class="book">
-					<img class="glow" {src} alt="" aria-hidden="true" loading="lazy" decoding="async" />
+					<img class="glow" {src} {srcset} sizes="(max-width: 40rem) 44vw, 13rem" alt="" aria-hidden="true" loading="lazy" decoding="async" />
 					<button class="cover" class:revealed={revealed === book.isbn} use:coverWave type="button" aria-label="Toggle ASCII cover for {book.title}" aria-pressed={revealed === book.isbn} onpointerenter={() => loadAscii(book.isbn)} onfocus={() => loadAscii(book.isbn)} onclick={(event) => { if (event.detail === 0 || !window.matchMedia('(hover: hover)').matches) { loadAscii(book.isbn); revealed = revealed === book.isbn ? null : book.isbn; } }}>
 						<img
 							{src}
@@ -152,7 +152,8 @@
 							alt="{book.title} by {book.author}, cover"
 							width="1200"
 							height="1800"
-							loading={i < 6 ? 'eager' : 'lazy'}
+							fetchpriority={i < 2 ? 'high' : 'auto'}
+							loading={i < 2 ? 'eager' : 'lazy'}
 							decoding="async"
 						/>
 						{#if loadedCovers.has(book.isbn) && !failedCovers.has(book.isbn)}<img class="ascii-cover" src={src.replace('-600.webp', '-ascii.webp?look=visor')} alt="" aria-hidden="true" decoding="async" onerror={() => { failedCovers = new Set([...failedCovers, book.isbn]); revealed = null; }} />{/if}

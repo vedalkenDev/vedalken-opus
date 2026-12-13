@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { thumbnailSet } from '#lib/work-images.ts';
 	import { additionalWork } from '#lib/projects.ts';
 </script>
 
@@ -9,7 +10,7 @@
 		{#each additionalWork as item}
 			{#if item.slug && item.image}
 				<li><a href="/work/more/{item.slug}">
-					<img src={item.image} loading="lazy" alt="" />
+					<img src={item.image} srcset={thumbnailSet(item.image, 2560)} sizes="(max-width: 640px) 90vw, min(32vw, 425px)" loading="lazy" alt="" />
 					<div><h2>{item.title} ↗</h2><p>{item.summary}</p></div>
 				</a></li>
 			{/if}

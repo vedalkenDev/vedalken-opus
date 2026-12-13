@@ -65,6 +65,7 @@
 </script>
 
 <svelte:head>
+	<link rel="preload" as="image" href="/helmet-still.webp" fetchpriority="high" />
 	<link rel="me" href="https://portfolios.here/luqmaan-sayed" />
 	<script type="application/ld+json">
 		{

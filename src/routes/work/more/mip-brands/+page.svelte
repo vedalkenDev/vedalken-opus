@@ -8,7 +8,7 @@
 </header>
 
 <figure class="hero">
-	<img src="/work/mip/live-desktop.webp" alt="MIP Brands live homepage on desktop" width="1280" height="800" fetchpriority="high" />
+	<img src="/work/mip/live-desktop.webp" srcset="/thumbs/live-desktop-768.webp 768w, /work/mip/live-desktop.webp 2560w" sizes="min(90vw, 832px)" alt="MIP Brands live homepage on desktop" width="1280" height="800" fetchpriority="high" />
 	<figcaption>The live homepage, captured November 2026.</figcaption>
 </figure>
 
@@ -41,8 +41,8 @@
 	<h2 id="design-build">From design to site</h2>
 	<p>The agent worked from the supplied Figma design. I reviewed its output and directed changes as real client imagery and content replaced the design’s placeholders.</p>
 	<div class="comparison">
-		<figure><img src="/work/mip/figma-hero.webp" alt="Supplied Figma homepage concept with placeholder content" width="1440" height="900" loading="lazy" /><figcaption>Supplied Figma concept · placeholder content</figcaption></figure>
-		<figure><img src="/work/mip/live-desktop.webp" alt="Live MIP Brands homepage on desktop" width="1280" height="800" loading="lazy" /><figcaption>Live website · desktop</figcaption></figure>
+		<figure><img src="/work/mip/figma-hero.webp" srcset="/thumbs/figma-hero-768.webp 768w, /work/mip/figma-hero.webp 1440w" sizes="min(90vw, 832px)" alt="Supplied Figma homepage concept with placeholder content" width="1440" height="900" loading="lazy" /><figcaption>Supplied Figma concept · placeholder content</figcaption></figure>
+		<figure><img src="/work/mip/live-desktop.webp" srcset="/thumbs/live-desktop-768.webp 768w, /work/mip/live-desktop.webp 2560w" sizes="min(90vw, 832px)" alt="Live MIP Brands homepage on desktop" width="1280" height="800" loading="lazy" /><figcaption>Live website · desktop</figcaption></figure>
 	</div>
 	<figure class="phone"><img src="/work/mip/live-mobile.webp" alt="Live MIP Brands homepage on a mobile viewport" width="780" height="1688" loading="lazy" /><figcaption>Live website · mobile</figcaption></figure>
 </section>

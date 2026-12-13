@@ -21,12 +21,12 @@
 	{:else if slug === 'ai-training'}
 		<div class="stamp">AI agents　 /　 Workshop archive</div>
 		<div class="stack">
-			<div class="slide one"><img src="/work/ai-training/chatbot-to-coworker.webp" alt="" /></div>
-			<div class="slide two"><img src="/work/ai-training/show-and-tell.webp" alt="" /></div>
+			<div class="slide one"><img loading="lazy" decoding="async" fetchpriority="low" src="/work/ai-training/chatbot-to-coworker.webp" alt="" /></div>
+			<div class="slide two"><img loading="lazy" decoding="async" fetchpriority="low" src="/work/ai-training/show-and-tell.webp" alt="" /></div>
 		</div>
 	{:else}
-		<img class="sky" src="/work/ascii-image-generator/before-seahorse.webp" alt="" />
-		<img class="sky cells" src="/work/ascii-image-generator/after-seahorse.webp" alt="" />
+		<img loading="lazy" decoding="async" fetchpriority="low" class="sky" src="/work/ascii-image-generator/before-seahorse.webp" alt="" />
+		<img loading="lazy" decoding="async" fetchpriority="low" class="sky cells" src="/work/ascii-image-generator/after-seahorse.webp" alt="" />
 		<div class="shade"></div>
 		<div class="word">Cosmic Archive<br /><span>ASCII</span></div>
 		<div class="stamp">Seahorse　 /　 Large Magellanic Cloud</div>
@@ -34,7 +34,7 @@
 </div>
 
 <style>
-	.plate { position: relative; overflow: hidden; isolation: isolate; container-type: inline-size; aspect-ratio: 2.32; color: #fff; }
+	.plate { content-visibility: auto; position: relative; overflow: hidden; isolation: isolate; container-type: inline-size; aspect-ratio: 2.32; color: #fff; }
 	.plate :global(svg), img { display: block; width: 100%; }
 	.stamp, .sub, .word { position: absolute; margin: 0; }
 	.stamp, .sub { font: clamp(10px,1.09cqw,15px)/1.3 var(--mono); letter-spacing: .07em; text-transform: uppercase; }

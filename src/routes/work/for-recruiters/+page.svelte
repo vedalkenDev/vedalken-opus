@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { thumbnailSet } from '#lib/work-images.ts';
 	import { additionalWork, projects } from '#lib/projects.ts';
 
 	const wordpressSites = additionalWork.filter((item) => item.slug && item.slug !== 'bargain-xpress' && item.url && item.image && item.summary.includes('WordPress'));
@@ -17,7 +18,7 @@
 
 <section class="featured" aria-labelledby="featured-heading">
 	<div class="featured-heading"><div><h2 id="featured-heading">Toolmac</h2><p>Research, design and development</p></div><span>WORDPRESS / WOOCOMMERCE</span></div>
-	<a class="featured-image" href="/work/toolmac"><img src="/work/toolmac/storefront.webp" width="1440" height="980" alt="Toolmac online store homepage" /></a>
+	<a class="featured-image" href="/work/toolmac"><img src="/work/toolmac/storefront.webp" srcset={thumbnailSet('/work/toolmac/storefront.webp', 1440)} sizes="min(90vw, 1180px)" width="1440" height="980" alt="Toolmac online store homepage" /></a>
 	<div class="featured-copy"><p>I designed and built an online store for retail shoppers and trade buyers, working directly with the client from research through launch.</p><p class="result">Reported homepage load: 12s → 0.5s</p><div class="work-links"><a href="/work/toolmac">Read the case study →</a><a href="https://toolmac.co.za/" target="_blank" rel="noopener">Visit live site ↗</a></div></div>
 </section>
 
@@ -34,7 +35,7 @@
 	<div class="section-heading"><h2 id="wordpress-heading">More WordPress work</h2><p class="muted">Live, built websites</p></div>
 	{#snippet siteCard(item: (typeof wordpressSites)[number])}
 		<article class="site-item">
-			<a href="/work/more/{item.slug}" class="site-image"><img src={item.image} alt="{item.title} website homepage" loading="lazy" width="1280" height="800" /></a>
+			<a href="/work/more/{item.slug}" class="site-image"><img src={item.image} srcset={thumbnailSet(item.image, 2560)} sizes="(max-width: 700px) 90vw, min(43vw, 560px)" alt="{item.title} website homepage" loading="lazy" width="1280" height="800" /></a>
 			<h3>{item.title}</h3><p>{item.summary}</p>
 			<div class="work-links"><a href="/work/more/{item.slug}">Project details →</a><a href={item.url} target="_blank" rel="noopener">Live site ↗</a></div>
 		</article>
@@ -63,7 +64,7 @@
 			</article>
 		{/each}
 		<article class="creative-item">
-			<a class="creative-image" href="/work/more/mrbuild-landing"><img src="/work/additional/mrbuild-landing.webp" alt="Mr Build landing page design concept" loading="lazy" /></a>
+			<a class="creative-image" href="/work/more/mrbuild-landing"><img src="/work/additional/mrbuild-landing.webp" srcset={thumbnailSet('/work/additional/mrbuild-landing.webp', 2560)} sizes="(max-width: 700px) 90vw, min(43vw, 560px)" alt="Mr Build landing page design concept" loading="lazy" /></a>
 			<div><h3>Mr Build</h3><p>A landing page design concept for a construction and hardware supplier.</p><p class="creative-role">Design concept</p><a href="/work/more/mrbuild-landing">View project →</a></div>
 		</article>
 	</div>

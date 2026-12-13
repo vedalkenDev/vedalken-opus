@@ -1,5 +1,7 @@
-import { line, poly, rect, sprite, type Ink } from './art.ts';
-import { stroke, type Knight } from './physics.ts';
+import { glints, restLength, weaponArt, type Edge } from './weapon-art.ts';
+import { RUNES, type WeaponId } from './armory.ts';
+import { line, oval, poly, rect, sprite, star, type Ink } from './art.ts';
+import { CHARGE_TIME, stroke, type Attack, type Knight } from './physics.ts';
 
 const steel = {
 	o: '#100d29', s: '#302455', b: '#514882', v: '#887db8', l: '#bfbfee',
@@ -73,37 +75,211 @@ function mantle(c: Ink, x: number, y: number, time: number, wind: number, fall: 
 	}
 }
 
-function blade(c: Ink, x: number, y: number, angle: number, length: number, gold: boolean) {
-	const dx = Math.cos(angle), dy = Math.sin(angle);
-	const point = (d: number, w = 0) => [x + dx * d - dy * w, y + dy * d + dx * w];
-	poly(c, steel.o, [...point(2, -3), ...point(length - 4, -2), ...point(length + 1), ...point(length - 4, 2), ...point(2, 3)]);
-	poly(c, gold ? steel.y : '#23e0ff', [...point(2, -2), ...point(length - 4, -1.5), ...point(length), ...point(length - 4, 1.5), ...point(2, 2)]);
-	poly(c, steel.w, [...point(3, -2), ...point(length), ...point(3, .5)]);
-	line(c, steel.g, x - 4 * dx, y - 4 * dy, x + 3 * dx, y + 3 * dy, 2);
-	line(c, steel.y, x + 2 * dx - 3 * dy, y + 2 * dy + 3 * dx, x + 2 * dx + 3 * dy, y + 2 * dy - 3 * dx, 2);
-	rect(c, steel.o, x - 2, y - 2, 5, 5);
-	rect(c, steel.l, x - 1, y - 1, 3, 3);
-	rect(c, steel.w, x - 1, y - 1, 3, 1);
-}
-
-function sweep(c: Ink, x: number, y: number, start: number, end: number, radius: number, heavy: boolean) {
-	function ribbon(outer: number, width: number, color: string) {
-		const path: number[] = [];
-		for (let i = 0; i <= 32; i++) {
-			const u = 1 - Math.abs(16 - i) / 16;
-			const r = outer - (i > 16 ? Math.sin(u * 2.5) * width : 0);
-			const a = start + (end - start) * u;
-			path.push(x + r * Math.cos(a), y + r * Math.sin(a) * .75);
-		}
-		poly(c, color, path);
+/** A two-bone arm. The elbow drops out of line as the hand comes closer to the shoulder. */
+function arm(c: Ink, x: number, y: number, hx: number, hy: number, near: boolean) {
+	const dx = hx - x, dy = hy - y, gap = Math.hypot(dx, dy) || 1;
+	const bend = Math.sqrt(Math.max(0, 49 - (gap * gap) / 4)) * .6;
+	const side = dx >= 0 ? -1 : 1;
+	const ex = x + dx / 2 + side * (dy / gap) * bend, ey = y + dy / 2 - side * (dx / gap) * bend;
+	for (const [color, offset, size] of [[steel.o, 2, near ? 5 : 4], [near ? steel.b : steel.s, 1, near ? 3 : 2]] as const) {
+		line(c, color, x - offset, y - offset, ex - offset, ey - offset, size);
+		line(c, color, ex - offset, ey - offset, hx - offset, hy - offset, size);
 	}
-	ribbon(radius + 2, heavy ? 16 : 12, heavy ? '#ff56397a' : '#2088e676');
-	ribbon(radius, heavy ? 10 : 7, heavy ? '#ffb13a' : '#37e5f7');
-	ribbon(radius, 3, '#faffef');
-	ribbon(radius + 4, 1, heavy ? steel.y : steel.a);
+	line(c, near ? steel.l : steel.v, ex - 1, ey - 1, hx - 1, hy - 1);
+	if (near) rect(c, steel.h, ex - 1, ey - 1, 2, 2);
+	rect(c, steel.y, hx - dx / gap * 3 - 1, hy - dy / gap * 3 - 1, 2, 2);
 }
 
-export type Motion = { stride: number; landing: number; recoil: number; shot: number };
+/**
+ * Light left by the edge. It is sampled from the same keyframes that move the sword, so it always
+ * starts on the blade, thins to nothing at its tail and closes up as the cut slows down.
+ */
+function trail(c: Ink, at: (t: number) => Edge, from: number, to: number, heavy: boolean, id: WeaponId, gems: string[], fade = 1) {
+	const steps = 18, path = Array.from({ length: steps + 1 }, (_, i) => at(from + ((to - from) * i) / steps));
+	const reach = (e: Edge, u: number) => [e.x + e.dx * u, e.y + e.dy * u];
+	const layer = (color: string, outer: number, depth: number) => {
+		for (let i = 0; i < steps; i++) {
+			const a = path[i], b = path[i + 1], thin = (j: number) => depth * fade * (j / steps) ** 1.4;
+			poly(c, color, [
+				...reach(a, a.length + outer), ...reach(b, b.length + outer),
+				...reach(b, b.length + outer - thin(i + 1)), ...reach(a, a.length + outer - thin(i))
+			]);
+		}
+	};
+	const [low, mid, high] = glints[id];
+	layer(heavy ? '#a52f35' : low, 1.5, heavy ? 18 : 13);
+	layer(gems[0] ?? (heavy ? '#ff8f2f' : mid), 1, heavy ? 13 : 9);
+	layer(gems[1] ?? (heavy ? '#ffd35c' : high), .6, heavy ? 8 : 5.5);
+	layer('#fffdf0', .2, heavy ? 4 : 3);
+	// Sparks shed where the tip has just been.
+	for (const i of heavy ? [2, 5, 8, 12] : [3, 8]) {
+		const [x, y] = reach(path[i], path[i].length + 4 + (i % 3));
+		rect(c, heavy ? steel.y : steel.a, x, y, heavy ? 2 : 1, 1);
+	}
+}
+
+/**
+ * Key poses: lean, dip, shoulder twist, hand x, hand y, blade angle, how flat the arc lies to the
+ * viewer, then the front and back legs. Times are seconds into the stroke.
+ */
+type Pose = number[];
+type Key = [time: number, pose: Pose];
+/** The blade is level with whatever it hits, early in the window that can hurt. */
+const CONTACT = .062;
+const legs = (front: Leg, back: Leg) => [...front, ...back];
+const cuts: Record<'fall' | 'rise' | 'finish' | 'up' | 'air', Key[]> = {
+	// Over the shoulder and down across the front, stepping into it.
+	fall: [
+		[.03, [-5, 1, -3, -7, -23, -2.75, 1, ...legs([6, -9, 3, -5], [-4, -6, -7, -2])]],
+		[CONTACT, [5, 3, 3, 9, -16, -.2, 1, ...legs([9, -7, 11, -2], [-3, -5, -10, -2])]],
+		[.14, [7, 5, 4, 7, -9, .36, 1, ...legs([10, -6, 11, -2], [-5, -4, -13, -2])]],
+		[.2, [6, 5, 3, 6, -9, .41, 1, ...legs([10, -6, 11, -2], [-5, -4, -13, -2])]]
+	],
+	// The sword is already low, so the hips turn first and drag it round and up.
+	rise: [
+		[0, [6, 5, 3, 5, -9, .6, .7, ...legs([10, -6, 11, -2], [-5, -4, -13, -2])]],
+		[.032, [1, 6, -4, -7, -10, 3.05, .3, ...legs([7, -6, 9, -2], [-4, -5, -9, -2])]],
+		[CONTACT, [5, 2, 4, 9, -13, .1, .5, ...legs([8, -7, 11, -2], [-2, -6, -9, -3])]],
+		[.14, [1, -2, 5, 8, -21, -1.25, 1, ...legs([6, -7, 8, -2], [-2, -7, -8, -5])]],
+		[.2, [0, -2, 4, 6, -22, -1.5, 1, ...legs([6, -7, 8, -2], [-2, -7, -8, -5])]]
+	],
+	// Both hands, weight back on one heel, then everything comes down.
+	finish: [
+		[0, [-1, -2, 3, 5, -22, -1.5, 1, ...legs([6, -7, 7, -2], [-2, -7, -7, -4])]],
+		[.034, [-7, -2, -4, -6, -27, -3.05, 1, ...legs([8, -13, 7, -8], [-5, -6, -6, -2])]],
+		[CONTACT, [7, 4, 4, 10, -17, -.25, 1, ...legs([10, -7, 13, -2], [-3, -5, -11, -2])]],
+		[.14, [9, 8, 5, 8, -9, .27, 1, ...legs([12, -6, 13, -2], [-6, -3, -15, -2])]],
+		[.21, [9, 8, 5, 7, -9, .3, 1, ...legs([12, -6, 13, -2], [-6, -3, -15, -2])]]
+	],
+	// Sink, then spring from the toes into a crescent that stays above the helm.
+	up: [
+		[.03, [3, 7, -2, 6, -9, .25, .8, ...legs([8, -6, 6, -2], [-6, -5, -6, -2])]],
+		[CONTACT, [2, -2, 2, 6, -23, -.95, 1, ...legs([4, -8, 4, -2], [-2, -7, -4, -4])]],
+		[.14, [-2, -3, 0, -1, -25, -2.15, 1, ...legs([4, -9, 4, -3], [-2, -7, -4, -5])]],
+		[.18, [-2, -2, -1, -2, -24, -2.35, 1, ...legs([4, -8, 4, -2], [-2, -7, -4, -4])]]
+	],
+	// A level turn with the knees tucked.
+	air: [
+		[.03, [-3, 0, -4, -8, -16, 3.5, .7, ...legs([7, -12, 4, -8], [-3, -8, -8, -6])]],
+		[CONTACT, [5, 2, 4, 9, -14, .05, .7, ...legs([8, -10, 10, -6], [-4, -8, -11, -8])]],
+		[.14, [6, 3, 5, 6, -10, .65, .75, ...legs([7, -11, 8, -6], [-5, -9, -12, -10])]],
+		[.18, [5, 2, 4, 4, -10, .8, .75, ...legs([7, -10, 7, -5], [-4, -8, -11, -9])]]
+	]
+};
+const mix = (a: Pose, b: Pose, u: number) => a.map((v, i) => v + (b[i] - v) * u);
+
+// Weapon keys share the simulation's wind-up, active window and recovery.
+function weaponKeys(a: Attack, id: WeaponId): Key[] {
+	const { start, end, duration } = stroke(a);
+	const wind = start * .82, hit = start + (end - start) * .23, settle = end + (duration - end) * .32;
+	const high = a.combo === 1, finish = a.combo === 2;
+	const plant = legs([10,-6,12,-2], [-5,-5,-12,-2]);
+	const brace = legs([6,-8,7,-2], [-5,-6,-8,-2]);
+	if (a.kind === 'up') return [
+		[wind, [2,6,-3, 4,-10, .18,.8, ...brace]],
+		[hit, [2,-2,3, 4,-22, -1.3,1, ...legs([4,-8,4,-2],[-3,-7,-7,-5])]],
+		[end, [-2,-3,1, 0,-25, id === 'lance' ? -1.6 : -2.04,1, ...brace]],
+		[settle, [-2,-1,0, 1,-23, -1.9,1, ...brace]]
+	];
+	switch (id) {
+		case 'lance': return [
+			[wind, [-5,4,-4, -6,-12, high ? -.28 : .11,1, ...brace]],
+			[hit, [7,4,4, 12,high ? -17 : -12, high ? -.1 : 0,1, ...plant]],
+			[end, [finish ? 10 : 7,5,5, 13,-12, .02,1, ...plant]],
+			[settle, [2,3,0, 3,-11, -.04,1, ...brace]]
+		];
+		case 'hammer': return [
+			[wind, [-7,-2,-5, -7,-26, -2.8,1, ...legs([7,-12,6,-7],[-5,-7,-6,-2])]],
+			[hit, [6,4,5, 10,-16, -.16,1, ...plant]],
+			[end, [9,8,5, 10,-10, .03,1, ...plant]],
+			[settle, [7,7,4, 9,-12, -.05,1, ...plant]]
+		];
+		case 'twins': return [
+			[wind, [-2,3,-4, 0,high ? -7 : -21, high ? 1.4 : -1.95,.7, ...brace]],
+			[hit, [5,3,4, 10,-13, 0,1, ...plant]],
+			[end, [4,high ? 0 : 5,5, 8,high ? -20 : -9, high ? -1.1 : .66,.8, ...plant]],
+			[settle, [2,3,2, 6,-12, -.3,.7, ...brace]]
+		];
+		case 'scythe': return [
+			[wind, [-5,2,-5, -8,-17, -3,.55, ...brace]],
+			[hit, [6,2,4, 10,-17, -.36,1, ...plant]],
+			[end, [5,4,5, 8,-14, .12,.48, ...plant]],
+			[settle, [-1,5,-3, 1,-12, .72,.34, ...brace]]
+		];
+		default: return cuts.fall;
+	}
+}
+
+/** The pose `t` seconds into a stroke, leaving from and returning to whatever the body was doing. */
+function strike(a: Attack, keys: Key[], t: number, ready: Pose, hold: boolean): Pose {
+	const { start: open, end, duration } = stroke(a), last = keys[keys.length - 1];
+	// Reduced motion cuts between three still drawings: wind-up, contact and follow-through.
+	if (hold) return t > (end + duration) / 2 ? ready : keys[keys.length - (t < open ? 4 : t <= end ? 3 : 2)]?.[1] ?? keys[0][1];
+	// In the air the sword goes home the short way round. Near the floor it always passes overhead.
+	const from = (key: Key): Pose => ready.map((v, i) => {
+		const to = key[1][5];
+		return i === 5 && a.kind === 'air' ? to + Math.atan2(Math.sin(v - to), Math.cos(v - to)) : v;
+	});
+	const frames: Key[] = [...(keys[0][0] ? [[0, from(keys[0])] as Key] : []), ...keys, [duration, from(last)]];
+	let i = 0;
+	while (i < frames.length - 2 && t >= frames[i + 1][0]) i++;
+	const [t0, start] = frames[i], [t1, to] = frames[i + 1];
+	const u = Math.min(1, Math.max(0, (t - t0) / (t1 - t0)));
+	// Contact accelerates, everything else arrives softly.
+	return mix(start, to, to === keys[keys.length - 3][1] ? u : 1 - (1 - u) ** 2);
+}
+
+/** Frames the bolter stays up after a shot. */
+export const SHOT = 22;
+
+/** The barrel slides back into the receiver on its own, separately from the arm that absorbs the rest. */
+function bolter(c: Ink, x: number, y: number, angle: number, slide: number, heat: number) {
+	const dx = Math.cos(angle), dy = Math.sin(angle);
+	const at = (d: number, w: number) => [x + dx * d - dy * w, y + dy * d + dx * w];
+	const bar = (color: string, d0: number, d1: number, w0: number, w1: number) => poly(c, color, [...at(d0, w0), ...at(d1, w0), ...at(d1, w1), ...at(d0, w1)]);
+	const tip = 11 - slide;
+	bar(steel.o, 1, tip + 1, -3, 3);
+	bar(heat > .3 ? steel.y : steel.v, 2, tip, -2, 0);
+	bar(steel.b, 2, tip, 0, 2);
+	bar(heat > .5 ? steel.w : steel.h, 3, tip, -2, -1);
+	bar(steel.o, tip - 2, tip + 2, -4, 3);
+	bar(heat > .3 ? steel.p : steel.l, tip - 1, tip + 1, -3, 2);
+	bar(steel.o, -4, 5, -4, 4);
+	bar(steel.s, -3, 4, 0, 3);
+	bar(steel.l, -3, 4, -3, 0);
+	bar(steel.w, -2, 4, -3, -2);
+	bar(steel.a, 0, 3, -1, 1);
+	bar(steel.y, -3, -1, -3, 3);
+	return at(tip + 2, -.5);
+}
+
+/** Petals of flame on the first frames, then sparks and a curl of smoke. */
+function burst(c: Ink, x: number, y: number, age: number, heavy: boolean) {
+	const hot = heavy ? steel.y : steel.a, deep = heavy ? '#2167e8' : '#1787e0', size = heavy ? 1.5 : 1;
+	if (age < 4) {
+		const long = [17, 20, 13, 7][age] * size, wide = [6, 5, 3, 2][age] * size;
+		poly(c, deep, [x - 2, y - wide, x + long * .45, y - wide * .7, x + long, y, x + long * .45, y + wide * .7, x - 2, y + wide]);
+		for (const d of [-1, 1]) poly(c, deep, [x - 1, y, x + long * .3, y + d * wide * 2, x + long * .42, y + d * wide * .4]);
+		poly(c, hot, [x - 1, y - wide * .6, x + long * .7, y, x - 1, y + wide * .6]);
+		for (const d of [-1, 1]) line(c, hot, x + 1, y, x + long * .26, y + d * wide * 1.5);
+		if (age < 2) oval(c, steel.w, x + 1, y, 4 * size, 3 * size);
+		poly(c, steel.w, [x, y - wide * .3, x + long * .45, y, x, y + wide * .3]);
+	}
+	if (age > 0 && age < 8) for (let i = 0; i < 5; i++) {
+		const a = (i - 2) * .5, d = 5 + age * (2.6 + (i % 2)) * size;
+		rect(c, i % 2 ? steel.w : hot, x + Math.cos(a) * d, y + Math.sin(a) * d, age < 4 ? 2 : 1, 1);
+	}
+	if (age > 3 && age < 15) for (let i = 0; i < 2; i++) {
+		const rise = age - 3 + i * 2;
+		oval(c, i ? '#8f8bb4' : '#c9cbe8', x + Math.sin(rise * .6 + i) * 2, y - rise * 1.3, Math.max(0, 2.4 - rise * .16), Math.max(0, 2 - rise * .14));
+	}
+}
+
+export type Motion = {
+	stride: number; landing: number; recoil: number;
+	/** Frames of the last shot still to play, and whether it was the piercing arc. */
+	shot: number; heavy: boolean;
+};
 
 export function knightArt(c: Ink, k: Knight, time: number, motion: Motion, immune: boolean, reduced: boolean) {
 	c.save();
@@ -111,11 +287,15 @@ export function knightArt(c: Ink, k: Knight, time: number, motion: Motion, immun
 	c.scale(k.face, 1);
 	const dash = k.dash > 0, run = k.ground && Math.abs(k.vx) > 12;
 	const a = k.attack;
+	const id = k.gear.loadout?.weapon ?? 'sword';
+	const gems = id === 'sword' ? k.gear.loadout?.runes.map(r => RUNES[r].color) ?? [] : [];
+	const rest = restLength[id];
 	const i = Math.floor(motion.stride / 3) % strides.length;
+	const breath = reduced ? 0 : Math.round(Math.sin(time * 3) * .7);
 	let front: Leg = [4, -6, 4, -2], back: Leg = [-3, -6, -5, -2];
-	let lean = 0, dip = reduced ? 0 : Math.round(Math.sin(time * 3) * .7);
+	let lean = 0, dip = breath, twist = 0;
 	let fist = 5, lift = 7;
-	let hx = 6, hy = -10, angle = -.91, length = 20;
+	let hx = 6, hy = -10 + breath, angle = -.91, flat = 1, length = rest;
 	if (dash) {
 		front = [6, -6, 4, -2];
 		back = [-6, -5, -12, -3];
@@ -160,78 +340,167 @@ export function knightArt(c: Ink, k: Knight, time: number, motion: Motion, immun
 		}
 	}
 	const heavy = a?.combo === 2;
-	if (a) {
-		const move = stroke(a);
-		const u = Math.min(1, Math.max(0, (a.t - move.start) / (move.end - move.start)));
-		const elapsed = Math.min(1, Math.max(0, (a.t - move.end) / Math.max(.001, move.duration - move.end)));
-		const recovery = elapsed * elapsed * (3 - 2 * elapsed);
-		const runningLean = lean, runningDip = dip, readyAngle = angle;
-		const readyX = hx, readyY = hy;
-		const force = Math.sin(Math.PI * u);
-		const thrust = Math.round(force * (heavy ? 6 : 4) + 2 - recovery * 2);
-		lean = a.t < move.start ? -Math.round(2 * a.t / move.start) : thrust;
-		dip = heavy ? 3 : 1;
-		hx = 5 + thrust;
-		hy = -11;
-		length = move.reach - 6 + k.gear.reach;
-		if (k.ground && !run) {
-			front = [6, -6, 6, -2];
-			back = [-3, -5, -8, -2];
+	let billow = 0, edge: ((t: number) => Edge) | null = null;
+	if (a?.kind === 'plunge') {
+		// Hilt in both hands, body stacked over the point.
+		const u = reduced ? 1 : Math.min(1, (a.t + .012) / .05), kickback = reduced ? 0 : Math.sin(a.t * 40);
+		lean = Math.round(3 * u); dip = Math.round(-2 * u); twist = 3;
+		hx = 2; hy = -9 + 2 * u; angle = Math.PI / 2; length = 8 + 13 * u;
+		front = [6, -11, 7, -6 + kickback]; back = [-4, -10, -9, -9 - kickback];
+		billow = .4;
+	} else if (a) {
+		const move = stroke(a), ready: Pose = [lean, dip, 0, hx, hy, angle, 1, ...front, ...back];
+		const keys = id === 'sword'
+			? cuts[a.kind === 'up' || a.kind === 'air' ? a.kind : a.combo === 2 ? 'finish' : a.combo ? 'rise' : 'fall']
+			: weaponKeys(a, id);
+		const pose = (t: number) => strike(a, keys, t, ready, false);
+		const now = strike(a, keys, a.t, ready, reduced);
+		// The sword grows to its full reach for the cut and is back to size once it is home.
+		const size = (t: number) => {
+			const full = move.reach + k.gear.reach - (a.kind === 'up' ? 7 : id === 'lance' ? 9 : 6);
+			const release = keys[keys.length - 1][0];
+			const u = t < move.end ? Math.min(1, t / move.start) : 1 - Math.max(0, (t - release) / (move.duration - release));
+			return rest + (full - rest) * u;
+		};
+		edge = (t) => {
+			const p = pose(t);
+			return { x: p[3], y: p[4], dx: Math.cos(p[5]), dy: Math.sin(p[5]) * p[6], length: size(t) };
+		};
+		// The cape answers the hips a few frames late.
+		billow = reduced ? 0 : Math.max(-.5, Math.min(1.1, (now[0] - pose(Math.max(0, a.t - .05))[0]) * .12));
+		lean = Math.round(now[0]); dip = Math.round(now[1]); twist = Math.round(now[2]);
+		[hx, hy, angle, flat] = now.slice(3);
+		length = size(a.t);
+		if (a.kind === 'air' && id !== 'sword') {
+			front = [7,-10,8,-6]; back = [-4,-8,-11,-9];
 		}
-		if (a.kind === 'plunge') {
-			hx = 3; hy = -6; angle = Math.PI / 2; length = 20;
-			front = [5, -9, 6, -5]; back = [-5, -8, -8, -5];
-			if (u > 0) poly(c, '#50eaff9c', [-6, -15, 3, 14, 10, -16, 4, -7, 1, -7]);
-		} else {
-			const up = a.kind === 'up', reverse = a.combo === 1;
-			const from = up ? -.24 : reverse ? .65 : heavy ? -2.1 : -1.5;
-			const to = up ? -2.73 : reverse ? -1.6 : .52;
-			if (up) { hx = 3; hy = -18; length = 25 + k.gear.reach; lean = -1; }
-			const progress = 1 - (1 - u) ** 2;
-			angle = from + (to - from) * progress;
-			if (u > 0 && recovery < .5) {
-				sweep(c, up ? 1 : 4, hy, from + (to - from) * recovery * 2, angle, up ? length + 8 : length + 4, heavy);
-			}
-			// Return by the short arc, even when the running pose trails behind the shoulder.
-			angle += Math.atan2(Math.sin(readyAngle - angle), Math.cos(readyAngle - angle)) * recovery;
-			if (!up && angle > 0) hy -= 3;
+		if (a.kind === 'air' ? !run : k.ground && !run) {
+			front = now.slice(7, 11) as Leg;
+			back = now.slice(11) as Leg;
 		}
-		if (recovery && a.kind !== 'plunge') {
-			const settle = (from: number, to: number) => Math.round(from + (to - from) * recovery);
-			lean = settle(lean, runningLean); dip = settle(dip, runningDip);
-			hx = settle(hx, readyX); hy = settle(hy, readyY);
-			length = settle(length, 20);
-		}
+		// The free arm swings back against the cut.
+		fist = a.kind === 'up' ? 7 : 4 - twist * 2; lift = a.kind === 'up' ? 9 : 7;
 	}
 	if (motion.recoil && !dash && !a) {
-		lean = -4; dip = 2; angle = -.38;
+		const jolt = motion.recoil / 6;
+		lean = Math.round(-6 * jolt); dip = 2; twist = -2; angle = -.38 + jolt * .5;
+		hx = 7; hy = -13; fist = 7; lift = 1;
+		if (k.ground) { front = [5, -9, 8, -4]; back = [-5, -5, -8, -2]; }
+	}
+	const age = SHOT - motion.shot, shooting = motion.shot > 0, charging = k.charge > .2;
+	const armed = !k.laden && !dash && (shooting || charging);
+	const power = Math.min(1, k.charge / CHARGE_TIME);
+	// Level on the frame the bolt leaves, then the muzzle climbs and settles.
+	const kick = shooting && !reduced ? (age < 2 ? .25 + age * .5 : Math.exp((2 - age) * (motion.heavy ? .24 : .34))) : 0;
+	const lower = shooting && !charging && !reduced ? Math.max(0, (age - 13) / (SHOT - 13)) : 0;
+	if (armed && !a) {
+		// The shot travels up the arm, into the shoulder and down through the back heel.
+		lean = Math.round(lean * .6 - kick * (motion.heavy ? 8 : 5) - (charging ? 2 * power : 0));
+		twist = Math.round(-3 * kick);
+		dip += Math.round(kick * 2 + (charging ? 1 + power : 0));
+		billow = kick * 1.3;
+		if (k.ground && !run) {
+			front = [5, -6, 7, -2];
+			back = [-5, -5, -8 - Math.round(kick * 3), -2];
+		}
+		if (hx >= 0) { hx = -6; hy = -8; angle = 2.75; }
 	}
 	const neck = -18 + dip;
-	mantle(c, lean - 3, neck, time, dash ? 1.7 : run || a ? 1 : k.ground ? 0 : .5, !k.ground ? Math.max(-1, Math.min(2.4, k.vy / 105)) : 0);
-	if (!k.laden && !motion.shot && k.charge <= .2) {
-		const x = lean + fist, y = neck + lift;
-		line(c, steel.o, lean + 1, neck + 3, x - 2, y, 4);
-		line(c, steel.b, lean + 2, neck + 4, x - 1, y + 1, 2);
-		rect(c, steel.v, x - 1, y, 3, 2);
-		rect(c, steel.y, x, y, 2, 1);
+	const sword: Edge = { x: hx, y: hy, dx: Math.cos(angle), dy: Math.sin(angle) * flat, length };
+	mantle(c, lean - 3, neck, time, dash ? 1.7 : Math.max(0, (run || a ? .9 : k.ground ? 0 : .5) + billow), !k.ground ? Math.max(-1, Math.min(2.4, k.vy / 105)) : 0);
+	if (a?.kind === 'plunge') {
+		// Air torn open above the dive, and a shock folded round the point.
+		if (!reduced) for (let j = 0; j < 7; j++) {
+			const x = j * 4 - 11, slip = (a.t * 5 + j * .37) % 1, top = -24 - slip * 26;
+			line(c, j % 2 ? '#1b7fd0' : steel.a, x, top, x, top + 4 + (j % 3) * 4 * (1 - slip));
+		}
+		const flare = reduced ? 0 : Math.round(Math.sin(a.t * 50));
+		for (const d of [-1, 1]) {
+			poly(c, '#22c5ee', [2, 15 + flare, 2 + d * 4, 6, 2 + d * 9, -5 - flare, 2 + d * 3, 3]);
+			line(c, steel.w, 2, 14 + flare, 2 + d * 5, 4);
+		}
+	}
+	if (edge && a) {
+		const { start, end, back: rear, again } = stroke(a), open = start - .006;
+		if (a.t >= start && a.t <= end && a.kind !== 'up' && rear > 0) {
+			const u = reduced ? .65 : (a.t - start) / (end - start);
+			if (id === 'hammer') {
+				for (const side of [-1, 1]) {
+					const at = side * (rear + 4);
+					poly(c, '#ff783e', [0,0, at,-2, at,-14*(1-u), at*.7,-4, at*.46,-9*(1-u), at*.3,-3]);
+					line(c, '#ffe19e',0,0,at,-2);
+				}
+			} else {
+				const tail = rear + 4;
+				poly(c, '#9367fa', [-tail,-16, -tail*.65,-10, 10,-6, 14,-10, -tail*.6,-14]);
+				line(c, '#e1d4ff',-tail,-16,-tail*.65,-10);
+				line(c, '#e1d4ff',-tail*.65,-10,10,-6);
+			}
+		}
+		if (again && a.t >= again && a.t < end) {
+			const x = reduced ? 20 : 12 + (a.t - again) * 210;
+			line(c, '#ff5187', x-10,-5,x+6,-23,3);
+			line(c, '#fff7c3', x-10,-5,x+6,-23);
+			star(c, '#fffefa',x,-14,4);
+		}
+		if (a.t > start && a.t < end + .05) {
+			if (!reduced) trail(c, edge, Math.max(open, a.t - (heavy ? .075 : .06)), a.t, heavy, id, gems, Math.min(1, 1 - (a.t - end) / .05));
+			else if (a.t <= end) trail(c, edge, open, id === 'sword' ? CONTACT : start + (end - start) * .23, heavy, id, gems);
+			if (id === 'lance' && a.t <= end) {
+				const tip = hx + sword.dx * length;
+				for (const d of [-1, 1]) line(c, '#afffe8', tip - 23, hy + d * 4, tip, hy + d * 2);
+			}
+		}
+	}
+	if (!k.laden && !armed) {
+		if (id === 'twins') {
+			const u = a ? reduced ? .6 : Math.min(1, a.t / stroke(a).end, (stroke(a).duration - a.t) / .08) : 0;
+			const x = lean + 4 + 5 * Math.sin(u * Math.PI), y = neck + 11 - u * 8;
+			const turn = .45 - u * 2;
+			arm(c, lean + 2, neck + 5, x, y, false);
+			weaponArt(c, id, { x, y, dx: Math.cos(turn), dy: Math.sin(turn), length: 13 }, heavy);
+		} else if (id !== 'sword' || heavy || a?.kind === 'plunge') arm(c, lean + 3, neck + 5, hx - sword.dx * 3, hy - sword.dy * 3, false);
+		else {
+			arm(c, lean + 2, neck + 5, lean + fist, neck + lift + 1, false);
+			rect(c, steel.a, lean + fist - 1, neck + lift, 1, 1);
+		}
 	}
 	leg(c, -9 + dip, back, false);
 	leg(c, -9 + dip, front, true);
-	if (!k.laden && hx < 0) blade(c, hx, hy, angle, length, false);
-	if (motion.shot || k.charge > .2) {
-		rect(c, steel.s, lean + 2, neck + 4, 10, 5);
-		rect(c, steel.h, lean + 3, neck + 4, 9, 2);
-		rect(c, steel.a, lean + 11, neck + 5, 3, 3);
+	const behind = hx < 0 && !heavy;
+	if (!k.laden && behind) weaponArt(c, id, sword, false, gems);
+	if (armed) {
+		const gx = 10 - kick * 5 - lower * 4, gy = -10 - kick * 2 + lower * 4;
+		const aim = -kick * (motion.heavy ? .75 : .5) + lower * .9;
+		arm(c, lean + 2, neck + 5, gx - 1, gy + 1, false);
+		const [mx, my] = bolter(c, gx, gy, aim, kick * 4, shooting ? 1 - age / 12 : power);
+		rect(c, steel.o, gx - 3, gy, 5, 5);
+		rect(c, steel.l, gx - 2, gy + 1, 3, 3);
+		if (shooting) {
+			if (!reduced) burst(c, mx, my, age, motion.heavy);
+			else if (age < 5) star(c, motion.heavy ? steel.y : steel.a, mx + 2, my, 4);
+		}
+		if (charging) {
+			const full = power === 1, beat = reduced ? 0 : Math.sin(time * 26);
+			for (let j = 0; j < 5; j++) {
+				const pull = reduced ? .5 : 1 - ((time * 2.4 + j / 5) % 1), spin = j * 1.257 + (reduced ? 0 : time * 3);
+				rect(c, j % 2 ? steel.a : steel.w, mx + 3 + Math.cos(spin) * (3 + pull * 11), my + Math.sin(spin) * (3 + pull * 11), 1 + Math.round(1 - pull), 1);
+			}
+			oval(c, full ? '#ff8f2f' : '#1787e0', mx + 3, my, 2 + power * 3 + beat * .6, 2 + power * 3 + beat * .6);
+			oval(c, full ? steel.y : steel.a, mx + 3, my, 1 + power * 2, 1 + power * 2);
+			rect(c, steel.w, mx + 2, my - 1, 2, 2);
+			if (full) star(c, steel.w, mx + 3, my, 7 + Math.round(beat));
+		}
 	}
-	sprite(c, steel, chest, Math.round(lean / 2) - 6, neck);
+	sprite(c, steel, chest, Math.round(lean / 2 + twist / 3) - 6, neck);
 	sprite(c, steel, helm, lean - 8, neck - 10);
 	sprite(c, steel, ['.rffffppfr.', 'offrrfffro.', '.orrroooo..'], lean - 7, neck);
 	if (!k.laden) {
-		const sx = lean - 3;
-		line(c, steel.o, sx - 2, neck + 2, hx - 2, hy - 2, 5);
-		line(c, steel.b, sx - 1, neck + 3, hx - 1, hy - 1, 3);
+		const sx = lean - 3 + twist;
+		// An overhead wind-up passes behind the helm but in front of the cape.
+		arm(c, sx, neck + 4, hx, hy, true);
 		sprite(c, steel, shoulder, sx - 4, neck + 1);
-		if (hx >= 0) blade(c, hx, hy, angle, length, heavy);
+		if (!behind) weaponArt(c, id, sword, heavy, gems);
 	}
 	if (immune) {
 		rect(c, steel.y, lean - 9, neck - 3, 1, 4);

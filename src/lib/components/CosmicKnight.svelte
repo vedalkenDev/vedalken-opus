@@ -8,27 +8,38 @@
 	import { controls, canDash, steerThumb, slideAction, keys as bindings, type Control, type Direction } from '#lib/knight/controls.ts';
 	import { STEP, type Action } from '#lib/knight/physics.ts';
 	import { beginning, bank, loadCampaign, storeCampaign, outfitFor, isOpen, settle, marksOf, MARKS,
-		paths, rankOf, thresholds, unspent, train, charmSlots, forge, wear, purse, sortiesNeeded, type Campaign, type Debrief } from '#lib/knight/progress.ts';
+		rankOf, thresholds, unspent, train, charmSlots, forge, wear, purse, sortiesNeeded, type Campaign, type Debrief } from '#lib/knight/progress.ts';
 	import { newWorld, type World, type Mission } from '#lib/knight/world.ts';
 	import { stepWorld } from '#lib/knight/sim.ts';
 	import { readout } from '#lib/knight/tasks.ts';
 	import { createScene } from '#lib/knight/render.ts';
 	import { knightAudio } from '#lib/knight/audio.ts';
+	import KnightArmory from './KnightArmory.svelte';
+	import MasteryTree from './MasteryTree.svelte';
 
 	let { onback }: { onback: () => void } = $props();
-	type Panel = 'title' | 'chart' | 'forge' | 'play' | 'pause' | 'fallen' | 'clear';
+	type Panel = 'title' | 'chart' | 'forge' | 'armory' | 'play' | 'pause' | 'fallen' | 'clear';
 	const arrows: { id: Direction; label: string; mark: string }[] = [
 		{ id: 'up', label: 'Aim up', mark: '▲' },
 		{ id: 'left', label: 'Move left', mark: '◀' },
 		{ id: 'down', label: 'Aim down', mark: '▼' },
 		{ id: 'right', label: 'Move right', mark: '▶' }
 	];
-	const actions: { id: Action; label: string; path: string }[] = [
+	let save = $state.raw<Campaign>(beginning());
+	const melee = {
+		sword: { label: 'Sword', path: 'M7 14 17 4l4-1-1 4-10 10M4 11l9 9M8 16l-5 5m0-2 2 2' },
+		lance: { label: 'Lance', path: 'M3 21 18 6M14 10l1-5 7-3-3 7zM12 12l-1 7-3-3' },
+		hammer: { label: 'Hammer', path: 'M3 21 14 10M7 6l4-4 11 11-4 4zM11 10l4-4' },
+		twins: { label: 'Twins', path: 'M3 3l4 1 13 16M21 3l-4 1L4 20M3 14l7 7M21 14l-7 7' },
+		scythe: { label: 'Scythe', path: 'M4 22 16 2M8 4q12 0 13 16Q17 10 8 8Z' }
+	};
+	const attack = $derived(melee[save.loadout.weapon]);
+	const actions = $derived<{ id: Action; label: string; path: string }[]>([
 		{ id: 'dash', label: 'Dash', path: 'M3 6h6l6 6-6 6H3l6-6z M15 6l6 6-6 6' },
 		{ id: 'fire', label: 'Blaster', path: 'M12 2v5m0 10v5M2 12h5m10 0h5M20 12a8 8 0 1 1-16 0 8 8 0 1 1 16 0M11 12h2' },
-		{ id: 'attack', label: 'Sword', path: 'M7 14 17 4l4-1-1 4-10 10M4 11l9 9M8 16l-5 5m0-2 2 2' },
+		{ id: 'attack', ...attack },
 		{ id: 'jump', label: 'Jump', path: 'M4 12l8-8 8 8M12 5v13M5 21h14' }
-	];
+	]);
 	const notes = [
 		'Hold jump to climb higher. Dash in the air to extend a leap.',
 		'Descend the crypt shafts. In midair, hold down and strike the glowing bulbs or spikes to rebound.',
@@ -38,7 +49,6 @@
 		'Enter the throne room. Jump the royal lance, thread the crown volley, and leave marked columns before starfall.'
 	];
 	let panel = $state<Panel>('title');
-	let save = $state.raw<Campaign>(beginning());
 	let mission = $state.raw<Mission>(MISSIONS[0]);
 	let result = $state.raw<Debrief>();
 	let world = $state.raw<World>()!;
@@ -141,7 +151,7 @@
 			col < 9 ? (visibleTouch ? 'Hold ▶ to move' : 'Move with ← → or A D') :
 			col < 27 ? (visibleTouch ? 'Hold Jump to leap higher' : 'Hold Space to jump higher') :
 			col < 38 ? (visibleTouch ? 'Jump, then tap Dash' : 'Jump, then Shift to dash') :
-			col < 63 ? (visibleTouch ? 'Hold Sword or tap Blaster' : 'Hold X to slash or tap C to fire') :
+			col < 63 ? (visibleTouch ? `Hold ${attack.label} or tap Blaster` : 'Hold X to attack or tap C to fire') :
 			col < 85 ? 'Cut through cracked stone to find shards' : 'Cross the glowing arch'
 		) : '';
 	}
@@ -250,7 +260,7 @@
 			else if (panel === 'pause') void show('play');
 			else if (e.key === 'Escape') {
 				if (panel === 'title') onback();
-				else void show(panel === 'chart' ? 'title' : 'chart');
+				else void show(panel === 'chart' || panel === 'armory' ? 'title' : 'chart');
 			}
 			return;
 		}
@@ -389,7 +399,7 @@
 				</div>
 			</div>
 		{:else}
-			<footer>← → Move　 Space Jump　 X Sword　 C Blaster　 Shift Dash　 Esc Pause</footer>
+			<footer>← → Move　 Space Jump　 X {attack.label}　 C Blaster　 Shift Dash　 Esc Pause</footer>
 		{/if}
 	{:else}
 		<div class="screen" class:title={panel === 'title'} class:overlay={panel === 'pause' || panel === 'clear' || panel === 'fallen'}
@@ -404,6 +414,7 @@
 							{fresh && mission === MISSIONS[0] ? 'Enter the ramparts' : 'Launch ' + mission.name}　▸
 						</button>
 						<button onclick={() => show('chart')}>Star chart</button>
+						<button onclick={() => show('armory')}>Armory</button>
 						<button onclick={() => show('forge')}>Forge</button>
 					</div>
 					<div class="keys">{visibleTouch ? 'Hold ▶ to move　·　Hold Jump to leap' : 'Arrows to move　·　Space to jump　·　X to attack'}</div>
@@ -449,29 +460,26 @@
 						</div>
 					</div>
 				</div>
+			{:else if panel === 'armory'}
+				<div class="chart">
+					<div class="stripe"><button data-first onclick={() => show('title')}>← Title</button>
+						<button onclick={() => show('forge')}>Forge</button></div>
+					<h2>Armory</h2>
+					<KnightArmory loadout={save.loadout} onchange={(loadout) => {
+						persist({ ...save, loadout });
+						soundboard.play('chime');
+					}} />
+				</div>
 			{:else if panel === 'forge'}
 				<div class="chart">
 					<div class="stripe"><button data-first onclick={() => show('chart')}>← Star chart</button>
+						<button onclick={() => show('armory')}>Armory</button>
 						<div class="eyebrow">★ {money} available</div></div>
 					<h2>Mastery　{rank} / {thresholds.length}</h2>
-					<p aria-live="polite">{points} points available · {marksOf(save)} lifetime marks
+					<p class="mastery-summary" aria-live="polite">{points} {points === 1 ? 'point' : 'points'} available · {marksOf(save)} lifetime marks
 						{#if thresholds[rank]} · Next point at {thresholds[rank]} ★{/if}</p>
 					<small>Earn marks by clearing missions, beating par and completing feats. Refund ranks freely. Forging charms keeps your mastery.</small>
-					<div class="paths">
-						{#each paths as path}
-							{@const level = save.mastery[path.id]}
-							<section>
-								<h3>{path.name}　{level}/4</h3>
-								{#each path.perks as perk, i}
-									<small class:learned={i < level}>{i < level ? '◆' : '◇'} {perk}</small>
-								{/each}
-								<div class="actions">
-									<button aria-label="Refund {path.name}" disabled={!level} onclick={() => persist(train(save, path.id, -1))}>−</button>
-									<button aria-label="Train {path.name}" disabled={!points || level === 4} onclick={() => persist(train(save, path.id, 1))}>+ Train</button>
-								</div>
-							</section>
-						{/each}
-					</div>
+					<MasteryTree mastery={save.mastery} {rank} {points} ontrain={(id, delta) => persist(train(save, id, delta))} />
 					<h2>Charm forge</h2>
 					<p>Spend marks to forge charms. Equipped {save.worn.length}/{slots}.</p>
 					<div class="forge">
@@ -499,7 +507,7 @@
 						{/if}
 						<p>{mission.brief}</p>
 						<p>{notes[sector]}</p>
-						<small>{visibleTouch ? 'Slide to steer and aim. Hold Sword to chain cuts. Dim buttons are recharging.' : 'Arrows or WASD move and aim · Space or Z jumps · Hold X or J to chain cuts · C or K fires · Shift or L dashes'}</small>
+						<small>{visibleTouch ? `Slide to steer and aim. Hold ${attack.label} to chain attacks. Dim buttons are recharging.` : 'Arrows or WASD move and aim · Space or Z jumps · Hold X or J to chain attacks · C or K fires · Shift or L dashes'}</small>
 						{#if !visibleTouch}<small>Gamepad · Stick or D-pad to move · A jump · X attack · Y fire · B or RB dash</small>{/if}
 					{:else if panel === 'fallen'}
 						<h2>Knight down</h2>
@@ -659,6 +667,7 @@
 	.game h2 { font-size: clamp(30px, 5vw, 66px); margin: .3em 0; }
 	.game h3 { font-size: clamp(24px, 3vw, 38px); margin: .4em 0; }
 	p { max-width: 55ch; margin: .65em 0; }
+	.mastery-summary { max-width: none; }
 	.intro p { font-size: clamp(14px, 1.4vw, 18px); max-width: 36ch; text-shadow: 1px 1px 3px black; }
 	.keys, small, footer { color: #b5c6de; font-size: 12px; }
 	.actions { flex-wrap: wrap; margin: 26px 0 18px; }
@@ -691,12 +700,6 @@
 		align-items: center;
 	}
 	.brief .primary { display: block; margin-top: 15px; }
-	.paths { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 205px), 1fr)); gap: 16px; margin: 20px 0 32px; }
-	.paths section { display: flex; flex-direction: column; border-top: 2px solid var(--lit); padding-top: 10px; }
-	.paths small { margin-block: 5px; }
-	.paths .learned { color: #ffdc8b; }
-	.paths .actions { margin: auto 0 0; padding-top: 10px; }
-	.paths button { min-width: 44px; min-height: 44px; }
 	.forge { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 	.forge button { text-align: left; }
 	.forge b { float: right; font-size: 12px; }
@@ -913,8 +916,6 @@
 		.game .chart, .game .report { min-width: 0; }
 		.game .nodes, .game nav { gap: 4px; }
 		.game .nodes button { min-width: 0; padding-inline: 1px; }
-		.game .paths .actions { flex-wrap: nowrap; }
-		.game .paths button { flex-grow: 0; }
 		.game .forge button { overflow-wrap: anywhere; }
 		.game .stripe { flex-wrap: wrap; gap: 5px; }
 	}

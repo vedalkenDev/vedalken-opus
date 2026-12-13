@@ -13,7 +13,7 @@ The goal is fast, responsive combat with readable wind-ups and recoveries. Prese
 - Enter through the homepage helmet with four activations less than five seconds apart. Select Cosmic Knight in [Arcade.svelte](../src/lib/components/Arcade.svelte). [CosmicKnight.svelte](../src/lib/components/CosmicKnight.svelte) owns the screens, input events, HUD, audio and frame loop.
 - In [controls.ts](../src/lib/knight/controls.ts), each finger, key or gamepad control has a separate source. Preserve taps between ticks and clear pending inputs on pause. [physics.ts](../src/lib/knight/physics.ts) owns movement, collisions, attack timing and hitboxes.
 - [world.ts](../src/lib/knight/world.ts) defines runtime state. [sim.ts](../src/lib/knight/sim.ts) advances it in fixed 1/60-second steps. Sword hits resolve before projectiles, enemies and bosses. Events and visual effects reset each tick. The browser scales elapsed time by 1.22 and adds hit-stop. The CLI advances simulation ticks directly.
-- [foes.ts](../src/lib/knight/foes.ts) handles pursuit, sight lines, coordinated attacks and stagger. [bosses.ts](../src/lib/knight/bosses.ts) owns phase changes and attack patterns. Keep warning positions in sync with the actual attacks. [render.ts](../src/lib/knight/render.ts) draws the scene, [hero.ts](../src/lib/knight/hero.ts) the Knight and [art.ts](../src/lib/knight/art.ts) the enemies and bosses.
+- [foes.ts](../src/lib/knight/foes.ts) handles pursuit, sight lines, coordinated attacks and stagger. [bosses.ts](../src/lib/knight/bosses.ts) owns phase changes and attack patterns. Keep warning positions in sync with the actual attacks. [render.ts](../src/lib/knight/render.ts) draws the scene. [biomes.ts](../src/lib/knight/biomes.ts) paints the six landscapes and their terrain. [hero.ts](../src/lib/knight/hero.ts) draws the Knight and [art.ts](../src/lib/knight/art.ts) the enemies. [wardens.ts](../src/lib/knight/wardens.ts) draws bosses. [weapon-art.ts](../src/lib/knight/weapon-art.ts) draws the same equipment in the armory and in combat. [shots.ts](../src/lib/knight/shots.ts) draws projectiles and impacts.
 - [missions.ts](../src/lib/knight/missions.ts) assembles six sectors of ten sorties and one keep each. Five distinct sortie clears open a keep. The regression suite checks all 198 marks with sector starting gear and a separate continuous campaign. If a replay breaks, inspect the first changed encounter before changing a fixture.
 - [progress.ts](../src/lib/knight/progress.ts) parses and stores `cosmic-knight:campaign:v1`. Preserve old saves and beacon progress. Test the path from `parseCampaign` through `outfitFor`, `bank` and `settle`. Mastery uses lifetime marks. Charms spend the available balance.
 
@@ -30,9 +30,15 @@ Portrait places controls below the arena. Landscape puts them beside it. The pau
 
 The cabinet illustrations and six background plates were generated for this project. The sprite silhouettes, armor, tiles, combat animation, score and sound effects are drawn or synthesized by the game.
 
+## Choose a weapon
+
+Open **Armory** on the title screen or in **Forge**. Select the sword, lance, hammer, twin blades, or scythe. All five are available at the start. Your choice applies when you launch a mission. Hold X to chain attacks. Press C to fire the blaster with any weapon.
+
+Select up to two runes to enhance the sword. Select a fitted rune again to free its socket. If you switch weapons, the sword keeps its runes. Their effects resume when you equip the sword again.
+
 ## Mastery and controls
 
-Open Forge from the title or star chart. Each new clear, par and feat counts once toward lifetime marks. The eight training points unlock at 1, 4, 9, 16, 26, 40, 60 and 90 marks. Previously earned marks count, including marks used to forge charms. Use the minus button to refund a rank for free. Changes apply on launch.
+Open Forge from the title or star chart. Each new clear, par and feat counts once toward lifetime marks. The eight training points unlock at 1, 4, 9, 16, 26, 40, 60 and 90 marks. Previously earned marks count, including marks used to forge charms. Select **Refund** on a path to recover one point for free. Changes apply on launch.
 
 Edge rewards third cuts and melee kills. Aegis helps with dash recovery and surviving contact. Flux adds blaster capacity and makes the last cell pierce at rank four. Two paths can be maxed, or split points across all three. For practice, run `node scripts/knight.ts "build 4 2 2" "duel duelist" "right 20" "attack 25"`. The ranks are Edge, Aegis and Flux in that order. The command restarts the current encounter without touching the campaign.
 

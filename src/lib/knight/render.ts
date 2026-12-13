@@ -1,177 +1,38 @@
-import { knightArt, type Motion } from './hero.ts';
-import { foeArt, bossArt, line, poly, rect, type Ink } from './art.ts';
-import { beamHeat, type Theme, type Point } from './atlas.ts';
-import { mineOrigin, wallOrigin } from './bosses.ts';
-import { buried, sightline } from './foes.ts';
+import { foundations } from './foundations.ts';
+import { beacon, belt, bloom, eclipse, lift, magma, portal, spikes } from './relics-art.ts';
+import { knightArt, SHOT, type Motion } from './hero.ts';
+import { foeArt, line, poly, rect, type Ink } from './art.ts';
+import { bossArt } from './wardens.ts';
+import { affliction, vortex, boltArt, impactArt, IMPACT, type Impact } from './shots.ts';
+import { createBiome, palettes } from './biomes.ts';
+import { beamHeat, type Point } from './atlas.ts';
+import { BOSSES, mineOrigin, wallOrigin } from './bosses.ts';
+import { sightline } from './foes.ts';
 import { EYE_HALF, EYE_REACH, gaze, goalMet, lead, ringOrder } from './tasks.ts';
 import { ventHeat } from './sim.ts';
 import { blocks, STEP, T, TILE } from './physics.ts';
 import { middle, type Tint, type World } from './world.ts';
 
-type Palette = {
-	night: string;
-	haze: string;
-	far: string;
-	mid: string;
-	light: string;
-	rock: string;
-	seam: string;
-	edge: string;
-	metal: string;
-};
-const palettes: Record<Theme, Palette> = {
-	ramparts: {
-		night: '#12152e',
-		haze: '#bb7669',
-		far: '#55445c',
-		mid: '#37374e',
-		light: '#948096',
-		rock: '#464858',
-		seam: '#2a2c41',
-		edge: '#c7ad8a',
-		metal: '#807481'
-	},
-	catacombs: {
-		night: '#081926',
-		haze: '#255053',
-		far: '#193844',
-		mid: '#152e38',
-		light: '#4c827c',
-		rock: '#354958',
-		seam: '#1b293b',
-		edge: '#80b5a5',
-		metal: '#556b72'
-	},
-	foundry: {
-		night: '#261c30',
-		haze: '#974f46',
-		far: '#653a3e',
-		mid: '#432f3a',
-		light: '#bc7659',
-		rock: '#54434a',
-		seam: '#302936',
-		edge: '#e3a16b',
-		metal: '#86706a'
-	},
-	gardens: {
-		night: '#122b40',
-		haze: '#508784',
-		far: '#315963',
-		mid: '#25464b',
-		light: '#84aa84',
-		rock: '#465451',
-		seam: '#2e3742',
-		edge: '#b7d490',
-		metal: '#7a916f'
-	},
-	citadel: {
-		night: '#191733',
-		haze: '#665076',
-		far: '#403855',
-		mid: '#302d4c',
-		light: '#9282a2',
-		rock: '#4e455d',
-		seam: '#30293e',
-		edge: '#d0b3ba',
-		metal: '#86768c'
-	},
-	throne: {
-		night: '#1c1630',
-		haze: '#88566e',
-		far: '#553a56',
-		mid: '#372c49',
-		light: '#ab8091',
-		rock: '#4e4258',
-		seam: '#2a273e',
-		edge: '#e8c08d',
-		metal: '#9c7e84'
-	}
-};
 function ellipse(c: Ink, color: string, x: number, y: number, rx: number, ry: number) {
 	for (let row = -ry; row <= ry; row++) {
 		const dx = Math.round(rx * Math.sqrt(Math.max(0, 1 - (row * row) / (ry * ry))));
 		rect(c, color, x - dx, y + row, dx * 2 + 1, 1);
 	}
 }
-function tileSet(theme: Theme) {
-	const p = palettes[theme],
-		sheet = document.createElement('canvas');
-	sheet.width = 8 * 16;
-	sheet.height = 32;
-	const c = sheet.getContext('2d')!;
-	for (let n = 0; n < 8; n++)
-		for (let cap = 0; cap < 2; cap++) {
-			c.save();
-			c.translate(n * 16, cap * 16);
-			rect(c, p.rock, 0, 0, 16, 16);
-			const joints = [(n % 3) * 3 + 2, (n % 4) * 2 + 5];
-			for (let row = 0; row < 2; row++) {
-				const y = row * 8;
-				rect(c, p.seam, 0, y + 7, 16, 1);
-				rect(c, p.seam, joints[row], y, 1, 8);
-				rect(c, p.metal, joints[row] + 2, y + 1, 3 + ((n + row) % 4), 1);
-				if (n % 2) rect(c, p.seam, 11 - row * 4, y + 4, 2, 1);
-			}
-			if (theme === 'foundry') {
-				rect(c, p.metal, 1, 2, 2, 2);
-				rect(c, p.metal, 13, 12, 2, 2);
-				rect(c, p.seam, 8, 0, 2, 16);
-			}
-			if (theme === 'catacombs' && n % 3 === 1) {
-				rect(c, p.metal, 4, 5, 6, 4);
-				rect(c, p.seam, 5, 6, 1, 2);
-				rect(c, p.seam, 8, 6, 1, 2);
-			}
-			if (cap) {
-				rect(c, p.edge, 0, 0, 16, 2);
-				rect(c, p.metal, 0, 2, 16, 2);
-				rect(c, p.seam, 0, 4, 16, 1);
-				if (theme === 'gardens') for (let j = 0; j < 3; j++) rect(c, '#7f9965', j * 6 + (n % 3), 3, 2, 3 + (j % 2));
-			}
-			c.restore();
-		}
-	return sheet;
-}
-
-// Paint a repeating layer once. Only its offset changes as the camera moves.
-function lanterns(p: Palette) {
-	const sheet = document.createElement('canvas');
-	sheet.width = 208;
-	sheet.height = 144;
-	const c = sheet.getContext('2d')!;
-	const glow = c.createRadialGradient(104, 66, 2, 104, 66, 51);
-	glow.addColorStop(0, p.edge + 'b0');
-	glow.addColorStop(.35, p.haze + '58');
-	glow.addColorStop(1, p.haze + '00');
-	c.fillStyle = glow;
-	c.fillRect(52, 14, 104, 104);
-	for (const d of [-1, 1]) {
-		const x = 104 + d * 104;
-		line(c, p.night + '96', x, 1, 104, 38, 2);
-		line(c, p.mid + 'bb', x, 4, 104, 39);
-	}
-	rect(c, p.night, 103, 38, 2, 24);
-	rect(c, p.mid, 100, 60, 8, 12);
-	rect(c, p.edge, 102, 62, 4, 8);
-	rect(c, '#fff4c9', 103, 63, 2, 5);
-	rect(c, p.night, 99, 60, 10, 2);
-	rect(c, p.night, 102, 72, 4, 2);
-	return sheet;
-}
-
 export function createScene(canvas: HTMLCanvasElement, w: World) {
+	const drawFoundations = foundations(w.level);
 	const c = canvas.getContext('2d', { alpha: false })!;
 	const theme = w.level.theme,
 		p = palettes[theme],
-		tiles = tileSet(theme),
-		lamps = lanterns(p);
+		biome = createBiome(w.level, w.mission.slot);
 	const back = new Image();
 	back.src = '/arcade/' + theme + '.webp';
 	const camera = { x: NaN, y: NaN };
-	const motion: Motion = { stride: 0, landing: 0, recoil: 0, shot: 0 };
+	const motion: Motion = { stride: 0, landing: 0, recoil: 0, shot: 0, heavy: false };
 	const echoes: { x: number; y: number; face: 1 | -1; life: number }[] = [];
 	let kick = 0;
-	const impacts: { x: number; y: number; life: number; face: number; heavy: boolean }[] = [];
+	const impacts: Impact[] = [];
+	const arcs: { from: Point; to: Point; life: number }[] = [];
 	const particles: { x: number; y: number; dx: number; dy: number; life: number; color: string }[] = [];
 	const colors: Record<Tint, string> = {
 		teal: '#57ffe5', gold: '#ffcd73', ember: '#ff7c68', violet: '#ce91ff', ice: '#b8e7ff', stone: p.edge, green: '#9fff8a'
@@ -179,9 +40,10 @@ export function createScene(canvas: HTMLCanvasElement, w: World) {
 	function effects(reduced: boolean) {
 		const k = w.knight;
 		if (k.ground) motion.stride += Math.abs(k.vx) * STEP;
-		motion.shot = k.fired ? 6 : Math.max(0, motion.shot - 1);
+		motion.shot = k.fired ? SHOT : Math.max(0, motion.shot - 1);
+		if (k.fired) motion.heavy = w.bolts.findLast((b) => b.owner === 'knight')?.shape === 'arc';
 		if (reduced) {
-			motion.landing = motion.recoil = kick = impacts.length = echoes.length = particles.length = 0;
+			motion.landing = motion.recoil = kick = arcs.length = impacts.length = echoes.length = particles.length = 0;
 			return;
 		}
 		motion.landing = k.landed ? 5 : Math.max(0, motion.landing - 1);
@@ -206,9 +68,14 @@ export function createScene(canvas: HTMLCanvasElement, w: World) {
 		for (let i = impacts.length - 1; i >= 0; i--)
 			if (--impacts[i].life <= 0) impacts.splice(i, 1);
 		const hit = w.events.some(e => e.cue === 'hit' || e.cue === 'finish' || e.cue === 'clang');
+		for (let i = arcs.length - 1; i >= 0; i--) if (--arcs[i].life <= 0) arcs.splice(i, 1);
 		for (const fx of w.fx) {
+			if (fx.style === 'arc') {
+				arcs.push({ from: fx.from, to: fx.to, life: 8 });
+				continue;
+			}
 			if (hit && fx.style === 'spark' && impacts.length < 6)
-				impacts.push({ x: fx.x, y: fx.y, life: 5, face: k.face, heavy: fx.tint === 'gold' || k.attack?.combo === 2 });
+				impacts.push({ x: fx.x, y: fx.y, life: IMPACT, face: k.face, heavy: fx.tint === 'gold' || k.attack?.combo === 2 });
 			for (let i = 0; i < fx.n && particles.length < 180; i++) {
 				const spark = fx.style === 'spark';
 				const angle = i * Math.PI * 2 / fx.n;
@@ -256,16 +123,7 @@ export function createScene(canvas: HTMLCanvasElement, w: World) {
 			c.drawImage(back, -shift, 0, skyWidth, height);
 			rect(c, '#090d2d40', 0, 0, width, height);
 		}
-		const offset = Math.round(x * .52) % lamps.width;
-		for (let left = -offset; left < width; left += lamps.width)
-			c.drawImage(lamps, left, -Math.min(42, Math.round(y * .12)));
-		// Sparse foreground motes move independently of the distant plate and lanterns.
-		for (let i = 0; i < 15; i++) {
-			const rising = theme === 'foundry' || theme === 'catacombs';
-			const px = ((i * 113 - x * .76 + Math.sin(t + i) * 6) % width + width) % width;
-			const py = ((i * 61 - y * .42 + t * (rising ? -13 : 6)) % height + height) % height;
-			rect(c, theme === 'foundry' ? '#ff995f' : p.edge + 'a0', px, py, theme === 'gardens' ? 3 : 1, rising ? 2 : 1);
-		}
+		biome.backdrop(c, x, y, width, height, t);
 		const visible = (px: number, py: number) =>
 			px > x - 40 && px < x + width + 40 && py > y - 55 && py < y + height + 40;
 		c.save();
@@ -282,21 +140,13 @@ export function createScene(canvas: HTMLCanvasElement, w: World) {
 					rect(c, '#1d1938', xx, yy, 16, 16);
 					for (const offset of [2, 7, 12]) rect(c, '#fb9772', xx + offset, yy, 2, 16);
 				} else if (code === T.BELT_L || code === T.BELT_R) {
-					const d = code === T.BELT_L ? -1 : 1;
-					rect(c, p.seam, xx, yy, 16, 16);
-					rect(c, '#ffa45d', xx, yy, 16, 2);
-					for (let n = 0; n < 2; n++) {
-						const at = xx + n * 8 + 2 + d * (Math.floor(t * 24) % 4);
-						line(c, '#ffd18f', at, yy + 5, at + d * 3, yy + 8);
-						line(c, '#ffd18f', at, yy + 11, at + d * 3, yy + 8);
-					}
+					belt(c, xx, yy, code === T.BELT_L ? -1 : 1, t);
 				} else if (code === T.WIND_L || code === T.WIND_R) {
 					const d = code === T.WIND_L ? -1 : 1;
 					const at = xx + ((Math.floor(t * 35) * d + ty * 21) % 16 + 16) % 16;
 					rect(c, '#a2d9ff99', at, yy + (tx + ty) % 12, 6, 1);
 				} else if (code === T.SOLID || code === T.FALSE || code === T.BREAK || code === T.CRUMBLE || code === T.PLATE) {
-					const cap = !blocks(w.terrain, tx, ty - 1);
-					c.drawImage(tiles, ((tx * 7 + ty * 3) % 8) * 16, cap ? 16 : 0, 16, 16, xx, yy, 16, 16);
+					biome.masonry(c, w.terrain, tx, ty);
 					if (code === T.BREAK || code === T.CRUMBLE || code === T.FALSE) {
 						line(c, p.edge, xx + 4, yy + 2, xx + 8, yy + 5);
 						line(c, p.seam, xx + 8, yy + 5, xx + 5, yy + 9);
@@ -308,19 +158,11 @@ export function createScene(canvas: HTMLCanvasElement, w: World) {
 						rect(c, '#d2ffff', xx + 6, yy + 8, 4, 2);
 					}
 				} else if (code === T.ONEWAY) {
-					rect(c, p.seam, xx, yy + 1, 16, 5);
-					rect(c, p.edge, xx, yy, 16, 2);
-					rect(c, p.metal, xx + 2, yy + 3, 10, 1);
-					rect(c, p.rock, xx + 4, yy + 5, 4, 2);
+					biome.ledge(c, tx, ty);
 				} else if (code === T.SPIKE) {
-					for (let j = 0; j < 2; j++) {
-						poly(c, '#a1a2ab', [xx + j * 8, yy + 16, xx + j * 8 + 5, yy + 4, xx + j * 8 + 8, yy + 16]);
-						line(c, '#f8bfc0', xx + j * 8 + 5, yy + 4, xx + j * 8 + 2, yy + 12);
-					}
+					spikes(c, xx, yy);
 				} else if (code === T.LAVA) {
-					rect(c, '#a94746', xx, yy + 5, 16, 11);
-					for (let j = 0; j < 4; j++)
-						rect(c, j % 2 ? '#ffb862' : '#e97850', xx + j * 4, yy + 4 + Math.sin(t * 5 + j + tx) * 1.5, 4, 3);
+					magma(c, xx, yy, t);
 				} else if (code === T.DRAFT || code === T.LOWG) {
 					if ((tx + ty) % 3 === 0) {
 						const dy = (Math.floor(t * 17) + ty * 3) % 12;
@@ -328,49 +170,15 @@ export function createScene(canvas: HTMLCanvasElement, w: World) {
 						if (code === T.DRAFT) rect(c, p.metal, xx + 5, yy + 13 - dy, 3, 1);
 					}
 				} else if (code === T.BULB || code === T.POD) {
-					const py = yy + (code === T.POD ? 1 : 6);
-					ellipse(c, '#486855', xx + 8, py + 6, 7, 5);
-					ellipse(c, code === T.POD ? '#b0d075' : '#73d5ce', xx + 8, py + 4, 7, 4);
-					rect(c, '#e1e3ae', xx + 5, py + 1, 5, 2);
-					rect(c, p.mid, xx + 5, py + 7, 6, 4);
+					bloom(c, xx + 8, yy, code === T.POD, t);
 				} else if (code === T.SUN || code === T.MOON) {
-					const solid = blocks(w.terrain, tx, ty),
-						color = code === T.SUN ? '#e8b772' : '#8ab8e8';
-					if (solid) rect(c, code === T.SUN ? '#795650' : '#435876', xx, yy, 16, 16);
-					rect(c, solid ? color : p.metal, xx + 1, yy + 1, 14, solid ? 2 : 1);
-					rect(c, p.metal, xx + 2, yy + 14, 12, 1);
-					if (code === T.SUN) {
-						rect(c, color, xx + 7, yy + 6, 3, 3);
-						rect(c, color, xx + 8, yy + 4, 1, 7);
-					} else {
-						rect(c, color, xx + 6, yy + 5, 2, 6);
-						rect(c, color, xx + 8, yy + 10, 3, 1);
-					}
+					eclipse(c, xx, yy, code === T.SUN, blocks(w.terrain, tx, ty));
 				}
 			}
 		}
+		drawFoundations(c, x, y, width, height);
 		for (const [i, b] of w.level.beacons.entries())
-			if (visible(b.x, b.y)) {
-				rect(c, p.seam, b.x - 8, b.y - 3, 16, 3);
-				rect(c, p.metal, b.x - 3, b.y - 24, 6, 23);
-				rect(c, p.edge, b.x - 2, b.y - 24, 1, 23);
-				const lit = w.keep.beacon === i;
-				poly(c, lit ? '#8affdc' : '#eab865', [b.x, b.y - 32, b.x + 5, b.y - 25, b.x, b.y - 18, b.x - 5, b.y - 25]);
-				rect(c, '#fff0be', b.x - 1, b.y - 27, 2, 4);
-				line(c, p.edge, b.x + 3, b.y - 23, b.x + 15, b.y - 23);
-				poly(c, lit ? '#449b96' : '#a84f5c', [
-					b.x + 5,
-					b.y - 22,
-					b.x + 14,
-					b.y - 22,
-					b.x + 14,
-					b.y - 10,
-					b.x + 10,
-					b.y - 13,
-					b.x + 5,
-					b.y - 9
-				]);
-			}
+			if (visible(b.x, b.y)) beacon(c, b.x, b.y, w.keep.beacon === i, t);
 		for (const [i, l] of w.level.lamps.entries())
 			if (visible(l.x, l.y)) {
 				line(c, p.metal, l.x, l.y - 13, l.x, l.y);
@@ -415,23 +223,13 @@ export function createScene(canvas: HTMLCanvasElement, w: World) {
 					}
 			}
 		const e = w.level.exit;
-		if (e && visible(e.x, e.y)) {
-			const ink = goalMet(w) ? '#95efda' : '#bb8b69';
-			poly(c, p.seam, [e.x - 13, e.y, e.x - 13, e.y - 26, e.x, e.y - 39, e.x + 13, e.y - 26, e.x + 13, e.y]);
-			line(c, ink, e.x - 13, e.y - 26, e.x, e.y - 39, 2);
-			line(c, ink, e.x, e.y - 39, e.x + 13, e.y - 26, 2);
-			for (const side of [-1, 1]) rect(c, p.edge, e.x + side * 12, e.y - 25, 3, 25);
-			if (goalMet(w)) {
-				rect(c, ink, e.x - 6, e.y - 17, 9, 2);
-				line(c, ink, e.x + 2, e.y - 20, e.x + 6, e.y - 16);
-				line(c, ink, e.x + 6, e.y - 16, e.x + 2, e.y - 12);
-			}
-		}
+		if (e && visible(e.x, e.y)) portal(c, e.x, e.y, goalMet(w), t, p.edge);
 		fixtures(c, w, t);
+		if (w.rift) vortex(c, w.rift.x, w.rift.y, t);
 		for (const f of w.foes) if (visible(f.x, f.y)) {
-			if (buried(f)) rect(c, '#ff995b', f.x, f.y + f.h - 3, f.w, 3);
-			else foeArt(c, f, t);
-			if (f.warded) rect(c, '#eb97ff', f.x, f.y - 3, f.w, 2);
+			foeArt(c, f, t);
+			affliction(c, f, t);
+			if (f.warded) ward(c, f, t);
 			if (f.kind === 'prism' && (f.phase === 'tell' || f.phase === 'strike')) {
 				const ray = sightline(f);
 				for (let d = 0; d < 260; d += 2) {
@@ -444,11 +242,7 @@ export function createScene(canvas: HTMLCanvasElement, w: World) {
 		}
 		const b = w.boss;
 		if (b) {
-			if (b.phase !== 'recover') {
-				const sx = b.x + (b.face > 0 ? b.w + 2 : -5);
-				poly(c, '#537993', [sx, b.y + 5, sx + 4, b.y + 7, sx + 4, b.y + 20, sx, b.y + 25]);
-				line(c, '#a0ede6', sx + 2, b.y + 7, sx + 2, b.y + 20);
-			}
+			if (!BOSSES[b.id].floats && b.phase !== 'recover') aegis(c, b.x + b.w / 2, b.y + 15, b.face, t);
 			if (b.phase === 'tell') {
 				if (b.pattern === 'mines' || b.pattern === 'wall') {
 					const mines = b.pattern === 'mines';
@@ -480,14 +274,11 @@ export function createScene(canvas: HTMLCanvasElement, w: World) {
 						rect(c, '#ffcb8e', b.x + b.w / 2 + (i - 2) * 7, b.y - 4 - Math.sin((i * Math.PI) / 4) * 8, 3, 3);
 			}
 			bossArt(c, b, t);
+			affliction(c, b, t);
 			for (const xx of [b.x0, b.x1 - 2])
 				for (let yy = b.floor - 108; yy < b.floor; yy += 7) rect(c, '#ff99ab', xx, yy, 2, 3);
 		}
-		for (const b of w.bolts) {
-			const ink = b.owner === 'knight' ? '#52dce2' : '#ff937c';
-			rect(c, ink, b.x - 1, b.y, b.w + 2, b.h);
-			rect(c, '#fff3c0', b.x, b.y + 1, b.w, Math.max(1, b.h - 3));
-		}
+		for (const b of w.bolts) if (visible(b.x, b.y)) boltArt(c, b, reduced);
 		if (k.ground) ellipse(c, '#100b2ba8', k.x + k.w / 2, k.y + k.h, 11, 2);
 		if (!reduced) {
 			c.save();
@@ -499,14 +290,18 @@ export function createScene(canvas: HTMLCanvasElement, w: World) {
 			c.restore();
 		}
 		knightArt(c, k, t, motion, w.immune > 0, reduced);
-		if (!reduced) for (const impact of impacts) {
-			const { x, y, face, life, heavy } = impact;
-			const r = life * (heavy ? 4 : 3);
-			const ink = heavy ? '#ffc265' : '#67faff';
-			poly(c, ink, [x - face * r, y + r, x - face * 2, y - 1, x + face * r, y - r, x + face * 2, y + 1]);
-			line(c, '#fff6db', x - face * r, y - r / 3, x + face * r, y + r / 3);
-			diamond(c, x, y, life, '#fffce4');
+		if (!reduced) for (const { from, to, life } of arcs) {
+			let last = from;
+			for (let i = 1; i <= 8; i++) {
+				const px = from.x + (to.x - from.x) * i / 8;
+				const py = from.y + (to.y - from.y) * i / 8;
+				const next = i === 8 ? to : { x: px + Math.sin(i * 8 + life) * 3, y: py + Math.cos(i * 3 + life) * 4 };
+				if (life > 3) line(c, '#ea8b35', last.x - 1, last.y - 1, next.x - 1, next.y - 1, 3);
+				line(c, life > 3 ? '#fffbd1' : '#ffe45e', last.x, last.y, next.x, next.y);
+				last = next;
+			}
 		}
+		if (!reduced) for (const impact of impacts) impactArt(c, impact);
 		if (!reduced) for (const s of particles) {
 			line(c, s.color, s.x, s.y, s.x - s.dx * 1.6, s.y - s.dy * 1.6);
 			if (s.life > 6) rect(c, '#fffce4', s.x, s.y, 1, 1);
@@ -515,6 +310,27 @@ export function createScene(canvas: HTMLCanvasElement, w: World) {
 		c.restore();
 	}
 	return { draw, effects };
+}
+
+/** A curved pane of light on the side a warden guards. It is gone whenever they can be hurt from the front. */
+function aegis(c: Ink, x: number, y: number, face: number, t: number) {
+	for (let i = -5; i <= 5; i++) {
+		const bow = Math.round(19 - i * i * .22), yy = y + i * 3;
+		rect(c, '#2d5fa8', x + face * bow - 1, yy, 3, 3);
+		rect(c, Math.abs(i) === 5 ? '#5fb4d8' : '#a0ede6', x + face * (bow + 1), yy, 1, 3);
+		if ((i + Math.floor(t * 9) + 99) % 6 === 0) rect(c, '#ffffff', x + face * (bow + 1), yy, 1, 3);
+	}
+	for (const d of [-1, 1]) diamond(c, x + face * 14, y + d * 17, 2, '#ffdc8b');
+}
+/** A warded foe sits inside a turning violet cage. */
+function ward(c: Ink, f: { x: number; y: number; w: number; h: number }, t: number) {
+	const x = f.x + f.w / 2, y = f.y + f.h / 2, rx = f.w / 2 + 6, ry = f.h / 2 + 6;
+	for (let i = 0; i < 28; i++) {
+		const a = (i * Math.PI) / 14 + t * .7;
+		rect(c, i % 7 < 2 ? '#fbe2ff' : '#b45cff', x + Math.cos(a) * rx, y + Math.sin(a) * ry, i % 7 < 2 ? 2 : 1, i % 7 < 2 ? 2 : 1);
+	}
+	for (const d of [-1, 1]) diamond(c, x + d * rx, y, 2, '#eb97ff');
+	diamond(c, x, y - ry, 3, '#eb97ff');
 }
 
 function diamond(c: Ink, x: number, y: number, r: number, color: string) {
@@ -527,9 +343,7 @@ function fixtures(c: Ink, w: World, t: number) {
 	for (const [i, ride] of w.terrain.rides.entries()) {
 		const { from, to } = l.tracks[i];
 		line(c, '#cad6ff55', from.x, from.y - TILE, to.x, to.y - TILE);
-		rect(c, '#0c1836', ride.x, ride.y, ride.w, ride.h);
-		rect(c, cyan, ride.x, ride.y, ride.w, 2);
-		for (const offset of [2, ride.w - 8]) rect(c, '#74abff', ride.x + offset, ride.y + 4, 6, 2);
+		lift(c, ride, t);
 	}
 	for (const b of l.beams) {
 		const heat = beamHeat(b, w.time);

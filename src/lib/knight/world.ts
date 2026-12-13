@@ -124,7 +124,9 @@ export type Cue =
 export type Event = { cue: Cue; text?: string };
 export type Tint = 'teal' | 'gold' | 'ember' | 'violet' | 'ice' | 'stone' | 'green';
 /** A visual burst the renderer turns into particles. The simulation never reads it back. */
-export type Fx = Point & { style: 'spark' | 'ring' | 'dust' | 'ghost'; tint: Tint; n: number };
+type Burst = Point & { style: 'spark' | 'ring' | 'dust' | 'ghost'; tint: Tint; n: number };
+
+export type Fx = Burst | { style: 'arc'; from: Point; to: Point };
 
 /** What a goal has to remember. One shape per goal kind, so no field goes unused. */
 export type Task =
@@ -363,7 +365,7 @@ export function aim(a: Point, b: Point, speed: number) {
 }
 
 export const cue = (w: World, sound: Cue, text?: string) => void w.events.push({ cue: sound, text });
-export const burst = (w: World, p: Point, tint: Tint, n = 8, style: Fx['style'] = 'spark') =>
+export const burst = (w: World, p: Point, tint: Tint, n = 8, style: Burst['style'] = 'spark') =>
 	void w.fx.push({ x: p.x, y: p.y, tint, n, style });
 
 export function lose(w: World, cause: string) {

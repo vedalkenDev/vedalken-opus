@@ -38,7 +38,7 @@ export function arc(w: World, from: Point, source: number) {
 	if (targets.length) cue(w, 'storm');
 	for (const f of targets) {
 		const to = middle(f);
-		for (const t of [0.25, 0.5, 0.75]) burst(w, { x: from.x + (to.x - from.x) * t, y: from.y + (to.y - from.y) * t }, 'teal', 3);
+		w.fx.push({ style: 'arc', from, to });
 		if (harmFoe(w, f, w.knight.gear.blade, from)) brand(w, f, to);
 	}
 }

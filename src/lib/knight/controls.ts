@@ -72,7 +72,7 @@ export function controls() {
 			queuedAim = null;
 			queuedFire = null;
 		}
-		input.dash = dash > 0 && k.dashCool <= STEP && (k.ground || k.coyote > 0 || k.airDashes > 0);
+		input.dash = dash > 0 && canDash(k);
 		if (input.dash) dash = 0;
 		else if (dash) dash--;
 
@@ -132,4 +132,28 @@ export function controls() {
 	}
 
 	return { held, set, cancel, sample, clear, gamepad };
+}
+
+// Keep a held direction through small thumb movements near a diagonal or centre.
+export function steerThumb(x: number, y: number, horizontal?: Control, vertical?: Control) {
+	const extent = Math.max(Math.abs(x), Math.abs(y));
+	function axis(value: number, negative: Direction, positive: Direction, previous?: Control) {
+		const next = value < 0 ? negative : positive;
+		const threshold = previous === next ? Math.max(.13, extent * .35) : Math.max(.21, extent * .5);
+		return Math.abs(value) >= threshold ? next : undefined;
+	}
+	return { x: axis(x, 'left', 'right', horizontal), y: axis(y, 'up', 'down', vertical) };
+}
+
+export const canDash = (k: Knight) => k.dash <= 0 && k.dashCool <= STEP && (k.ground || k.coyote > 0 || k.airDashes > 0);
+
+// Normalized coordinates within the two-by-two action pad. Bridge the gutter
+// and require a deliberate crossing before changing the held action.
+export function slideAction(x: number, y: number, previous?: Action): Action | undefined {
+	if (x < -.08 || x > 1.08 || y < -.08 || y > 1.08) return;
+	const right = previous === 'jump' || previous === 'fire';
+	const bottom = previous === 'attack' || previous === 'jump';
+	const column = x > (previous ? right ? .44 : .56 : .5);
+	const row = y > (previous ? bottom ? .39 : .51 : .45);
+	return row ? column ? 'jump' : 'attack' : column ? 'fire' : 'dash';
 }

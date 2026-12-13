@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { controls, type Control } from '../src/lib/knight/controls.ts';
+import { controls, steerThumb, slideAction, type Control } from '../src/lib/knight/controls.ts';
 import { MISSIONS } from '../src/lib/knight/missions.ts';
 import { attackBox } from '../src/lib/knight/physics.ts';
 import { beginning, outfitFor } from '../src/lib/knight/progress.ts';
@@ -112,4 +112,35 @@ test('holding back through a dash turns the jump on the first free step', () => 
 	assert.ok(k.vy < 0);
 	assert.equal(k.attack?.kind, 'air');
 	assert.equal(k.face, -1);
+});
+
+test('thumb steering resists diagonal jitter and releases at centre', () => {
+	assert.deepEqual(steerThumb(.9, -.43), { x: 'right', y: undefined });
+	assert.deepEqual(steerThumb(.9, -.47, 'right'), { x: 'right', y: 'up' });
+	assert.deepEqual(steerThumb(.9, -.35, 'right', 'up'), { x: 'right', y: 'up' });
+	assert.deepEqual(steerThumb(.03, -.07, 'right', 'up'), { x: undefined, y: undefined });
+	assert.equal(steerThumb(-.8, 0, 'right').x, 'left');
+});
+
+test('sliding across the action gutter does not release or retrigger a move', () => {
+	assert.equal(slideAction(.51, .8, 'attack'), 'attack');
+	assert.equal(slideAction(.59, .8, 'attack'), 'jump');
+	assert.equal(slideAction(.49, .8, 'jump'), 'jump');
+	assert.equal(slideAction(.9, .42, 'jump'), 'jump');
+	assert.equal(slideAction(.9, .2, 'jump'), 'fire');
+	assert.equal(slideAction(.2, .2, 'fire'), 'dash');
+	assert.equal(slideAction(-.2, .3, 'dash'), undefined);
+});
+
+test('cancelling one touch leaves movement held and drops that touch’s pending attack', () => {
+	const pad = controls();
+	const k = newWorld(MISSIONS[0], outfitFor(beginning(), MISSIONS[0])).knight;
+	pad.set('x1', 'right');
+	pad.set('p2', 'attack');
+	pad.cancel('p2');
+	const input = pad.sample(k);
+	assert.equal(input.x, 1);
+	assert.equal(input.attack, false);
+	pad.clear(k);
+	assert.equal(pad.sample(k).x, 0);
 });

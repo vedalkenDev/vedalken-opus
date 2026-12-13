@@ -36,6 +36,14 @@ Open **Armory** on the title screen or in **Forge**. Select the sword, lance, ha
 
 Select up to two runes to enhance the sword. Select a fitted rune again to free its socket. If you switch weapons, the sword keeps its runes. Their effects resume when you equip the sword again.
 
+## Counters and hit streaks
+
+Dash toward an incoming shot just before contact. The first shot you meet in the opening four simulation ticks flies back without spending a cell. Bombs and mines do not reflect. The double chevron beside your hearts lights up when you can dash.
+
+Land another hit within two seconds of game time to extend your streak. Every fifth hit restores one missing blaster cell. Burn ticks do not count. Taking damage breaks the streak. Watch for **Guard down** when a shielded boss recovers.
+
+After a defeat, select **Change weapon** to retry the same mission with another loadout.
+
 ## Mastery and controls
 
 Open Forge from the title or star chart. Each new clear, par and feat counts once toward lifetime marks. The eight training points unlock at 1, 4, 9, 16, 26, 40, 60 and 90 marks. Previously earned marks count, including marks used to forge charms. Select **Refund** on a path to recover one point for free. Changes apply on launch.

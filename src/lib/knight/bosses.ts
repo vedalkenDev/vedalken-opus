@@ -4,6 +4,7 @@ import { overlaps, STEP } from './physics.ts';
 import {
 	burns,
 	burst,
+	connect,
 	cue,
 	fade,
 	hurt,
@@ -138,7 +139,7 @@ export const ATTACKS: Record<Pattern, Attack> = {
 		during: (w, b) => {
 			b.x = Math.max(b.x0 + 2, Math.min(b.x1 - b.w - 2, b.x + b.face * 248 * STEP));
 			const reach = b.h > 30 ? 26 : 8;
-			if (overlaps(w.knight, { x: b.face > 0 ? b.x + b.w : b.x - reach, y: b.floor - 17, w: reach, h: 4 })) hurt(w);
+			if (overlaps(w.knight, { x: b.face > 0 ? b.x + b.w : b.x - reach, y: b.floor - 17, w: reach, h: 4 })) hurt(w, 'Caught by the lance. Jump over the marked line.');
 		}
 	},
 	crown: {
@@ -310,6 +311,7 @@ export function harmBoss(w: World, damage: number, pierces = false, sound: Cue =
 		cue(w, 'clang');
 		return false;
 	}
+	if (sound !== 'burn') connect(w);
 	b.hp = Math.max(0, b.hp - damage);
 	b.flash = 0.15;
 	burst(w, middle(b), 'gold', 8);
@@ -373,5 +375,5 @@ export function stepBoss(w: World) {
 		const lift = b.phase === 'recover' ? 0 : 34 + Math.sin(w.time * 2.2) * 6;
 		b.y += (b.floor - b.h - lift - b.y) * 0.12;
 	}
-	if (overlaps(w.knight, b)) hurt(w);
+	if (overlaps(w.knight, b)) hurt(w, `${d.name} caught you. Dash past and strike during recovery.`);
 }

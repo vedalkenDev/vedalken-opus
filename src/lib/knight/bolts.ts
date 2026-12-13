@@ -1,6 +1,6 @@
 import { harmBoss } from './bosses.ts';
 import { harmFoe } from './foes.ts';
-import { blocks, overlaps, STEP, T, TILE, type Rect } from './physics.ts';
+import { blocks, DASH_TIME, overlaps, STEP, T, TILE, type Rect } from './physics.ts';
 import { strikeFixtures } from './tasks.ts';
 import { burst, charge, cue, harmCharge, hurt, middle, near, shoot, type Bolt, type World } from './world.ts';
 
@@ -29,7 +29,7 @@ function burstOpen(w: World, b: Bolt) {
 	if (b.shape === 'bomb') {
 		burst(w, c, 'ember', 14, 'ring');
 		cue(w, 'blast');
-		if (near(c, middle(w.knight), 20)) hurt(w);
+		if (near(c, middle(w.knight), 20)) hurt(w, 'Caught in a blast. Dash clear of the landing point.');
 		const ward = charge(w);
 		if (ward && near(c, middle(ward), 24)) harmCharge(w);
 	} else if (b.shape === 'mine') {
@@ -44,8 +44,21 @@ function burstOpen(w: World, b: Bolt) {
 function land(w: World, b: Bolt) {
 	const ward = charge(w);
 	if (b.owner === 'foe') {
-		if (overlaps(b, w.knight)) {
-			if (b.shape !== 'bomb') hurt(w);
+		const k = w.knight;
+		if (overlaps(b, k)) {
+			// Meet a shot head-on during the first four steps of a dash.
+			if (!w.countered && k.dash >= DASH_TIME - 4 * STEP && b.vx * k.dashDir < -1 && b.shape !== 'bomb' && b.shape !== 'mine') {
+				w.countered = true;
+				const at = middle(b);
+				b.life = 0;
+				shoot(w, 'knight', 'blade', at, { vx: k.dashDir * 300, vy: -b.vy }, { damage: 4, life: .7 });
+				burst(w, at, 'gold', 12, 'ring');
+				cue(w, 'counter');
+				return;
+			}
+			if (b.shape !== 'bomb') hurt(w, b.shape === 'mine'
+				? 'Mine contact. Leave room for the burst.'
+				: 'Hit by a projectile. Dash into approaching shots to counter.');
 			b.life = 0;
 		} else if (ward && overlaps(b, ward)) {
 			if (b.shape !== 'bomb') harmCharge(w);

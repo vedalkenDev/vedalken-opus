@@ -9,7 +9,7 @@
 	import { STEP, type Action } from '#lib/knight/physics.ts';
 	import { beginning, bank, loadCampaign, storeCampaign, outfitFor, isOpen, settle, marksOf, MARKS,
 		rankOf, thresholds, unspent, train, charmSlots, forge, wear, purse, sortiesNeeded, type Campaign, type Debrief } from '#lib/knight/progress.ts';
-	import { newWorld, type World, type Mission } from '#lib/knight/world.ts';
+	import { CHAIN_WINDOW, CHAIN_REWARD, newWorld, type World, type Mission } from '#lib/knight/world.ts';
 	import { stepWorld } from '#lib/knight/sim.ts';
 	import { readout } from '#lib/knight/tasks.ts';
 	import { createScene } from '#lib/knight/render.ts';
@@ -51,6 +51,10 @@
 	let panel = $state<Panel>('title');
 	let mission = $state.raw<Mission>(MISSIONS[0]);
 	let result = $state.raw<Debrief>();
+	let previousBest = $state<number | null>(null);
+	let streak = $state(0), streakLeft = $state(0), opening = $state(false);
+	let feedback = $state(''), feedbackUntil = 0;
+	let armoryReturn = $state<'title' | 'chart' | 'forge' | 'fallen'>('title');
 	let world = $state.raw<World>()!;
 	let canvas: HTMLCanvasElement;
 	let section: HTMLElement;
@@ -72,6 +76,7 @@
 	const won = $derived(panel === 'clear' && mission.slot === SORTIES && sector === LAST_KEEP);
 	const fresh = $derived(!Object.keys(save.log).length && save.pass < 0);
 	const number = (n: number) => String(n).padStart(2, '0');
+	const awards = { clear: 'Clear', par: 'Par', feat: 'Feat' } as const;
 	const marks = (m: Mission) => {
 		const log = save.log[m.id];
 		return log ? '★' + (log.par ? '★' : '☆') + (log.feat ? '★' : '☆') : '☆☆☆';
@@ -137,6 +142,10 @@
 	}
 	function sync() {
 		dashReady = canDash(world.knight);
+		streak = world.chain.hits;
+		streakLeft = streak >= 2 ? Math.max(0, (world.chain.until - world.time) / CHAIN_WINDOW) : 0;
+		opening = !!world.boss && world.boss.phase === 'recover' && !BOSSES[world.boss.id].floats;
+		if (world.time >= feedbackUntil) feedback = '';
 		maxHp = world.knight.gear.hearts;
 		maxCells = world.knight.gear.cells;
 		hp = world.hp;
@@ -152,7 +161,8 @@
 			col < 27 ? (visibleTouch ? 'Hold Jump to leap higher' : 'Hold Space to jump higher') :
 			col < 38 ? (visibleTouch ? 'Jump, then tap Dash' : 'Jump, then Shift to dash') :
 			col < 63 ? (visibleTouch ? `Hold ${attack.label} or tap Blaster` : 'Hold X to attack or tap C to fire') :
-			col < 85 ? 'Cut through cracked stone to find shards' : 'Cross the glowing arch'
+			col < 78 ? 'Break cracked stone to find shards' :
+			col < 92 ? 'Dash into a shot just before it hits to send it back' : 'Cross the glowing arch'
 		) : '';
 	}
 	function persist(next: Campaign) {
@@ -164,6 +174,9 @@
 		soundboard.play('chime');
 	}
 	async function show(next: Panel) {
+		if (next === 'armory' && (panel === 'title' || panel === 'forge' || panel === 'chart' || panel === 'fallen')) {
+			armoryReturn = panel;
+		}
 		panel = next;
 		pad.clear(world?.knight);
 		down = [];
@@ -179,6 +192,9 @@
 	function launch(m: Mission) {
 		if (!isOpen(save, m)) return;
 		mission = m;
+		previousBest = save.log[m.id]?.best ?? null;
+		feedback = '';
+		feedbackUntil = 0;
 		world = newWorld(m, outfitFor(save, m));
 		scene = createScene(canvas, world);
 		tip = m === MISSIONS[0] ? '' : m.brief;
@@ -204,7 +220,12 @@
 		scene?.effects(reduced);
 		soundboard.score(sector, world.time, Boolean(world.boss));
 		for (const e of world.events) {
-			soundboard.play(e.cue);
+			soundboard.play(e.cue, world.chain.hits);
+			if (e.cue === 'counter' || e.cue === 'recharge') {
+				feedback = e.cue === 'counter' ? 'Counter!' : '+1 cell';
+				feedbackUntil = world.time + .85;
+				if (!reduced && e.cue === 'counter') freeze = Math.max(freeze, 2);
+			}
 			if (!reduced && (e.cue === 'hit' || e.cue === 'finish' || e.cue === 'clang' || e.cue === 'hurt')) {
 				const heavy = e.cue === 'finish' || e.cue === 'hurt' || world.knight.attack?.combo === 2;
 				freeze = Math.max(freeze, heavy ? 3 : 1);
@@ -260,7 +281,8 @@
 			else if (panel === 'pause') void show('play');
 			else if (e.key === 'Escape') {
 				if (panel === 'title') onback();
-				else void show(panel === 'chart' || panel === 'armory' ? 'title' : 'chart');
+				else if (panel === 'armory') void show(armoryReturn);
+				else void show(panel === 'chart' ? 'title' : 'chart');
 			}
 			return;
 		}
@@ -350,7 +372,14 @@
 					{#each Array(maxCells) as _, i}<i class:full={i < cells}></i>{/each}
 				</span>
 			</div>
-			<span class="telemetry">{#if mission.level().shards.length}◆ {shards}/{mission.level().shards.length}　{/if}{seconds}s</span>
+			<span class="dash-gem" title="Dash" class:ready={dashReady} aria-label={dashReady ? 'Dash ready' : 'Dash unavailable'} role="img">»</span>
+			{#if streak >= 2 || feedback}
+				<div class="chain" class:charged={streak >= CHAIN_REWARD || !!feedback}>
+					{#key streak}<strong>{feedback || streak + ' hits'}</strong>{/key}
+					{#if streak >= 2}<i style:transform={'scaleX(' + streakLeft + ')'}></i>{/if}
+				</div>
+			{/if}
+			<span class="telemetry" class:compact={streak >= 2 || !!feedback}>{#if world.level.shards.length}◆ {shards}/{mission.level().shards.length}　{/if}{seconds}s</span>
 		{:else}
 			<button aria-label="Back to arcade" onclick={onback}>← <span>Back to arcade</span></button>
 			<span class="telemetry">★ {marksOf(save)} / {MARKS}</span>
@@ -363,8 +392,8 @@
 	<div class="field" class:behind={panel !== 'play'}>
 		<canvas bind:this={canvas} aria-label="Side-scrolling knight adventure"></canvas>
 		{#if panel === 'play'}
-			<div class="objective" class:boss={!!bossName}>
-				<span>{bossName || task.label} <b>{bossName ? '' : task.value}</b></span>
+			<div class="objective" class:boss={!!bossName} class:opening>
+				<span>{bossName || task.label} <b>{opening ? ' · Guard down' : bossName ? '' : task.value}</b></span>
 				{#if bossName || task.gauge !== null}
 					<meter min="0" max="1" value={bossName ? bossHp : task.gauge ?? 0} aria-label={bossName ? 'Boss health' : task.label}></meter>
 				{/if}
@@ -457,13 +486,16 @@
 							<button class="primary" data-first onclick={() => launch(mission)}>
 								{outfitFor(save, mission).keep.beacon >= 0 ? 'From beacon' : 'Launch mission'}　▸
 							</button>
+							<button onclick={() => show('armory')}>Armory · {attack.label}</button>
 						</div>
 					</div>
 				</div>
 			{:else if panel === 'armory'}
 				<div class="chart">
-					<div class="stripe"><button data-first onclick={() => show('title')}>← Title</button>
-						<button onclick={() => show('forge')}>Forge</button></div>
+					<div class="stripe">
+						<button data-first onclick={() => show(armoryReturn)}>← {armoryReturn === 'chart' ? 'Star chart' : armoryReturn === 'fallen' ? 'Results' : armoryReturn === 'forge' ? 'Forge' : 'Title'}</button>
+						<button class="primary" onclick={() => launch(mission)}>{armoryReturn === 'fallen' ? 'Retry' : 'Play'} · {mission.name} ▸</button>
+					</div>
 					<h2>Armory</h2>
 					<KnightArmory loadout={save.loadout} onchange={(loadout) => {
 						persist({ ...save, loadout });
@@ -507,15 +539,30 @@
 						{/if}
 						<p>{mission.brief}</p>
 						<p>{notes[sector]}</p>
+						<small>Dash into an incoming shot at the last moment to return it. Chain {CHAIN_REWARD} hits without taking damage to refill a cell.</small>
 						<small>{visibleTouch ? `Slide to steer and aim. Hold ${attack.label} to chain attacks. Dim buttons are recharging.` : 'Arrows or WASD move and aim · Space or Z jumps · Hold X or J to chain attacks · C or K fires · Shift or L dashes'}</small>
 						{#if !visibleTouch}<small>Gamepad · Stick or D-pad to move · A jump · X attack · Y fire · B or RB dash</small>{/if}
 					{:else if panel === 'fallen'}
 						<h2>Knight down</h2>
-						<p>{world.cause} {mission.brief}</p>
+						<p>{world.cause}</p>
 					{:else}
 						<h2>{won ? 'The crown is yours' : 'Mission clear'}</h2>
-						<p class="stars">{marks(mission)}</p>
-						{#if points}<button onclick={() => show('forge')}>Spend mastery points · {points}</button>
+						<div class="awards">
+							{#each Object.keys(awards) as id}
+								{@const key = id as keyof typeof awards}
+								{@const earned = key === 'clear' || (key === 'par' ? entry?.par : entry?.feat)}
+								{@const gained = result?.gained[key]}
+								<span class:earned class:gained>
+									<b aria-hidden="true">{earned ? '★' : '☆'}</b>
+									{awards[key]}
+									<small>{gained ? 'New' : earned ? 'Earned' : 'Open'}</small>
+								</span>
+							{/each}
+						</div>
+						{#if !world.resumed && previousBest !== null && previousBest - world.time >= .005}
+							<p class="eyebrow">Personal best · {(previousBest - world.time).toFixed(2)}s faster</p>
+						{/if}
+						{#if points}<button onclick={() => show('forge')}>Spend {points} mastery {points === 1 ? 'point' : 'points'}</button>
 						{:else if thresholds[rank]}<small>Next mastery point　{marksOf(save)} / {thresholds[rank]} ★</small>{/if}
 						<p>{world.resumed ? 'Beacon run' : world.time.toFixed(2) + 's'}　/　Par {PARS[mission.id]}s　·　{FEATS[mission.feat].line}</p>
 						{#if result?.opened && keep.relic}
@@ -525,11 +572,19 @@
 							<p>The Astral King has fallen. Your chart and every earned mark are saved.</p>
 						{/if}
 					{/if}
+					{#if panel !== 'pause'}
+						<div class="recap">
+							<span>Defeated<b>{world.tally.kills}</b></span>
+							<span>Best streak<b>{world.chain.best}</b></span>
+							<span>Hits taken<b>{world.tally.hurts}</b></span>
+						</div>
+					{/if}
 					<div class="actions">
 						{#if panel === 'pause'}
 							<button class="primary" data-first onclick={() => show('play')}>Resume</button>
 						{:else if panel === 'fallen'}
 							<button class="primary" data-first onclick={() => launch(mission)}>Retry</button>
+							<button onclick={() => show('armory')}>Change weapon</button>
 						{:else}
 							{@const next = nextIn(result?.opened ?? sector)}
 							<button class="primary" data-first onclick={() => launch(next)}>{next === mission ? 'Replay' : next.name}　▸</button>
@@ -595,6 +650,29 @@
 	header button { background: none; border: 0; padding: 5px; }
 	header i { font-style: normal; color: var(--lit); }
 	.telemetry { color: #ffe2a0; margin-left: auto; font-variant-numeric: tabular-nums; }
+	.dash-gem { font: bold 23px/1 monospace; color: #53617a; }
+	.dash-gem.ready { color: #9ffff0; text-shadow: 0 0 7px #1ef2d6a8; }
+	.chain { color: #94fff5; font-size: 13px; text-transform: uppercase; min-width: 64px; white-space: nowrap; }
+	.chain.charged { color: #ffcf78; }
+	.chain i { display: block; height: 3px; margin-top: 1px; transform-origin: left; background: currentColor; }
+	.chain strong { display: block; transform-origin: left; }
+	@media (prefers-reduced-motion: no-preference) {
+		.chain strong { animation: strike-note .17s ease-out; }
+		.awards .gained { animation: strike-note .28s ease-out backwards; }
+		.awards span:nth-child(2) { animation-delay: .13s; }
+		.awards span:nth-child(3) { animation-delay: .26s; }
+	}
+	@keyframes strike-note { from { transform: scale(1.15); color: white; } }
+	.recap, .awards { display: grid; grid-template-columns: repeat(3, 1fr); text-align: center; }
+	.recap { border-top: 1px solid #39435b; margin-top: 16px; padding-top: 12px; color: #c7d6ed; font-size: clamp(10px, 2.6vw, 13px); }
+	.recap b { display: block; font-size: 20px; font-variant-numeric: tabular-nums; }
+	.recap span + span { border-left: 1px solid #39435b; }
+	.awards { margin: 12px 0 20px; color: #9cacc3; }
+	.awards span { display: grid; justify-items: center; line-height: 1.3; font-weight: bold; }
+	.awards b { font-size: 30px; color: inherit; }
+	.awards .earned { color: #ffcf78; }
+	.gained b { text-shadow: 0 0 12px #fd8b4c99; }
+	.gained small { color: #83ffdc; }
 	.hp { display: grid; gap: 3px; }
 	.hp span { display: flex; gap: 2px; }
 	.hp i {
@@ -707,7 +785,6 @@
 	.forge button:disabled { opacity: .7; }
 	.overlay { background: #050508a1; }
 	.report { max-width: 620px; }
-	.stars { letter-spacing: .3em; color: #ffdc8b; font-size: 26px; }
 	.field { position: relative; min-height: 0; overflow: hidden; }
 	.field.behind { position: absolute; inset: 0; }
 	canvas { width: 100%; height: 100%; display: block; image-rendering: pixelated; }
@@ -731,6 +808,7 @@
 		box-shadow: 0 2px #0c0a20;
 	}
 	.objective.boss { --signal: #ff766f; min-width: min(46%, 22rem); }
+	.objective.opening { --signal: #73ffdb; }
 	.objective b { color: var(--signal); }
 	meter::-webkit-meter-bar { background: #332d49; border: 0; border-radius: 0; }
 	meter::-webkit-meter-optimum-value { background: var(--signal); }
@@ -836,6 +914,11 @@
 	.pads .pressed { background: #bdefff; color: #061426; border-color: white; box-shadow: inset 0 3px #518caa; }
 	.up { grid-area: 1/2; } .left { grid-area: 2/1; } .down { grid-area: 3/2; } .right { grid-area: 2/3; }
 	.storage { position: absolute; bottom: 2px; left: 8px; z-index: 6; background: #050508; }
+	@media (max-width: 540px) {
+		.chain { font-size: 11px; margin-right: auto; min-width: 52px; }
+		.telemetry.compact { display: none; }
+		.dash-gem { font-size: 18px; }
+	}
 	@media (max-width: 760px) {
 		.game { font-size: 13px; }
 		.screen { padding: 18px 5vw 32px; }

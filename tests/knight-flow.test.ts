@@ -1,0 +1,85 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { stepBolts } from '../src/lib/knight/bolts.ts';
+import { harmFoe } from '../src/lib/knight/foes.ts';
+import { MISSIONS } from '../src/lib/knight/missions.ts';
+import { NO_INPUT } from '../src/lib/knight/physics.ts';
+import { beginning, outfitFor } from '../src/lib/knight/progress.ts';
+import { stepWorld } from '../src/lib/knight/sim.ts';
+import { hurt, middle, newWorld, shoot } from '../src/lib/knight/world.ts';
+
+function run() {
+	const w = newWorld(MISSIONS[0], outfitFor(beginning(), MISSIONS[0]));
+	stepWorld(w, NO_INPUT);
+	w.immune = 0;
+	return w;
+}
+
+test('a dash into an incoming shot returns it and leaves the blaster loaded', () => {
+	const w = run();
+	const { x, y } = middle(w.knight);
+	const cells = w.knight.cells;
+	shoot(w, 'foe', 'star', { x: x + 8, y }, { vx: -120, vy: 0 });
+	stepWorld(w, { ...NO_INPUT, dash: true, x: 1 });
+	assert.equal(w.hp, w.knight.gear.hearts);
+	assert.equal(w.knight.cells, cells);
+	assert.equal(w.bolts.length, 1);
+	assert.equal(w.bolts[0].owner, 'knight');
+	assert.ok(w.bolts[0].vx > 0);
+	assert.ok(w.events.some(e => e.cue === 'counter'));
+	shoot(w, 'foe', 'spore', middle(w.knight), { vx: -80, vy: 0 });
+	stepWorld(w, NO_INPUT);
+	assert.equal(w.bolts.length, 1);
+	assert.ok(!w.events.some(e => e.cue === 'counter'));
+	const target = w.foes[0];
+	target.x = x + 22;
+	target.y = y - 5;
+	const hp = target.hp;
+	for (let i = 0; i < 6; i++) stepBolts(w);
+	assert.ok(target.hp < hp);
+});
+
+test('the fourth dash step can still return a shot from the left', () => {
+	const w = run();
+	w.knight.x += 40;
+	stepWorld(w, { ...NO_INPUT, dash: true, x: -1 });
+	stepWorld(w, NO_INPUT);
+	stepWorld(w, NO_INPUT);
+	const { x, y } = middle(w.knight);
+	shoot(w, 'foe', 'star', { x: x - 5, y }, { vx: 100, vy: 0 });
+	stepWorld(w, NO_INPUT);
+	assert.ok(w.bolts.some(b => b.owner === 'knight' && b.vx < 0));
+});
+
+test('late dodges, retreats, mines and bombs never return a shot', () => {
+	for (const [delay, vx, shape] of [[3, -100, 'star'], [0, 100, 'star'], [0, 0, 'mine'], [0, -90, 'bomb']] as const) {
+		const w = run();
+		stepWorld(w, { ...NO_INPUT, dash: true, x: 1 });
+		for (let i = 0; i < delay; i++) stepWorld(w, NO_INPUT);
+		const { x, y } = middle(w.knight);
+		shoot(w, 'foe', shape, { x: x + 3, y }, { vx, vy: 0 });
+		stepWorld(w, NO_INPUT);
+		assert.equal(w.hp, w.knight.gear.hearts);
+		assert.ok(w.bolts.every(b => b.owner === 'foe'));
+	}
+});
+
+test('a streak rewards connected hits, ignores burn ticks and ends on damage or a long gap', () => {
+	const w = run();
+	const f = w.foes[0];
+	f.hp = 30;
+	const hit = () => harmFoe(w, f, 1, middle(w.knight));
+	w.knight.cells = 0;
+	for (let i = 0; i < 4; i++) hit();
+	harmFoe(w, f, 1, middle(w.knight), true, 'burn');
+	assert.equal(w.knight.cells, 0);
+	hit();
+	assert.equal(w.knight.cells, 1);
+	assert.equal(w.chain.hits, 5);
+	hurt(w);
+	assert.equal(w.chain.hits, 0);
+	hit();
+	for (let i = 0; i < 150; i++) stepWorld(w, NO_INPUT);
+	assert.equal(w.chain.hits, 0);
+	assert.equal(w.chain.best, 5);
+});

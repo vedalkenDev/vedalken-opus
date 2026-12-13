@@ -20,6 +20,8 @@ const effects: Record<Cue, Voice> = {
 	frost: ['sine', 1560, 2340, 0.13],
 	storm: ['square', 1720, 130, 0.09],
 	rift: ['triangle', 72, 310, 0.36],
+	counter: ['triangle', 420, 1740, 0.18],
+	recharge: ['sine', 659, 1318, 0.21],
 	dash: ['triangle', 580, 100, 0.13],
 	shot: ['square', 650, 160, 0.1],
 	finish: ['sawtooth', 295, 38, 0.16],
@@ -56,9 +58,9 @@ export function knightAudio() {
 		return enabled;
 	}
 
-	function voice([type, start, end, duration]: Voice, volume: number) {
+	function voice([type, start, end, duration]: Voice, volume: number, delay = 0) {
 		if (!enabled || !context || context.state !== 'running') return;
-		const at = context.currentTime;
+		const at = context.currentTime + delay;
 		const oscillator = context.createOscillator(),
 			gain = context.createGain();
 		oscillator.type = type;
@@ -89,7 +91,18 @@ export function knightAudio() {
 	return {
 		set,
 		score,
-		play(cue: Cue) {
+		play(cue: Cue, streak = 0) {
+			if (cue === 'clear') {
+				for (const [i, note] of [64, 67, 71, 76].entries()) {
+					const pitch = hz(note);
+					voice(['triangle', pitch, pitch, .42], .075, i * .085);
+				}
+			}
+			if (cue === 'counter') voice(['square', 1780, 420, .08], .045);
+			if ((cue === 'hit' || cue === 'finish') && streak >= 2) {
+				const pitch = hz(64 + [0, 3, 5, 7, 10, 12, 15, 17][Math.min(streak - 2, 7)]);
+				voice(['sine', pitch, pitch, .16], .047);
+			}
 			voice(effects[cue], 0.06);
 			if (cue === 'finish') {
 				voice(['sine', 128, 28, .23], .17);

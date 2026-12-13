@@ -64,7 +64,9 @@ function stumble(w: World) {
 	const k = w.knight;
 	w.immune = 0;
 	k.dash = 0;
-	hurt(w);
+	hurt(w, k.hazard === 'pit' ? 'Lost in the gap. Dash at the top of a jump for more distance.'
+		: k.hazard === 'lava' ? 'Caught in lava. Look for a ledge before you jump.'
+		: k.gear.plunge ? 'Caught on spikes. Plunge onto the tips to bounce.' : 'Caught on spikes. Jump before the edge.');
 	if (w.mode !== 'play') return;
 	burst(w, middle(k), 'ice', 14, 'ghost');
 	Object.assign(k, { x: w.safe.x, y: w.safe.y, vx: 0, vy: 0, attack: null, ride: -1, rising: false, buffer: 0, ground: false });
@@ -191,6 +193,7 @@ function act(w: World) {
 		burst(w, feet, 'stone', 4, 'dust');
 	}
 	if (k.dashed) {
+		w.countered = false;
 		w.tally.dashes++;
 		cue(w, 'dash');
 		burst(w, c, 'teal', 7, 'ghost');
@@ -304,9 +307,9 @@ function encounter(w: World) {
 function burn(w: World) {
 	const k = w.knight;
 	for (const p of w.level.vents)
-		if (ventHeat(p.x, w.time) === 1 && overlaps(k, { x: p.x - 6, y: p.y - 39, w: 12, h: 39 })) hurt(w);
+		if (ventHeat(p.x, w.time) === 1 && overlaps(k, { x: p.x - 6, y: p.y - 39, w: 12, h: 39 })) hurt(w, 'Caught in a vent. Cross after the steam dies down.');
 	for (const b of w.level.beams)
-		if (beamHeat(b, w.time) === 1 && overlaps(k, { x: b.x - 2, y: b.y0, w: 4, h: b.y1 - b.y0 })) hurt(w);
+		if (beamHeat(b, w.time) === 1 && overlaps(k, { x: b.x - 2, y: b.y0, w: 4, h: b.y1 - b.y0 })) hurt(w, 'Caught in the beam. Wait for the light to go dark.');
 }
 
 export function stepWorld(w: World, input: Input) {
@@ -317,6 +320,7 @@ export function stepWorld(w: World, input: Input) {
 	const k = w.knight;
 	const hurts = w.tally.hurts;
 	w.time += STEP;
+	if (w.time >= w.chain.until) w.chain.hits = 0;
 	w.immune = Math.max(0, w.immune - STEP);
 	stepRides(w);
 	stepKnight(w.terrain, k, input, STEP);

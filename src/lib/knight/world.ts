@@ -106,6 +106,8 @@ export type Cue =
 	| 'frost'
 	| 'storm'
 	| 'rift'
+	| 'counter'
+	| 'recharge'
 	| 'dash'
 	| 'shot'
 	| 'hit'
@@ -178,6 +180,8 @@ export type World = {
 	drunk: number[];
 	lamps: number[];
 	crumbles: Map<number, number>;
+	countered: boolean;
+	chain: { hits: number; best: number; until: number };
 	tally: { hurts: number; kills: number; strokes: number; dashes: number };
 	revived: boolean;
 	/** Began at a beacon, so its time is not a full run. */
@@ -347,6 +351,8 @@ export function newWorld(mission: Mission, outfit: Outfit): World {
 		drunk: [],
 		lamps: [],
 		crumbles: new Map(),
+		countered: false,
+		chain: { hits: 0, best: 0, until: 0 },
 		tally: { hurts: 0, kills: 0, strokes: 0, dashes: 0 },
 		revived: false,
 		resumed: outfit.keep.beacon >= 0,
@@ -382,10 +388,27 @@ export function fade(s: Status) {
 	if (s.chill) s.chill = Math.max(0, s.chill - STEP);
 }
 
+export const CHAIN_WINDOW = 2;
+export const CHAIN_REWARD = 5;
+
+/** Count damage that got through a guard. Passive burn ticks never extend the chain. */
+export function connect(w: World) {
+	const { chain, knight } = w;
+	chain.hits++;
+	chain.best = Math.max(chain.best, chain.hits);
+	chain.until = w.time + CHAIN_WINDOW;
+	if (chain.hits % CHAIN_REWARD === 0 && knight.cells < knight.gear.cells) {
+		knight.cells++;
+		burst(w, middle(knight), 'teal', 10, 'ring');
+		cue(w, 'recharge');
+	}
+}
+
 /** One heart, unless the knight is dashing or still reeling. Returns whether it landed. */
-export function hurt(w: World): boolean {
+export function hurt(w: World, cause = 'Armor broken.'): boolean {
 	const k = w.knight;
 	if (w.mode !== 'play' || w.immune > 0 || k.dash > 0) return false;
+	w.chain.hits = 0;
 	w.hp--;
 	const aegis = k.gear.mastery?.aegis ?? 0;
 	w.immune = aegis >= 3 ? 1.5 : 1.25;
@@ -401,7 +424,7 @@ export function hurt(w: World): boolean {
 		w.hp = 1;
 		burst(w, middle(k), 'gold', 18, 'ring');
 	}
-	if (w.hp <= 0) lose(w, 'Armor broken.');
+	if (w.hp <= 0) lose(w, cause);
 	else cue(w, 'hurt', `${w.hp} ${w.hp === 1 ? 'heart' : 'hearts'} left.`);
 	return true;
 }

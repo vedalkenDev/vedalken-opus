@@ -144,3 +144,28 @@ test('cancelling one touch leaves movement held and drops that touch’s pending
 	pad.clear(k);
 	assert.equal(pad.sample(k).x, 0);
 });
+
+test('holding jump through a dash does not spend the double jump on exit', () => {
+	const { hold, k } = practice();
+	k.gear.thrust = true;
+	hold(1);
+	hold(6, 'jump');
+	hold(10, 'jump', 'dash');
+	hold(1, 'jump');
+	assert.equal(k.airJumps, 1);
+	assert.ok(k.vy >= 0);
+	hold(1);
+	hold(1, 'jump');
+	assert.equal(k.airJumps, 0);
+	assert.ok(k.vy < 0);
+});
+
+test('holding fire through a dash does not spend a second cell', () => {
+	const { hold, k } = practice();
+	hold(1, 'fire');
+	hold(11, 'fire', 'dash');
+	assert.equal(k.cells, 2);
+	hold(1);
+	hold(1, 'fire');
+	assert.equal(k.cells, 1);
+});

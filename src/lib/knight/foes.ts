@@ -6,6 +6,7 @@ import {
 	BESTIARY,
 	burns,
 	burst,
+	connect,
 	charge,
 	cue,
 	fade,
@@ -185,7 +186,7 @@ const TACTICS: Record<TacticId, Tactic> = {
 			for (let d = 0; d < 260; d += 5) {
 				const p = { x: line.x + line.dx * d, y: line.y + line.dy * d };
 				if (blocks(w.terrain, Math.floor(p.x / TILE), Math.floor(p.y / TILE))) return;
-				if (overlaps({ x: p.x - 2, y: p.y - 2, w: 4, h: 4 }, w.knight)) return void hurt(w);
+				if (overlaps({ x: p.x - 2, y: p.y - 2, w: 4, h: 4 }, w.knight)) return void hurt(w, 'Caught by a prism. Break its line of sight.');
 			}
 		}
 	},
@@ -232,6 +233,7 @@ export function harmFoe(w: World, f: Foe, damage: number, from: Point, pierces =
 		cue(w, 'clang');
 		return false;
 	}
+	if (sound !== 'burn') connect(w);
 	f.hp -= damage;
 	f.flash = 0.15;
 	burst(w, middle(f), f.hp <= 0 ? 'gold' : 'teal', f.hp <= 0 ? 14 : 5);
@@ -362,7 +364,7 @@ export function stepFoes(w: World) {
 		if (moveX(w.terrain, f, f.vx * STEP)) f.vx = 0;
 		if (moveY(w.terrain, f, f.vy * STEP)) f.vy = 0;
 		if (!buried(f) && f.phase !== 'stagger') {
-			if (overlaps(w.knight, f)) hurt(w);
+			if (overlaps(w.knight, f)) hurt(w, `Defeated by the ${f.kind}. Dash through it and strike from behind.`);
 			if (ward && overlaps(ward, f)) harmCharge(w);
 		}
 		if (f.y > w.level.h * TILE + 32) f.hp = 0;

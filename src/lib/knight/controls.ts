@@ -86,8 +86,9 @@ export function controls() {
 		const busy = input.dash || dashRemaining(k.dash, STEP) > 0 || (dashing && queuedJump);
 		const ready = !k.attack || k.attack.t + STEP >= stroke(k.attack).gap;
 		input.attack = !busy && ready && !k.laden && (input.attack || queuedAim !== null);
-		input.fire = !busy && !k.laden && (input.fire || queuedFire !== null);
-		input.jump = !dashing && (input.jump || queuedJump);
+		// Keep an existing hold continuous. Mask only fresh taps until the dash releases them.
+		input.fire = !k.laden && (busy ? input.fire && k.prev.fire && queuedFire === null : input.fire || queuedFire !== null);
+		input.jump = dashing ? input.jump && k.prev.jump && !queuedJump : input.jump || queuedJump;
 		if (input.jump) queuedJump = false;
 		if (input.fire) {
 			input.attackFacing = input.x || queuedFire || k.face;

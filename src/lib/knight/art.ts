@@ -1,6 +1,6 @@
 import type { EnemyKind } from './atlas.ts';
 import { tellTime } from './foes.ts';
-import type { Foe } from './world.ts';
+import { BESTIARY, type Foe } from './world.ts';
 
 export type Ink = CanvasRenderingContext2D;
 export function rect(c: Ink, color: string, x: number, y: number, w: number, h: number) {
@@ -815,6 +815,14 @@ export function foeArt(c: Ink, f: Foe, time: number) {
 	c.scale(f.face, 1);
 	painters[f.kind](c, f.flash > 0 ? hurt : tell || pose.strike ? hot : calm, pose);
 	c.restore();
+	// Leave the space above a threat clear for its warning.
+	const max = BESTIARY[f.kind].hp;
+	if (!tell && !stun && f.hp < max && f.hp > 0 && !f.warded) {
+		const width = Math.max(1, Math.round(14 * f.hp / max));
+		rect(c, '#100c24', -8, top + 1, 16, 4);
+		rect(c, '#643450', -7, top + 2, 14, 2);
+		rect(c, f.flash > 0 ? '#fff7cf' : '#ff8964', -7, top + 2, width, 2);
+	}
 	if (tell) {
 		sprite(c, hot, ['ooooo', 'oyayo', 'oyayo', 'oyayo', 'ooyoo', '.ooo.', '.oao.', '.ooo.'], -2, top - 3 - Math.round(2 * (1 - pose.wind)));
 	} else if (stun) {

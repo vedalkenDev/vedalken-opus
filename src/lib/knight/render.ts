@@ -27,7 +27,7 @@ export function createScene(canvas: HTMLCanvasElement, w: World) {
 		biome = createBiome(w.level, w.mission.slot);
 	const back = new Image();
 	back.src = '/arcade/' + theme + '.webp';
-	const camera = { x: NaN, y: NaN };
+	const camera = { x: NaN, y: NaN, time: 0, width: 0, height: 0, lead: 0 };
 	const motion: Motion = { stride: 0, landing: 0, recoil: 0, shot: 0, heavy: false };
 	const echoes: { x: number; y: number; face: 1 | -1; life: number }[] = [];
 	let kick = 0;
@@ -51,7 +51,11 @@ export function createScene(canvas: HTMLCanvasElement, w: World) {
 		kick = Math.max(0, kick - 1);
 		for (const event of w.events) {
 			if (event.cue === 'hit' || event.cue === 'clang') kick = k.attack?.combo === 2 ? 5 : 2;
-			if (event.cue === 'finish') kick = 5;
+			if (event.cue === 'counter') {
+				const at = middle(k);
+				impacts.push({ x: at.x + k.face * 8, y: at.y, life: IMPACT, face: k.face, heavy: true });
+			}
+			if (event.cue === 'finish' || event.cue === 'quake') kick = 5;
 			if (event.cue === 'hurt') { kick = 5; motion.recoil = 6; }
 		}
 		for (let i = echoes.length - 1; i >= 0; i--) if (--echoes[i].life === 0) echoes.splice(i, 1);
@@ -99,20 +103,28 @@ export function createScene(canvas: HTMLCanvasElement, w: World) {
 		c.imageSmoothingEnabled = false;
 		const k = w.knight,
 			t = reduced ? 0 : w.time;
+		// Follow simulation time so a hit stop also holds the camera on high refresh displays.
+		const elapsed = (w.time - camera.time) / STEP;
+		const snap = reduced || camera.width !== width || camera.height !== height;
+		camera.time = w.time;
+		camera.width = width;
+		camera.height = height;
 		const span = w.level.w * TILE - width;
-		const targetX = span < 0 ? span / 2 : Math.max(0, Math.min(span, k.x - width * 0.43));
+		const ahead = Math.sign(k.vx) * Math.min(Math.abs(k.vx) * .18, width * .09);
+		camera.lead = reduced ? 0 : camera.lead + (ahead - camera.lead) * (1 - .91 ** elapsed);
+		const targetX = span < 0 ? span / 2 : Math.max(0, Math.min(span, k.x + k.w / 2 + camera.lead - width * .5));
 		const targetY =
 			height > w.level.h * TILE
 				? (w.level.h * TILE - height) * 0.75
 				: Math.max(0, Math.min(w.level.h * TILE - height, k.y - height * 0.57));
 		camera.x =
-			reduced || !Number.isFinite(camera.x) || Math.abs(camera.x - targetX) > width
+			snap || Math.abs(camera.x - targetX) > width
 				? targetX
-				: camera.x + (targetX - camera.x) * 0.16;
+				: camera.x + (targetX - camera.x) * (1 - .86 ** elapsed);
 		camera.y =
-			reduced || !Number.isFinite(camera.y) || Math.abs(camera.y - targetY) > height
+			snap || Math.abs(camera.y - targetY) > height
 				? targetY
-				: camera.y + (targetY - camera.y) * 0.18;
+				: camera.y + (targetY - camera.y) * (1 - .84 ** elapsed);
 		const x = Math.round(camera.x),
 			y = Math.round(camera.y);
 		rect(c, p.night, 0, 0, width, height);
@@ -305,6 +317,15 @@ export function createScene(canvas: HTMLCanvasElement, w: World) {
 		if (!reduced) for (const s of particles) {
 			line(c, s.color, s.x, s.y, s.x - s.dx * 1.6, s.y - s.dy * 1.6);
 			if (s.life > 6) rect(c, '#fffce4', s.x, s.y, 1, 1);
+		}
+		if (!reduced && motion.recoil) {
+			const rim = motion.recoil * 2;
+			for (let i = 0; i < rim; i++) {
+				c.globalAlpha = (rim - i) / 28;
+				rect(c, '#ff3655', x+i, y, 1, height);
+				rect(c, '#ff3655', x+width-i-1, y, 1, height);
+			}
+			c.globalAlpha = 1;
 		}
 		pointer(c, w, x, y, width, height);
 		c.restore();

@@ -4,15 +4,18 @@ import { blocks, GRAVITY, moveX, moveY, overlaps, STEP, T, TILE, tileAt, type Re
 import {
 	aim,
 	BESTIARY,
+	burns,
 	burst,
 	charge,
 	cue,
+	fade,
 	flies,
 	harmCharge,
 	hurt,
 	middle,
 	newFoe,
 	shoot,
+	type Cue,
 	type Foe,
 	type TacticId,
 	type World
@@ -220,10 +223,10 @@ export const buried = (f: Foe) => f.kind === 'burrower' && (f.phase === 'patrol'
 
 const deflects = (w: World, f: Foe, from: Point, pierces: boolean) =>
 	f.warded > 0 ||
-	(f.kind === 'bulwark' && !pierces && f.phase !== 'rest' && (from.x - middle(f).x) * f.face >= 0 && from.y > f.y - 4);
+	(f.kind === 'bulwark' && !pierces && f.phase !== 'rest' && f.phase !== 'stagger' && (from.x - middle(f).x) * f.face >= 0 && from.y > f.y - 4);
 
 /** Deals damage from a point. Returns whether it got through. */
-export function harmFoe(w: World, f: Foe, damage: number, from: Point, pierces = false): boolean {
+export function harmFoe(w: World, f: Foe, damage: number, from: Point, pierces = false, sound: Cue = 'hit'): boolean {
 	if (deflects(w, f, from, pierces)) {
 		burst(w, { x: middle(f).x + f.face * 8, y: middle(f).y }, f.warded > 0 ? 'violet' : 'ice', 5);
 		cue(w, 'clang');
@@ -232,7 +235,7 @@ export function harmFoe(w: World, f: Foe, damage: number, from: Point, pierces =
 	f.hp -= damage;
 	f.flash = 0.15;
 	burst(w, middle(f), f.hp <= 0 ? 'gold' : 'teal', f.hp <= 0 ? 14 : 5);
-	cue(w, f.hp <= 0 ? 'finish' : 'hit');
+	cue(w, f.hp <= 0 ? 'finish' : sound);
 	if (f.hp > 0) return true;
 	w.tally.kills++;
 	if (w.charms.includes('siphon') && w.tally.kills % 5 === 0 && w.hp < w.knight.gear.hearts) {
@@ -251,10 +254,12 @@ export function harmFoe(w: World, f: Foe, damage: number, from: Point, pierces =
 	return true;
 }
 
-export function interruptWindup(w: World, f: Foe, from: Point) {
+/** Breaks a light foe's wind-up. A crushing blow does the same to shields and golems. */
+export function interruptWindup(w: World, f: Foe, from: Point, crushing = false) {
 	if (f.hp <= 0 || f.phase !== 'tell') return;
 	const tactic = BESTIARY[f.kind].tactic;
-	if (tactic !== 'march' && tactic !== 'fence' && tactic !== 'pounce') return;
+	const light = tactic === 'march' || tactic === 'fence' || tactic === 'pounce';
+	if (!light && !(crushing && (tactic === 'shield' || tactic === 'crush'))) return;
 	f.phase = 'stagger';
 	f.clock = 0.32;
 	f.vx = (middle(f).x < from.x ? -1 : 1) * 112;
@@ -292,6 +297,13 @@ export function stepFoes(w: World) {
 		if (f.hp <= 0) continue;
 		f.warded = Math.max(0, f.warded - STEP);
 		f.flash = Math.max(0, f.flash - STEP);
+		if (burns(w, f) && f.warded <= 0) {
+			harmFoe(w, f, 1, middle(f), true, 'burn');
+			if (f.hp <= 0) continue;
+		}
+		fade(f);
+		// A chilled foe acts on every other step.
+		if (f.chill && Math.round(f.chill / STEP) % 2) continue;
 		if (!roaming && (Math.abs(f.x - hero.x) > 365 || Math.abs(f.y - hero.y) > 235)) continue;
 		const design = BESTIARY[f.kind];
 		const tactic = TACTICS[design.tactic];

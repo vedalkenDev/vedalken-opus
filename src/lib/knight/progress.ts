@@ -3,6 +3,7 @@
  * release wrote, under the same key, and still describe the furthest keep. The rest is the star chart.
  */
 import type { UpgradeId } from './atlas.ts';
+import { RUNE_IDS, RUNE_SLOTS, WEAPON_IDS, type Loadout, type RuneId } from './armory.ts';
 import { CHARM_IDS, CHARMS, fitCharms, type CharmId } from './charms.ts';
 import { KEEPS, LAST_KEEP, UPGRADES } from './keeps.ts';
 import { keepOf, MISSIONS, missionsIn, SORTIES } from './missions.ts';
@@ -28,6 +29,7 @@ export type Campaign = {
 	owned: CharmId[];
 	worn: CharmId[];
 	mastery: Mastery;
+	loadout: Loadout;
 };
 export const beginning = (): Campaign => ({
 	stage: 0,
@@ -39,7 +41,8 @@ export const beginning = (): Campaign => ({
 	log: {},
 	owned: [],
 	worn: [],
-	mastery: { edge: 0, aegis: 0, flux: 0 }
+	mastery: { edge: 0, aegis: 0, flux: 0 },
+	loadout: { weapon: 'sword', runes: [] }
 });
 
 const SORTIES_FOR_KEEP = 5;
@@ -116,6 +119,7 @@ export function outfitFor(save: Campaign, m: Mission): Outfit {
 	const gear = fitCharms(equipment(save), save.worn);
 	const { edge, aegis, flux } = save.mastery;
 	gear.mastery = save.mastery;
+	gear.loadout = save.loadout;
 	if (edge) gear.reach += 4;
 	if (aegis) gear.hearts++;
 	if (flux) gear.cells++;
@@ -177,6 +181,13 @@ function parseLog(value: unknown): Record<string, Entry> {
 	return log;
 }
 
+/** Keeps the order the runes were socketed in. */
+function parseLoadout(value: unknown): Loadout {
+	const raw = (value && typeof value === 'object' ? value : {}) as Record<string, unknown>;
+	const runes = Array.isArray(raw.runes) ? raw.runes.filter((id): id is RuneId => RUNE_IDS.includes(id)) : [];
+	return { weapon: listed([raw.weapon], WEAPON_IDS)[0] ?? 'sword', runes: [...new Set(runes)].slice(0, RUNE_SLOTS) };
+}
+
 /** Reads any save this game has written. Anything unreadable starts over rather than failing. */
 export function parseCampaign(value: unknown): Campaign {
 	if (!value || typeof value !== 'object') return beginning();
@@ -195,7 +206,8 @@ export function parseCampaign(value: unknown): Campaign {
 		log: parseLog(raw.log),
 		owned: listed(raw.owned, CHARM_IDS),
 		worn: [],
-		mastery: { edge: 0, aegis: 0, flux: 0 }
+		mastery: { edge: 0, aegis: 0, flux: 0 },
+		loadout: parseLoadout(raw.loadout)
 	};
 	// Before the star chart there was no log. Whatever that save reached stays reached.
 	if (!('log' in raw)) save.pass = stage > 0 || beacon >= 0 || save.ward || save.upgrades.length ? stage : -1;

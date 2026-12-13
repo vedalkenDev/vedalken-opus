@@ -2,14 +2,16 @@
  * One mission, one step at a time. Pure and deterministic: the same inputs always give the same run,
  * which is what lets the tests prove every mission can be won by replaying a recorded tape.
  */
+import { force, hasRune, wielded, type WeaponId } from './armory.ts';
 import { beamHeat, rideAt } from './atlas.ts';
 import { breakTiles, stepBolts } from './bolts.ts';
 import { harmBoss, stepBoss, wake } from './bosses.ts';
 import { UPGRADES } from './keeps.ts';
 import { buried, harmFoe, interruptWindup, stepFoes } from './foes.ts';
-import { attackBox, bounce, boxBlocked, KNIGHT_H, KNIGHT_W, moveX, overlaps, STEP, stepKnight, T, TILE, type Input } from './physics.ts';
+import { attackBox, bounce, boxBlocked, KNIGHT_H, KNIGHT_W, moveX, overlaps, STEP, stepKnight, stroke, T, TILE, type Input, type Rect } from './physics.ts';
+import { arc, brand, openRift, stepRift } from './runes.ts';
 import { goalMet, openArena, stepTask, strikeFixtures } from './tasks.ts';
-import { burst, cue, hurt, middle, muster, near, sealArena, shoot, type World } from './world.ts';
+import { BESTIARY, burst, cue, hurt, middle, muster, near, sealArena, shoot, type Cue, type World } from './world.ts';
 
 const CRUMBLE_HOLD = 0.42;
 const CRUMBLE_AWAY = 2.8;
@@ -88,6 +90,10 @@ function stepCrumbles(w: World) {
 	}
 }
 
+const SWINGS: Record<WeaponId, Cue> = { sword: 'slash', lance: 'thrust', hammer: 'heave', twins: 'flurry', scythe: 'reap' };
+/** How far ahead of the armor a lance's target must stand to meet the tip. */
+const TIP = 20;
+
 function swing(w: World) {
 	const k = w.knight;
 	const box = attackBox(k);
@@ -95,6 +101,39 @@ function swing(w: World) {
 	if (!box || !attack) return;
 	const edge = k.gear.mastery?.edge ?? 0;
 	const bonus = attack.combo === 2 && edge >= 2 ? 1 : 0;
+	const weapon = attack.weapon ?? 'sword';
+	const move = stroke(attack);
+	const final = attack.combo === 2;
+	const crossed = (when: number) => attack.t >= when && attack.t - STEP < when;
+	const side = attack.kind === 'slash' || attack.kind === 'air';
+	if (final && crossed(move.start)) {
+		if (weapon === 'hammer' && k.ground) {
+			cue(w, 'quake');
+			for (const x of [box.x + 8, box.x + box.w / 2, box.x + box.w - 8]) burst(w, { x, y: k.y + k.h }, 'stone', 7, 'dust');
+		}
+		if (hasRune(k.gear, 'void') && weapon === 'sword') openRift(w, { x: k.face > 0 ? box.x + box.w : box.x, y: k.y + k.h / 2 });
+	}
+	if (move.again && crossed(move.again)) {
+		attack.hits = [];
+		cue(w, 'flurry');
+	}
+	const damage = (target: Rect, wounded: boolean) => {
+		const ahead = k.face > 0 ? target.x - k.x - k.w : k.x - target.x - target.w;
+		const tip = weapon === 'lance' && side && ahead >= TIP;
+		return force(weapon, k.gear.blade) + bonus + move.heft + Number(tip) + Number(weapon === 'scythe' && wounded);
+	};
+	const pierces = weapon === 'lance' && final;
+	/** What the weapon or its runes add to a blow that got through. */
+	const land = (target: World['foes'][number] | NonNullable<World['boss']>, id: number) => {
+		refund();
+		if (weapon === 'twins') k.dashCool = Math.max(0, k.dashCool - 0.06);
+		if (weapon === 'scythe' && target.hp <= 0) k.cells = Math.min(k.gear.cells, k.cells + 1);
+		if (weapon !== 'sword') return;
+		brand(w, target, middle(target));
+		if (!final || attack.arced || !hasRune(k.gear, 'storm')) return;
+		attack.arced = true;
+		arc(w, middle(target), id);
+	};
 	const refund = () => {
 		if (edge !== 4 || attack.combo !== 2 || attack.refunded) return;
 		attack.refunded = true;
@@ -106,16 +145,17 @@ function swing(w: World) {
 	for (const f of [...w.foes]) {
 		if (f.hp <= 0 || attack.hits.includes(f.id) || !overlaps(box, f) || (buried(f) && f.phase === 'patrol')) continue;
 		attack.hits.push(f.id);
-		const through = harmFoe(w, f, k.gear.blade + bonus + (attack.combo === 2 ? 1 : 0), attack.kind === 'plunge' ? { x: from.x, y: f.y - 12 } : from);
-		if (through) refund();
+		const through = harmFoe(w, f, damage(f, f.hp <= BESTIARY[f.kind].hp / 2), attack.kind === 'plunge' ? { x: from.x, y: f.y - 12 } : from, pierces);
+		if (through) land(f, f.id);
 		if (through && f.hp <= 0 && edge >= 3) k.dashCool = 0;
-		if (through && attack.combo === 2) interruptWindup(w, f, from);
+		if (weapon === 'hammer' ? f.warded <= 0 : through && final) interruptWindup(w, f, from, weapon === 'hammer');
 		if (attack.kind === 'plunge') bounce(k);
 		else if (!through) k.vx = -k.face * 90;
 	}
 	if (w.boss && !attack.hits.includes(-1) && overlaps(w.boss, box)) {
 		attack.hits.push(-1);
-		if (harmBoss(w, k.gear.blade + bonus + (attack.combo === 2 ? 2 : 0))) refund();
+		const boss = w.boss;
+		if (harmBoss(w, damage(boss, boss.hp <= boss.max / 2) + Number(final && weapon !== 'twins'), pierces)) land(boss, -1);
 		if (attack.kind === 'plunge') bounce(k);
 	}
 	if (w.charms.includes('mirror')) {
@@ -157,10 +197,11 @@ function act(w: World) {
 	}
 	if (k.struck) {
 		w.tally.strokes++;
-		cue(w, 'slash');
+		const weapon = wielded(k.gear);
+		cue(w, SWINGS[weapon]);
 		if (w.charms.includes('ember') && w.hp === k.gear.hearts && k.struck !== 'plunge') {
 			const up = k.struck === 'up';
-			shoot(w, 'knight', 'blade', c, { vx: up ? 0 : k.face * 200, vy: up ? -200 : 0 }, { damage: k.gear.blade, life: 0.55 });
+			shoot(w, 'knight', 'blade', c, { vx: up ? 0 : k.face * 200, vy: up ? -200 : 0 }, { damage: force(weapon, k.gear.blade), life: 0.55 });
 		}
 	}
 	if (k.fired) {
@@ -288,6 +329,7 @@ export function stepWorld(w: World, input: Input) {
 		stepCrumbles(w);
 		swing(w);
 	}
+	if (w.mode === 'play') stepRift(w);
 	if (w.mode === 'play') stepBolts(w);
 	if (w.mode === 'play') stepFoes(w);
 	if (w.mode === 'play') stepBoss(w);

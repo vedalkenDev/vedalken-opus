@@ -6,6 +6,8 @@
  * wide wall-jump reach. The mission replays use the same physics as the browser.
  */
 
+import { MOVES, wielded, type Loadout, type Move, type WeaponId } from './armory.ts';
+
 export const TILE = 16;
 export const STEP = 1 / 60;
 
@@ -103,11 +105,6 @@ const RIDE_DROP = 0.16;
 export const KNIGHT_W = 10;
 export const KNIGHT_H = 22;
 
-export const SLASH_TIME = 0.26;
-const SLASH_ON = 0.035;
-const SLASH_OFF = 0.14;
-export const PLUNGE_TIME = 0.32;
-export const ATTACK_GAP = 0.16;
 const COMBO_WINDOW = 0.38;
 export const CHARGE_TIME = 0.6;
 const RECHARGE_DELAY = 0.45;
@@ -134,6 +131,8 @@ export const NO_INPUT: Input = { x: 0, y: 0, jump: false, attack: false, dash: f
 export type Mastery = { edge: number; aegis: number; flux: number };
 export type Gear = {
 	mastery?: Mastery;
+	/** The weapon in hand and the sword's runes. Without one the knight carries the plain sword. */
+	loadout?: Loadout;
 	plunge: boolean;
 	grip: boolean;
 	arc: boolean;
@@ -154,11 +153,24 @@ export type Gear = {
 };
 
 export type AttackKind = 'slash' | 'up' | 'air' | 'plunge';
-export type Attack = { kind: AttackKind; t: number; combo: 0 | 1 | 2; refunded?: boolean; hits: number[] };
-const cut = { start: SLASH_ON, end: SLASH_OFF, duration: SLASH_TIME, reach: 27 };
-const finisher = { ...cut, reach: 32 };
-const plunge = { start: 0.02, end: PLUNGE_TIME, duration: PLUNGE_TIME, reach: 14 };
-export const stroke = (a: Attack) => a.kind === 'plunge' ? plunge : a.combo === 2 ? finisher : cut;
+export type Attack = {
+	kind: AttackKind;
+	/** The weapon that began the stroke. Absent means the sword. */
+	weapon?: WeaponId;
+	t: number;
+	combo: 0 | 1 | 2;
+	refunded?: boolean;
+	/** Whether the storm rune has already arced from this stroke. */
+	arced?: boolean;
+	hits: number[];
+};
+const plunge: Move = { start: 0.02, end: 0.32, duration: 0.32, gap: 0.16, reach: 14, top: 16, height: 20, back: 4, pace: 1, heft: 0 };
+/** The timing and shape of the stroke in progress, before the knight's extra reach. */
+export function stroke(a: Attack): Move {
+	if (a.kind === 'plunge') return plunge;
+	const set = MOVES[a.weapon ?? 'sword'];
+	return a.kind === 'up' ? set.up : a.combo === 2 ? set.finisher : set.cut;
+}
 
 export type Hazard = 'spike' | 'lava' | 'pit';
 
@@ -402,16 +414,18 @@ function releaseGhosts(t: Terrain, k: Rect): void {
 	}
 }
 
-/** The sword's reach this step, or null outside its active frames. */
+/** The weapon's reach this step, or null outside its active frames. */
 export function attackBox(k: Knight): Rect | null {
 	const a = k.attack;
 	if (!a) return null;
 	const move = stroke(a);
 	if (a.t < move.start || a.t > move.end) return null;
-	if (a.kind === 'plunge') return { x: k.x - 4, y: k.y + k.h - 6, w: k.w + 8, h: 20 };
-	if (a.kind === 'up') return { x: k.x - 7, y: k.y - 22 - k.gear.reach, w: k.w + 14, h: 26 + k.gear.reach };
+	if (a.kind === 'plunge') return { x: k.x - move.back, y: k.y + move.top, w: k.w + move.back * 2, h: move.height };
 	const reach = move.reach + k.gear.reach;
-	return { x: k.face > 0 ? k.x + k.w - 3 : k.x - reach + 3, y: k.y + 1, w: reach, h: 19 };
+	if (a.kind === 'up') return { x: k.x - move.back, y: k.y + 5 - reach, w: k.w + move.back * 2, h: reach - 1 };
+	// The box starts 3 pixels inside the leading edge, or behind the body when the stroke sweeps back.
+	const w = reach + move.back + 7;
+	return { x: k.face > 0 ? k.x + k.w - 10 - move.back : k.x + 3 - reach, y: k.y + move.top, w, h: move.height };
 }
 
 /** Sends the knight back up off something the plunge struck. */
@@ -508,7 +522,7 @@ export function stepKnight(t: Terrain, k: Knight, input: Input, dt: number): voi
 		// Run.
 		let target = input.x * RUN;
 		if (k.wallLock > 0) target = -k.wallSide * RUN;
-		if (k.attack && k.ground && k.attack.kind === 'slash') target *= 0.55;
+		if (k.attack && k.ground && k.attack.kind === 'slash') target *= stroke(k.attack).pace;
 		const rate = k.ground ? (target !== 0 ? ACCEL : DECEL) : target !== 0 ? AIR_ACCEL : AIR_DECEL;
 		if (input.turn && k.wallLock <= 0 && target * k.vx < 0) {
 			k.vx = k.ground ? 0 : Math.sign(k.vx) * Math.min(Math.abs(k.vx), RUN / 2);
@@ -646,25 +660,24 @@ export function stepKnight(t: Terrain, k: Knight, input: Input, dt: number): voi
 	// Sword. A press during a stroke queues the next one.
 	if (k.attack) {
 		k.attack.t += dt;
-		const done = k.attack.kind === 'plunge' ? PLUNGE_TIME : SLASH_TIME;
 		if (k.attack.kind === 'plunge' && k.ground) k.attack = null;
-		else if (k.attack.t >= done) k.attack = null;
+		else if (k.attack.t >= stroke(k.attack).duration) k.attack = null;
 	}
-	if (pAttack && k.attack && k.attack.t > 0.06) k.queued = true;
+	if (pAttack && k.attack && k.attack.t > Math.min(0.06, stroke(k.attack).gap / 2)) k.queued = true;
 	const wants = pAttack || (k.queued && !k.attack);
-	if (wants && k.dash <= 0 && (!k.attack || k.attack.t >= ATTACK_GAP) && k.attackCool <= 0) {
+	if (wants && k.dash <= 0 && (!k.attack || k.attack.t >= stroke(k.attack).gap) && k.attackCool <= 0) {
 		k.queued = false;
 		let kind: AttackKind = 'slash';
 		if (!k.ground && input.y > 0 && k.gear.plunge) kind = 'plunge';
 		else if (input.y < 0) kind = 'up';
 		else if (!k.ground) kind = 'air';
 		const combo: 0 | 1 | 2 = kind === 'slash' && k.comboT > 0 ? (((k.combo + 1) % 3) as 0 | 1 | 2) : 0;
+		if (input.attackFacing && k.wallLock <= 0) k.face = input.attackFacing;
+		k.attack = { kind, weapon: wielded(k.gear), t: 0, combo, hits: [] };
 		if (kind === 'slash') {
 			k.combo = combo;
-			k.comboT = COMBO_WINDOW + SLASH_TIME;
+			k.comboT = COMBO_WINDOW + stroke(k.attack).duration;
 		}
-		if (input.attackFacing && k.wallLock <= 0) k.face = input.attackFacing;
-		k.attack = { kind, t: 0, combo, hits: [] };
 		k.attackCool = combo === 2 ? 0.12 : 0.02;
 		k.struck = kind;
 		if (kind === 'plunge') k.vy = Math.max(k.vy, 60);

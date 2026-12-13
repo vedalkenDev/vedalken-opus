@@ -13,7 +13,7 @@ import {
 	type UpgradeId
 } from './atlas.ts';
 import type { CharmId } from './charms.ts';
-import { KNIGHT_H, KNIGHT_W, newKnight, T, TILE, type Body, type Gear, type Knight, type Rect, type Terrain } from './physics.ts';
+import { KNIGHT_H, KNIGHT_W, newKnight, STEP, T, TILE, type Body, type Gear, type Knight, type Rect, type Terrain } from './physics.ts';
 
 export type Mission = {
 	id: string;
@@ -28,7 +28,10 @@ export type Mission = {
 	level: () => Level;
 };
 
-export type Foe = Body & {
+/** Seconds left of the burning and chill that runes leave. */
+export type Status = { burn?: number; chill?: number };
+
+export type Foe = Body & Status & {
 	id: number;
 	kind: EnemyKind;
 	hp: number;
@@ -70,7 +73,7 @@ export type Pattern =
 	| 'halo'
 	| 'mines'
 	| 'blink';
-export type Boss = Rect & {
+export type Boss = Rect & Status & {
 	id: BossId;
 	x0: number;
 	x1: number;
@@ -94,6 +97,15 @@ export type Cue =
 	| 'jump'
 	| 'land'
 	| 'slash'
+	| 'thrust'
+	| 'heave'
+	| 'quake'
+	| 'flurry'
+	| 'reap'
+	| 'burn'
+	| 'frost'
+	| 'storm'
+	| 'rift'
 	| 'dash'
 	| 'shot'
 	| 'hit'
@@ -143,6 +155,8 @@ export type World = {
 	foes: Foe[];
 	bolts: Bolt[];
 	boss: Boss | null;
+	/** The void rune's rift, until it bursts. */
+	rift: (Point & { left: number }) | null;
 	nextId: number;
 	mode: 'play' | 'fallen' | 'clear';
 	/** Why the mission was lost. */
@@ -315,6 +329,7 @@ export function newWorld(mission: Mission, outfit: Outfit): World {
 		foes: level.spawns.map(newFoe),
 		bolts: [],
 		boss: null,
+		rift: null,
 		nextId: level.spawns.length,
 		mode: 'play',
 		cause: '',
@@ -356,6 +371,13 @@ export function lose(w: World, cause: string) {
 	w.mode = 'fallen';
 	w.cause = cause;
 	cue(w, 'fall', cause);
+}
+
+/** Whether a burning target takes its tick this step. Ticks keep to the clock, so fresh cuts never delay them. */
+export const burns = (w: World, s: Status) => (s.burn ?? 0) > 0 && Math.floor(w.time / 0.4) > Math.floor((w.time - STEP) / 0.4);
+export function fade(s: Status) {
+	if (s.burn) s.burn = Math.max(0, s.burn - STEP);
+	if (s.chill) s.chill = Math.max(0, s.chill - STEP);
 }
 
 /** One heart, unless the knight is dashing or still reeling. Returns whether it landed. */

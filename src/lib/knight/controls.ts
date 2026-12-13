@@ -1,4 +1,4 @@
-import { ATTACK_GAP, dashRemaining, NO_INPUT, STEP, type Action, type Input, type Knight } from './physics.ts';
+import { dashRemaining, NO_INPUT, STEP, stroke, type Action, type Input, type Knight } from './physics.ts';
 
 export type Direction = 'left' | 'right' | 'up' | 'down';
 export type Control = Direction | Action;
@@ -84,7 +84,7 @@ export function controls() {
 		}
 		if (dashing && pressed.has('jump')) queuedJump = true;
 		const busy = input.dash || dashRemaining(k.dash, STEP) > 0 || (dashing && queuedJump);
-		const ready = !k.attack || k.attack.t + STEP >= ATTACK_GAP;
+		const ready = !k.attack || k.attack.t + STEP >= stroke(k.attack).gap;
 		input.attack = !busy && ready && !k.laden && (input.attack || queuedAim !== null);
 		input.fire = !busy && !k.laden && (input.fire || queuedFire !== null);
 		input.jump = !dashing && (input.jump || queuedJump);

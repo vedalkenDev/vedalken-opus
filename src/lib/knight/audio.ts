@@ -11,6 +11,15 @@ const effects: Record<Cue, Voice> = {
 	blast: ['sawtooth', 110, 32, 0.2],
 	jump: ['triangle', 240, 400, 0.11],
 	slash: ['sawtooth', 410, 72, 0.09],
+	thrust: ['sawtooth', 240, 940, 0.08],
+	heave: ['triangle', 92, 210, 0.16],
+	quake: ['sine', 96, 24, 0.34],
+	flurry: ['square', 1180, 520, 0.045],
+	reap: ['sawtooth', 620, 96, 0.2],
+	burn: ['sawtooth', 190, 88, 0.07],
+	frost: ['sine', 1560, 2340, 0.13],
+	storm: ['square', 1720, 130, 0.09],
+	rift: ['triangle', 72, 310, 0.36],
 	dash: ['triangle', 580, 100, 0.13],
 	shot: ['square', 650, 160, 0.1],
 	finish: ['sawtooth', 295, 38, 0.16],
@@ -91,6 +100,14 @@ export function knightAudio() {
 				voice(['square', 1100, 240, 0.038], 0.028);
 			}
 			if (cue === 'slash') voice(['triangle', 1020, 180, 0.055], 0.04);
+			if (cue === 'thrust') voice(['sine', 1480, 2100, 0.06], 0.03);
+			if (cue === 'heave') voice(['sawtooth', 70, 46, 0.2], 0.03);
+			if (cue === 'quake') {
+				voice(['sawtooth', 130, 30, 0.22], 0.1);
+				voice(['square', 310, 48, 0.07], 0.05);
+			}
+			if (cue === 'flurry') voice(['triangle', 1900, 900, 0.035], 0.035);
+			if (cue === 'reap') voice(['sine', 1320, 330, 0.24], 0.04);
 		},
 		dispose() {
 			if (context) void context.close().catch(() => {});

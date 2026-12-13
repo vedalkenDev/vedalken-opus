@@ -2,13 +2,16 @@
 import type { BossId } from './atlas.ts';
 import { overlaps, STEP } from './physics.ts';
 import {
+	burns,
 	burst,
 	cue,
+	fade,
 	hurt,
 	middle,
 	muster,
 	shoot,
 	type Boss,
+	type Cue,
 	type Pattern,
 	type Room,
 	type World
@@ -297,7 +300,7 @@ function warn(w: World, b: Boss) {
 }
 
 /** Returns whether the blow got through. */
-export function harmBoss(w: World, damage: number, pierces = false): boolean {
+export function harmBoss(w: World, damage: number, pierces = false, sound: Cue = 'hit'): boolean {
 	const b = w.boss;
 	if (!b) return false;
 	const d = BOSSES[b.id];
@@ -310,7 +313,7 @@ export function harmBoss(w: World, damage: number, pierces = false): boolean {
 	b.hp = Math.max(0, b.hp - damage);
 	b.flash = 0.15;
 	burst(w, middle(b), 'gold', 8);
-	cue(w, 'hit');
+	cue(w, sound);
 	if (!b.furious && b.hp <= b.max / 2) {
 		b.furious = true;
 		if (b.hp > 0) {
@@ -340,9 +343,15 @@ export function harmBoss(w: World, damage: number, pierces = false): boolean {
 export function stepBoss(w: World) {
 	const b = w.boss;
 	if (!b) return;
+	if (burns(w, b)) {
+		harmBoss(w, 1, true, 'burn');
+		if (!w.boss) return;
+	}
+	fade(b);
 	const d = BOSSES[b.id];
 	const attack = ATTACKS[b.pattern];
-	b.clock -= STEP;
+	// Chill only holds a boss in its opening. Its attacks keep their rhythm.
+	b.clock -= b.phase === 'recover' && b.chill ? STEP * 0.6 : STEP;
 	b.flash = Math.max(0, b.flash - STEP);
 	if (b.phase === 'tell' && b.clock <= 0) {
 		b.phase = 'strike';

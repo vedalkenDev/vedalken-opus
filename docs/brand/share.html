@@ -50,12 +50,30 @@
 	#earlier .panel { position: static; width: 310px; height: 203px }
 	#studio .panel:first-child { top: 85px; left: 10px; transform: rotate(-6deg) }
 	#studio .panel:last-child { top: 271px; left: 81px; transform: rotate(5deg) }
-	#recruiters .cv { width: 390px; height: 455px; left: 29px; top: 70px; padding: 34px; background: #eff1f4; color: #151922; transform: rotate(-7deg); box-shadow: -3px 5px #95a7b9, -6px 9px #46566a }
-	.cv strong { display: block; font-size: 41px; letter-spacing: -.07em }
-	.cv img { float: right; width: 48px; padding: 9px; background: #050508 }
-	.cv small { font: 500 21px Space; letter-spacing: -.03em }
-	.cv::after { content: ''; display: block; height: 306px; margin-top: 25px; border-top: 5px solid #469eab; background: repeating-linear-gradient(transparent 0 20px,#bbc4cf 20px 25px) }
-	#recruiters .panel { left: 82px; top: 255px; transform: rotate(7deg) }
+	#ai { background: radial-gradient(ellipse 435px 410px at 76% 48%, #262050, #0d0c1d 64%, #050509) }
+	#ai h1 { font-size: 118px }
+	#ai p { top: 434px }
+	#ai aside { top: 30px; left: 594px; width: 570px }
+	#ai svg, #cv-fde svg { width: 100%; overflow: visible }
+	#cv-web h1, #cv-fde h1 { font-size: 90px; top: 142px }
+	#cv-web p, #cv-fde p { top: 426px; color: #93e0d6 }
+	#cv-web aside { transform: rotate(-7deg); left: 633px; top: 124px; width: 480px; height: 360px }
+	.window { background: #182337; padding: 33px 7px 7px; border: 2px solid #84a2be; border-radius: 15px; box-shadow: -3px 6px #40526a, -6px 11px #132138, 0 24px 45px #0009 }
+	.window::before { content: ''; position: absolute; top: 12px; left: 15px; width: 9px; height: 9px; border-radius: 50%; background: #ee956d; box-shadow: 16px 0 #b7a1ff, 32px 0 #68cdc2 }
+	.window img { width: 475px; display: block; border-radius: 5px }
+	.window.phone { transform: rotate(15deg); right: -25px; top: 96px; padding: 7px; border-radius: 23px }
+	.phone img { width: 146px; height: 312px; object-fit: cover; object-position: top; border-radius: 16px }
+	.phone::before { display: none }
+	#cv-fde aside { left: 638px; top: 55px; width: 506px }
+	#recruiters h1 { font-size: 102px }
+	#recruiters p { top: 422px }
+	.disk { width: 348px; height: 350px; left: 6px; top: 59px; background: #a99ce5; color: #171835; border-radius: 14px; transform: rotate(-12deg); box-shadow: inset 0 4px #ffffff7a, inset -7px -6px #0002, -4px 7px #605890, -8px 14px #423d75, -12px 24px 30px #0009 }
+	.disk + .disk { left: 163px; top: 211px; transform: rotate(12deg); background: #70cabe; box-shadow: inset 0 4px #ffffff7a, inset -7px -6px #0002, -4px 7px #397f83,-8px 14px #225464, -12px 24px 30px #0009 }
+	.disk::before { content: ''; display: block; margin-left: 59px; width: 218px; height: 126px; border-radius: 0 0 12px 12px; background: linear-gradient(90deg, #070919 28px, transparent 28px), linear-gradient(124deg, #95a6bb, #f6eee4 65%, #a0aec5); box-shadow: inset -3px -3px #0003 }
+	.disk::after { content: ''; position: absolute; top: 14px; right: 100px; width: 42px; height: 95px; background: #131928; box-shadow: inset 3px 3px #050509 }
+	.disk b { position: absolute; inset: 151px 35px 0; padding: 20px; background: #f3eee2; font: 700 52px/.98 Space; letter-spacing: -.055em; border-radius: 7px 7px 0 0; box-shadow: 0 -3px #0006; border-bottom: 22px solid #ed925f }
+	.disk b::after { content: ''; position: absolute; left: 20px; right: 20px; bottom: 23px; height: 2px; background: #93a2b6 }
+	.disk span { position: absolute; left: 10px; bottom: 26px; width: 15px; height: 18px; background: #080b14; box-shadow: 311px 0 #080b14 }
 	#starter-kit aside img { width: 500px; height: 516px; top: 57px; left: 39px; object-fit: cover; object-position: left; transform: rotate(5deg); border: 2px solid #3a505c; box-shadow: 0 22px 44px #0008 }
 </style>
 <section id="home">
@@ -121,11 +139,74 @@
 	</aside>
 </section>
 <section id="recruiters" class="feature">
-	<h1>CV &amp;<br>design files</h1>
-	<p>For recruiters</p>
+	<h1>For<br>recruiters</h1>
+	<p>Two CVs and selected work</p>
 	<aside>
-		<div class="cv"><img src="brand/rom.svg" alt=""><strong>Luqmaan Sayed</strong><small>Web Designer &amp; Developer</small></div>
-		<img class="panel" src="work/mip/figma-hero.webp" alt="">
+		<div class="disk"><b>Web<br>CV</b><span></span></div>
+		<div class="disk"><b>FDE<br>CV</b><span></span></div>
+	</aside>
+</section>
+<section id="cv-web" class="feature">
+	<h1>Web<br>Designer &amp;<br>Developer</h1>
+	<p>CV　/　Design through launch</p>
+	<aside>
+		<div class="window"><img src="work/toolmac/storefront.webp" alt=""></div>
+		<div class="window phone"><img src="work/toolmac/mobile.webp" alt=""></div>
+	</aside>
+</section>
+<section id="cv-fde" class="feature">
+	<h1>Forward<br>Deployed<br>Engineer</h1>
+	<p>CV　/　AI implementation and training</p>
+	<aside>
+		<svg viewBox="0 0 500 520">
+			<defs>
+				<linearGradient id="metal"><stop stop-color="#384365"/><stop offset="1" stop-color="#19223d"/></linearGradient>
+				<g id="unit" stroke-linejoin="round" stroke-width="3">
+					<path d="M26 132 250 21 474 132V203L250 314 26 203Z" fill="#11182c" stroke="#7282ae"/>
+					<path d="M26 132 250 243V314L26 203Z" fill="url(#metal)" stroke="#8c9cbe"/>
+					<path d="M26 132 250 21 474 132 250 243Z" fill="#364568" stroke="#b4c3d9"/>
+					<path d="M52 144 250 46 448 144" fill="none" stroke="#697ea3"/>
+					<g transform="matrix(1 .495 0 1 48 161)">
+						<rect width="164" height="34" rx="5" fill="#0a1020"/>
+						<path stroke="#616f92" stroke-width="18" stroke-dasharray="4 5" d="M12 17H102"/>
+						<path stroke="currentColor" stroke-width="12" stroke-dasharray="11 8" d="M120 17H153"/>
+					</g>
+					<path stroke="currentColor" stroke-width="6" d="M276 266 448 181"/>
+				</g>
+			</defs>
+			<use href="#unit" y="192" color="#ffb77a"/>
+			<use href="#unit" y="96" color="#b19aff"/>
+			<use href="#unit" color="#70f2db"/>
+			<g transform="matrix(1 .495 -1 .495 250 53)" stroke-linejoin="round">
+				<rect width="160" height="160" rx="17" fill="#081225" stroke="#95acda" stroke-width="4"/>
+				<path d="M38 46 74 80 38 114M82 114H128" stroke="#84f4dd" stroke-width="13" fill="none"/>
+			</g>
+		</svg>
+	</aside>
+</section>
+<section id="ai" class="feature">
+	<h1>Applied<br>AI</h1>
+	<p>Studio tools and training</p>
+	<aside>
+		<svg viewBox="0 0 560 560">
+			<defs>
+				<linearGradient id="chip" x2="1" y2="1"><stop stop-color="#6d68b2"/><stop offset=".5" stop-color="#242743"/><stop offset="1" stop-color="#406976"/></linearGradient>
+				<g id="pins" stroke-dasharray="12 12" stroke-width="46">
+					<path d="M136 82H424" stroke="#7b6080"/>
+					<path d="M136 76H424" stroke="#e9bc88"/>
+					<path d="M136 61H424" stroke="#fff2be" stroke-width="5"/>
+				</g>
+			</defs>
+			<g transform="translate(0 65) scale(1 .8) rotate(36 280 280)">
+				<use href="#pins"/><use href="#pins" transform="rotate(90 280 280)"/><use href="#pins" transform="rotate(180 280 280)"/><use href="#pins" transform="rotate(270 280 280)"/>
+				<rect x="100" y="102" width="374" height="374" rx="27" fill="#181535" stroke="#8a84d3" stroke-width="4"/>
+				<rect x="86" y="84" width="374" height="374" rx="27" fill="url(#chip)" stroke="#c9c3ff" stroke-width="5"/>
+				<rect x="109" y="107" width="328" height="328" rx="16" fill="none" stroke="#a4bbe5" stroke-width="3" stroke-dasharray="2 9"/>
+				<rect x="132" y="130" width="282" height="282" rx="20" fill="#0c1025" stroke="#78dfd2" stroke-width="5"/>
+				<image href="brand/rom.svg" x="173" y="171" width="200" height="200"/>
+				<circle cx="128" cy="126" r="8" fill="#fbc98b"/>
+			</g>
+		</svg>
 	</aside>
 </section>
 <section id="starter-kit" class="feature">

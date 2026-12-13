@@ -251,7 +251,8 @@ async function workbench(p, shot) {
 }
 
 async function work(p, shot) {
-	const card = p.getByRole('link', { name: /^PlanCheck .*Read case study/i });
+	const card = p.getByRole('link', { name: /Read case study/i }).first();
+	assert.match(await card.innerText(), /^Toolmac/);
 	await card.scrollIntoViewIfNeeded();
 	await shot('selected');
 	await p.getByRole('link', { name: 'Play PlanCheck demo' }).click();
@@ -266,6 +267,10 @@ async function work(p, shot) {
 		await shot(name.replace(' ', '-'));
 	}
 	await card.click();
+	await p.waitForURL('**/work/toolmac');
+	await p.getByRole('heading', { level: 1, name: 'Toolmac' }).waitFor();
+	await shot('toolmac');
+	await p.getByRole('link', { name: /Next · PlanCheck/ }).click();
 	await p.waitForURL('**/work/plancheck');
 	await p.getByRole('heading', { level: 1, name: 'PlanCheck' }).waitFor();
 	await shot('plancheck');
@@ -273,10 +278,6 @@ async function work(p, shot) {
 	await p.waitForURL('**/work/plancheck#report');
 	await p.locator('#report').waitFor();
 	await shot('report');
-	await p.getByRole('link', { name: /Next · Toolmac/ }).click();
-	await p.waitForURL('**/work/toolmac');
-	await p.getByRole('heading', { level: 1, name: 'Toolmac' }).waitFor();
-	await shot('toolmac');
 	await primary(p, 'Work').click();
 	await p.waitForURL('**/work');
 	await p.getByRole('link', { name: /^AI agents for designers/ }).click();

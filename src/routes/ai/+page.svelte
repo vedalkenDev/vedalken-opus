@@ -2,7 +2,32 @@
 <h1>Applied AI</h1>
 <p class="lead">I built three agents for a design team. One helps update supermarket catalogues. I teach the team how to brief an agent, check its work and decide what needs changing.</p>
 
-<nav class="jump" aria-label="On this page"><a href="#built">Tools</a><a href="#review">Design and code review</a><a href="#teaching">Training</a></nav>
+<nav class="jump" aria-label="On this page"><a href="#catalogue">MIP Brands</a><a href="#built">Tools</a><a href="#review">Slide checks</a><a href="#teaching">Training</a></nav>
+
+<section aria-labelledby="catalogue">
+	<p class="eyebrow">MIP Brands · WordPress &amp; WooCommerce</p>
+	<h2 id="catalogue">A catalogue the client could edit</h2>
+	<p>The client gave me a Figma file, product photos and copy. My job was to get 32 products online and leave the team able to update the site in Divi.</p>
+	<figure>
+		<img src="/work/mip/live-desktop.webp" srcset="/thumbs/live-desktop-768.webp 768w, /work/mip/live-desktop.webp 2560w" sizes="min(90vw, 832px)" width="1280" height="800" alt="MIP Brands homepage with the catalogue and enquiry links on a solid background beside a bottling line" />
+		<figcaption>The homepage at launch. The photo has its own space so the links stay legible.</figcaption>
+	</figure>
+	<article>
+		<h3>Building the pages</h3>
+		<div><p>Claude Code wrote the production code. Permission prompts kept interrupting the agent as it edited pages in the browser, so I had it write scripts to generate layouts that I could import into WordPress.</p></div>
+	</article>
+	<article>
+		<h3>Checking the draft</h3>
+		<div><p>Once we put the real photos in, two banner layouts obscured the copy and button. I rejected both. I chose a full-width banner and checked the crops and spacing on mobile.</p>
+		<a href="/work/more/mip-brands#design-build">Compare the Figma design and the live site →</a></div>
+	</article>
+	<article>
+		<h3>Handing it over</h3>
+		<div><p>The agent added a custom plugin for the category tiles. Divi could already do that, so I had the agent remove the plugin. The client could edit the tiles in the same place as the rest of the page.</p>
+		<p>We launched with <strong>32 products in four categories</strong>. The build took eight active working days between 29 September and 11 November 2026.</p>
+		<a href="/work/more/mip-brands#decisions">Read the build and launch notes →</a></div>
+	</article>
+</section>
 
 <section aria-labelledby="built">
 	<h2 id="built">Tools I built</h2>
@@ -41,21 +66,7 @@
 </section>
 
 <section aria-labelledby="review">
-	<h2 id="review">Design and code review</h2>
-	<article>
-		<div><h3>Homepage layout</h3><p class="meta">MIP Brands website</p></div>
-		<div>
-			<p>Claude Code wrote the production code. I rejected two banner layouts that obscured the copy and button, then chose a full-width one.</p>
-			<a href="/work/more/mip-brands#design-build">Compare the design and live site →</a>
-		</div>
-	</article>
-	<article>
-		<div><h3>WordPress plugins</h3><p class="meta">MIP Brands website</p></div>
-		<div>
-			<p>Claude Code added a plugin for the category tiles. Divi already had what we needed, so I had the agent remove the plugin.</p>
-			<a href="/work/more/mip-brands#decisions">See what I changed →</a>
-		</div>
-	</article>
+	<h2 id="review">Checking the workshop slides</h2>
 	<article>
 		<div><h3>Slide checks</h3><p class="meta">Workshop slides</p></div>
 		<div>
@@ -90,6 +101,11 @@
 	.eyebrow { margin: 0; }
 	.lead { max-width: 46ch; margin: 0; font: 450 clamp(1.2rem,2.25vw,1.5rem) var(--display); letter-spacing: -.025em; }
 	section { margin-top: clamp(2.5rem,5vw,4rem); }
+	section > p:not(.eyebrow) { max-width: 60ch; }
+	figure { margin: 1.5rem 0; }
+	img { display: block; width: 100%; height: auto; }
+	figcaption { color: var(--muted); font-size: .88rem; margin-top: .65rem; }
+	article p + p { margin-top: .8rem; }
 	h2 { margin: 0 0 1.25rem; }
 	article { display: grid; grid-template-columns: minmax(0,15rem) minmax(0,1fr); gap: .5rem 2rem; padding: 1.25rem 0 .6rem; border-top: 1px solid var(--line); }
 	h3 { margin: 0; line-height: 1.3; }

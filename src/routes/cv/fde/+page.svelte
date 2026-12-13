@@ -8,6 +8,13 @@
 	pdf="/luqmaan-sayed-cv-fde.pdf"
 	cases={[
 		{
+			title: 'MIP Brands',
+			meta: '32 products · WooCommerce',
+			summary: 'I directed Claude Code from a client’s Figma file through launch. I switched to scripted imports and removed a plugin so the client could edit category tiles in Divi.',
+			href: '/ai#catalogue',
+			link: 'See what I changed'
+		},
+		{
 			title: 'AI agents',
 			meta: '3 studio agents',
 			summary: 'I built and maintain three AI agents. One helps update supermarket catalogues. My starter kit tells agents which brand files to use and where to put drafts for review.',

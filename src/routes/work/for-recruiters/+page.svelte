@@ -11,10 +11,20 @@
 	<p class="back"><a href="/work">← All work</a></p>
 	<h1>Luqmaan Sayed</h1>
 	<p class="intro-copy">I design and launch online stores. I also build software for design teams and teach them how to use AI agents on client work.</p>
-	<p class="availability">Open to remote roles across EMEA</p>
-	<div class="intro-actions"><a class="primary-action" href="/luqmaan-sayed-cv.pdf">Download CV · Web design <span aria-hidden="true">↗</span></a><a class="primary-action" href="/luqmaan-sayed-cv-fde.pdf">Forward Deployed Engineer CV ↗</a><a href="mailto:hello@vedalken.dev">Get in touch ↗</a></div>
-	<p class="cv-pages">Read online: <a href="/cv/web">Web Designer &amp; Developer CV →</a> <a href="/cv/fde">Forward Deployed Engineer CV →</a></p>
-	<nav class="jump-links" aria-label="On this page"><a href="#forward-deployed-engineering">Forward deployed engineering</a><a href="#figma-heading">Figma</a><a href="#wordpress-heading">WordPress</a><a href="#ai-heading">Applied AI</a><a href="#creative-heading">Products & concepts</a></nav>
+	<p class="availability">Durban · Open to remote roles across EMEA · <a href="mailto:hello@vedalken.dev">Email me</a></p>
+	<div class="roles">
+		<div>
+			<h2>Web Designer &amp; Developer</h2>
+			<a href="/work/toolmac">Toolmac · From Figma to WooCommerce →</a>
+			<div class="formats"><a href="/cv/web">Read web CV</a><a href="/luqmaan-sayed-cv.pdf" download aria-label="Download CV · Web design (PDF)">PDF ↓</a></div>
+		</div>
+		<div>
+			<h2>Forward Deployed Engineer</h2>
+			<a href="/ai#catalogue">MIP Brands · Reviewing an AI build →</a>
+			<div class="formats"><a href="/cv/fde">Read engineering CV</a><a href="/luqmaan-sayed-cv-fde.pdf" download aria-label="Download engineering CV (PDF)">PDF ↓</a></div>
+		</div>
+	</div>
+	<nav class="jump-links" aria-label="On this page"><a href="#forward-deployed-engineering">Design automation</a><a href="#figma-heading">Figma</a><a href="#wordpress-heading">WordPress</a><a href="#ai-heading">Applied AI</a><a href="#creative-heading">Products & concepts</a></nav>
 </section>
 
 <section class="featured" aria-labelledby="featured-heading">
@@ -93,12 +103,14 @@
 	.intro h1 { max-width: 16ch; margin: 0 0 1rem; font-size: clamp(1.8rem, 5vw, 2.75rem); line-height: 1.15; letter-spacing: -.025em; text-transform: none; }
 	.intro-copy { max-width: 56ch; font-size: 1rem; line-height: 1.7; }
 	.availability { color: var(--sage); font-size: .8rem; }
-	.intro-actions, .jump-links { display: flex; flex-wrap: wrap; gap: 1rem 1.4rem; align-items: center; }
-	.intro-actions { margin-top: 1.5rem; }
-	.cv-pages { display: flex; flex-wrap: wrap; gap: .5rem 1.4rem; margin: 1.25rem 0 0; font-size: .85rem; }
-	.primary-action { padding: .7rem .9rem; border: 1px solid var(--cream); text-decoration: none; }
-	.jump-links { margin-top: 2.5rem; padding-top: 1rem; border-top: 1px solid color-mix(in srgb, var(--cream) 20%, transparent); font-size: .8rem; }
-	.jump-links a { text-underline-offset: .25em; }
+	.roles { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr)); gap: 1rem 2rem; margin-top: 1.25rem; }
+	.roles > div, .jump-links { padding-top: 1rem; border-top: 1px solid var(--line); }
+	.roles h2 { margin: 0; font-size: 1.15rem; letter-spacing: -.02em; }
+	.roles a, .jump-links a { display: inline-flex; align-items: center; min-height: 44px; text-underline-offset: .25em; }
+	.roles > div > a { color: var(--muted); font-size: .9rem; }
+	.roles a:hover { color: var(--ice); }
+	.formats, .jump-links { display: flex; flex-wrap: wrap; gap: 0 1.4rem; font-size: .9rem; }
+	.jump-links { margin-top: 1rem; padding-top: .5rem; font-size: .8rem; }
 
 	h1 { margin: 0 0 0.5rem; font-size: 1rem; font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase; }
 	.muted { color: var(--muted); font-size: 0.72rem; margin: 0 0 1rem; }

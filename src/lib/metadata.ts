@@ -3,23 +3,30 @@ import { additionalWork, selectedWork } from '#lib/projects.ts';
 const origin = 'https://vedalken.dev';
 const homeDescription = 'Luqmaan Sayed is a web designer and developer in Durban, designing and building websites, interfaces and tools.';
 
+export const projectPages = new Map<string, { slug: string; title: string; summary: string }>([
+	...selectedWork.map(({ slug, title, summary }) => [`/work/${slug}`, { slug, title, summary }] as const),
+	...additionalWork.flatMap(({ slug, title, summary }) => slug ? [[`/work/more/${slug}`, { slug, title, summary }] as const] : [])
+]);
+
+const pages: Record<string, { title: string; description: string; image?: string }> = {
+	'/': { title: 'Luqmaan Sayed · Web Designer & Developer', description: homeDescription },
+	'/work/earlier': { title: 'Earlier websites · Luqmaan Sayed', description: 'A selection of retail, wholesale and industrial websites.', image: '/share/earlier.png' },
+	'/work': { title: 'Work · Luqmaan Sayed', description: 'Selected websites, products and tools designed and built by Luqmaan Sayed.', image: '/share/work.png' },
+	'/studio': { title: 'Studio practice · Luqmaan Sayed', description: 'How I review design work, teach designers and build internal tools.', image: '/share/studio.png' },
+	'/ai': { title: 'Applied AI · Luqmaan Sayed', description: 'How Luqmaan Sayed used Claude Code to build a 32-product WooCommerce catalogue for MIP Brands, reviewed the layouts and removed an unnecessary plugin.', image: '/share/ai.png' },
+	'/cv/web': { title: 'Web Designer & Developer CV · Luqmaan Sayed', description: 'Websites and products Luqmaan Sayed designed and built, with a CV to download.', image: '/share/cv-web.png' },
+	'/cv/fde': { title: 'Forward Deployed Engineer CV · Luqmaan Sayed', description: 'AI agents, design automation and training by Luqmaan Sayed, with a CV to download.', image: '/share/cv-fde.png' },
+	'/404': { title: 'Page missing · Cosmic Archive', description: 'Return to Luqmaan Sayed’s work.' },
+	'/about': { title: 'About · Luqmaan Sayed', description: 'Luqmaan Sayed is a web designer and developer in Durban, working across design, development and AI systems.', image: '/share/about.png' },
+	'/shelf': { title: 'My library · Luqmaan Sayed', description: 'A personal library of books collected by Luqmaan Sayed.', image: '/share/shelf.png' },
+	'/work/for-recruiters': { title: 'For recruiters · Luqmaan Sayed', description: 'Web design, applied AI and product engineering projects, with CVs for web development and forward deployed engineering roles.', image: '/social-preview-recruiters.png?v=3' }
+};
+for (const [path, project] of projectPages) pages[path] = { title: `${project.title} · Luqmaan Sayed`, description: project.summary, image: `/share/${project.slug}.png` };
+
+export const indexableUrls = Object.keys(pages).filter((path) => path !== '/404').map((path) => `${origin}${path}`);
+
 export function metadataFor(pathname: string) {
 	const path = pathname === '/' ? '/' : pathname.replace(/\/+$/, '');
-	const pages: Record<string, { title: string; description: string; image?: string }> = {
-		'/': { title: 'Luqmaan Sayed · Web Designer & Developer', description: homeDescription },
-		'/work/earlier': { title: 'Earlier websites · Luqmaan Sayed', description: 'A selection of retail, wholesale and industrial websites.', image: '/share/earlier.png' },
-		'/work': { title: 'Work · Luqmaan Sayed', description: 'Selected websites, products and tools designed and built by Luqmaan Sayed.', image: '/share/work.png' },
-		'/studio': { title: 'Studio practice · Luqmaan Sayed', description: 'How I review design work, teach designers and build internal tools.', image: '/share/studio.png' },
-		'/ai': { title: 'Applied AI · Luqmaan Sayed', description: 'AI agents and tools I’ve built, who uses them and how I review agent work before it ships.', image: '/share/ai.png' },
-		'/cv/web': { title: 'Web Designer & Developer CV · Luqmaan Sayed', description: 'Websites and products Luqmaan Sayed designed and built, with a CV to download.', image: '/share/cv-web.png' },
-		'/cv/fde': { title: 'Forward Deployed Engineer CV · Luqmaan Sayed', description: 'AI agents, design automation and training by Luqmaan Sayed, with a CV to download.', image: '/share/cv-fde.png' },
-		'/404': { title: 'Page missing · Cosmic Archive', description: 'Return to Luqmaan Sayed’s work.' },
-		'/about': { title: 'About · Luqmaan Sayed', description: 'Luqmaan Sayed is a web designer and developer in Durban, working across design, development and AI systems.', image: '/share/about.png' },
-		'/shelf': { title: 'My library · Luqmaan Sayed', description: 'A personal library of books collected by Luqmaan Sayed.', image: '/share/shelf.png' },
-		'/work/for-recruiters': { title: 'For recruiters · Luqmaan Sayed', description: 'Web design, applied AI and product engineering projects, with CVs for web development and forward deployed engineering roles.', image: '/social-preview-recruiters.png?v=3' }
-	};
-	for (const project of selectedWork) pages[`/work/${project.slug}`] = { title: `${project.title} · Luqmaan Sayed`, description: project.summary, image: `/share/${project.slug}.png` };
-	for (const project of additionalWork) if (project.slug) pages[`/work/more/${project.slug}`] = { title: `${project.title} · Luqmaan Sayed`, description: project.summary, image: `/share/${project.slug}.png` };
 	const page = pages[path] ?? pages['/'];
 	const descriptions: Record<string, string> = {
 		'/about': 'About Luqmaan, a web designer and developer in Durban. A star reflects in a space helmet.',

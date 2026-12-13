@@ -42,7 +42,7 @@ export const projects: Project[] = [
 		year: '2025',
 		summary: 'Some customers asked for a brand. Others just needed a drill. I made room for both in Toolmac’s catalogue.',
 		role: 'Research, design & development',
-		result: 'Reported homepage load time fell from 12 seconds to 0.5 seconds',
+		result: 'Reported homepage load time fell from 12 seconds to 0.5 seconds after caching.',
 		preview: '/work/toolmac/storefront.webp',
 		cover: cartCovers.toolmac,
 		liveUrl: 'https://toolmac.co.za/',
@@ -129,12 +129,13 @@ export const additionalWork = [
 ];
 
 export const selectedWork = [
-	{ ...getProject('plancheck')!, discipline: 'Product design', plate: 'Plan review · Beta', width: 1920, height: 1080, alternate: null },
 	{ ...getProject('toolmac')!, discipline: 'E-commerce', plate: 'Storefront', width: 1440, height: 980, alternate: { label: 'Catalogue', src: '/work/toolmac/catalogue.webp' } },
+	{ ...getProject('plancheck')!, discipline: 'Product design', plate: 'Plan review · Beta', width: 1920, height: 1080, alternate: null },
 	{
 		slug: 'ai-training', title: 'AI agents for designers', discipline: 'AI systems & training', plate: 'Workshop 02', width: 1920, height: 1080, alternate: { label: 'Workshop 01', src: '/work/ai-training/chatbot-to-coworker.webp' },
 		summary: 'I taught two sessions on AI agents. For the second, the designers brought back what they’d built and showed us where it broke.',
+		result: 'One designer now makes a video in 10 minutes. The manual estimate was three working days.',
 		preview: '/work/ai-training/show-and-tell.webp'
 	},
-	{ ...getProject('ascii-image-generator')!, discipline: 'Creative coding', plate: 'Riso', width: 1440, height: 960, alternate: { label: 'Proofs', src: '/work/ascii-image-generator/proofs.webp' } }
+	{ ...getProject('ascii-image-generator')!, result: 'In the original editor, caching cut render time on hover from 19.4 ms to 2 ms per frame.', discipline: 'Creative coding', plate: 'Riso', width: 1440, height: 960, alternate: { label: 'Proofs', src: '/work/ascii-image-generator/proofs.webp' } }
 ];

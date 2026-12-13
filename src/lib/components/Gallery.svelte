@@ -76,7 +76,10 @@
 			<a class="description" href="/work/{item.slug}">
 				<h3>{item.title}</h3>
 				<div class="discipline">{item.discipline}</div>
-				<p>{item.summary}</p>
+				<p>
+					{item.summary}
+					{#if item.result}<strong>{item.result}</strong>{/if}
+				</p>
 				<span>Read case study <b aria-hidden="true">→</b></span>
 			</a>
 		</article>
@@ -85,7 +88,7 @@
 
 <style>
 	.collection { display: grid; grid-template-columns: minmax(0,1.14fr) minmax(0,1fr); gap: clamp(3rem,6vw,6rem) 6%; }
-	.plancheck, .ascii-image-generator { grid-column: 1/-1; }
+	.entry:first-child, .entry:last-child { grid-column: 1/-1; }
 	.ai-training { margin-top: clamp(4rem,9vw,9rem); }
 	figure { margin: 0; }
 	.frame, .art { position: relative; display: block; }
@@ -100,13 +103,14 @@
 	h3 { font: 550 clamp(2.2rem,4.3vw,4.2rem)/1.02 var(--display); letter-spacing: -.063em; margin: 0; }
 	.discipline { font: .83rem/1.5 var(--mono); color: var(--accent); margin-top: .65rem; }
 	p { max-width: 46ch; color: var(--muted); margin: 1.15rem 0; font-size: clamp(1rem,1.25vw,1.15rem); }
+	strong { display: block; margin-top: .75rem; color: var(--cream); font-weight: 550; line-height: 1.45; text-wrap: pretty; }
 	.description span { text-decoration: underline; text-underline-offset: .32em; font-size: .95rem; }
 	b { display: inline-block; margin-left: .4rem; }
 	.description:hover { color: var(--accent); }
 	@media(min-width: 761px) {
-		:is(.plancheck,.ascii-image-generator) .description { display: grid; grid-template-columns: 48% 46%; gap: .6rem 6%; align-items: start; }
-		:is(.plancheck,.ascii-image-generator) p { grid-area: 1 / 2; margin: 0; }
-		:is(.plancheck,.ascii-image-generator) .discipline { margin: 0; }
+		.entry:is(:first-child,:last-child) .description { display: grid; grid-template-columns: 48% 46%; gap: .6rem 6%; align-items: start; }
+		.entry:is(:first-child,:last-child) p { grid-area: 1 / 2; margin: 0; }
+		.entry:is(:first-child,:last-child) .discipline { margin: 0; }
 	}
 	@media(prefers-reduced-motion:no-preference) {
 		b { transition: transform .2s ease; }

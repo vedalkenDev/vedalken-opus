@@ -2,6 +2,7 @@
 	import { onDestroy } from 'svelte';
 	import { onNavigate } from '$app/navigation';
 	import { page } from '$app/state';
+	import { trackLink } from '#lib/analytics.ts';
 	import { accents } from '#lib/edition/accent.ts';
 	import { metadataFor } from '#lib/metadata.ts';
 	import GameMenu from '#lib/components/GameMenu.svelte';
@@ -71,7 +72,7 @@
 	}
 	onDestroy(() => { void audio?.close(); });
 </script>
-<svelte:window onclick={clickTone} />
+<svelte:window onclick={(event) => { clickTone(event); trackLink(event); }} />
 
 <svelte:head>
 	<link rel="icon" type="image/svg+xml" sizes="any" href="/brand/rom.svg" />

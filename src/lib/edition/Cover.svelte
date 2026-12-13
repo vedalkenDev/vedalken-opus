@@ -40,12 +40,13 @@
 	.stamp, .sub { font: clamp(10px,1.09cqw,15px)/1.3 var(--mono); letter-spacing: .07em; text-transform: uppercase; }
 	.stamp { left: 5%; top: 10%; }
 	.word { font: 600 8.8cqw/.93 var(--display); letter-spacing: -.075em; }
-	.plancheck { background-color: #163b9a; background-image: linear-gradient(100deg, #102c7aaa, transparent 75%),linear-gradient(90deg,#a6d9ff1c 1px,transparent 1px); background-size: auto, 2.1% 100%; }
+	.plancheck { aspect-ratio: 1.15; background-color: #163b9a; background-image: linear-gradient(100deg, #102c7aaa, transparent 75%),linear-gradient(90deg,#a6d9ff1c 1px,transparent 1px); background-size: auto, 2.1% 100%; }
 	.plancheck::before { content: ''; position: absolute; inset: 0; background: repeating-linear-gradient(#a6d9ff20 0 1px,transparent 1px 2.1cqw); }
 	.border { position: absolute; inset: 4% 1.8%; border: 1px solid #d4ecff60; }
-	.plan { position: absolute; width: 61%; right: -5%; top: -2%; color: #c7e7ff; transform: rotate(-13deg); }
-	.plancheck .word { top: 44%; left: 4.7%; font-weight: 550; }
-	.plancheck .sub { top: 70%; left: 5%; }
+	.plan { position: absolute; width: 92%; right: -11%; top: -6%; color: #c7e7ff; transform: rotate(-13deg); }
+	.plancheck .word { bottom: 15%; left: 4.7%; font-weight: 550; font-size: 14cqw; text-shadow: 0 0 12px #133485; }
+	.plancheck .sub { bottom: 7%; left: 5%; font-size: 2.6cqw; }
+	.plancheck .stamp { top: 6%; background: #133485; padding: .2em; font-size: 2.5cqw; }
 	.leader { position: absolute; width: 1px; top: 0; left: 57%; height: 100%; background: #ffce8c; opacity: 0; }
 	.toolmac { background: #ff6322; color: #171411; aspect-ratio: 1.13; }
 	.toolmac .word { top: 16%; left: 3.6%; font: 950 21.3cqw/.88 Inter, sans-serif; letter-spacing: -.063em; transform-origin: left top; transform: scaleY(1.21); }
@@ -72,12 +73,14 @@
 		:global(a:is(:hover,:focus-visible)) .one { transform: rotate(-11deg) translate(-10%,-4%); }
 		:global(a:is(:hover,:focus-visible)) .sky { transform: scale(1.06); }
 	}
+	@media(min-width:761px) {
+		.toolmac { aspect-ratio: 2.32; }
+		.toolmac .word { top: 33%; left: 4.4%; font-size: 11.8cqw; }
+		.toolmac .stamp { top: 10%; }
+		.part { width: 53%; right: -10%; top: 5%; }
+		.strip { bottom: 10%; }
+	}
 	@media(max-width:700px) {
-		.plancheck { aspect-ratio: 1.15; }
-		.plan { width: 92%; right: -11%; top: -6%; }
-		.plancheck .word { top: auto; bottom: 15%; font-size: 14cqw; text-shadow: 0 0 12px #133485; }
-		.plancheck .sub { top: auto; bottom: 7%; font-size: 2.6cqw; }
-		.plancheck .stamp { top: 6%; background: #133485; padding: .2em; }
 		.ascii-image-generator { aspect-ratio: 1.25; }
 		.ascii-image-generator .word { top: 43%; font-size: 9cqw; }
 		.ascii-image-generator .word span { font-size: 24cqw; }

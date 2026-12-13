@@ -2,7 +2,7 @@
 	import { tick } from 'svelte';
 	import { views } from './views';
 
-	let { slug }: { slug: string } = $props();
+	let { slug, opening = true }: { slug: string; opening?: boolean } = $props();
 	let dialog = $state<HTMLDialogElement>();
 	let viewport = $state<HTMLDivElement>();
 	let view = $state(0);
@@ -109,7 +109,7 @@
 				Expand
 			</button>
 		</div>
-		<div class="stage board" data-art={slug}>
+		<div class="stage board" data-art={opening ? slug : undefined}>
 			{@render picture(false)}
 		</div>
 		{#if slug === 'plancheck'}

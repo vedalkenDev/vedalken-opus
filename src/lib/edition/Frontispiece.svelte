@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { selectedWork } from '#lib/projects.ts';
 	import Inspector from '#lib/inspection/Inspector.svelte';
-	let { slug }: { slug: string } = $props();
+	let { slug, children }: { slug: string; children?: import('svelte').Snippet } = $props();
 	const lines: Record<string, string> = {
 		plancheck: 'A pre-submission checklist for South African architects.',
 		toolmac: 'One catalogue for trade buyers and people shopping for their first drill.',
@@ -17,7 +17,7 @@
 		<span>{item.discipline}{'year' in item ? ' · ' + item.year : ''}</span>
 	</div>
 	<div class="title"><h1>{item.title}</h1><p>{lines[slug]}</p></div>
-	{#key slug}<Inspector {slug} />{/key}
+	{#if children}{@render children()}{:else}{#key slug}<Inspector {slug} />{/key}{/if}
 </header>
 
 <style>

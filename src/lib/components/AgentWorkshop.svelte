@@ -1,10 +1,21 @@
 <script lang="ts">
 	import { onDestroy } from 'svelte';
+	import { page } from '$app/state';
+	import { browser } from '$app/environment';
+
+	const lessons = [
+		{ id: 'loop-title', name: 'Loop', title: 'How does an agent work?' },
+		{ id: 'brief-title', name: 'Brief', title: 'Write a brief the agent can check' },
+		{ id: 'context-demo-title', name: 'Context', title: 'Which files does the agent need?' },
+		{ id: 'folders-title', name: 'Folders', title: 'Find your way around the job folder' },
+		{ id: 'quiz-title', name: 'Quiz', title: 'Check your understanding' }
+	];
+	const lesson = $derived(browser ? Math.max(0, lessons.findIndex(item => '#' + item.id === page.url.hash)) : 0);
 	const loop = [
-		{ title: 'Observe', text: 'Read the brief and the files needed for the job.', signal: 'BRIEF + CLIENT FILES', result: 'Context gathered' },
-		{ title: 'Think', text: 'Decide on a plan and the next useful action.', signal: 'GOAL → PLAN', result: 'Next step chosen' },
-		{ title: 'Act', text: 'Use tools to carry out the work, such as drafting or editing.', signal: 'TOOLS → DRAFT', result: 'Work in progress' },
-		{ title: 'Check', text: 'Compare the result with the goal. If it falls short, continue the loop.', signal: 'DRAFT ↔ BRIEF', result: 'Review before handover' }
+		{ title: 'Observe', text: 'Read the client brief and find the three competitor sites it names.', result: 'Brief and sources' },
+		{ title: 'Think', text: 'Choose what to compare across the three sites. Start with audience, pricing and positioning.', result: 'Comparison plan' },
+		{ title: 'Act', text: 'Visit each site, record the evidence and write a one-page scan in research.md.', result: 'First draft' },
+		{ title: 'Check', text: 'Compare the scan with the brief. Flag unsupported claims and revisit any missing evidence before handover.', result: 'Reviewed scan' }
 	];
 	let activeLoop = $state(0);
 	let playing = $state(false);
@@ -20,13 +31,16 @@
 	}
 	function playLoop() {
 		stopPlayback();
-		activeLoop = 0;
+		if (activeLoop === loop.length - 1) activeLoop = 0;
 		playing = true;
 		timer = setInterval(() => {
-			if (activeLoop >= loop.length - 1) { stopPlayback(); return; }
 			activeLoop += 1;
-		}, 1800);
+			if (activeLoop === loop.length - 1) stopPlayback();
+		}, 4200);
 	}
+	$effect(() => {
+		if (lesson !== 0) stopPlayback();
+	});
 	onDestroy(stopPlayback);
 	const brief = [
 		{ label: 'Goal', example: 'Create a one-page competitor scan.' },
@@ -82,192 +96,244 @@
 
 <section class="workshop" aria-labelledby="workshop-title">
 	<h2 id="workshop-title">Try the training</h2>
-	<p>These are the exercises from the two sessions. Work through them in order, or jump to the part you need.</p>
+	<p>Follow a competitor scan from brief to handover. Pick any exercise to begin.</p>
 
-	<section class="lesson" aria-labelledby="loop-title">
-		<div class="label">Session one · Agent loop</div>
-		<h3 id="loop-title">What does an agent actually do?</h3>
-		<p>Follow a brief as it becomes a reviewed draft. Play the sequence or select any step.</p>
-		<div class="options steps" role="group" aria-label="Explore the agent loop">
-			{#each loop as step, i}
-				<button type="button" aria-pressed={activeLoop === i} onclick={() => selectLoop(i)}>
-					<span aria-hidden="true">{i + 1}</span>{step.title}
-				</button>
+	<div class="book">
+		<nav aria-label="Training exercises">
+			{#each lessons as item, i}
+				<a href="#{item.id}" id={item.id} aria-current={lesson === i ? 'step' : undefined}>
+					<span>0{i + 1}</span>{item.name}
+				</a>
 			{/each}
-		</div>
-		<div class="track" aria-hidden="true"><div style:transform="scaleX({(activeLoop + 1) / loop.length})"></div></div>
-		<div class="split process">
-			{#key activeLoop}
-				<svg class="process-graphic" viewBox="0 0 220 92" aria-hidden="true">
-					{#if activeLoop === 0}
-						<path class="draw" d="M42 14h49l12 12v50H42z M91 14v13h12 M53 39h38 M53 48h38 M53 57h27"/><path class="signal" d="M117 47h48m-9-8 9 8-9 8"/><rect x="174" y="32" width="28" height="30" rx="2"/>
-					{:else if activeLoop === 1}
-						<rect x="13" y="31" width="44" height="30" rx="2"/><path class="draw" d="M57 46h35m0 0 22-23h37m-59 23 22 23h37"/><rect x="152" y="10" width="55" height="26" rx="2"/><rect x="152" y="56" width="55" height="26" rx="2"/>
-					{:else if activeLoop === 2}
-						<path class="draw" d="M49 12h96v68H49z M61 28h43 M61 39h69 M61 50h52 M61 61h34"/><path class="signal" d="M137 66l29-29 9 9-29 29-13 4z M159 44l9 9"/>
-					{:else}
-						<path class="draw" d="M37 12h88v68H37z M49 28h45 M49 39h55 M49 50h33"/><circle cx="153" cy="51" r="25"/><path class="signal" d="m141 51 8 8 17-18"/>
-					{/if}
-				</svg>
-			{/key}
-			<div class="readout" aria-live="polite">
-				<span>{loop[activeLoop].signal}</span>
-				<strong>{loop[activeLoop].result}</strong>
-				<p>{loop[activeLoop].text}</p>
-			</div>
-		</div>
-		<button class="action" type="button" onclick={playing ? stopPlayback : playLoop}>{playing ? 'Pause sequence' : 'Play sequence'} <span aria-hidden="true">{playing ? 'Ⅱ' : '→'}</span></button>
-	</section>
+		</nav>
 
-	<section class="lesson" aria-labelledby="brief-title">
-		<div class="label">Session one · Briefing</div>
-		<h3 id="brief-title">Brief it like a contract</h3>
-		<p>A useful brief names the goal, inputs, limits, output and what “done” means. Select each part to see a worked example.</p>
-		<div class="split">
-			<div class="list" role="group" aria-label="Explore a sample brief">
-				{#each brief as part, i}
-					<button type="button" aria-pressed={briefPart === i} onclick={() => (briefPart = i)}>{part.label}</button>
+		<section class="lesson" aria-labelledby="exercise">
+			<div class="label">{lesson < 2 ? 'Session one' : lesson < 4 ? 'Session two' : 'Both sessions'} <span>/</span> {lesson === 4 ? 'Three questions' : 'Exercise 0' + (lesson + 1)}</div>
+			<h3 id="exercise">{lessons[lesson].title}</h3>
+			{#if lesson === 0}
+				<div class="stage">
+					<div class="art" aria-hidden="true">
+						<svg viewBox="0 0 360 230" fill="none" stroke="#211c39" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+							<g transform="rotate(-10 160 112)">
+								<rect x="101" y="42" width="142" height="168" fill="#211c39"/>
+								<rect x="94" y="34" width="142" height="168" fill="#8365dd"/>
+							</g>
+							<g transform="rotate(5 180 114)">
+								<path d="M120 24h107l31 31v144H120z" fill="#fff9e8"/>
+								<path d="M227 24v31h31" fill="#ff9965"/>
+								<path d="M139 49h56" stroke-width="8"/>
+								<path d="M139 67h77m-77 12h96" stroke-width="4"/>
+								{#if activeLoop < 2}
+									<path d="M139 103h74m-74 22h94m-94 22h66m-66 22h87" stroke="#928ba9"/>
+								{:else}
+									<path d="M139 103h100v72H139zM139 127h100m-100 24h100m-64-48v72"/>
+									<path d="M147 115h18m-18 24h11m-11 24h17" stroke="#7950ca" stroke-width="5"/>
+								{/if}
+							</g>
+							{#key activeLoop}
+								<g class="tool">
+									{#if activeLoop === 0}
+										<path d="m133 139-54 54" stroke-width="24"/><path d="m130 142-51 51" stroke="#ff995a" stroke-width="16"/>
+										<circle cx="161" cy="112" r="47" fill="#b0a0ff" stroke-width="5"/>
+										<circle cx="161" cy="112" r="37" fill="#edfcff"/>
+										<path d="M130 112q31-37 62 0-31 37-62 0" fill="white"/>
+										<circle cx="161" cy="112" r="13" fill="#211c39"/><circle cx="165" cy="108" r="4" fill="white" stroke="none"/>
+									{:else if activeLoop === 1}
+										<path d="M98 117h42v-17h61m-61 17v47h61" stroke-width="5"/>
+										<rect x="52" y="96" width="61" height="42" fill="#ff995a"/>
+										<rect x="182" y="81" width="94" height="37" fill="#b6faaf"/>
+										<rect x="182" y="145" width="94" height="37" fill="#c5b4ff"/>
+										<path d="M197 100h61m-61 64h45"/>
+									{:else if activeLoop === 2}
+										<g transform="rotate(38 234 118)">
+											<path d="M220 42h30v128l-15 34-15-34z" fill="#ff995a"/>
+											<path d="M220 165h30l-15 39z" fill="#fff0cc"/>
+											<path d="M220 42h30v22h-30z" fill="#ff8baf"/>
+											<path d="M235 64v101m-5 27h10l-5 12z" fill="#211c39"/>
+										</g>
+									{:else}
+										<circle cx="237" cy="142" r="51" fill="#211c39"/>
+										<circle cx="232" cy="137" r="51" fill="#b6faaf"/>
+										<path d="m208 137 16 16 33-36" stroke-width="10"/>
+									{/if}
+								</g>
+							{/key}
+							<path d="m62 45 5 15 15 5-15 5-5 15-5-15-15-5 15-5zM300 111l3 10 11 3-11 4-3 10-4-10-10-4 10-3z" fill="#fff9e8"/>
+						</svg>
+					</div>
+					<div class="copy">
+						<div aria-live="polite" aria-atomic="true">
+							<span class="label">Step 0{activeLoop + 1} / 0{loop.length}</span>
+							<strong>{loop[activeLoop].title}</strong>
+							<div class="descriptions">
+								{#each loop as step, i}
+									<p aria-hidden={i !== activeLoop}>{step.text}</p>
+								{/each}
+							</div>
+						</div>
+						<button class="action" type="button" onclick={playing ? stopPlayback : playLoop}>
+							<span aria-hidden="true">{playing ? 'Ⅱ' : '▶'}</span>
+							{playing ? 'Pause sequence' : activeLoop === loop.length - 1 ? 'Replay sequence' : activeLoop ? 'Resume sequence' : 'Play sequence'}
+						</button>
+					</div>
+				</div>
+				<div class="steps" role="group" aria-label="Explore the agent loop">
+					{#each loop as step, i}
+						<button type="button" aria-pressed={activeLoop === i} onclick={() => selectLoop(i)}>
+							{step.title}<small>{step.result}</small>
+						</button>
+					{/each}
+				</div>
+			{:else if lesson === 1 || lesson === 3}
+				{@const isBrief = lesson === 1}
+				{@const index = isBrief ? briefPart : folder}
+				<p>{isBrief ? 'Select a part of the brief to see how to phrase it.' : 'Select a file or folder to see when the agent should use it.'}</p>
+				<div class="split">
+					<div class="list" role="group" aria-label={isBrief ? 'Explore a sample brief' : 'Starter kit folders'}>
+						{#each (isBrief ? brief : folders) as item, i}
+							<button type="button" aria-pressed={index === i} onclick={() => { if (isBrief) briefPart = i; else folder = i; }}>
+								{'label' in item ? item.label : item.path}
+							</button>
+						{/each}
+					</div>
+					<div class="paper" aria-live="polite">
+						<span>{isBrief ? brief[briefPart].label : folders[folder].path}</span>
+						<strong>{isBrief ? brief[briefPart].example : folders[folder].purpose}</strong>
+					</div>
+				</div>
+			{:else if lesson === 2}
+				<div class="modes" role="group" aria-label="Compare approaches">
+					<button type="button" aria-pressed={contextMode === 'chat'} onclick={() => (contextMode = 'chat')}>01 / Long chat</button>
+					<button type="button" aria-pressed={contextMode === 'folder'} onclick={() => (contextMode = 'folder')}>02 / Focused folder</button>
+				</div>
+				<div class="split">
+					<ul>
+						{#each contextItems as item}
+							{@const aside = contextMode === 'folder' && !item.needed}
+							<li class:aside><div>{item.label}<small>{item.detail}</small></div><span>{aside ? 'Set aside' : 'In context'}</span></li>
+						{/each}
+					</ul>
+					<div class="paper" aria-live="polite">
+						<span>Competitor scan</span>
+						<strong>{contextItems.filter(item => contextMode === 'chat' || item.needed).length} items in context</strong>
+						<p>{contextMode === 'chat' ? 'An ongoing chat can carry earlier tasks and unused tools into the next request.' : 'A fresh task starts with the request, the job map and the research instructions.'}</p>
+						<small>These counts illustrate the example. Actual token use depends on the tool and files.</small>
+					</div>
+				</div>
+			{:else}
+				<p>Choose an answer for each question. You can change your answers at any time.</p>
+				{#each questions as question, i}
+					<fieldset>
+						<legend>{question.question}</legend>
+						{#each question.choices as choice, j}
+							<label>
+								<input type="radio" name="question-{i}" value={j} checked={answers[i] === j} onchange={() => (answers[i] = j)} />
+								<span>{choice}</span>
+							</label>
+						{/each}
+						{#if answers[i] !== null}
+							<p class="feedback" aria-live="polite"><strong>{answers[i] === question.answer ? 'Correct.' : 'Not quite.'}</strong> {question.explanation}</p>
+						{/if}
+					</fieldset>
 				{/each}
-			</div>
-			<div class="readout" aria-live="polite">
-				<span>{brief[briefPart].label}</span>
-				<strong>{brief[briefPart].example}</strong>
-			</div>
-		</div>
-	</section>
-
-	<section class="lesson" aria-labelledby="context-demo-title">
-		<div class="label">Session two · Context</div>
-		<h3 id="context-demo-title">Give the agent a map, not the whole history</h3>
-		<p>Try the same competitor scan two ways and watch which files stay in front of the agent.</p>
-		<div class="options" role="group" aria-label="Compare approaches">
-			<button type="button" aria-pressed={contextMode === 'chat'} onclick={() => (contextMode = 'chat')}>01 / Long chat</button>
-			<button type="button" aria-pressed={contextMode === 'folder'} onclick={() => (contextMode = 'folder')}>02 / Focused folder</button>
-		</div>
-		<ul class="context">
-			{#each contextItems as item}
-				{@const aside = contextMode === 'folder' && !item.needed}
-				<li class:aside>
-					<div><strong>{item.label}</strong><small>{item.detail}</small></div>
-					<span>{aside ? 'set aside' : 'in context'}</span>
-				</li>
-			{/each}
-		</ul>
-		<div class="readout" aria-live="polite">
-			<strong>{contextMode === 'chat' ? 'The context can keep growing' : 'Read what this task needs'}</strong>
-			<p>{contextMode === 'chat' ? 'A long conversation and unused tool definitions can add context to later requests. What gets sent depends on the tool and session.' : 'Start a fresh task, consult the job map, then load the research instructions and relevant inputs. Less unnecessary context can reduce token use.'}</p>
-		</div>
-		<p class="note">This is a conceptual comparison. Actual savings depend on the tool, conversation and files used.</p>
-	</section>
-
-	<section class="lesson" aria-labelledby="folders-title">
-		<div class="label">Session two · Job folders</div>
-		<h3 id="folders-title">Give each job a map</h3>
-		<p>Select a folder from the starter kit to see what goes in it.</p>
-		<div class="split">
-			<div class="list files" role="group" aria-label="Starter kit folders">
-				{#each folders as item, i}
-					<button type="button" aria-pressed={folder === i} onclick={() => (folder = i)}>{item.path}</button>
-				{/each}
-			</div>
-			<div class="readout" aria-live="polite">
-				<span>{folders[folder].path}</span>
-				<strong>{folders[folder].purpose}</strong>
-			</div>
-		</div>
-	</section>
-
-	<section class="lesson" aria-labelledby="quiz-title">
-		<div class="label">Three questions</div>
-		<h3 id="quiz-title">Check your understanding</h3>
-		<p>You can change an answer at any point.</p>
-		{#each questions as question, i}
-			<fieldset>
-				<legend>{question.question}</legend>
-				{#each question.choices as choice, j}
-					<label>
-						<input type="radio" name="question-{i}" value={j} checked={answers[i] === j} onchange={() => (answers[i] = j)} />
-						<span>{choice}</span>
-					</label>
-				{/each}
-				{#if answers[i] !== null}
-					<p class="feedback" aria-live="polite"><strong>{answers[i] === question.answer ? 'Correct.' : 'Not quite.'}</strong> {question.explanation}</p>
+				{#if answers.every((answer) => answer !== null)}
+					<p class="score" aria-live="polite">{score} of {questions.length} correct</p>
+					<button class="action" type="button" onclick={() => (answers = questions.map(() => null))}>Try again</button>
 				{/if}
-			</fieldset>
-		{/each}
-		{#if answers.every((answer) => answer !== null)}
-			<p class="score" aria-live="polite">{score} of {questions.length} correct</p>
-			<button class="action" type="button" onclick={() => (answers = questions.map(() => null))}>Try again</button>
-		{/if}
-	</section>
+			{/if}
+		</section>
+		<div class="turn">
+			{#if lesson > 0}<a href="#{lessons[lesson-1].id}">← {lessons[lesson-1].name}</a>{/if}
+			{#if lesson < lessons.length - 1}
+				<a href="#{lessons[lesson+1].id}">Next · {lessons[lesson+1].name} →</a>
+			{:else}
+				<a href="#job-folder">Explore the starter kit →</a>
+			{/if}
+		</div>
+	</div>
 </section>
 
 <style>
-	.workshop { margin-top: clamp(4rem,8vw,6.5rem); }
-	h2 { margin: 0 0 1rem; }
-	h3 { margin: .75rem 0; font-size: clamp(1.45rem,2.6vw,1.9rem); line-height: 1.15; max-width: 26ch; }
-	p { max-width: 60ch; margin: 0; color: #c7d3e5; }
-	.lesson { margin-top: clamp(2.5rem,5vw,4rem); padding-top: 1.25rem; border-top: 1px solid var(--line); }
-	.label, .readout > span { font: .8rem/1.5 var(--mono); color: var(--accent); }
-
-	button { min-height: 48px; padding: .6rem 1rem; border: 1px solid var(--line); background: none; color: var(--muted); font: .88rem/1.4 var(--mono); text-align: left; cursor: pointer; }
-	button:hover { color: var(--cream); border-color: var(--muted); }
-	button[aria-pressed=true] { color: var(--cream); border-color: var(--accent); background: color-mix(in srgb, var(--accent) 14%, transparent); }
-	.action { margin-top: 1.5rem; color: var(--cream); }
-	.action span { margin-left: .5rem; }
-
-	.options { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,11rem),1fr)); gap: .75rem; margin-top: 1.75rem; }
-	.options.steps { grid-template-columns: repeat(4,minmax(0,1fr)); }
-	.steps span { margin-right: .75rem; color: var(--accent); }
-	.track { height: 2px; margin-top: .75rem; background: var(--line); }
-	.track div { height: 100%; background: var(--accent); transform-origin: left; }
-
-	.split { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 1.5rem clamp(1.5rem,5vw,3rem); margin-top: 1.75rem; }
-	.process { align-items: center; }
-	.process-graphic { display: block; width: 100%; max-height: 10rem; fill: none; stroke: var(--muted); stroke-width: 1.3; }
-	.process-graphic .signal { stroke: var(--accent); stroke-width: 2; }
-	.list { display: grid; }
-	.list button { border-width: 1px 0 0; border-color: var(--line); padding-inline: .75rem; overflow-wrap: anywhere; }
-	.list button:last-child { border-bottom-width: 1px; }
-	.list button[aria-pressed=true] { box-shadow: inset 2px 0 var(--accent); }
-
-	.readout { display: grid; align-content: start; gap: .6rem; }
-	.readout > span { overflow-wrap: anywhere; }
-	.readout strong { font: 550 clamp(1.15rem,2vw,1.4rem)/1.35 var(--display); letter-spacing: -.02em; text-wrap: pretty; }
-	.process .readout { min-height: 11rem; align-content: center; }
-
-	.context { list-style: none; margin: 1.75rem 0; padding: 0; border-bottom: 1px solid var(--line); }
-	.context li { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: .85rem 0; border-top: 1px solid var(--line); line-height: 1.5; }
-	.context strong, .context small { display: block; }
-	.context strong { font-weight: 550; }
-	.context small, .context span { font: .8rem/1.5 var(--mono); color: var(--muted); }
-	.context small { overflow-wrap: anywhere; }
-	.context span { flex-shrink: 0; color: var(--accent); }
-	.context .aside { opacity: .65; }
-	.context .aside span { color: var(--muted); }
-	.note { margin-top: 1rem; font-size: .88rem; color: var(--muted); }
-
-	fieldset { min-width: 0; margin: 2rem 0 0; padding: 0; border: 0; }
-	legend { padding: 0 0 .75rem; font: 550 1.15rem/1.4 var(--display); }
-	label { display: flex; align-items: center; gap: .9rem; min-height: 48px; border-top: 1px solid var(--line); cursor: pointer; }
-	label:hover { color: var(--accent); }
-	input { flex-shrink: 0; width: 1.15rem; height: 1.15rem; margin: 0; accent-color: var(--accent); }
-	.feedback { padding: .85rem 0 0; border-top: 1px solid var(--line); }
-	.feedback strong { color: var(--accent); }
-	.score { margin-top: 2rem; font: 550 1.4rem var(--display); color: var(--cream); }
-
-	@media (max-width: 600px) {
-		.options.steps { grid-template-columns: repeat(2,minmax(0,1fr)); }
-		.split { grid-template-columns: minmax(0,1fr); }
-		.process-graphic { max-height: 8rem; }
-		.process .readout { min-height: 9.5rem; align-content: start; }
+	.workshop { --ink: #211c39; --rim: #393749; --lilac: #c8b4ff; }
+	.workshop h2 { margin: 0 0 .75rem; }
+	.workshop p { margin: 0; max-width: 66ch; color: #c7d3e5; line-height: 1.55; }
+	.book { margin-top: 1.75rem; background: #101017; border: 1px solid var(--rim); }
+	nav { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); border-bottom: 1px solid var(--rim); }
+	.book a { color: var(--cream); text-decoration: none; display: flex; align-items: center; min-height: 48px; }
+	.book nav a { gap: .7rem; justify-content: center; min-height: 62px; font: 550 1.1rem var(--display); scroll-margin-top: 1.5rem; }
+	nav a + a { border-left: 1px solid var(--rim); }
+	nav span, .label, .paper span, .turn, li span, small { font: .78rem/1.45 var(--mono); }
+	nav span { color: #b9a4e8; }
+	.book nav [aria-current], .action { background: var(--lilac); color: var(--ink); }
+	nav [aria-current] span { color: inherit; }
+	.lesson { padding: clamp(1rem, 3.6vw, 2.75rem); }
+	.label { color: var(--lilac); text-transform: uppercase; letter-spacing: .09em; }
+	.label span { margin-inline: .45rem; color: #857b9d; }
+	.lesson h3 { margin: .6rem 0 1.5rem; font: 550 clamp(1.55rem,3vw,2.5rem)/1.1 var(--display); letter-spacing: -.04em; }
+	button { background: transparent; color: inherit; min-height: 46px; border: 0; padding: .7rem 1rem; font: inherit; text-align: left; cursor: pointer; }
+	button:focus-visible, a:focus-visible { outline: 3px solid #ffb685; outline-offset: -3px; }
+	.stage, .split { display: grid; grid-template-columns: 1.1fr 1fr; gap: clamp(1.2rem, 4vw, 3.5rem); }
+	.art { display: grid; place-items: center; background: radial-gradient(#533c872e 1px,transparent 1.3px) 0 0/15px 15px, #b7a9ed; }
+	.art svg { width: 100%; max-height: 300px; }
+	.copy { display: flex; flex-direction: column; align-items: start; justify-content: center; gap: 1.25rem; padding: 1rem 0; }
+	.copy strong, .paper strong { display: block; font: 550 clamp(1.6rem, 3vw, 2.4rem)/1.14 var(--display); letter-spacing: -.04em; margin: .4rem 0 .6rem; }
+	.descriptions { display: grid; }
+	.descriptions p { grid-area: 1 / 1; }
+	.descriptions [aria-hidden=true] { visibility: hidden; }
+	.action { font-weight: 600; font-size: .95rem; }
+	.action span { font-size: .78rem; margin-right: .5rem; }
+	.steps, .modes { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); margin-top: 1.6rem; }
+	.steps button { border-top: 3px solid var(--rim); font-weight: 550; }
+	.steps small, li small { display: block; color: #b3b5c9; margin-top: .3rem; }
+	button[aria-pressed=true] { color: var(--lilac); background: #262135; border-color: var(--lilac); }
+	.turn { border-top: 1px solid var(--rim); display: flex; justify-content: space-between; padding: .25rem clamp(1rem,3.6vw,2.75rem); }
+	.turn a:last-child { margin-left: auto; color: var(--lilac); }
+	.split { margin-top: 1.5rem; gap: 1.5rem; }
+	.list { display: grid; align-content: center; }
+	.list button { border-bottom: 1px solid var(--rim); border-left: 3px solid transparent; font: .95rem var(--mono); }
+	.list [aria-pressed=true] { border-left-color: var(--lilac); }
+	.paper { padding: clamp(1rem, 3.5vw, 2.5rem); background: #e1d7ff; color: var(--ink); display: grid; align-content: center; overflow-wrap: anywhere; }
+	.paper span { text-transform: uppercase; letter-spacing: .08em; }
+	.paper strong { font-size: clamp(1.3rem, 2.4vw, 1.85rem); }
+	.workshop .paper p { color: inherit; }
+	.paper small { margin-top: 1rem; }
+	.modes { grid-template-columns: 1fr 1fr; }
+	.modes button { border-bottom: 2px solid var(--rim); text-align: center; }
+	.modes [aria-pressed=true] { border-color: var(--lilac); }
+	ul { padding: 0; margin: 0; list-style: none; }
+	.workshop li { display: flex; justify-content: space-between; align-items: center; gap: .5rem; border-top: 1px solid var(--rim); padding: .7rem 0; line-height: 1.25; }
+	li span { white-space: nowrap; color: #acedd3; }
+	li.aside, li.aside span { color: #aaa6bc; }
+	fieldset { min-width: 0; margin: 1.75rem 0 0; padding: 0; border: 0; }
+	legend { padding: 0 0 .75rem; font: 550 1.2rem/1.4 var(--display); }
+	label { display: flex; align-items: center; gap: .9rem; min-height: 48px; padding-inline: .7rem; border-top: 1px solid var(--rim); cursor: pointer; }
+	label:has(:checked) { background: #262135; }
+	input { flex-shrink: 0; width: 1.15rem; height: 1.15rem; margin: 0; accent-color: var(--lilac); }
+	.feedback { padding-top: .85rem; }
+	.feedback strong { color: var(--lilac); }
+	.workshop .score { margin: 2rem 0 1rem; font: 550 1.5rem var(--display); }
+	@media (hover:hover) {
+		.book nav a:not([aria-current]):hover, button:not(.action):hover, label:hover { background: #2c273a; }
+		.action:hover { background: #dfd2ff; }
+		.turn a:hover { text-decoration: underline; }
+	}
+	@media (max-width: 760px) {
+		.book nav a { flex-direction: column; font-size: clamp(.77rem,3.6vw,1rem); gap: .15rem; }
+		.stage, .split { grid-template-columns: minmax(0,1fr); gap: 1rem; }
+		.art svg { max-height: 190px; }
+		.copy { gap: .75rem; padding: 0; }
+		.steps { grid-template-columns: 1fr 1fr; gap: .35rem; margin-top: 1rem; }
+		.steps button, .modes button { padding: .6rem .35rem; font-size: .9rem; }
+		.steps small { display: none; }
+		.list { display: flex; flex-wrap: wrap; gap: .3rem; }
+		.list button { padding: .4rem; font-size: .8rem; }
+		.paper { min-height: 9rem; }
+		.workshop li { font-size: .9rem; }
+		li small, li span { font-size: .7rem; overflow-wrap: anywhere; }
+		.turn { font-size: .72rem; }
 	}
 	@media (prefers-reduced-motion: no-preference) {
-		.track div { transition: transform 500ms cubic-bezier(.16,1,.3,1); }
-		.context li { transition: opacity 220ms; }
-		.process-graphic .draw { stroke-dasharray: 400; stroke-dashoffset: 400; animation: trace-draw 700ms ease-out forwards; }
-		.process-graphic .signal { animation: signal-in 500ms 180ms ease-out both; }
-		@keyframes trace-draw { to { stroke-dashoffset: 0; } }
-		@keyframes signal-in { from { opacity: 0; } to { opacity: 1; } }
+		.tool { animation: enter .28s ease-out both; }
+		@keyframes enter { from { opacity: 0; transform: translateY(6px); } }
 	}
 </style>

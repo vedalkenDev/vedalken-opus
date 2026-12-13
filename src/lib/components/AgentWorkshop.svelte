@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { onDestroy } from 'svelte';
 	import { page } from '$app/state';
-	import { browser } from '$app/environment';
+	import { browser } from '$app/env';
 
 	const lessons = [
 		{ id: 'loop-title', name: 'Loop', title: 'How does an agent work?' },
@@ -15,7 +15,7 @@
 		{ title: 'Observe', text: 'Read the client brief and find the three competitor sites it names.', result: 'Brief and sources' },
 		{ title: 'Think', text: 'Choose what to compare across the three sites. Start with audience, pricing and positioning.', result: 'Comparison plan' },
 		{ title: 'Act', text: 'Visit each site, record the evidence and write a one-page scan in research.md.', result: 'First draft' },
-		{ title: 'Check', text: 'Compare the scan with the brief. Flag unsupported claims and revisit any missing evidence before handover.', result: 'Reviewed scan' }
+		{ title: 'Check', text: 'Check the draft against the brief. Can you back up each claim? Go back to the source for anything you missed.', result: 'Reviewed scan' }
 	];
 	let activeLoop = $state(0);
 	let playing = $state(false);
@@ -96,7 +96,7 @@
 
 <section class="workshop" aria-labelledby="workshop-title">
 	<h2 id="workshop-title">Try the training</h2>
-	<p>Follow a competitor scan from brief to handover. Pick any exercise to begin.</p>
+	<p>Your brief is to compare three competitors. Start with any exercise.</p>
 
 	<div class="book">
 		<nav aria-label="Training exercises">
@@ -187,7 +187,7 @@
 			{:else if lesson === 1 || lesson === 3}
 				{@const isBrief = lesson === 1}
 				{@const index = isBrief ? briefPart : folder}
-				<p>{isBrief ? 'Select a part of the brief to see how to phrase it.' : 'Select a file or folder to see when the agent should use it.'}</p>
+				<p>{isBrief ? 'Pick a section to see how I’d write it.' : 'Select a file or folder to see when the agent should use it.'}</p>
 				<div class="split">
 					<div class="list" role="group" aria-label={isBrief ? 'Explore a sample brief' : 'Starter kit folders'}>
 						{#each (isBrief ? brief : folders) as item, i}
@@ -221,7 +221,7 @@
 					</div>
 				</div>
 			{:else}
-				<p>Choose an answer for each question. You can change your answers at any time.</p>
+				<p>Pick an answer. You can change your mind.</p>
 				{#each questions as question, i}
 					<fieldset>
 						<legend>{question.question}</legend>

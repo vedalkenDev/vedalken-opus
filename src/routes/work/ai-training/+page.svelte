@@ -10,15 +10,15 @@
 		<div>
 			<div class="meta">From the second workshop</div>
 			<strong>10 minutes</strong>
-			<p>That’s how long one designer now takes to make a video with the system he built. The estimate for doing the same job by hand was three working days.</p>
+			<p>That’s how long one designer now takes to make a video using a system he built. The estimate for the same job was three working days by hand.</p>
 		</div>
 		<img src="/work/objects/ai-training.webp" width="880" height="880" alt="" />
 	</div>
 </Frontispiece>
 
 <article>
-	<p class="lead">Our designers already used AI to answer questions. I wanted to see what they could build if they gave an agent a whole job, then checked its work.</p>
-	<p>I ran two workshops and made a starter kit the team could reuse. Between sessions, I asked the designers to try the approach on their own work.</p>
+	<p class="lead">Our designers already knew how to ask AI a question. I wanted to see what would happen if they gave it a job and checked the result themselves.</p>
+	<p>I ran two workshops and put together a starter kit. Between sessions I asked everyone to try it on a job they actually needed to get done.</p>
 	<nav class="chapters" aria-label="In this case study">
 		<a href="#sessions">The workshops</a>
 		<a href="#workshop-title">Try the training</a>
@@ -33,14 +33,14 @@
 				<img loading="lazy" decoding="async" src="/work/ai-training/chatbot-to-coworker.webp" width="1920" height="1080" alt="Chatbot to Co-worker, the first workshop’s opening slide." />
 				<div class="meta">Session 01　/　27 slides</div>
 				<h3 id="session-one">Hand over a brief</h3>
-				<p>We worked through a brief together. What should the agent deliver? Which files can it use? How will a teammate know the work is ready?</p>
+				<p>We took a brief apart. Which files does the agent need? What should it give you back? We wrote down how a teammate could tell if the job was done.</p>
 				<a href="#loop-title">Step through the agent loop ↓</a>
 			</section>
 			<section aria-labelledby="session-two">
 				<img loading="lazy" decoding="async" src="/work/ai-training/show-and-tell.webp" width="1920" height="1080" alt="Show and Tell, the second workshop’s opening slide." />
 				<div class="meta">Session 02　/　24 slides</div>
 				<h3 id="session-two">Bring back what broke</h3>
-				<p>Designers showed what they’d built, including the video workflow. We used their examples to decide which files an agent needs for each stage of a job.</p>
+				<p>One designer showed us his video setup. We went through that and the other projects to see which files the agent needed at each step.</p>
 				<a href="#context-demo-title">Try the context demonstration ↓</a>
 			</section>
 		</div>
@@ -50,27 +50,27 @@
 
 	<section class="chapter" aria-labelledby="job-folder">
 		<h2 id="job-folder">A starter kit for the next brief</h2>
-		<p>The team needed a way to repeat the process on a new job. I built a folder with a short map that directs the agent to the instructions for each stage, from intake to review.</p>
-		<p>Open the winter campaign in the kit. Compare the offer worksheet with the brief, then follow the job through to the approved files.</p>
+		<p>I made a folder the team can copy for each job. A short file at the top tells the agent where to look for instructions as the work moves along.</p>
+		<p>Try the winter campaign. Check the offer worksheet against the brief, then see which files made it through review.</p>
 		<div class="wide kit"><StarterKitInspector /></div>
 		<small>The folder structure draws on Jake Van Clief’s Interpretable Context Methodology.</small>
 	</section>
 
 	<section class="chapter" aria-labelledby="build-heading">
 		<h2 id="build-heading">How I made the 51 slides</h2>
-		<p>I used the same briefing process to make the workshops. I wrote the rules and reviewed each pass. An agent produced the slide layouts and animations.</p>
+		<p>I gave an agent the job of laying out and animating the slides. I wrote the brief and reviewed every pass, just as I’d asked the team to do.</p>
 		<ol>
 			<li><h3>Set the rules</h3><p>I adapted David JP Phillips’ presentation principles into a short rulebook. Each slide needed one message, large type and enough contrast to read across the room.</p></li>
-			<li><h3>Build both decks</h3><p>I specified who was in the room, what I wanted them to learn and how the story should unfold. A shared generator applied changes to colours, branding and type across both decks while keeping the notes off the audience screen.</p></li>
-			<li><h3>Review each pass</h3><p>An automated check captured every slide and flagged layout and text issues. I reviewed the screenshots, gave feedback and ran the checks again after revisions.</p></li>
+			<li><h3>Build both decks</h3><p>I described who’d be in the room and what I wanted them to learn. Both decks use the same generator, so I could change type, colours and branding once. Only I could see the speaker notes.</p></li>
+			<li><h3>Review each pass</h3><p>A script took a screenshot of every slide and flagged problems with the text and layout. I checked the screenshots, asked for changes and ran the script again.</p></li>
 		</ol>
-		<p>Switch between the kit and the two opening slides below. Select a numbered note to see why I made each design choice.</p>
+		<p>Open the kit or the first slide of either workshop. Pick a numbered note to see why I laid it out that way.</p>
 		<div class="wide inspection"><Inspector slug="ai-training" opening={false} /></div>
 	</section>
 
 	<section class="chapter follow" aria-labelledby="studio-next">
 		<h2 id="studio-next">Review a studio job</h2>
-		<p>In the studio, the team uses agents for catalogue updates and adapting content for different formats. Try a fictional job and decide what’s ready to hand over.</p>
+		<p>Our designers use agents to update catalogues and adapt content for different formats. Try a fictional job below. Would you sign off on the draft?</p>
 		<a href="/studio#workbench">Open the agent workbench →</a>
 		<a href="/studio">See the studio practice →</a>
 	</section>

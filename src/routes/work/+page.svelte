@@ -6,9 +6,9 @@
 <div class="archive-page">
 	<div class="mast">
 		<h1>Work</h1>
-		<a href="/work/for-recruiters">CV &amp; design files</a>
+		<a href="/work/for-recruiters">My CV and design files</a>
 	</div>
-	<h2>Case studies</h2>
+	<h2>How I built these projects</h2>
 	{#each selectedWork as item, i}
 		<a class="record" href="/work/{item.slug}">
 			<span aria-hidden="true">0{i+1}</span>

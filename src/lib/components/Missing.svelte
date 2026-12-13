@@ -6,8 +6,8 @@
 	<div class="signal" aria-hidden="true">
 		{#if status === 404}4<img src="/brand/rom.svg" alt="" />4{:else}{status}{/if}
 	</div>
-	<h1>{status === 404 ? 'Page missing from the archive' : 'This page couldn’t load'}</h1>
-	<p>{status === 404 ? 'The link may be out of date. You can still browse the project index.' : 'Try refreshing the page, or open another part of the archive.'}</p>
+	<h1>{status === 404 ? 'I can’t find that page' : 'This page couldn’t load'}</h1>
+	<p>{status === 404 ? 'You might have an old link. My projects are all on the Work page.' : 'Try refreshing the page, or open another part of the archive.'}</p>
 	<nav aria-label="Recovery"><a href="/work">Browse projects →</a><a href="/">Back home</a></nav>
 </div>
 <style>

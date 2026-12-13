@@ -10,7 +10,7 @@
 <section class="intro">
 	<p class="back"><a href="/work">← All work</a></p>
 	<h1>Luqmaan Sayed</h1>
-	<p class="intro-copy">I design and launch online stores. I also build software for design teams and teach them how to use AI agents on client work.</p>
+	<p class="intro-copy">I lead web design and development at Cerebro Creative in Durban. I also build tools for our designers and teach the team how to use AI agents on client work.</p>
 	<p class="availability">Durban · Open to remote roles across EMEA · <a href="mailto:hello@vedalken.dev">Email me</a></p>
 	<div class="roles">
 		<div>
@@ -36,24 +36,24 @@
 <section aria-labelledby="forward-deployed-engineering">
 	<div class="section-heading"><h2 id="forward-deployed-engineering">Forward deployed engineering</h2></div>
 	<h3>AI implementation and training</h3>
-	<p>I built and maintain three AI agents. One helps the team keep supermarket catalogues up to date.</p>
-	<p>I taught designers to brief an agent, then we reviewed the drafts together in a second workshop. One participant built his own system and now makes a video in <strong>10 minutes</strong>. The same video would have taken an estimated three working days by hand.</p>
+	<p>I built three agents for our studio and still maintain them. One helps our designers update supermarket catalogues.</p>
+	<p>I ran two workshops. We wrote briefs in the first and reviewed the designers’ own projects in the second. One designer built a system that makes a video in <strong>10 minutes</strong>. He’d have needed an estimated three working days to do it by hand.</p>
 	<div class="work-links"><a href="/work/ai-training#sessions">See the workshops →</a><a href="/work/ai-training#job-folder">Inspect the starter kit →</a><a href="/luqmaan-sayed-cv-fde.pdf">Forward Deployed Engineer CV ↗</a></div>
 	<h3>Design automation</h3>
-	<p>Designers spent at least four hours a day gathering packshots and adjusting documents. I built reusable templates with controls that made it easier to find and edit content. That work now takes <strong>15 minutes a day per designer</strong>.</p>
+	<p>Each designer spent at least four hours a day finding product photos and adjusting documents. With the templates I built, that work takes <strong>15 minutes a day per designer</strong>.</p>
 </section>
 
 <section aria-labelledby="figma-heading">
 	<div class="section-heading"><h2 id="figma-heading">Figma files</h2><p class="muted">UI and brand design files</p></div>
 	<ul class="figma-list">
-		<li><div><h3>Marburg Import Prepackers</h3><p>Supplied catalogue design. I directed the website build and launch.</p></div><a href="https://www.figma.com/design/O0OvaXt0R4xw5OAWDUt5wu/Marburg-Import-Prepackers?node-id=0-1&p=f&t=XzOCPKwpGFZA7Q5x-0" target="_blank" rel="noopener">Open Figma ↗</a></li>
-		<li><div><h3>MACUA</h3><p>Interface design work in Figma.</p></div><a href="https://www.figma.com/design/Omed7bHInMhoZI0SJzLlKa/MACUA?node-id=0-1&p=f&t=Vp2K6oNfyLZrVnqx-0" target="_blank" rel="noopener">Open Figma ↗</a></li>
+		<li><div><h3>Marburg Import Prepackers</h3><p>The client supplied this design. I led the website build and launch.</p></div><a href="https://www.figma.com/design/O0OvaXt0R4xw5OAWDUt5wu/Marburg-Import-Prepackers?node-id=0-1&p=f&t=XzOCPKwpGFZA7Q5x-0" target="_blank" rel="noopener">Open Figma ↗</a></li>
+		<li><div><h3>MACUA</h3><p>Interface design.</p></div><a href="https://www.figma.com/design/Omed7bHInMhoZI0SJzLlKa/MACUA?node-id=0-1&p=f&t=Vp2K6oNfyLZrVnqx-0" target="_blank" rel="noopener">Open Figma ↗</a></li>
 		<li><div><h3>Fathima’s Studio</h3><p>Studio brand and interface design.</p></div><a href="https://www.figma.com/design/3zHZCH3tOk91UwBA8G04TS/Fathima-s-Studio?node-id=3-3&t=8ykXYtN3HaJRwkw4-0" target="_blank" rel="noopener">Open Figma ↗</a></li>
 	</ul>
 </section>
 
 <section aria-labelledby="wordpress-heading">
-	<div class="section-heading"><h2 id="wordpress-heading">More WordPress work</h2><p class="muted">Live, built websites</p></div>
+	<div class="section-heading"><h2 id="wordpress-heading">More WordPress work</h2><p class="muted">Visit the sites</p></div>
 	{#snippet siteCard(item: (typeof wordpressSites)[number])}
 		<article class="site-item">
 			<a href="/work/more/{item.slug}" class="site-image"><img src={item.image} srcset={thumbnailSet(item.image, 2560)} sizes="(max-width: 700px) 90vw, min(43vw, 560px)" alt="{item.title} website homepage" loading="lazy" width="1280" height="800" /></a>
@@ -69,7 +69,7 @@
 
 <section aria-labelledby="ai-heading">
 	<div class="section-heading"><h2 id="ai-heading">Applied AI</h2></div>
-	<p>Claude Code built the MIP Brands site. I reviewed the layouts against the client’s Figma file and had the agent remove a custom plugin because Divi already supported the category tiles.</p>
+	<p>Claude Code wrote the production code for MIP Brands. I checked the pages against the client’s Figma file and cut a plugin the client didn’t need. They can edit the category tiles directly in Divi.</p>
 	<div class="work-links"><a href="/ai">See my AI work →</a><a href="/studio#workbench">Try the agent workbench</a></div>
 </section>
 

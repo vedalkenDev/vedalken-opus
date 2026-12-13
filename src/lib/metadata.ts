@@ -1,7 +1,7 @@
 import { additionalWork, selectedWork } from '#lib/projects.ts';
 
 const origin = 'https://vedalken.dev';
-const homeDescription = 'Luqmaan Sayed is a web designer and developer in Durban, designing and building websites, interfaces and tools.';
+const homeDescription = 'I’m Luqmaan Sayed, a web designer and developer in Durban. I build online stores and tools for designers at Cerebro Creative.';
 
 export const projectPages = new Map<string, { slug: string; title: string; summary: string }>([
 	...selectedWork.map(({ slug, title, summary }) => [`/work/${slug}`, { slug, title, summary }] as const),
@@ -10,16 +10,16 @@ export const projectPages = new Map<string, { slug: string; title: string; summa
 
 const pages: Record<string, { title: string; description: string; image?: string }> = {
 	'/': { title: 'Luqmaan Sayed · Web Designer & Developer', description: homeDescription },
-	'/work/earlier': { title: 'Earlier websites · Luqmaan Sayed', description: 'A selection of retail, wholesale and industrial websites.', image: '/share/earlier.png' },
-	'/work': { title: 'Work · Luqmaan Sayed', description: 'Selected websites, products and tools designed and built by Luqmaan Sayed.', image: '/share/work.png' },
-	'/studio': { title: 'Studio practice · Luqmaan Sayed', description: 'How I review design work, teach designers and build internal tools.', image: '/share/studio.png' },
-	'/ai': { title: 'Applied AI · Luqmaan Sayed', description: 'How Luqmaan Sayed used Claude Code to build a 32-product WooCommerce catalogue for MIP Brands, reviewed the layouts and removed an unnecessary plugin.', image: '/share/ai.png' },
-	'/cv/web': { title: 'Web Designer & Developer CV · Luqmaan Sayed', description: 'Websites and products Luqmaan Sayed designed and built, with a CV to download.', image: '/share/cv-web.png' },
-	'/cv/fde': { title: 'Forward Deployed Engineer CV · Luqmaan Sayed', description: 'AI agents, design automation and training by Luqmaan Sayed, with a CV to download.', image: '/share/cv-fde.png' },
+	'/work/earlier': { title: 'Earlier websites · Luqmaan Sayed', description: 'Earlier retail, wholesale and industrial sites I worked on, with screenshots and credits.', image: '/share/earlier.png' },
+	'/work': { title: 'Work · Luqmaan Sayed', description: 'See how I built Toolmac’s store, what I’m testing with architects and how I turn photos into ASCII prints.', image: '/share/work.png' },
+	'/studio': { title: 'Studio practice · Luqmaan Sayed', description: 'See why I changed the MIP Brands homepage, then try reviewing a draft in the studio workbench.', image: '/share/studio.png' },
+	'/ai': { title: 'Applied AI · Luqmaan Sayed', description: 'I used Claude Code to build a 32-product WooCommerce catalogue. Here’s what I asked it to change and what I took out.', image: '/share/ai.png' },
+	'/cv/web': { title: 'Web Designer & Developer CV · Luqmaan Sayed', description: 'Read my web design CV and see the work behind it, including Toolmac and PlanCheck.', image: '/share/cv-web.png' },
+	'/cv/fde': { title: 'Forward Deployed Engineer CV · Luqmaan Sayed', description: 'Read my engineering CV and see how I teach designers to use the AI tools I build.', image: '/share/cv-fde.png' },
 	'/404': { title: 'Page missing · Cosmic Archive', description: 'Return to Luqmaan Sayed’s work.' },
-	'/about': { title: 'About · Luqmaan Sayed', description: 'Luqmaan Sayed is a web designer and developer in Durban, working across design, development and AI systems.', image: '/share/about.png' },
-	'/shelf': { title: 'My library · Luqmaan Sayed', description: 'A personal library of books collected by Luqmaan Sayed.', image: '/share/shelf.png' },
-	'/work/for-recruiters': { title: 'For recruiters · Luqmaan Sayed', description: 'Web design, applied AI and product engineering projects, with CVs for web development and forward deployed engineering roles.', image: '/social-preview-recruiters.png?v=3' }
+	'/about': { title: 'About · Luqmaan Sayed', description: 'I’m Luqmaan. I lead web design and development at Cerebro Creative in Durban. Here’s how I work and what I’d do differently next time.', image: '/share/about.png' },
+	'/shelf': { title: 'My library · Luqmaan Sayed', description: 'Browse my books by author, series or category. Open a cover to see it in ASCII.', image: '/share/shelf.png' },
+	'/work/for-recruiters': { title: 'For recruiters · Luqmaan Sayed', description: 'Hiring for web design or forward deployed engineering? Pick a CV, open the Figma files or see what went live.', image: '/social-preview-recruiters.png?v=3' }
 };
 for (const [path, project] of projectPages) pages[path] = { title: `${project.title} · Luqmaan Sayed`, description: project.summary, image: `/share/${project.slug}.png` };
 

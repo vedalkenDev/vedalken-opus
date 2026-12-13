@@ -110,14 +110,14 @@
 </script>
 
 <header class="archive-page">
-	<div><h1>Bookshelf</h1><p class="hint">Hover to reveal ASCII. Tap or press a cover to see it in full.</p></div>
+	<div><h1>Bookshelf</h1><p class="hint">Every cover has an ASCII version. Hover for a preview or open a book to see the full cover.</p></div>
 	<span class="count" aria-live="polite">{visible.length} of {books.length} books shown</span>
 </header>
 
 {#if books.length === 0}
 	<p class="empty">The shelf is empty. <a href="/work">Browse projects instead →</a></p>
 {:else}
-	<p class="filter-heading">Browse the collection</p>
+	<p class="filter-heading">Find a book</p>
 	<div class="filters" role="group" aria-label="Filter my library">
 		{#each groups as group, i (group.key)}
 			<label>

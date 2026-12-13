@@ -1,7 +1,7 @@
 <p class="back"><a href="/work">← Work</a></p>
 <header>
 	<h1>MIP Brands</h1>
-	<p class="intro">The client had a Figma design and 32 products. I was responsible for turning those files into a WordPress catalogue their team could edit.</p>
+	<p class="intro">MIP Brands had the Figma design and 32 products ready to go. My job was to get the catalogue online and make sure their team could change it afterwards.</p>
 	<p class="meta">Creative direction, review and launch</p>
 	<p class="at-glance">32 products <span>·</span> 8 working days <span>·</span> WordPress + WooCommerce</p>
 	<p><a href="https://mipbrands.co.za/" target="_blank" rel="noopener noreferrer">Visit the live site ↗</a></p>
@@ -15,31 +15,31 @@
 <section aria-labelledby="overview">
 	<h2 id="overview">The brief</h2>
 	<p>Marburg Importers &amp; Prepackers needed to manage five brands and six sub-brands in one catalogue.</p>
-	<p>The client supplied the design source, logos, product imagery, banners and company copy. Claude Code wrote the production code. I reviewed the site against the supplied design and handled the launch.</p>
+	<p>The client supplied the design, logos, photos, banners and copy. Claude Code wrote the production code. I checked the build against the Figma file and handled the launch.</p>
 	<dl class="facts">
 		<div><dt>8</dt><dd>working days of active sessions</dd></div>
 		<div><dt>32</dt><dd>products in the launch catalogue</dd></div>
 		<div><dt>5 + 6</dt><dd>brands and sub-brands</dd></div>
 		<div><dt>4</dt><dd>product categories</dd></div>
 	</dl>
-	<p class="caption">The eight working days were spread between 29 September and 11 November 2026. Product counts describe the launch build.</p>
+	<p class="caption">I worked on the build for eight days between 29 September and 11 November 2026. The product counts here are from launch.</p>
 </section>
 
 <section aria-labelledby="workflow">
 	<h2 id="workflow">Building the catalogue</h2>
-	<p>I used the same workflow across the site: bring together the design and client material, direct the agent to build, then review and correct the result.</p>
+	<p>I started with a local WordPress site. For each page, I gave Claude Code the design and the client’s files, then checked the result myself.</p>
 	<ol class="flow" aria-label="Website production workflow">
 		<li><strong>Figma &amp; assets</strong><span>Design, logos, product images and approved copy</span></li>
 		<li><strong>Claude Code</strong><span>Builds layouts, catalogue and supporting scripts</span></li>
 		<li><strong>WordPress</strong><span>Divi 5 and WooCommerce, built locally first</span></li>
 		<li><strong>Review &amp; launch</strong><span>Responsive checks, SEO, backup and deployment</span></li>
 	</ol>
-	<p>I chose native Divi components so the client can edit the pages. The build also uses a small amount of site-wide CSS.</p>
+	<p>I kept the pages editable in Divi, with a little CSS for styles that apply across the site.</p>
 </section>
 
 <section aria-labelledby="design-build">
 	<h2 id="design-build">From design to site</h2>
-	<p>The agent worked from the supplied Figma design. I reviewed its output and directed changes as real client imagery and content replaced the design’s placeholders.</p>
+	<p>Compare the Figma file with the live page. Look at the banner once the client’s photos replace the placeholders.</p>
 	<div class="comparison">
 		<figure><img src="/work/mip/figma-hero.webp" srcset="/thumbs/figma-hero-768.webp 768w, /work/mip/figma-hero.webp 1440w" sizes="min(90vw, 832px)" alt="Supplied Figma homepage concept with placeholder content" width="1440" height="900" loading="lazy" /><figcaption>Supplied Figma concept · placeholder content</figcaption></figure>
 		<figure><img src="/work/mip/live-desktop.webp" srcset="/thumbs/live-desktop-768.webp 768w, /work/mip/live-desktop.webp 2560w" sizes="min(90vw, 832px)" alt="Live MIP Brands homepage on desktop" width="1280" height="800" loading="lazy" /><figcaption>Live website · desktop</figcaption></figure>
@@ -48,29 +48,29 @@
 </section>
 
 <section aria-labelledby="decisions">
-	<h2 id="decisions">Where I directed the work</h2>
+	<h2 id="decisions">Where I stepped in</h2>
 	<div class="decisions">
-		<article><h3>Changed the building method</h3><p>Browser-based editing was slowed by permission prompts. I switched the agent to generating layouts through scripts, then importing them into WordPress.</p></article>
-		<article><h3>Kept it editable</h3><p>When the agent added a custom plugin for category tiles, I asked whether Divi could do the job natively. It could, so the plugin was removed.</p></article>
-		<article><h3>Checked the details</h3><p>I reviewed crops, mobile layouts, spacing and content. When banner layouts obscured the copy and button, I rejected two options and chose a full-width banner.</p></article>
-		<article><h3>Grounded the copy</h3><p>I required the agent to use client material and public sources for factual claims, rather than inventing brand information.</p></article>
+		<article><h3>Importing the layouts</h3><p>Editing in the browser kept stopping for permission. I had the agent write scripts to generate the layouts, then imported them into WordPress.</p></article>
+		<article><h3>One less plugin</h3><p>The category tiles came back with a custom plugin. Divi already had what we needed, so I asked the agent to remove it.</p></article>
+		<article><h3>The mobile banner</h3><p>I checked the copy, spacing and photo crops on mobile. Two versions made the button hard to see. I chose a full-width banner.</p></article>
+		<article><h3>Checking the facts</h3><p>If the agent made a claim about a brand, I wanted to know where it came from. It had to point to the client’s material or a public source.</p></article>
 	</div>
 </section>
 
 <section aria-labelledby="launch">
 	<h2 id="launch">Preparing for launch</h2>
-	<p>I directed checks across mobile, tablet, desktop and wider screens. The project history includes 158 screenshots taken during visual review.</p>
-	<p>Before launch, the agent checked SEO titles, descriptions, structured data and sitemaps, prepared a privacy policy, and made a full-site backup. I had the backup archives checked and copied to an external drive with matching checksums.</p>
+	<p>I had the site checked on phones, tablets, desktops and wider screens. There are 158 screenshots in the project history from that review.</p>
+	<p>I had the agent check page titles, descriptions, structured data and sitemaps. It also prepared a privacy policy and backed up the site. I had the backups copied to an external drive and the checksums verified.</p>
 	<details class="launch-notes"><summary>Launch notes and open items</summary>
-		<p>After launch, Facebook link previews were blank. The agent tested requests as different social bots and traced the issue to the host blocking Meta’s bots. It prepared a support request; the final resolution is not confirmed here.</p>
-		<p>Some product photos were placeholders pending client assets, and unfinished merchandising sections were hidden. A catalogue download button was removed because the PDF was not ready. Analytics and Search Console were not set up at launch.</p>
+		<p>Facebook previews came up blank after launch. Claude Code tested how the host responded to different crawlers. The host was blocking Meta’s requests. The agent drafted a support ticket. I can’t confirm whether the host fixed it.</p>
+		<p>We launched with placeholders for a few product photos. We hid unfinished sections and removed the download button until the catalogue PDF was ready. Analytics and Search Console weren’t set up at launch.</p>
 	</details>
 </section>
 
 <section class="next">
 	<h2>Teaching the team</h2>
-	<p>I also teach designers how to brief an agent and review its work.</p>
-	<p><a href="/work/ai-training">Explore the training programme →</a></p>
+	<p>I used two workshops to teach our designers how to brief an agent and check what comes back.</p>
+	<p><a href="/work/ai-training">Try the workshop exercises →</a></p>
 	<p><a href="/about">About my work →</a></p>
 </section>
 

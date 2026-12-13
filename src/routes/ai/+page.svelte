@@ -1,29 +1,29 @@
 <p class="eyebrow">Durban, South Africa</p>
 <h1>Applied AI</h1>
-<p class="lead">I built three agents for a design team. One helps update supermarket catalogues. I teach the team how to brief an agent, check its work and decide what needs changing.</p>
+<p class="lead">I gave Claude Code a Figma file and asked it to build a catalogue. It came back with a custom WordPress plugin for the category tiles. Did we need it?</p>
 
 <nav class="jump" aria-label="On this page"><a href="#catalogue">MIP Brands</a><a href="#built">Tools</a><a href="#review">Slide checks</a><a href="#teaching">Training</a></nav>
 
 <section aria-labelledby="catalogue">
 	<p class="eyebrow">MIP Brands · WordPress &amp; WooCommerce</p>
 	<h2 id="catalogue">A catalogue the client could edit</h2>
-	<p>The client gave me a Figma file, product photos and copy. My job was to get 32 products online and leave the team able to update the site in Divi.</p>
+	<p>MIP Brands needed 32 products online. They gave me the Figma file, photos and copy. Their team needed to be able to make changes in Divi after launch.</p>
 	<figure>
 		<img src="/work/mip/live-desktop.webp" srcset="/thumbs/live-desktop-768.webp 768w, /work/mip/live-desktop.webp 2560w" sizes="min(90vw, 832px)" width="1280" height="800" alt="MIP Brands homepage with the catalogue and enquiry links on a solid background beside a bottling line" />
 		<figcaption>The homepage at launch. The photo has its own space so the links stay legible.</figcaption>
 	</figure>
 	<article>
 		<h3>Building the pages</h3>
-		<div><p>Claude Code wrote the production code. Permission prompts kept interrupting the agent as it edited pages in the browser, so I had it write scripts to generate layouts that I could import into WordPress.</p></div>
+		<div><p>Claude Code wrote the production code. Editing pages in the browser meant stopping for permission over and over. I switched to scripts that generated layouts I could import into WordPress.</p></div>
 	</article>
 	<article>
 		<h3>Checking the draft</h3>
-		<div><p>Once we put the real photos in, two banner layouts obscured the copy and button. I rejected both. I chose a full-width banner and checked the crops and spacing on mobile.</p>
+		<div><p>Two layouts made the button hard to find once the product photos went in. I chose a full-width banner and checked how the images cropped on a phone.</p>
 		<a href="/work/more/mip-brands#design-build">Compare the Figma design and the live site →</a></div>
 	</article>
 	<article>
 		<h3>Handing it over</h3>
-		<div><p>The agent added a custom plugin for the category tiles. Divi could already do that, so I had the agent remove the plugin. The client could edit the tiles in the same place as the rest of the page.</p>
+		<div><p>Divi already supported the tiles, so I had Claude Code remove the plugin. The client can edit those tiles with the rest of the page.</p>
 		<p>We launched with <strong>32 products in four categories</strong>. The build took eight active working days between 29 September and 11 November 2026.</p>
 		<a href="/work/more/mip-brands#decisions">Read the build and launch notes →</a></div>
 	</article>
@@ -34,13 +34,13 @@
 	<article>
 		<div><h3>Catalogue updates</h3><p class="meta">3 studio agents</p></div>
 		<div>
-			<p>I maintain the agent the team uses to update product listings across supermarket websites.</p>
+			<p>I built and maintain three agents for our designers. This one helps them keep supermarket product listings up to date.</p>
 			<a href="/studio#handover">See the studio tools →</a>
 		</div>
 	</article>
 	<article>
 		<div><h3>Document templates</h3><p class="meta">Design team</p></div>
-		<div><p>Designers spent at least four hours a day gathering packshots and adjusting documents. I built reusable templates with controls that made it easier to find and edit content. That work now takes <strong>15 minutes a day per designer</strong>.</p></div>
+		<div><p>Finding product photos and adjusting documents took each designer at least four hours a day. I built templates with controls for finding and editing the content. The same work now takes <strong>15 minutes a day per designer</strong>.</p></div>
 	</article>
 	<article>
 		<div><h3>Content adaptation</h3><p class="meta">Design team</p></div>
@@ -59,7 +59,7 @@
 	<article>
 		<div><h3>Job folder starter kit</h3><p class="meta">Made for the design team</p></div>
 		<div>
-			<p>I wrote instructions that tell the agent which brand files to use and where to put drafts for review.</p>
+			<p>The instructions point the agent to the right brand files and tell it where to leave a draft for review.</p>
 			<a href="/work/ai-training#job-folder">Open the starter kit →</a>
 		</div>
 	</article>
@@ -70,7 +70,7 @@
 	<article>
 		<div><h3>Slide checks</h3><p class="meta">Workshop slides</p></div>
 		<div>
-			<p>I wrote the layout rules for 51 slides. A script checked each slide and saved a screenshot so I could review the result.</p>
+			<p>I set the layout rules. A script checked all 51 slides and saved a screenshot of each one so I could see what needed fixing.</p>
 			<a href="/work/ai-training#build-heading">See how I made the slides →</a>
 		</div>
 	</article>
@@ -81,15 +81,15 @@
 	<article>
 		<div><h3>Two workshops</h3><p class="meta">Design team</p></div>
 		<div>
-			<p>We wrote briefs for AI agents. Designers tried them on their own work and brought the results back for review.</p>
-			<p>One participant built his own system and now makes a video in <strong>10 minutes</strong>. The same video would have taken an estimated three working days by hand.</p>
+			<p>We wrote briefs together. Then the designers tried them on their own work and brought the results back for a second session.</p>
+			<p>One designer built a system that makes a video in <strong>10 minutes</strong>. The estimate for doing it by hand was three working days.</p>
 			<a href="/work/ai-training#sessions">See both sessions →</a>
 		</div>
 	</article>
 	<article>
 		<div><h3>Agent workbench</h3><p class="meta">Interactive demo</p></div>
 		<div>
-			<p>Try a simulated design brief. Pick the files the agent can use, then check its draft and request changes.</p>
+			<p>Give the agent a file and check the draft it sends back. You can ask for changes. The job is a simulation.</p>
 			<a href="/studio#workbench">Try the workbench →</a>
 		</div>
 	</article>

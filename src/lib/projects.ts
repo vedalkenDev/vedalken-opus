@@ -28,7 +28,7 @@ export const projects: Project[] = [
 		slug: 'plancheck',
 		title: 'PlanCheck',
 		year: '2026',
-		summary: 'I built PlanCheck to catch missing details in building plans. Architects can upload the same PDF they send to council.',
+		summary: 'Miss a detail on a building plan and council can send it back. I built PlanCheck so architects can check the PDF before they submit it.',
 		role: 'Founder, product design & development',
 		result: 'Private beta with six testers',
 		preview: '/work/plancheck/inspection.jpg',
@@ -40,7 +40,7 @@ export const projects: Project[] = [
 		slug: 'toolmac',
 		title: 'Toolmac',
 		year: '2025',
-		summary: 'Some customers asked for a brand. Others just needed a drill. I made room for both in Toolmac’s catalogue.',
+		summary: 'Some customers asked for a brand. Others just wanted a drill. I gave them both a way into the catalogue.',
 		role: 'Research, design & development',
 		result: 'Reported homepage load time fell from 12 seconds to 0.5 seconds after caching.',
 		preview: '/work/toolmac/storefront.webp',
@@ -52,7 +52,7 @@ export const projects: Project[] = [
 		slug: 'ascii-image-generator',
 		title: 'Cosmic Archive ASCII',
 		year: '2026',
-		summary: 'I built a print studio around my ASCII generator. Try eight treatments on one image, save a print or turn it into a short loop.',
+		summary: 'I built a browser editor that draws your photo in characters. Try eight styles, save a print or make a short loop.',
 		role: 'Design & engineering',
 		result: 'Prints up to 2,400 px, silent clips and editable project files',
 		preview: '/work/ascii-image-generator/riso.webp',
@@ -83,48 +83,48 @@ export const additionalWork = [
 		title: 'Bargain Xpress',
 		url: 'https://bargainxpress.co.za/',
 		image: '/work/additional/bargain-xpress.webp',
-		summary: 'Designed and built a retail site in WordPress and Divi with a senior director.'
+		summary: 'I worked with our senior director to design and build this retail site in WordPress and Divi.'
 	},
 	{
 		slug: 'bargain-wholesalers',
 		title: 'Bargain Wholesalers',
 		url: 'https://bargainwholesalers.co.za/',
 		image: '/work/additional/bargain-wholesalers.webp',
-		summary: 'Designed and built a wholesale site in WordPress and Divi with a senior director.'
+		summary: 'Our senior director and I designed and built the wholesale site in WordPress with Divi.'
 	},
 
 	{
 		slug: 'mip-brands',
 		title: 'MIP Brands',
 		image: '/work/additional/mip-brands.webp',
-		summary: 'I directed the WordPress build and reviewed it against the client’s Figma file.',
+		summary: 'MIP supplied the Figma design. I led the WordPress build and checked the catalogue against their file before launch.',
 		url: 'https://mipbrands.co.za/'
 	},
 	{
 		title: 'AI agents and studio tools',
 		graphic: 'agents',
-		summary: 'Built internal AI agents and a content repurposing system, including catalogue maintenance for supermarket websites.'
+		summary: 'I built tools that help our designers update supermarket catalogues and adapt the same content for different formats.'
 	},
 	{
 		slug: 'mrbuild-landing',
 		title: 'Mr Build Landing',
 		url: 'https://vedalkendev.github.io/mrbuild-landing/index.html',
 		image: '/work/additional/mrbuild-landing.webp',
-		summary: 'Landing page design concept for a construction and hardware supplier.'
+		summary: 'I designed this landing page as a concept for a construction and hardware supplier.'
 	},
 	{
 		slug: 'ffs-refiners',
 		title: 'FFS Refiners',
 		url: 'https://ffs-refiners.com/',
 		image: '/work/additional/ffs-refiners.webp',
-		summary: 'WordPress site built for a refining and precious metals business.'
+		summary: 'The WordPress site for FFS Refiners covers their refining and precious metals business.'
 	},
 	{
 		slug: 'bargain-group',
 		title: 'Bargain Group',
 		url: 'https://bargaingroup.co.za/',
 		image: '/work/additional/bargain-group.webp',
-		summary: 'Designed and built a retail site in WordPress and Divi with a senior director.'
+		summary: 'I shared the design and build of Bargain Group’s retail site with our senior director. We used WordPress and Divi.'
 	}
 ];
 
@@ -133,7 +133,7 @@ export const selectedWork = [
 	{ ...getProject('plancheck')!, discipline: 'Product design', plate: 'Plan review · Beta', width: 1920, height: 1080, alternate: null },
 	{
 		slug: 'ai-training', title: 'AI agents for designers', discipline: 'AI systems & training', plate: 'Workshop 02', width: 1920, height: 1080, alternate: { label: 'Workshop 01', src: '/work/ai-training/chatbot-to-coworker.webp' },
-		summary: 'I taught two sessions on AI agents. For the second, the designers brought back what they’d built and showed us where it broke.',
+		summary: 'I asked our designers to bring back what they’d made with an AI agent. We spent the second workshop figuring out where it went wrong.',
 		result: 'One designer now makes a video in 10 minutes. The manual estimate was three working days.',
 		preview: '/work/ai-training/show-and-tell.webp'
 	},

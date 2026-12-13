@@ -229,9 +229,9 @@
 			</div>
 			<div class="send">
 				<button type="submit" bind:this={submitButton} aria-disabled={status === 'sending'}>{status === 'sending' ? 'Sending…' : directSend ? 'Send message' : 'Open email app'}</button>
-				<p class="status" role="status">{status === 'sent' ? 'Message sent. Thank you.' : status === 'error' ? `Your message is still here. Try again or copy it into an email to ${address}.` : status === 'mail-app' ? 'Send the draft in your email app. If it didn’t open, your message is still here.' : ''}</p>
+				<p class="status" role="status">{status === 'sent' ? 'Thanks, your message went through.' : status === 'error' ? `That didn’t go through. Your message is still here. Try again or email me at ${address}.` : status === 'mail-app' ? 'Send the draft in your email app. If it didn’t open, your message is still here.' : ''}</p>
 			</div>
-			{#if !directSend && status === 'idle'}<p class="hint">You can review the draft before sending.</p>{/if}
+			{#if !directSend && status === 'idle'}<p class="hint">This opens a draft in your email app. You decide when to send it.</p>{/if}
 		</form>
 		<aside class:nod={status === 'sent'} aria-label="Other ways to reach me">
 			<ClosingHelmet {project} />

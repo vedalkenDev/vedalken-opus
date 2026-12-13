@@ -12,28 +12,28 @@
 <p class="eyebrow">Durban, South Africa</p>
 <h1>About me</h1>
 <div class="introduction">
-	<p>I’m Luqmaan Sayed. I <a href="/studio">lead web design and development</a> in Durban. I sit down with clients, work out what their site needs to do, then design and build it.</p>
-	<p>I’m building <a href="/work/plancheck">PlanCheck</a> so South African architects can check their drawings before submitting them to council.</p>
-	<p>I <a href="/ai">build AI tools for designers</a> and teach the team how to use them.</p>
+	<p>I’m Luqmaan. I live in Durban and lead <a href="/studio">web design and development</a> at Cerebro Creative. If we’re working on a site together, I’m the one who sits down with you to figure out what you need. I’ll build it too.</p>
+	<p>Outside the studio, I’m building <a href="/work/plancheck">PlanCheck</a>. It helps South African architects spot missing details before they send a drawing to council.</p>
+	<p>Our designers used to spend hours finding product photos and adjusting documents. I built <a href="/ai">templates</a> that cut that work to 15 minutes a day per designer.</p>
 	<p>I'm open to remote roles across EMEA in web design and development or <a href="/work/for-recruiters#forward-deployed-engineering">forward deployed engineering</a>.</p>
 	<p><a href="/luqmaan-sayed-cv.pdf">Web Designer &amp; Developer CV ↗</a> · <a href="/luqmaan-sayed-cv-fde.pdf">Forward Deployed Engineer CV ↗</a></p>
 </div>
 
 <section aria-labelledby="design-heading">
 	<div class="section-heading"><h2 id="design-heading">How I design</h2></div>
-	<p class="belief">I start with how people already describe what they need. Then I check my own assumptions before the client has to.</p>
+	<p class="belief">I’ve caught myself following a rule that wasn’t in the brief. Toolmac’s homepage is a good example.</p>
 	<dl class="principles">
 		<div>
-			<dt>Question the first layout</dt>
-			<dd>I started the Toolmac store with a symmetrical heading. When I went back to the brand principles, I realised symmetry was my assumption, so I dropped it. <a href="/work/toolmac#decisions">Make the same calls →</a></dd>
+			<dt>The first layout</dt>
+			<dd>I’d lined up all the banners on Toolmac’s homepage. That was my preference. When I went back to the brand guidelines, an uneven layout felt closer to Toolmac. <a href="/work/toolmac#decisions">What would you pick? →</a></dd>
 		</div>
 		<div>
-			<dt>Judge it with the real content</dt>
-			<dd>On the MIP Brands site, two banner layouts hid the copy and button once the client’s photos went in. I rejected both and chose a full-width banner. <a href="/studio#review">See the banner →</a></dd>
+			<dt>Put the client’s photos in</dt>
+			<dd>I tried two banners for MIP Brands. With the client’s photos in place, you could barely see the button on either one. I gave the banner the full width of the page. <a href="/studio#review">See the banner →</a></dd>
 		</div>
 		<div>
-			<dt>Leave something people can edit</dt>
-			<dd>I had a custom plugin removed from the same site because Divi could already do the job. The client can edit those tiles without it. <a href="/work/more/mip-brands#decisions">Read the build notes →</a></dd>
+			<dt>Can the client change it?</dt>
+			<dd>MIP’s category tiles had their own plugin. Divi could do the same job, so I had the plugin removed. Now the client can edit the tiles with the rest of the page. <a href="/work/more/mip-brands#decisions">Read the build notes →</a></dd>
 		</div>
 	</dl>
 </section>
@@ -41,10 +41,10 @@
 <section aria-labelledby="progress-heading">
 	<div class="section-heading"><h2 id="progress-heading">What changed along the way</h2></div>
 	<ol class="progress">
-		<li><span class="time">2021 — 2023</span><p>As a junior developer, I built the system testers used to send feedback on shipping software.</p></li>
+		<li><span class="time">2021 to 2023</span><p>As a junior developer, I built the system testers used to send feedback on shipping software.</p></li>
 		<li><span class="time">2024</span><p>I managed a team of four and wrote the procedures new interns worked from.</p></li>
-		<li><span class="time">2025</span><p>I led Toolmac from Figma to launch. Next time I’d plan for the whole catalogue from day one and set up measurement before launch.</p></li>
-		<li><span class="time">2026</span><p>On PlanCheck, I caught myself adding features before asking whether an architect would use them. Now I take the next change to the people testing it.</p></li>
+		<li><span class="time">2025</span><p>I took Toolmac through design and launch. Next time I’d plan for the full catalogue and set up tracking before the store opens.</p></li>
+		<li><span class="time">2026</span><p>I caught myself adding features to PlanCheck before I knew if an architect would use them. Now I ask the people testing it first.</p></li>
 	</ol>
 </section>
 
@@ -56,16 +56,16 @@
 	<div class="timeline">
 		<details open>
 			<summary>
-				<span class="time">2025 — PRESENT</span>
+				<span class="time">2025 to present</span>
 				<span class="role"><strong>Cerebro Creative</strong><span>Lead web designer &amp; developer · Head of AI systems</span></span>
 				<span class="toggle" aria-hidden="true"></span>
 			</summary>
 			<div class="details-body">
-				<p>I design and build websites, and lead AI systems for the studio.</p>
+				<p>I design and build websites with our clients. I also look after the AI tools we use in the studio.</p>
 				<ul>
 					<li>Built three AI agents for the studio, including an agent that helps keep supermarket product catalogues current.</li>
-					<li>Built a content repurposing system for two FMCG designers.</li>
-					<li>Researched, designed and built <a href="/work/toolmac">Toolmac</a> from end to end, reducing reported homepage load time from 12 seconds to 0.5 seconds through caching.</li>
+					<li>Built a tool that lets two FMCG designers reuse the same material in different formats.</li>
+					<li>Led research, design and development for <a href="/work/toolmac">Toolmac</a>. Caching cut the reported homepage load time from 12 seconds to 0.5 seconds.</li>
 					<li>Designed and built <a href="/work/more/bargain-xpress">Bargain Xpress</a> and <a href="/work/more/bargain-wholesalers">Bargain Wholesalers</a> with the senior director.</li>
 				</ul>
 				<a class="detail-link" href="/#work">Explore my work <span aria-hidden="true">→</span></a>
@@ -73,17 +73,17 @@
 		</details>
 		<details>
 			<summary>
-				<span class="time">JUN — NOV 2024</span>
+				<span class="time">Jun to Nov 2024</span>
 				<span class="role"><strong>Clean Heat Academy</strong><span>Manager</span></span>
 				<span class="toggle" aria-hidden="true"></span>
 			</summary>
 			<div class="details-body">
-				<p>I led a team of four producing client and prospect presentations in the SETA sector, and wrote onboarding materials and working procedures for new interns.</p>
+				<p>I led a team of four. We made presentations for clients and prospects in the SETA sector. I wrote the guides we used to train new interns.</p>
 			</div>
 		</details>
 		<details>
 			<summary>
-				<span class="time">2021 — 2023</span>
+				<span class="time">2021 to 2023</span>
 				<span class="role"><strong>Isibani Digital</strong><span>Junior developer</span></span>
 				<span class="toggle" aria-hidden="true"></span>
 			</summary>
@@ -101,7 +101,7 @@
 
 <details class="experiments" id="experiments">
 	<summary>
-		<span class="role"><strong>Hidden experiments</strong><span>Small things on this site you can play with</span></span>
+		<span class="role"><strong>Hidden experiments</strong><span>A few things to try while you’re here</span></span>
 		<span class="toggle" aria-hidden="true"></span>
 	</summary>
 	<ul>

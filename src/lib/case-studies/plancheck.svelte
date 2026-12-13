@@ -5,48 +5,48 @@
 
 <article>
 <PlanDemo />
-<p>The demo follows a South African building plan from upload to the report. You can see which checks failed and what the architect needs to change.</p>
+<p>Watch what happens after an architect uploads a PDF. The report points out what’s missing and where to fix it.</p>
 <dl>
 <dt>Timeline</dt><dd>2026, ongoing</dd>
 <dt>Tools</dt><dd>Next.js, shadcn/ui, Tailwind CSS, Vercel, Supabase, Cursor cloud agents</dd>
 <dt>Team</dt><dd>Me, with Cursor coding agents and architects supplying drawings for testing</dd>
 </dl>
 <h2 id="sample">Review a sample plan</h2>
-<p>This is a simulation. The house is fictional and I wrote its five findings for this page. Nothing is uploaded or checked. Open a finding, then mark it as fixed to see the correction on the sheet.</p>
+<p>I wrote five sample findings for this fictional house. Pick a finding and mark it as fixed to see the drawing change. This is a simulation. It doesn’t upload or check a real plan.</p>
 <SampleReview />
 <h2>What sends a plan back?</h2>
-<p>In South Africa, building plans go to the local municipality for approval, and SANS 10400 is the national rulebook they&#x27;re checked against. If one item is missing, the plan comes back and the architect starts again.</p>
-<p>PlanCheck is for the architects who prepare those plans. Many aren&#x27;t CAD power users, so the product can&#x27;t assume they know what a layer is. Its two jobs are to save them time and to check the plan against SANS 10400 before anyone else does.</p>
+<p>A missing dimension can mean another round of changes before a South African municipality approves a building plan. I wanted architects to catch those omissions while the drawing was still in front of them.</p>
+<p>I started with SANS 10400, the standard architects work with here. The tricky part was turning a check into a useful note on a drawing, even for someone who rarely touches the CAD settings.</p>
 <h2>Constraints</h2>
 <ul>
 <li>SANS 10400 is copyrighted. I can&#x27;t paste the standard into the app or the database.</li>
 <li>Plans arrive as PDFs, and some are scans, so the text and dimensions aren&#x27;t always machine-readable.</li>
-<li>It can&#x27;t pretend to be approval. A registered competent person and the owner still sign the submission.</li>
+<li>A checklist can’t approve a plan. A registered competent person and the owner still sign the submission.</li>
 <li>The sample drawings belong to real clients, so none of their details can appear anywhere public.</li>
-<li>One person designs and builds it.</li>
+<li>I’m the only designer and developer.</li>
 </ul>
 <h2 id="testing">Testing with architects</h2>
-<p>Practising architects shared drawings for testing. I worked through the sections of SANS 10400 that apply to details on those sheets, including window dimensions and glass sizes.</p>
-<h3>The pivot to PDF</h3>
-<p>PlanCheck started with CAD files. I moved the core flow to scanning PDFs, and it still reads DWG and DXF files. Architects use different CAD programs, but every one of them has to export the plan to PDF for submission. A PDF works for every architect, whatever software drew it.</p>
-<p>I replaced the default PDF viewer with my own, built on the PDF support that modern browsers already have.</p>
+<p>Architects shared drawings with me for testing. I picked details I could check on the sheet, like the size of a pane of glass, and worked through the relevant sections of SANS 10400.</p>
+<h3>Why I switched to PDF</h3>
+<p>I started with CAD files. That meant dealing with a different setup for each drawing program. The architects already had a file in common, though. They all exported a PDF for council. That’s now the first file PlanCheck asks for. It still reads DWG and DXF.</p>
+<p>I built my own viewer around the browser’s PDF support.</p>
 <h2 id="report">What makes a failed check useful?</h2>
-<p>Each finding names the rule, explains the issue and tells the architect what to change on the drawing. Where a dimension matters, the report gives a number. I used words like “drawing” and “checklist” so the interface makes sense without CAD terminology.</p>
+<p>“Failed” doesn’t tell you what to draw. The report names the rule and explains what to change. If a measurement matters, it gives you a number. I stuck to words architects already use, like “drawing” and “checklist”.</p>
 <h3>A medical office changed the checks</h3>
-<p>One sample drawing turned out to be a medical office. Applying the rules for a house would have produced the wrong advice. I made occupancy a prerequisite for deciding which checks to run.</p>
-<p>I also made the limits explicit on the sign-in and waitlist pages. The results are for review. The competent person and owner still sign the submission.</p>
+<p>One of the test drawings was for a medical office. Running the checks for a house would have given the architect bad advice. Now PlanCheck needs to know how the building will be used before it picks the checks.</p>
+<p>I spell out the limits on the sign-in and waitlist pages. A clear report doesn’t mean council has approved the plan.</p>
 <h2>What I built</h2>
-<p>A Next.js app on Vercel, with shadcn/ui components, built with Cursor&#x27;s cloud agents.</p>
+<p>I built the app in Next.js with shadcn/ui and Cursor’s cloud agents. It runs on Vercel.</p>
 <ul>
-<li>PDF scanning is the core flow. OCR reads scanned notes, and the app measures from dimensions on the sheet.</li>
-<li>DWG and DXF files are read too, for layers, text, dimensions and blocks.</li>
-<li>To respect the copyright, the app stores an index of SANS headings and opens the official PDF at the right page, through private storage and signed links in Supabase.</li>
-<li>Sign-in is by work email, with a waitlist for anyone not on the list yet.</li>
-<li>The sign-in page has an interactive &quot;Reading the sheet&quot; figure. You drag a read head, or use the arrow keys, across a drawing, and a dial shows the distance in millimetres.</li>
+<li>OCR reads notes on scanned PDFs. The app uses the dimensions marked on the drawing.</li>
+<li>For DWG and DXF files, it reads layers, text, dimensions and blocks.</li>
+<li>I indexed the SANS headings. A signed link opens the official PDF at the right page in private Supabase storage.</li>
+<li>Testers sign in with a work email. Everyone else can join the waitlist.</li>
+<li>On the sign-in page, drag across the drawing or use the arrow keys. A dial shows how far you’ve moved in millimetres.</li>
 </ul>
 <h2 id="outcome">Outcome</h2>
-<p>Six people are testing PlanCheck in a private beta. The public demo above shows the upload and report without requiring an account. I don’t yet have an accuracy figure.</p>
+<p>Six people are testing PlanCheck privately. I don’t have an accuracy figure yet. You can watch the full upload and report in the demo without an account.</p>
 
-<h2>What I learned and what&#x27;s next</h2>
-<p>I caught myself adding features before asking whether an architect would use them. Now I take the next change back to the people testing the app.</p>
+<h2>What I’d change about my process</h2>
+<p>I caught myself building features before I’d asked an architect if they’d use them. These days, the next change starts with the people testing the app.</p>
 </article>

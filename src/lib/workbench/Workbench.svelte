@@ -74,7 +74,7 @@
 <section id="workbench" aria-labelledby="bench-heading">
 	<div class="heading">
 		<h2 id="bench-heading">Agent workbench</h2>
-		<p>Take the designer’s seat. These fictional jobs run as simulations in your browser. No client files or live AI calls.</p>
+		<p>Pick a file for the agent to work from. Then check the draft before you sign it off. These jobs are fictional and run in your browser without calling an AI service.</p>
 	</div>
 	<div class="bench">
 		<div class="jobs" role="group" aria-label="Choose a job">
@@ -159,7 +159,7 @@
 						<button class="primary" onclick={() => go(4)}>Direct revisions →</button>
 					{:else if run.stage === 4}
 						<h3>Make the corrections</h3>
-						<p>Switch each change on or off to check its effect on the proof.</p>
+						<p>Turn a change on or off to see what it does to the proof.</p>
 						{#if run.source !== 0}
 							<label><input type="checkbox" bind:checked={run.updated} />Use {job.sources[0].name}</label>
 						{/if}

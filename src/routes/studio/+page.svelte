@@ -6,15 +6,15 @@
 <div class="archive-page">
 	<p class="eyebrow">Durban, South Africa</p>
 	<h1>Studio practice</h1>
-	<p class="lead">I review websites before they ship and teach designers to use the tools I build.</p>
+	<p class="lead">I lead web design and development at Cerebro Creative. Here’s a review I did for a client and an exercise you can try yourself.</p>
 	<a class="jump" href="#workbench">Try the agent workbench ↓</a>
 
 	<section aria-labelledby="review">
 		<div class="notes">
 			<p class="eyebrow">01 / Art direction</p>
-			<h2 id="review">The banner was hiding the button.</h2>
-			<p>MIP Brands supplied the Figma file. When we put the real copy and photography in, two banner options made the message and the button hard to see. I chose a full-width banner.</p>
-			<p>I reviewed the crops, spacing and mobile layouts and handled the launch. Claude Code wrote the production code.</p>
+			<h2 id="review">Where did the button go?</h2>
+			<p>MIP Brands gave us the Figma design. With their photos and copy in place, I could barely read the message or find the button on two versions of the banner. I went with a full-width version.</p>
+			<p>Claude Code wrote the production code. I checked the crops and spacing on mobile and took the site live.</p>
 			<a href="/work/more/mip-brands#decisions">Read my review notes →</a>
 		</div>
 		<figure>
@@ -34,8 +34,8 @@
 		<div class="notes">
 			<p class="eyebrow">02 / Teaching designers</p>
 			<h2 id="teaching">What broke when you tried it?</h2>
-			<p>In our first workshop, we wrote briefs for AI agents. In the second, designers brought back what they’d built. We looked at what went wrong and which files the agent actually needed.</p>
-			<p>I applied the same discipline to my own slides. One idea per slide. Short lines. Speaker notes on my screen so the designers could follow the demo on theirs.</p>
+			<p>We wrote briefs for AI agents in the first workshop. For the second, I asked everyone to bring back a job they’d tried. Once we could see the mistakes, it was easier to work out which files the agent needed.</p>
+			<p>I kept each slide to one idea and left the speaker notes on my screen. That gave the team room to follow the demo.</p>
 			<a href="/work/ai-training#context-demo-title">Try the folder exercise →</a>
 		</div>
 		<figure>
@@ -48,16 +48,16 @@
 		<div class="notes">
 			<p class="eyebrow">03 / Studio tools</p>
 			<h2 id="handover">Who takes over tomorrow?</h2>
-			<p>On MIP, the first build used a custom plugin for the category tiles. I asked whether the client could do the same thing in Divi. They could. We removed the plugin.</p>
-			<p>Inside the studio I’m the person maintaining the tools, so teaching the team how to use them is part of my job.</p>
+			<p>The first version of MIP used a custom plugin for the category tiles. Could the client edit those tiles in Divi anyway? Yes. We took the plugin out.</p>
+			<p>In the studio, I maintain the tools I build. The designers need to be able to use them on the next job without waiting for me.</p>
 		</div>
 		<dl>
 			<dt>Supermarket catalogues</dt>
-			<dd>I maintain three studio agents. One helps keep product listings current across supermarket websites.</dd>
+			<dd>I look after three agents. One helps our designers update supermarket product listings.</dd>
 			<dt>Content adaptation</dt>
-			<dd>I built a tool for two designers who adapt the same material for different formats. I also train the team on our internal tools.</dd>
+			<dd>Two designers use a tool I built to adapt the same material for different formats. I teach the team how to use our tools.</dd>
 			<dt>Job folders</dt>
-			<dd>I put together a starter kit with a place for the brief, drafts, review notes and final files. <a href="/work/ai-training#job-folder">Open the kit →</a></dd>
+			<dd>I set up the job folder so anyone on the team can tell a draft from an approved file and find the notes that go with it. <a href="/work/ai-training#job-folder">Open the kit →</a></dd>
 		</dl>
 	</section>
 	<Workbench />

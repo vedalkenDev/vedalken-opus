@@ -22,7 +22,7 @@
 			question: 'Should the opening section be symmetrical?',
 			options: ['Symmetrical', 'Asymmetrical'],
 			launched: 'Asymmetrical',
-			reason: 'I started with a symmetrical section. When I went back to Toolmac’s brand principles, I realised symmetry was my assumption. The uneven grid felt more like them.',
+			reason: 'I’d assumed the banners had to line up. When I checked the brand guidelines, I realised that was my call. I let the middle banner run longer.',
 			shot: { ...storefront, alt: 'Toolmac homepage with a wide centre banner that ends lower than the banners on either side.' },
 			crop: { x: 0, y: 112, width: 1440 }
 		},
@@ -52,7 +52,7 @@
 			question: 'Where should search go on a phone?',
 			options: ['Inside the menu', 'On its own row'],
 			launched: 'On its own row',
-			reason: 'Product names are long. A full-width row under the logo leaves room to type one, and the menu folds into the corner.',
+			reason: 'Try typing a long product name on a phone. I gave search the width of the screen and tucked the menu into the corner.',
 			shot: { ...mobile, alt: 'Mobile header with the menu, logo and basket above a full-width search field.' },
 			crop: { x: 0, y: 0, width: 780 }
 		}
@@ -84,7 +84,7 @@
 				<strong>{answer === decision.launched ? 'I made the same call.' : `I went with “${decision.launched}”.`}</strong>
 				<p>{decision.reason}</p>
 			{:else}
-				<p>Pick one to see what I launched and why.</p>
+				<p>Make your pick and I’ll show you mine.</p>
 			{/if}
 		</div>
 		{#if answer}

@@ -138,7 +138,7 @@
 			</ol>
 		</div>
 	</div>
-	<div class="note">{left ? 'PlanCheck’s results are for review. They aren’t an approval.' : 'On a real plan, the competent person and owner would still review and sign the submission.'}</div>
+	<div class="note">{left ? 'Use these notes to review the drawing. Fixing them doesn’t mean the plan is approved.' : 'On a real plan, the competent person and owner would still review and sign the submission.'}</div>
 </section>
 
 <style>

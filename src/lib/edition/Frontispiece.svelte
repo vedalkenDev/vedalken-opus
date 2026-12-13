@@ -3,10 +3,10 @@
 	import Inspector from '#lib/inspection/Inspector.svelte';
 	let { slug, children }: { slug: string; children?: import('svelte').Snippet } = $props();
 	const lines: Record<string, string> = {
-		plancheck: 'A pre-submission checklist for South African architects.',
-		toolmac: 'One catalogue for trade buyers and people shopping for their first drill.',
-		'ai-training': 'Two workshops and a working starter kit for the design team.',
-		'ascii-image-generator': 'A browser studio for type, print and motion.'
+		plancheck: 'Check a building plan before it goes to council.',
+		toolmac: 'An online tool shop for workshops and first-time buyers.',
+		'ai-training': 'Two workshops with our designers. Try the exercises yourself.',
+		'ascii-image-generator': 'Make a print or a moving image out of type.'
 	};
 	const item = $derived(selectedWork.find(entry => entry.slug === slug)!);
 </script>

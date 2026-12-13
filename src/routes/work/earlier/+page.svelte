@@ -4,7 +4,7 @@
 </script>
 
 <div class="archive-page">
-	<a href="/work">← Selected work</a>
+	<a href="/work">← Back to my work</a>
 	<h1>Earlier websites</h1>
 	<ul>
 		{#each additionalWork as item}

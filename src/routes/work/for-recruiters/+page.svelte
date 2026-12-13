@@ -10,16 +10,26 @@
 <section class="intro">
 	<p class="back"><a href="/work">← All work</a></p>
 	<h1>Luqmaan Sayed</h1>
-	<p class="intro-copy">I’m a web designer and developer based in Durban. I’m building <a href="/work/plancheck">PlanCheck</a> for South African architects.</p>
+	<p class="intro-copy">I design and launch online stores. I also build software for design teams and teach them how to use AI agents on client work.</p>
 	<p class="availability">Open to remote roles across EMEA</p>
-	<div class="intro-actions"><a class="primary-action" href="/luqmaan-sayed-cv.pdf">Download CV <span aria-hidden="true">↗</span></a><a href="mailto:hello@vedalken.dev">Get in touch ↗</a></div>
-	<nav class="jump-links" aria-label="On this page"><a href="#figma-heading">Figma</a><a href="#wordpress-heading">WordPress</a><a href="#creative-heading">Products & concepts</a><a href="#ai-heading">Studio practice</a></nav>
+	<div class="intro-actions"><a class="primary-action" href="/luqmaan-sayed-cv.pdf">Download CV · Web design <span aria-hidden="true">↗</span></a><a class="primary-action" href="/luqmaan-sayed-cv-fde.pdf">Forward Deployed Engineer CV ↗</a><a href="mailto:hello@vedalken.dev">Get in touch ↗</a></div>
+	<nav class="jump-links" aria-label="On this page"><a href="#forward-deployed-engineering">Forward deployed engineering</a><a href="#figma-heading">Figma</a><a href="#wordpress-heading">WordPress</a><a href="#ai-heading">Applied AI</a><a href="#creative-heading">Products & concepts</a></nav>
 </section>
 
 <section class="featured" aria-labelledby="featured-heading">
-	<div class="featured-heading"><div><h2 id="featured-heading">Toolmac</h2><p>Research, design and development</p></div><span>WORDPRESS / WOOCOMMERCE</span></div>
+	<div class="featured-heading"><div><h2 id="featured-heading">Toolmac</h2><p>Design through launch</p></div><span>WORDPRESS / WOOCOMMERCE</span></div>
 	<a class="featured-image" href="/work/toolmac"><img src="/work/toolmac/storefront.webp" srcset={thumbnailSet('/work/toolmac/storefront.webp', 1440)} sizes="min(90vw, 1180px)" width="1440" height="980" alt="Toolmac online store homepage" /></a>
-	<div class="featured-copy"><p>I designed and built an online store for retail shoppers and trade buyers, working directly with the client from research through launch.</p><p class="result">Reported homepage load: 12s → 0.5s</p><div class="work-links"><a href="/work/toolmac">Read the case study →</a><a href="https://toolmac.co.za/" target="_blank" rel="noopener">Visit live site ↗</a></div></div>
+	<div class="featured-copy"><p>Toolmac customers can browse by brand or by tool. I worked out the navigation with the client in Figma and built the store in WooCommerce. We launched in July 2025. The store drew about 10,000 visits a month while we managed it.</p><p class="result">Reported homepage load: 12s → 0.5s</p><div class="work-links"><a href="/work/toolmac">Read the case study →</a><a href="https://toolmac.co.za/" target="_blank" rel="noopener">Visit live site ↗</a></div></div>
+</section>
+
+<section aria-labelledby="forward-deployed-engineering">
+	<div class="section-heading"><h2 id="forward-deployed-engineering">Forward deployed engineering</h2></div>
+	<h3>AI implementation and training</h3>
+	<p>I built and maintain three AI agents. One helps the team keep supermarket catalogues up to date.</p>
+	<p>I taught designers to brief an agent, then we reviewed the drafts together in a second workshop. One participant built his own system and now makes a video in <strong>10 minutes</strong>. The same video would have taken an estimated three working days by hand.</p>
+	<div class="work-links"><a href="/work/ai-training#sessions">See the workshops →</a><a href="/work/ai-training#job-folder">Inspect the starter kit →</a><a href="/luqmaan-sayed-cv-fde.pdf">Forward Deployed Engineer CV ↗</a></div>
+	<h3>Design automation</h3>
+	<p>Designers spent at least four hours a day gathering packshots and adjusting documents. I built reusable templates with controls that made it easier to find and edit content. That work now takes <strong>15 minutes a day per designer</strong>.</p>
 </section>
 
 <section aria-labelledby="figma-heading">
@@ -47,11 +57,9 @@
 </section>
 
 <section aria-labelledby="ai-heading">
-	<div class="section-heading"><h2 id="ai-heading">Studio practice</h2></div>
-	<p>I maintain three agents at the studio. One helps keep supermarket catalogues up to date. Two designers also use a tool I built to adapt content for different formats.</p>
-	<p>In the first workshop, we practised writing a brief for an agent. In the second, we reviewed the team’s own attempts together.</p>
-	<p>I also directed the MIP Brands launch. I reviewed the build against the client’s Figma file and replaced a custom plugin with components their team could edit.</p>
-	<div class="work-links"><a href="/studio">See my design reviews and teaching →</a><a href="/studio#workbench">Try the agent workbench</a></div>
+	<div class="section-heading"><h2 id="ai-heading">Applied AI</h2></div>
+	<p>Claude Code built the MIP Brands site. I reviewed the layouts against the client’s Figma file and had the agent remove a custom plugin because Divi already supported the category tiles.</p>
+	<div class="work-links"><a href="/ai">See my AI work →</a><a href="/studio#workbench">Try the agent workbench</a></div>
 </section>
 
 <section aria-labelledby="creative-heading">
@@ -73,7 +81,7 @@
 <section>
 	<h2>Get in touch</h2>
 	<p>Email me at <a href="mailto:hello@vedalken.dev">hello@vedalken.dev</a> or find me on <a href="https://www.linkedin.com/in/ml-sayed" target="_blank" rel="noopener">LinkedIn</a>.</p>
-	<p><a href="/luqmaan-sayed-cv.pdf" target="_blank" rel="noopener">Download my CV (PDF) ↗</a></p>
+	<div class="work-links"><a href="/luqmaan-sayed-cv.pdf">Web Designer &amp; Developer CV ↗</a><a href="/luqmaan-sayed-cv-fde.pdf">Forward Deployed Engineer CV ↗</a></div>
 </section>
 
 <style>

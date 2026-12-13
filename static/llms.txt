@@ -6,6 +6,11 @@ I lead web design and development and teach designers to work with AI agents. I'
 
 Durban, ZA. Open to remote work in EMEA.
 
+## Applied AI
+
+I build AI agents, review their work and teach designers how to brief them. My document templates and editing controls cut the time spent gathering packshots and adjusting documents from 4+ hours to 15 minutes a day per designer.
+https://vedalken.dev/ai
+
 ## Selected work
 
 PlanCheck (Product design)
@@ -13,16 +18,24 @@ I built PlanCheck to catch missing details in building plans. Architects can upl
 https://vedalken.dev/work/plancheck
 
 Toolmac (E-commerce)
-Some customers asked for a brand. Others just needed a drill. I made room for both in Toolmac's catalogue.
+I designed and launched a WooCommerce store that lets customers browse by brand or tool. It drew about 10,000 visits a month while we managed it. Caching cut the reported homepage load time from 12 seconds to 0.5 seconds.
 https://vedalken.dev/work/toolmac
 
 AI agents for designers (AI systems & training)
-I taught two sessions on AI agents. For the second, the designers brought back what they'd built and showed us where it broke.
+I taught two sessions on AI agents. One participant built his own system and now makes a video in 10 minutes. The same video would have taken an estimated three working days by hand.
 https://vedalken.dev/work/ai-training
 
 Cosmic Archive ASCII (Creative coding)
 I built a print studio around my ASCII generator. Try eight treatments on one image, save a print or turn it into a short loop.
 https://vedalken.dev/work/ascii-image-generator
+
+## For recruiters
+
+I design and build websites from the first client brief through launch. For forward deployed engineering roles, my focus is AI implementation and training.
+https://vedalken.dev/work/for-recruiters#forward-deployed-engineering
+
+Web Designer & Developer CV: https://vedalken.dev/luqmaan-sayed-cv.pdf
+Forward Deployed Engineer CV: https://vedalken.dev/luqmaan-sayed-cv-fde.pdf
 
 ## Contact
 

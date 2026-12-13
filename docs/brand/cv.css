@@ -1,0 +1,27 @@
+@font-face{font-family:Space;src:url(../../static/fonts/space-grotesk.woff2);font-weight:300 700}
+@font-face{font-family:Inter;src:url(../../static/fonts/inter.woff2);font-weight:100 900}
+@page{size:A4;margin:0}
+*{box-sizing:border-box}
+body{margin:0 auto;width:210mm;padding:12mm 15mm 8mm;background:white;color:#192638;font:10.5pt/1.4 Inter,sans-serif}
+h1,h2,h3,p,ul{margin:0}
+h1,h2,h3,strong{color:#101e33}
+h1{font:700 35pt/1 Space,sans-serif;letter-spacing:-1.6pt}
+.role{font:600 15pt/1.3 Space,sans-serif;color:#00645f;margin:3pt 0 7pt}
+.location,.contact{font-size:9.5pt;line-height:1.65}
+.contact a+a{margin-left:7pt}
+a{color:#075c69;text-decoration-thickness:.55pt;text-underline-offset:1.8pt}
+h2{font:700 13pt/1.2 Space,sans-serif;margin:12pt 0 6pt;color:#00645f;display:flex;align-items:center;gap:10pt}
+h2::after{content:"";height:.75pt;background:#b0c8cc;flex:1}
+h3{display:flex;justify-content:space-between;align-items:baseline;font:650 11.3pt/1.35 Inter,sans-serif;margin-top:9pt}
+h2+h3{margin-top:0}
+.date{font-size:9.4pt;line-height:1.6;font-weight:500;color:#405568;font-variant-numeric:tabular-nums}
+.company{font-weight:450}
+p{margin-top:3pt}
+ul{margin:5pt 0 0;padding-left:14pt}
+li{margin-top:5pt;padding-left:1.5pt}
+li::marker{color:#00645f}
+strong{font-weight:660}
+section{background:#eff7f5;border-left:2pt solid #00645f;padding:9pt 12pt 10pt;margin-top:12pt}
+section h2{margin:0 0 5pt}
+section h2::after{display:none}
+.metric{color:#101e33;font:700 15pt/1.2 Space,sans-serif}

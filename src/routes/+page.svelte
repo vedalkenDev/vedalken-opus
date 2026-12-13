@@ -87,7 +87,7 @@
 
 		<h1 id="identity">Luqmaan<br />Sayed</h1>
 		<p class="role">Web Designer &amp; Developer</p>
-		<p class="bio">I <a href="/studio">lead web design and development</a> and teach designers to work with AI agents. I’m building <a href="/work/plancheck">PlanCheck</a> with architects who test it on their own drawings.</p>
+		<p class="bio">I <a href="/studio">lead web design and development</a> and teach designers to work with <a href="/ai">AI agents</a>. I’m building <a href="/work/plancheck">PlanCheck</a> with architects who test it on their own drawings.</p>
 		<p class="location">Durban, ZA · Open to remote work in EMEA</p>
 		<div class="actions"><a href="mailto:hello@vedalken.dev">hello@vedalken.dev</a><a href="/luqmaan-sayed-cv.pdf">CV (PDF)</a><a href="/work/for-recruiters">For recruiters</a></div>
 	</div>

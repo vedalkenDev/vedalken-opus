@@ -1,21 +1,27 @@
 <p class="eyebrow">Durban, South Africa</p>
 <h1>Applied AI</h1>
-<p class="lead">I maintain three AI agents for a design studio, build tools with coding agents and teach designers to brief them. I review the work before it ships.</p>
+<p class="lead">I built three agents for a design team. One helps update supermarket catalogues. I teach the team how to brief an agent, check its work and decide what needs changing.</p>
+
+<nav class="jump" aria-label="On this page"><a href="#built">Tools</a><a href="#review">Design and code review</a><a href="#teaching">Training</a></nav>
 
 <section aria-labelledby="built">
-	<h2 id="built">What I built and who uses it</h2>
+	<h2 id="built">Tools I built</h2>
 	<article>
-		<div><h3>Studio agents</h3><p class="meta">Used by the studio</p></div>
+		<div><h3>Catalogue updates</h3><p class="meta">3 studio agents</p></div>
 		<div>
-			<p>I maintain three. One helps keep product listings current across supermarket websites.</p>
+			<p>I maintain the agent the team uses to update product listings across supermarket websites.</p>
 			<a href="/studio#handover">See the studio tools →</a>
 		</div>
 	</article>
 	<article>
-		<div><h3>Content adaptation tool</h3><p class="meta">Used by two designers</p></div>
+		<div><h3>Document templates</h3><p class="meta">Design team</p></div>
+		<div><p>Designers spent at least four hours a day gathering packshots and adjusting documents. I built reusable templates with controls that made it easier to find and edit content. That work now takes <strong>15 minutes a day per designer</strong>.</p></div>
+	</article>
+	<article>
+		<div><h3>Content adaptation</h3><p class="meta">Design team</p></div>
 		<div>
-			<p>They use it to adapt the same material for different formats.</p>
-			<a href="/studio#handover">See where it fits →</a>
+			<p>Two designers use my tool to adapt the same content for different formats.</p>
+			<a href="/studio#handover">See how the team uses it →</a>
 		</div>
 	</article>
 	<article>
@@ -28,50 +34,51 @@
 	<article>
 		<div><h3>Job folder starter kit</h3><p class="meta">Made for the design team</p></div>
 		<div>
-			<p>A short map sends the agent to the files each task needs. Drafts go through a review folder before final.</p>
+			<p>I wrote instructions that tell the agent which brand files to use and where to put drafts for review.</p>
 			<a href="/work/ai-training#job-folder">Open the starter kit →</a>
 		</div>
 	</article>
 </section>
 
 <section aria-labelledby="review">
-	<h2 id="review">How I review agent work</h2>
+	<h2 id="review">Design and code review</h2>
 	<article>
-		<div><h3>Reject weak layouts</h3><p class="meta">MIP Brands website</p></div>
+		<div><h3>Homepage layout</h3><p class="meta">MIP Brands website</p></div>
 		<div>
 			<p>Claude Code wrote the production code. I rejected two banner layouts that obscured the copy and button, then chose a full-width one.</p>
 			<a href="/work/more/mip-brands#design-build">Compare the design and live site →</a>
 		</div>
 	</article>
 	<article>
-		<div><h3>Remove code we don’t need</h3><p class="meta">MIP Brands website</p></div>
+		<div><h3>WordPress plugins</h3><p class="meta">MIP Brands website</p></div>
 		<div>
-			<p>The agent added a custom plugin for category tiles. I asked whether Divi could do the job natively. It could, so we removed the plugin.</p>
-			<a href="/work/more/mip-brands#decisions">Read my review decisions →</a>
+			<p>Claude Code added a plugin for the category tiles. Divi already had what we needed, so I had the agent remove the plugin.</p>
+			<a href="/work/more/mip-brands#decisions">See what I changed →</a>
 		</div>
 	</article>
 	<article>
-		<div><h3>Test against written rules</h3><p class="meta">Workshop slides</p></div>
+		<div><h3>Slide checks</h3><p class="meta">Workshop slides</p></div>
 		<div>
-			<p>An automated checker captured each slide and tested it against my rulebook. I reviewed the screenshots, the agent revised and the checks ran again.</p>
+			<p>I wrote the layout rules for 51 slides. A script checked each slide and saved a screenshot so I could review the result.</p>
 			<a href="/work/ai-training#build-heading">See how I made the slides →</a>
 		</div>
 	</article>
 </section>
 
 <section aria-labelledby="teaching">
-	<h2 id="teaching">How I teach it</h2>
+	<h2 id="teaching">Training</h2>
 	<article>
-		<div><h3>Two agent workshops</h3><p class="meta">Taught to studio designers</p></div>
+		<div><h3>Two workshops</h3><p class="meta">Design team</p></div>
 		<div>
-			<p>In the first, we wrote briefs. In the second, the designers brought back what they’d built and we looked at what broke.</p>
+			<p>We wrote briefs for AI agents. Designers tried them on their own work and brought the results back for review.</p>
+			<p>One participant built his own system and now makes a video in <strong>10 minutes</strong>. The same video would have taken an estimated three working days by hand.</p>
 			<a href="/work/ai-training#sessions">See both sessions →</a>
 		</div>
 	</article>
 	<article>
-		<div><h3>Agent workbench</h3><p class="meta">Open to try</p></div>
+		<div><h3>Agent workbench</h3><p class="meta">Interactive demo</p></div>
 		<div>
-			<p>Choose a source file, review a draft and direct the corrections. The jobs are fictional and run as simulations in your browser.</p>
+			<p>Try a simulated design brief. Pick the files the agent can use, then check its draft and request changes.</p>
 			<a href="/studio#workbench">Try the workbench →</a>
 		</div>
 	</article>
@@ -90,5 +97,7 @@
 	article .meta { margin-top: .35rem; color: var(--muted); font: .8rem var(--mono); }
 	a { display: inline-flex; align-items: center; min-height: 44px; }
 	nav { display: flex; justify-content: space-between; gap: 1rem; margin-top: 3rem; padding-top: 1.5rem; border-top: 1px solid var(--line); }
+	.jump { margin: 1rem 0 0; border: 0; padding: 0; justify-content: flex-start; flex-wrap: wrap; gap: 0 1.25rem; font-size: .9rem; }
+	h2 { scroll-margin-top: 1.5rem; }
 	@media (max-width: 600px) { article { grid-template-columns: minmax(0,1fr); } }
 </style>

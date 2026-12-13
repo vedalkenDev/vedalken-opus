@@ -2,9 +2,10 @@
 <h1>About me</h1>
 <div class="introduction">
 	<p>I’m Luqmaan Sayed. I <a href="/studio">lead web design and development</a> in Durban. I sit down with clients, work out what their site needs to do, then design and build it.</p>
-	<p>I’m learning product design by building <a href="/work/plancheck">PlanCheck</a> with feedback from architects. My first version started with CAD files. Once I understood that everyone submits a PDF, I changed the starting point. That’s the part of product design I want to do more of.</p>
-	<p>I also build internal tools and <a href="/work/ai-training">teach designers how to use AI agents</a>. In our second session, the team brought back their own work and we looked at what broke.</p>
-	<p>I’m open to remote roles across EMEA. <a href="/luqmaan-sayed-cv.pdf">View my CV ↗</a></p>
+	<p>I’m building <a href="/work/plancheck">PlanCheck</a> so South African architects can check their drawings before submitting them to council.</p>
+	<p>I <a href="/ai">build AI tools for designers</a> and teach the team how to use them.</p>
+	<p>I'm open to remote roles across EMEA in web design and development or <a href="/work/for-recruiters#forward-deployed-engineering">forward deployed engineering</a>.</p>
+	<p><a href="/luqmaan-sayed-cv.pdf">Web Designer &amp; Developer CV ↗</a> · <a href="/luqmaan-sayed-cv-fde.pdf">Forward Deployed Engineer CV ↗</a></p>
 </div>
 
 <section aria-labelledby="experience-heading">

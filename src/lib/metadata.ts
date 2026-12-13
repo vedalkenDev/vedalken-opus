@@ -14,7 +14,7 @@ export function metadataFor(pathname: string) {
 		'/404': { title: 'Page missing · Cosmic Archive', description: 'Return to Luqmaan Sayed’s work.' },
 		'/about': { title: 'About · Luqmaan Sayed', description: 'Luqmaan Sayed is a web designer and developer in Durban, working across design, development and AI systems.', image: '/share/about.png' },
 		'/shelf': { title: 'My library · Luqmaan Sayed', description: 'A personal library of books collected by Luqmaan Sayed.', image: '/share/shelf.png' },
-		'/work/for-recruiters': { title: 'For recruiters · Luqmaan Sayed', description: 'Figma files, WordPress sites, creative range and CV for UI/UX and brand design roles.', image: '/social-preview-recruiters.png' }
+		'/work/for-recruiters': { title: 'For recruiters · Luqmaan Sayed', description: 'Web design, applied AI and product engineering projects, with CVs for web development and forward deployed engineering roles.', image: '/social-preview-recruiters.png' }
 	};
 	for (const project of selectedWork) pages[`/work/${project.slug}`] = { title: `${project.title} · Luqmaan Sayed`, description: project.summary, image: `/share/${project.slug}.png` };
 	for (const project of additionalWork) if (project.slug) pages[`/work/more/${project.slug}`] = { title: `${project.title} · Luqmaan Sayed`, description: project.summary, image: `/share/${project.slug}.png` };

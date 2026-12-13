@@ -46,7 +46,7 @@
 </figure>
 <h2 id="outcome">Outcome</h2>
 <CaseMetric title="Homepage load time" before={12} after={0.5} unit="seconds" context="Reported homepage load time before and after cache configuration." />
-<p>I didn’t have conversion tracking in place at launch, so I can’t say whether faster loading changed sales.</p>
+<p>The store drew about 10,000 visits a month across the site while we managed it. I didn’t track conversions at launch, so I can’t say how the faster homepage affected sales.</p>
 <p>The store launched in July 2025 and is live at toolmac.co.za.</p>
 <h2>What I learned</h2>
 <p>I&#x27;d plan for the catalogue at full scale from day one. A hundred products is easy. Seven hundred to a thousand, plus variations, is a different site, and I wish I&#x27;d mapped what that bulk addition would look like before I built for it.</p>

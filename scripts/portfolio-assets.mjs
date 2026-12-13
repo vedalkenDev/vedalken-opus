@@ -30,11 +30,13 @@ try {
 }
 
 async function generateRemainingAssets(page) {
-	await page.goto(url('docs/brand/cv.html'));
-	await page.evaluate(() => document.fonts.ready);
-	const height = await page.locator('body').evaluate(el => el.getBoundingClientRect().height);
-	if (height > 297 * 96 / 25.4) throw Error('CV exceeds one A4 page');
-	await page.pdf({ path: 'static/luqmaan-sayed-cv.pdf', preferCSSPageSize: true, printBackground: true, tagged: true });
+	for (const name of ['cv', 'cv-fde']) {
+		await page.goto(url(`docs/brand/${name}.html`));
+		await page.evaluate(() => document.fonts.ready);
+		const height = await page.locator('body').evaluate(el => el.getBoundingClientRect().height);
+		if (height > 297 * 96 / 25.4) throw Error(`${name} exceeds one A4 page`);
+		await page.pdf({ path: `static/luqmaan-sayed-${name}.pdf`, preferCSSPageSize: true, printBackground: true, tagged: true });
+	}
 
 	await page.setContent(`<!doctype html><style>
 		@font-face{font-family:Space;src:url("${url('static/fonts/space-grotesk.woff2')}");font-weight:300 700}

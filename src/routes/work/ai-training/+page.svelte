@@ -37,6 +37,9 @@
 		</section>
 	</div>
 
+	<h3>What one designer built</h3>
+	<p>One of the designers built his own video production system. He can now make a video in <strong>10 minutes</strong>. The same job would have taken an estimated three working days by hand.</p>
+
 	<h2 id="build-heading">I used an agent to make the slides</h2>
 	<p>I wrote the brief and the rules. An agent produced the layouts and animations, and I reviewed each pass before I taught from it.</p>
 	<ol>

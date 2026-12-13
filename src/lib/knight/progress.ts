@@ -7,7 +7,7 @@ import { CHARM_IDS, CHARMS, fitCharms, type CharmId } from './charms.ts';
 import { KEEPS, LAST_KEEP, UPGRADES } from './keeps.ts';
 import { keepOf, MISSIONS, missionsIn, SORTIES } from './missions.ts';
 import { PARS } from './pars.ts';
-import type { Gear } from './physics.ts';
+import type { Gear, Mastery } from './physics.ts';
 import { fitUpgrade } from './sim.ts';
 import { featMet } from './tasks.ts';
 import type { Mission, Outfit, World } from './world.ts';
@@ -27,6 +27,7 @@ export type Campaign = {
 	log: Record<string, Entry>;
 	owned: CharmId[];
 	worn: CharmId[];
+	mastery: Mastery;
 };
 export const beginning = (): Campaign => ({
 	stage: 0,
@@ -37,7 +38,8 @@ export const beginning = (): Campaign => ({
 	pass: -1,
 	log: {},
 	owned: [],
-	worn: []
+	worn: [],
+	mastery: { edge: 0, aegis: 0, flux: 0 }
 });
 
 const SORTIES_FOR_KEEP = 5;
@@ -59,6 +61,24 @@ export const marksOf = (save: Campaign) => Object.values(save.log).reduce((n, e)
 export const MARKS = MISSIONS.length * 3;
 export const purse = (save: Campaign) => marksOf(save) - save.owned.reduce((n, id) => n + CHARMS[id].cost, 0);
 export const charmSlots = (save: Campaign) => (save.stage >= 3 ? 3 : 2);
+
+export const paths = [
+	{ id: 'edge', name: 'Edge', perks: ['+4 sword reach', '+1 damage on third cuts', 'Melee kills refresh dash', 'Third cuts restore a cell on hit'] },
+	{ id: 'aegis', name: 'Aegis', perks: ['+1 heart', 'Dash cooldown drops to 0.25s', '+0.25s protection after damage', 'Taking a hit refills air movement'] },
+	{ id: 'flux', name: 'Flux', perks: ['+1 blaster cell', 'Cells recharge 25% faster', '+1 bolt damage', 'Fire a piercing arc with your last cell'] }
+] as const;
+export const thresholds = [1, 4, 9, 16, 26, 40, 60, 90];
+export function rankOf(save: Campaign) {
+	const marks = marksOf(save);
+	return thresholds.filter(mark => marks >= mark).length;
+}
+export const unspent = (save: Campaign) => rankOf(save) - paths.reduce((n, path) => n + save.mastery[path.id], 0);
+
+export function train(save: Campaign, id: keyof Mastery, delta: 1 | -1): Campaign {
+	const level = save.mastery[id] + delta;
+	if (level < 0 || level > 4 || (delta > 0 && unspent(save) <= 0)) return save;
+	return { ...save, mastery: { ...save.mastery, [id]: level } };
+}
 
 export function forge(save: Campaign, id: CharmId): Campaign {
 	if (save.owned.includes(id) || purse(save) < CHARMS[id].cost) return save;
@@ -93,8 +113,15 @@ const isFrontier = (save: Campaign, m: Mission) => m.slot === SORTIES && m.secto
 
 export function outfitFor(save: Campaign, m: Mission): Outfit {
 	const resume = isFrontier(save, m);
+	const gear = fitCharms(equipment(save), save.worn);
+	const { edge, aegis, flux } = save.mastery;
+	gear.mastery = save.mastery;
+	if (edge) gear.reach += 4;
+	if (aegis) gear.hearts++;
+	if (flux) gear.cells++;
+	if (flux >= 2) gear.rapid *= 1.25;
 	return {
-		gear: fitCharms(equipment(save), save.worn),
+		gear,
 		charms: save.worn,
 		keep: { beacon: resume ? save.beacon : -1, upgrades: [...save.upgrades], ward: resume && save.ward }
 	};
@@ -167,12 +194,20 @@ export function parseCampaign(value: unknown): Campaign {
 		pass: -1,
 		log: parseLog(raw.log),
 		owned: listed(raw.owned, CHARM_IDS),
-		worn: []
+		worn: [],
+		mastery: { edge: 0, aegis: 0, flux: 0 }
 	};
 	// Before the star chart there was no log. Whatever that save reached stays reached.
 	if (!('log' in raw)) save.pass = stage > 0 || beacon >= 0 || save.ward || save.upgrades.length ? stage : -1;
 	else if (isIndex(raw.pass, KEEPS.length)) save.pass = Math.min(raw.pass, stage);
 	for (let s = 0; s < stage + Number(save.cleared); s++) save.log[keepOf(s).id] ??= { best: null, par: false, feat: false };
+	if (raw.mastery && typeof raw.mastery === 'object') {
+		const ranks = raw.mastery as Record<string, unknown>;
+		for (const { id } of paths) {
+			const level = ranks[id];
+			if (isIndex(level, 5)) save.mastery[id] = Math.min(level, unspent(save));
+		}
+	}
 	if (purse(save) < 0) save.owned = [];
 	save.worn = listed(raw.worn, save.owned).slice(0, charmSlots(save));
 	return save;

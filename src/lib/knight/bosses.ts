@@ -22,16 +22,18 @@ type BossDesign = {
 	patterns: readonly Pattern[];
 	/** Replaces the pattern order below half health. */
 	fury?: readonly Pattern[];
+	/** Finish the current animation before changing the rotation. */
+	finishTurn?: boolean;
 	/** Floats out of reach except while it recovers. Grounded bosses block blows from the front instead. */
 	floats?: boolean;
 };
 
 export const BOSSES: Record<BossId, BossDesign> = {
-	marshal: { name: 'The Banner Marshal', hp: 36, w: 22, h: 28, patterns: ['lance', 'rally', 'lance'] },
-	vesper: { name: 'Vesper Bell', hp: 40, w: 22, h: 28, patterns: ['crown', 'comet'] },
-	kiln: { name: 'The Kiln Warden', hp: 52, w: 24, h: 28, patterns: ['quake', 'comet', 'quake'] },
-	orchid: { name: 'The Orchid Regent', hp: 48, w: 22, h: 28, patterns: ['bloom', 'rally', 'bloom'] },
-	castellan: { name: 'Mirror Castellan', hp: 56, w: 20, h: 28, patterns: ['lance', 'comet', 'crown'] },
+	marshal: { name: 'The Banner Marshal', hp: 36, w: 22, h: 28, finishTurn: true, patterns: ['lance', 'rally', 'lance'], fury: ['lance', 'quake', 'rally'] },
+	vesper: { name: 'Vesper Bell', hp: 40, w: 22, h: 28, finishTurn: true, patterns: ['crown', 'comet'], fury: ['crown', 'comet', 'halo'] },
+	kiln: { name: 'The Kiln Warden', hp: 52, w: 24, h: 28, finishTurn: true, patterns: ['quake', 'comet', 'quake'], fury: ['quake', 'mines', 'comet'] },
+	orchid: { name: 'The Orchid Regent', hp: 48, w: 22, h: 28, finishTurn: true, patterns: ['bloom', 'rally', 'bloom'], fury: ['bloom', 'rally', 'wall'] },
+	castellan: { name: 'Mirror Castellan', hp: 56, w: 20, h: 28, finishTurn: true, patterns: ['lance', 'comet', 'crown'], fury: ['lance', 'comet', 'crown', 'blink'] },
 	king: {
 		name: 'The Astral King',
 		hp: 100,
@@ -115,6 +117,17 @@ const waves = (w: World, b: Boss, speed: number) => {
 /** Whether this step crossed a moment in the strike. */
 const at = (t: number, when: number) => t >= when && t - STEP < when;
 
+export function wallOrigin(b: Boss, heroX: number, row: number) {
+	const left = heroX > (b.x0 + b.x1) / 2;
+	if (b.turn % 2 === 0 ? row >= 2 && row <= 4 : row <= 1) return null;
+	return { x: left ? b.x0 + 8 : b.x1 - 8, y: b.floor - 6 - row * 13, vx: left ? 84 : -84 };
+}
+
+export function mineOrigin(b: Boss, i: number) {
+	const x = b.x0 + ((i + .5 + (b.turn % 2) * .25) * (b.x1 - b.x0)) / 4.3;
+	return { x, y: b.floor - (i % 2 ? 46 : 12) };
+}
+
 export const ATTACKS: Record<Pattern, Attack> = {
 	lance: {
 		tell: 'Lance · jump the marked line',
@@ -194,12 +207,9 @@ export const ATTACKS: Record<Pattern, Attack> = {
 		tell: 'Star wall · pass through the gap',
 		strike: 0.5,
 		start: (w, b) => {
-			const side = middle(w.knight).x > (b.x0 + b.x1) / 2 ? -1 : 1;
-			const gap = b.turn % 2 === 0 ? [2, 3, 4] : [0, 1];
 			for (let i = 0; i < 8; i++) {
-				if (gap.includes(i)) continue;
-				const x = side < 0 ? b.x0 + 8 : b.x1 - 8;
-				shoot(w, 'foe', 'star', { x, y: b.floor - 6 - i * 13 }, { vx: -side * 84, vy: 0 }, { life: 4 });
+				const p = wallOrigin(b, middle(w.knight).x, i);
+				if (p) shoot(w, 'foe', 'star', p, { vx: p.vx, vy: 0 }, { life: 4 });
 			}
 		}
 	},
@@ -220,8 +230,7 @@ export const ATTACKS: Record<Pattern, Attack> = {
 		strike: 0.45,
 		start: (w, b) => {
 			for (let i = 0; i < 4; i++) {
-				const x = b.x0 + ((i + 0.5 + (b.turn % 2) * 0.25) * (b.x1 - b.x0)) / 4.3;
-				shoot(w, 'foe', 'mine', { x, y: b.floor - (i % 2 ? 46 : 12) }, { vx: 0, vy: 0 }, { life: 1.5 + i * 0.16 });
+				shoot(w, 'foe', 'mine', mineOrigin(b, i), { vx: 0, vy: 0 }, { life: 1.5 + i * 0.16 });
 			}
 		}
 	},
@@ -304,7 +313,11 @@ export function harmBoss(w: World, damage: number, pierces = false): boolean {
 	cue(w, 'hit');
 	if (!b.furious && b.hp <= b.max / 2) {
 		b.furious = true;
-		if (d.fury && b.hp > 0) {
+		if (b.hp > 0) {
+			burst(w, middle(b), 'ember', 18, 'ring');
+			cue(w, 'blast', d.name + ' · Phase II');
+		}
+		if (d.fury && b.hp > 0 && !d.finishTurn) {
 			b.turn = 0;
 			warn(w, b);
 		}

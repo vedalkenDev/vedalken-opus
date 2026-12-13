@@ -1,5 +1,4 @@
 import type { BossId, EnemyKind } from './atlas.ts';
-import type { Knight } from './physics.ts';
 import type { Foe, Boss } from './world.ts';
 
 export type Ink = CanvasRenderingContext2D;
@@ -36,20 +35,7 @@ export function line(c: Ink, color: string, x: number, y: number, ex: number, ey
 	for (let i = 0; i <= steps; i++) rect(c, color, x + ((ex - x) * i) / steps, y + ((ey - y) * i) / steps, size, size);
 }
 
-const armor: Record<string, string> = {
-	o: '#080c23',
-	s: '#343b67',
-	b: '#53618d',
-	g: '#96a8d8',
-	h: '#c2e7ff',
-	w: '#f5ffff',
-	r: '#8b2275',
-	c: '#ff5686',
-	v: '#29364a',
-	t: '#52ddd8',
-	a: '#b7ffed'
-};
-function sprite(c: Ink, palette: Record<string, string>, rows: string[], x: number, y: number) {
+export function sprite(c: Ink, palette: Record<string, string>, rows: string[], x: number, y: number) {
 	rows.forEach((row, i) => {
 		for (let col = 0; col < row.length;) {
 			const key = row[col];
@@ -59,88 +45,6 @@ function sprite(c: Ink, palette: Record<string, string>, rows: string[], x: numb
 			col = end;
 		}
 	});
-}
-const helm = [
-	'..cccrrr.......',
-	'.r...rccco.....',
-	'.....ohhgggo...',
-	'...oohwwhhgbo..',
-	'...oghggghhhgo.',
-	'..ohgboooooooo.',
-	'..ogbvvaaaatto.',
-	'..obgboovvvvo..',
-	'...osgghhhggo..',
-	'....osgbgbgbo..',
-	'.....osbbbbo...'
-];
-const torso = [
-	'....orrro.....',
-	'..obgghgghho..',
-	'.oghwhgghggbo.',
-	'ohggbgwghggsbo',
-	'obbgssghgggbbo',
-	'.osrsohgbggso.',
-	'..rrobghbbso..',
-	'..rsoobbbbo...',
-	'..osggwhhgo...',
-	'...obbssbbo...'
-];
-export function knightArt(c: Ink, k: Knight, time: number, invincible: boolean, reduced: boolean) {
-	c.save();
-	c.translate(Math.round(k.x + k.w / 2), Math.round(k.y + k.h));
-	c.scale(k.face, 1);
-	const running = k.ground && Math.abs(k.vx) > 12,
-		air = !k.ground;
-	const stride = running ? Math.sin(time * 18) : 0;
-	const lift = running ? Math.round(Math.abs(stride)) : 0;
-	const drift = k.dash > 0 ? 13 : running || air ? 7 : 2;
-	const flick = reduced ? 0 : Math.round(Math.sin(time * 6) * 1.4);
-	poly(c, '#431552', [-4, -18, -8, -17, -12 - drift, -6 + flick, -15 - drift, -1, -9, -3, -8, -1, -2, -5]);
-	poly(c, '#b02b77', [-4, -18, -8, -16, -11 - drift, -5 + flick, -8 - drift, -6, -9, -3, -3, -6]);
-	line(c, '#fe6c95', -6, -16, -10 - drift, -5 + flick);
-	for (const side of [-1, 1]) {
-		const foot = air ? (side > 0 ? 5 : -5) : Math.round(side * stride * 4);
-		const up = air && side < 0 ? 3 : 0;
-		rect(c, '#383243', side * 2 - 2, -8, 4, 5);
-		rect(c, '#889ecc', foot - 2, -7 - up, 4, 4);
-		rect(c, '#c7ecff', foot, -7 - up, 2, 2);
-		rect(c, '#484989', foot - 2, -3 - up, 4, 3);
-		rect(c, '#aec8ff', foot - 2, -2 - up, 6, 2);
-	}
-	sprite(c, armor, torso, -7, -17 - lift);
-	sprite(c, armor, helm, -7, -25 - lift);
-	const attacking = k.attack;
-	let tx = 19,
-		ty = -27;
-	if (attacking?.kind === 'up') {
-		tx = 3;
-		ty = -40;
-	} else if (attacking?.kind === 'plunge') {
-		tx = 4;
-		ty = 11;
-	} else if (attacking) {
-		const swing = Math.min(1, attacking.t / 0.18);
-		const angle = (-1.28 + swing * 2.24) * (attacking.combo === 1 ? -1 : 1);
-		tx = 7 + Math.cos(angle) * 24;
-		ty = -12 + Math.sin(angle) * 24;
-		if (attacking.t > 0.03 && attacking.t < 0.15) poly(c, '#45a9bb', [7, -12, tx - 3, ty - 5, tx, ty, tx - 3, ty + 4]);
-	}
-	if (!k.laden) {
-		const sx = 6,
-			sy = -10 - lift;
-		line(c, '#24526c', sx, sy, tx, ty, 3);
-		line(c, '#61e9e2', sx + 1, sy, tx + 1, ty, 2);
-		line(c, '#d9fff2', sx + 1, sy, tx + 1, ty);
-		rect(c, '#563946', sx - 2, sy - 1, 6, 3);
-		rect(c, '#ffd582', sx - 1, sy - 2, 5, 2);
-		sprite(c, armor, ['oggho', 'ohwgo', 'obgbo', 'ovtto'], -1, -14 - lift);
-		if (k.charge > 0.2) rect(c, '#bdfff2', 4, -12, 3, 3);
-	}
-	if (invincible) {
-		rect(c, '#ffe8a1', -8, -15, 1, 6);
-		rect(c, '#ffe8a1', 7, -21, 1, 4);
-	}
-	c.restore();
 }
 
 const shapes: Record<EnemyKind, string[]> = {
@@ -235,17 +139,71 @@ export function foeArt(
 	c.scale(f.face, 1);
 	const scale = f.kind === 'golem' ? 2.5 : 2;
 	c.scale(scale * magnify, scale * magnify);
-	const sway = Math.abs(f.vx) > 3 && Math.sin(time * 13 + f.id) > 0.55 ? 1 : 0;
-	sprite(
-		c,
-		{ g: f.flash > 0 ? '#ffe9cc' : g, h, b: '#4e4454', s: '#343048', w, r: '#b95065', x: '#b9aa96' },
-		rows,
-		-Math.ceil(rows[0].length / 2),
-		-rows.length - sway
-	);
-	if (f.phase === 'tell') {
-		rect(c, '#ffca72', -1, -rows.length - 5, 2, 3);
-		rect(c, '#fff1ad', -1, -rows.length - 1, 2, 1);
+	const tell = f.phase === 'tell', strike = f.phase === 'strike', stunned = f.phase === 'stagger';
+	const beat = Math.sin(time * 13 + f.id);
+	const stride = Math.abs(f.vx) > 3 && beat > .55 ? 1 : 0;
+	const top = -rows.length;
+	const crouch = tell || stunned || f.phase === 'rest';
+	const shift = stunned ? -2 : tell ? -1 : strike ? 1 : 0;
+	const lit = tell ? '#ffb65c' : h;
+	const winged = f.kind === 'gargoyle' || f.kind === 'moth' || f.kind === 'bomber';
+	const guard = f.kind === 'duelist' || f.kind === 'sentry' || f.kind === 'bulwark';
+	const beast = f.kind === 'stalker' || f.kind === 'crawler' || f.kind === 'slag' || f.kind === 'burrower';
+	c.save();
+	c.translate(shift, crouch ? 1 : -stride);
+	if (winged) {
+		const tip = tell ? -12 : strike ? -4 : -7 + Math.round(beat * 3);
+		for (const d of [-1, 1]) {
+			poly(c, g, [d, -4, d * 8, tip, d * 6, tip + 4, d * 5, tip + 3, d * 3, -2]);
+			line(c, lit, d * 2, -5, d * 7, tip);
+			rect(c, w, d * 5, tip + 2, 1, 1);
+		}
+	} else if (guard) {
+		const tail = strike ? -6 : top + Math.round(beat);
+		poly(c, '#962a51', [0, top, -7, tail, -4, tail + 2, -6, tail + 3, 0, top + 2]);
+		line(c, '#ff765b', -6, tail, -1, top);
+	} else if (beast) {
+		for (const side of [-1, 1]) {
+			const claw = side * (strike ? 7 : 5);
+			line(c, g, side * 2, -4, claw, tell ? -5 : -2, 2);
+			line(c, lit, claw, tell ? -5 : -2, claw + 1, tell ? -3 : -1);
+		}
+	} else if (f.kind === 'phantom' || f.kind === 'wisp' || f.kind === 'cinder') {
+		for (let j = 0; j < 3; j++) {
+			const tail = -4 - j * 2 + Math.round(beat);
+			line(c, g, 0, -5 + j, strike ? -9 : -5, tail);
+			rect(c, lit, strike ? -11 : -7, tail, 1, 1);
+		}
+	}
+	// Compress the lower body during anticipation while keeping the feet planted.
+	const body = crouch ? rows.slice(0, -2).concat(rows[rows.length - 1]) : rows;
+	sprite(c, { g: f.flash > 0 ? '#ffe9cc' : g, h: lit, b: '#4e4454', s: '#343048',
+		w: tell ? '#fff5ba' : w, r: '#b95065', x: '#b9aa96' }, body, -Math.ceil(rows[0].length / 2), top);
+	if (guard && f.kind !== 'bulwark') {
+		const tipX = tell ? -2 : strike ? 9 : 5, tipY = tell ? -12 : strike ? -4 : -9;
+		line(c, '#322643', 2, -4, tipX, tipY, 2);
+		line(c, strike ? '#fff1ad' : lit, 3, -4, tipX, tipY);
+		rect(c, '#ffc373', 2, -5, 2, 2);
+	} else if (f.kind === 'golem' || f.kind === 'bulwark') {
+		const lift = tell ? -10 : strike ? -4 : -6;
+		const x = strike ? 4 : 2;
+		rect(c, '#29203e', x, lift, 4, 5);
+		rect(c, g, x, lift, 3, 4);
+		rect(c, lit, x, lift, 3, 1);
+		rect(c, w, x + 1, lift + 2, 2, 1);
+	} else if (!winged && !beast && (tell || strike)) {
+		const x = strike ? 5 : 3;
+		rect(c, '#ff755a', x - 1, -6, 3, 3);
+		rect(c, '#fff1ad', x, -5, 1, 1);
+	}
+	c.restore();
+	if (tell && magnify === 1) {
+		rect(c, '#381c39', -2, top - 6, 3, 6);
+		rect(c, '#ffca72', -1, top - 5, 1, 3);
+		rect(c, '#fff1ad', -1, top - 1, 1, 1);
+	} else if (stunned) {
+		line(c, '#ffca72', -4, top - 2, 1, top - 2);
+		rect(c, '#fff1ad', -3, top - 3, 1, 3);
 	}
 	c.restore();
 }
@@ -353,6 +311,15 @@ const regalia: Record<Exclude<BossId, 'king'>, [EnemyKind, string]> = {
 };
 
 export function bossArt(c: Ink, b: Boss, time: number) {
+	if (b.furious) {
+		const cx = Math.round(b.x + b.w / 2), cy = Math.round(b.y + b.h / 2);
+		for (let n = 0; n < 6; n++) {
+			const angle = time * 1.8 + n * Math.PI / 3;
+			const x = cx + Math.cos(angle) * (b.w / 2 + 12), y = cy + Math.sin(angle) * (b.h / 2 + 8);
+			rect(c, '#e44262', x - 1, y - 1, 3, 3);
+			rect(c, '#fff1ab', x, y, 1, 1);
+		}
+	}
 	if (b.id === 'king') return kingArt(c, b, time);
 	const [kind, color] = regalia[b.id];
 	const x = Math.round(b.x + b.w / 2);
@@ -360,16 +327,50 @@ export function bossArt(c: Ink, b: Boss, time: number) {
 	const crest = b.furious ? '#ff5b72' : color;
 	const scale = b.h / (shapes[kind].length * (kind === 'golem' ? 2.5 : 2));
 	for (const d of [-1, 1]) {
-		const wing = x + d * (b.w / 2 + (b.phase === 'tell' ? 10 : 5));
+		const spread = b.phase === 'tell' ? 10 : b.phase === 'recover' ? 1 : 5;
+		const wing = x + d * (b.w / 2 + spread);
+		const flutter = Math.round(Math.sin(time * 5) * 2);
+		if (kind === 'caster' || kind === 'phantom' || kind === 'prism' || kind === 'acolyte') {
+			const tip = y - 6 + flutter;
+			poly(c, '#392a59', [x, y + 9, wing, tip, wing + d * 4, y + 11, x, y + b.h]);
+			line(c, crest, x, y + 6, wing, tip, 2);
+			line(c, crest, wing, tip, wing + d * 4, y + 11);
+			rect(c, '#fff4ba', wing - 1, tip - 1, 3, 3);
+			continue;
+		}
+		if (kind === 'golem' || kind === 'slag') {
+			rect(c, '#34223b', wing - 5, y + 3, 11, 18);
+			for (let j = 0; j < 3; j++) {
+				rect(c, '#895349', wing - 4, y + 4 + j * 5, 9, 4);
+				rect(c, crest, wing - 4, y + 4 + j * 5, 9, 1);
+			}
+			continue;
+		}
+		if (kind === 'spitter' || kind === 'stalker') {
+			for (const k of [0, 1, 2]) {
+				const tip = wing + d * (5 - k * 2);
+				poly(c, crest, [x, y + 12, tip, y - 7 + k * 10 + flutter, x + d * 7, y + 22]);
+			}
+			continue;
+		}
 		poly(c, '#321f4f', [x, y + 6, wing, y - 3, wing - d * 6, y + b.h - 4, x, y + b.h]);
 		line(c, crest, x, y + 7, wing, y - 3, 2);
 		line(c, crest, wing, y - 3, wing - d * 4, y + 8);
 	}
 	foeArt(c, { ...b, kind, vx: 0, id: 0, phase: b.phase === 'recover' ? 'rest' : b.phase }, time, scale);
+	// A fixed-size crown replaces the enlarged minion warning on bosses.
+	const raised = b.phase === 'tell';
+	const crownY = y - (raised ? 4 : 0);
+	rect(c, '#20172e', x - 10, crownY - 2, 20, 5);
+	rect(c, crest, x - 9, crownY - 1, 18, 2);
+	if (raised) {
+		rect(c, '#fff6b6', x - 1, crownY - 16, 2, 5);
+		rect(c, '#ff9863', x - 1, crownY - 10, 2, 2);
+	}
 	for (let i = -1; i <= 1; i++) {
 		const n = x + i * 6;
-		const top = y - (i === 0 ? 9 : 6);
-		poly(c, crest, [n - 3, y + 1, n, top, n + 3, y + 1]);
+		const top = crownY - (i === 0 ? 7 : 5);
+		poly(c, crest, [n - 3, crownY, n, top, n + 3, crownY]);
 		rect(c, '#fffbcc', n, top, 1, 3);
 	}
 }

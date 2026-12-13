@@ -1,6 +1,6 @@
 /** How each kind of foe moves, warns and strikes. A tactic is a small table row, not a branch. */
 import type { Point } from './atlas.ts';
-import { blocks, GRAVITY, moveX, moveY, overlaps, STEP, TILE, type Rect } from './physics.ts';
+import { blocks, GRAVITY, moveX, moveY, overlaps, STEP, T, TILE, tileAt, type Rect } from './physics.ts';
 import {
 	aim,
 	BESTIARY,
@@ -36,6 +36,29 @@ function hover(w: World, f: Foe) {
 	const a = w.time * 1.95 + f.id;
 	f.vx = (f.home.x + Math.sin(a) * (f.vertical ? 4 : 22) - f.x) * 3;
 	f.vy = (f.home.y + Math.cos(a) * (f.vertical ? 27 : 9) - f.y) * 3;
+}
+
+function pitAhead(w: World, f: Foe) {
+	const feet = f.y + f.h;
+	if (feet % TILE !== 0) return false;
+	const x = Math.floor((middle(f).x + f.vx * STEP) / TILE);
+	for (let y = feet / TILE; y < w.terrain.h; y++) {
+		const tile = tileAt(w.terrain, x, y);
+		if (tile === T.SPIKE || tile === T.LAVA) return true;
+		if (tile === T.ONEWAY || blocks(w.terrain, x, y)) return false;
+	}
+	return true;
+}
+
+function clearLane(w: World, from: Point, to: Point) {
+	const dx = to.x - from.x, dy = to.y - from.y;
+	const steps = Math.ceil(Math.max(Math.abs(dx), Math.abs(dy)) / (TILE / 4));
+	for (let i = 1; i < steps; i++) {
+		const x = Math.floor((from.x + dx * i / steps) / TILE);
+		const y = Math.floor((from.y + dy * i / steps) / TILE);
+		if (blocks(w.terrain, x, y)) return false;
+	}
+	return true;
 }
 
 function march(w: World, f: Foe, prey: Point) {
@@ -209,7 +232,7 @@ export function harmFoe(w: World, f: Foe, damage: number, from: Point, pierces =
 	f.hp -= damage;
 	f.flash = 0.15;
 	burst(w, middle(f), f.hp <= 0 ? 'gold' : 'teal', f.hp <= 0 ? 14 : 5);
-	cue(w, 'hit');
+	cue(w, f.hp <= 0 ? 'finish' : 'hit');
 	if (f.hp > 0) return true;
 	w.tally.kills++;
 	if (w.charms.includes('siphon') && w.tally.kills % 5 === 0 && w.hp < w.knight.gear.hearts) {
@@ -228,6 +251,16 @@ export function harmFoe(w: World, f: Foe, damage: number, from: Point, pierces =
 	return true;
 }
 
+export function interruptWindup(w: World, f: Foe, from: Point) {
+	if (f.hp <= 0 || f.phase !== 'tell') return;
+	const tactic = BESTIARY[f.kind].tactic;
+	if (tactic !== 'march' && tactic !== 'fence' && tactic !== 'pounce') return;
+	f.phase = 'stagger';
+	f.clock = 0.32;
+	f.vx = (middle(f).x < from.x ? -1 : 1) * 112;
+	burst(w, middle(f), 'gold', 5, 'ring');
+}
+
 /** What a foe goes after: the knight, or whatever the knight protects when that is closer. */
 function preyOf(w: World, f: Foe, hero: Point, ward: Rect | null): Point {
 	if (!ward) return hero;
@@ -236,6 +269,16 @@ function preyOf(w: World, f: Foe, hero: Point, ward: Rect | null): Point {
 	const away = Math.abs(hero.x - c.x) + Math.abs(hero.y - c.y);
 	if (w.task.kind === 'guard') return away < 56 ? hero : target;
 	return away < Math.abs(target.x - c.x) + Math.abs(target.y - c.y) ? hero : target;
+}
+
+// Give a committed attacker the lane. Ground allies hold back while divers cross overhead.
+function covering(w: World, f: Foe, prey: Point) {
+	return w.foes.some(other => {
+		if (other === f || other.hp <= 0 || (other.phase !== 'tell' && other.phase !== 'strike')) return false;
+		if (Math.abs(other.target.x - prey.x) > 44 || Math.abs(other.target.y - prey.y) > 30) return false;
+		const role = BESTIARY[other.kind].tactic;
+		return role === 'march' || role === 'pounce' || role === 'shield' || role === 'fence' || role === 'dive';
+	});
 }
 
 export function stepFoes(w: World) {
@@ -259,23 +302,54 @@ export function stepFoes(w: World) {
 			const c = middle(f);
 			const dx = prey.x - c.x;
 			f.face = dx >= 0 ? 1 : -1;
-			tactic.roam?.(w, f, prey);
+			if (f.flank && f.clock > 0) drift(w, f, f.flank, 38);
+			else {
+				f.flank = undefined;
+				tactic.roam?.(w, f, prey);
+			}
 			if (f.clock <= 0 && Math.abs(dx) < design.range && Math.abs(prey.y - c.y) < tactic.sight) {
-				f.phase = 'tell';
-				f.clock = tactic.tell;
-				f.target = prey;
-				f.vx = 0;
-				if (air) f.vy = 0;
+				const direct = design.tactic === 'shoot' || design.tactic === 'orbit' || design.tactic === 'snipe';
+				const visible = !direct || clearLane(w, c, prey) ||
+					clearLane(w, { x: c.x, y: f.y + 1 }, { x: prey.x, y: (prey === hero ? w.knight.y : ward!.y) + 1 });
+				// Sentries initiate. Specialists wait for a clear lane outside timed defence waves.
+				const melee = design.tactic === 'fence' || design.tactic === 'shield' ||
+					design.tactic === 'pounce' || design.tactic === 'crush' || design.tactic === 'dive';
+				if (melee && Math.abs(dx) < 32 && !roaming && covering(w, f, prey)) {
+					if (air) {
+						f.flank = { x: prey.x + f.face * 38, y: prey.y };
+						f.vx = f.face * design.speed;
+						f.vy = -design.speed;
+					} else f.vx = 0;
+					f.clock = air ? .55 : .18 + (f.id % 3) * .05;
+				} else if (!visible) {
+					f.clock = 0.1;
+				} else {
+					f.phase = 'tell';
+					f.clock = tactic.tell;
+					f.target = prey;
+					f.vx = 0;
+					if (air) f.vy = 0;
+				}
 			}
 		} else {
-			if (f.phase === 'tell' && design.tactic === 'snipe' && f.clock > 0.38) f.target = prey;
+			if (f.phase === 'tell') {
+				const lock = design.tactic === 'snipe' ? 0.38 : 0.32;
+				if ((design.tactic === 'snipe' || design.tactic === 'shoot') && f.clock > lock && clearLane(w, middle(f), prey)) {
+					f.target = prey;
+					f.face = prey.x < middle(f).x ? -1 : 1;
+				}
+			}
+			if (f.phase === 'stagger') f.vx = f.clock <= 0 ? 0 : f.vx * 0.85;
 			if (f.phase === 'strike') tactic.during?.(w, f);
 			if (f.clock <= 0) advance(w, f, tactic, air);
 		}
 		if (!air) f.vy = Math.min(280, f.vy + GRAVITY * STEP);
+		if (f.phase === 'strike' && design.tactic === 'fence' && f.vx && pitAhead(w, f)) {
+			advance(w, f, tactic, air);
+		}
 		if (moveX(w.terrain, f, f.vx * STEP)) f.vx = 0;
 		if (moveY(w.terrain, f, f.vy * STEP)) f.vy = 0;
-		if (!buried(f)) {
+		if (!buried(f) && f.phase !== 'stagger') {
 			if (overlaps(w.knight, f)) hurt(w);
 			if (ward && overlaps(ward, f)) harmCharge(w);
 		}

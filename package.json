@@ -17,6 +17,7 @@
 		"prepare": "svelte-kit sync || echo ''",
 		"check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
 		"check:watch": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json --watch",
+		"knight": "node scripts/knight.ts",
 		"test:contact": "node --test tests/contact.test.js"
 	},
 	"devDependencies": {

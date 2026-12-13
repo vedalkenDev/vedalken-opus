@@ -1,0 +1,135 @@
+import { ATTACK_GAP, dashRemaining, NO_INPUT, STEP, type Action, type Input, type Knight } from './physics.ts';
+
+export type Direction = 'left' | 'right' | 'up' | 'down';
+export type Control = Direction | Action;
+
+export const keys: Record<string, Control> = {
+	ArrowLeft: 'left', KeyA: 'left',
+	ArrowRight: 'right', KeyD: 'right',
+	ArrowDown: 'down', KeyS: 'down',
+	ArrowUp: 'up', KeyW: 'up',
+	Space: 'jump', KeyZ: 'jump',
+	KeyJ: 'attack', KeyX: 'attack',
+	KeyK: 'fire', KeyC: 'fire',
+	ShiftLeft: 'dash', ShiftRight: 'dash', KeyL: 'dash'
+};
+
+export function direction(x: number, y: number) {
+	const threshold = Math.max(.18, Math.max(Math.abs(x), Math.abs(y)) * .45);
+	return {
+		x: Math.abs(x) < threshold ? undefined : x < 0 ? 'left' : 'right',
+		y: Math.abs(y) < threshold ? undefined : y < 0 ? 'up' : 'down'
+	} as const;
+}
+
+export function controls() {
+	const held = new Map<string, Control>();
+	// Keep even a tap that begins and ends between two simulation ticks.
+	const taps = new Map<string, Control>();
+
+	function set(source: string, control?: Control) {
+		if (held.get(source) === control) return;
+		held.delete(source);
+		if (control) {
+			held.set(source, control);
+			taps.set(source, control);
+		}
+	}
+
+	let queuedAim: Pick<Input, 'x' | 'y'> | null = null;
+	let dash = 0;
+	let queuedFire: Input['x'] | null = null;
+	let queuedJump = false;
+	let queuedTurn: Input['x'] = 0;
+
+	function sample(k: Knight): Input {
+		const pressed = new Set<Action>();
+		const input: Input = { ...NO_INPUT, pressed };
+		function apply(control: Control, tap: boolean) {
+			switch (control) {
+				case 'left':
+				case 'right':
+					input.x = control === 'left' ? -1 : 1;
+					if (tap) queuedTurn = input.x;
+					break;
+				case 'up': input.y = -1; break;
+				case 'down': input.y = 1; break;
+				default:
+					input[control] = true;
+					if (tap) pressed.add(control);
+			}
+		}
+		for (const control of taps.values()) apply(control, true);
+		// Map insertion order lets the newest direction win until that finger or key lifts.
+		for (const control of held.values()) apply(control, false);
+		taps.clear();
+
+		// Keep a single follow-up through hit stop, recovery, or the end of a dash.
+		if (pressed.has('attack')) queuedAim = { x: input.x, y: input.y };
+		if (pressed.has('dash')) dash = 6;
+		if (pressed.has('fire')) queuedFire = input.x;
+		if (k.laden) {
+			queuedAim = null;
+			queuedFire = null;
+		}
+		input.dash = dash > 0 && k.dashCool <= STEP && (k.ground || k.coyote > 0 || k.airDashes > 0);
+		if (input.dash) dash = 0;
+		else if (dash) dash--;
+
+		// Movement runs before attacks. A jump needs the first free movement tick.
+		const dashing = input.dash || k.dash > 0;
+		if (!dashing) {
+			input.turn = queuedTurn !== 0 && queuedTurn === input.x;
+			queuedTurn = 0;
+		}
+		if (dashing && pressed.has('jump')) queuedJump = true;
+		const busy = input.dash || dashRemaining(k.dash, STEP) > 0 || (dashing && queuedJump);
+		const ready = !k.attack || k.attack.t + STEP >= ATTACK_GAP;
+		input.attack = !busy && ready && !k.laden && (input.attack || queuedAim !== null);
+		input.fire = !busy && !k.laden && (input.fire || queuedFire !== null);
+		input.jump = !dashing && (input.jump || queuedJump);
+		if (input.jump) queuedJump = false;
+		if (input.fire) {
+			input.attackFacing = input.x || queuedFire || k.face;
+			queuedFire = null;
+		}
+		if (input.attack) {
+			input.attackFacing = input.x || queuedAim?.x || k.face;
+			input.y = queuedAim?.y ?? input.y;
+			queuedAim = null;
+		}
+		return input;
+	}
+
+	function clear(k?: Knight) {
+		held.clear();
+		taps.clear();
+		queuedAim = null;
+		queuedJump = false;
+		queuedTurn = 0;
+		queuedFire = null;
+		dash = 0;
+		if (!k) return;
+		k.prev = NO_INPUT;
+		k.buffer = k.charge = 0;
+		k.queued = false;
+	}
+
+	function cancel(source: string) {
+		taps.delete(source);
+		held.delete(source);
+	}
+
+	function gamepad(device?: Pick<Gamepad, 'axes' | 'buttons'>) {
+		const pressed = (index: number) => device?.buttons[index]?.pressed;
+		const aim = direction(device?.axes[0] ?? 0, device?.axes[1] ?? 0);
+		set('padX', pressed(14) ? 'left' : pressed(15) ? 'right' : aim.x);
+		set('padY', pressed(12) ? 'up' : pressed(13) ? 'down' : aim.y);
+		set('padA', pressed(0) ? 'jump' : undefined);
+		set('padXButton', pressed(2) ? 'attack' : undefined);
+		set('padYButton', pressed(3) ? 'fire' : undefined);
+		set('padB', pressed(1) || pressed(5) ? 'dash' : undefined);
+	}
+
+	return { held, set, cancel, sample, clear, gamepad };
+}

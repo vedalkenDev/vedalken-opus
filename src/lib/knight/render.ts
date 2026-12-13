@@ -1,9 +1,11 @@
-import { foeArt, bossArt, knightArt, line, poly, rect, type Ink } from './art.ts';
+import { knightArt, type Motion } from './hero.ts';
+import { foeArt, bossArt, line, poly, rect, type Ink } from './art.ts';
 import { beamHeat, type Theme, type Point } from './atlas.ts';
+import { mineOrigin, wallOrigin } from './bosses.ts';
 import { buried, sightline } from './foes.ts';
 import { EYE_HALF, EYE_REACH, gaze, goalMet, lead, ringOrder } from './tasks.ts';
 import { ventHeat } from './sim.ts';
-import { blocks, T, TILE } from './physics.ts';
+import { blocks, STEP, T, TILE } from './physics.ts';
 import { middle, type Tint, type World } from './world.ts';
 
 type Palette = {
@@ -131,19 +133,69 @@ function tileSet(theme: Theme) {
 	return sheet;
 }
 
+// Paint a repeating layer once. Only its offset changes as the camera moves.
+function lanterns(p: Palette) {
+	const sheet = document.createElement('canvas');
+	sheet.width = 208;
+	sheet.height = 144;
+	const c = sheet.getContext('2d')!;
+	const glow = c.createRadialGradient(104, 66, 2, 104, 66, 51);
+	glow.addColorStop(0, p.edge + 'b0');
+	glow.addColorStop(.35, p.haze + '58');
+	glow.addColorStop(1, p.haze + '00');
+	c.fillStyle = glow;
+	c.fillRect(52, 14, 104, 104);
+	for (const d of [-1, 1]) {
+		const x = 104 + d * 104;
+		line(c, p.night + '96', x, 1, 104, 38, 2);
+		line(c, p.mid + 'bb', x, 4, 104, 39);
+	}
+	rect(c, p.night, 103, 38, 2, 24);
+	rect(c, p.mid, 100, 60, 8, 12);
+	rect(c, p.edge, 102, 62, 4, 8);
+	rect(c, '#fff4c9', 103, 63, 2, 5);
+	rect(c, p.night, 99, 60, 10, 2);
+	rect(c, p.night, 102, 72, 4, 2);
+	return sheet;
+}
+
 export function createScene(canvas: HTMLCanvasElement, w: World) {
 	const c = canvas.getContext('2d', { alpha: false })!;
 	const theme = w.level.theme,
 		p = palettes[theme],
-		tiles = tileSet(theme);
+		tiles = tileSet(theme),
+		lamps = lanterns(p);
 	const back = new Image();
 	back.src = '/arcade/' + theme + '.webp';
 	const camera = { x: NaN, y: NaN };
+	const motion: Motion = { stride: 0, landing: 0, recoil: 0, shot: 0 };
+	const echoes: { x: number; y: number; face: 1 | -1; life: number }[] = [];
+	let kick = 0;
+	const impacts: { x: number; y: number; life: number; face: number; heavy: boolean }[] = [];
 	const particles: { x: number; y: number; dx: number; dy: number; life: number; color: string }[] = [];
 	const colors: Record<Tint, string> = {
 		teal: '#57ffe5', gold: '#ffcd73', ember: '#ff7c68', violet: '#ce91ff', ice: '#b8e7ff', stone: p.edge, green: '#9fff8a'
 	};
-	function effects() {
+	function effects(reduced: boolean) {
+		const k = w.knight;
+		if (k.ground) motion.stride += Math.abs(k.vx) * STEP;
+		motion.shot = k.fired ? 6 : Math.max(0, motion.shot - 1);
+		if (reduced) {
+			motion.landing = motion.recoil = kick = impacts.length = echoes.length = particles.length = 0;
+			return;
+		}
+		motion.landing = k.landed ? 5 : Math.max(0, motion.landing - 1);
+		motion.recoil = Math.max(0, motion.recoil - 1);
+		kick = Math.max(0, kick - 1);
+		for (const event of w.events) {
+			if (event.cue === 'hit' || event.cue === 'clang') kick = k.attack?.combo === 2 ? 5 : 2;
+			if (event.cue === 'finish') kick = 5;
+			if (event.cue === 'hurt') { kick = 5; motion.recoil = 6; }
+		}
+		for (let i = echoes.length - 1; i >= 0; i--) if (--echoes[i].life === 0) echoes.splice(i, 1);
+		if (k.dash > 0 && (!echoes.length || echoes[echoes.length - 1].life <= 4)) {
+			echoes.push({ x: k.x, y: k.y, face: k.face, life: 6 });
+		}
 		for (let i = particles.length - 1; i >= 0; i--) {
 			const f = particles[i];
 			f.x += f.dx;
@@ -151,12 +203,21 @@ export function createScene(canvas: HTMLCanvasElement, w: World) {
 			f.dy += 0.045;
 			if (--f.life <= 0) particles.splice(i, 1);
 		}
-		for (const fx of w.fx)
+		for (let i = impacts.length - 1; i >= 0; i--)
+			if (--impacts[i].life <= 0) impacts.splice(i, 1);
+		const hit = w.events.some(e => e.cue === 'hit' || e.cue === 'finish' || e.cue === 'clang');
+		for (const fx of w.fx) {
+			if (hit && fx.style === 'spark' && impacts.length < 6)
+				impacts.push({ x: fx.x, y: fx.y, life: 5, face: k.face, heavy: fx.tint === 'gold' || k.attack?.combo === 2 });
 			for (let i = 0; i < fx.n && particles.length < 180; i++) {
+				const spark = fx.style === 'spark';
 				const angle = i * Math.PI * 2 / fx.n;
-				const speed = fx.style === 'ring' ? 1.6 : 0.4 + i % 5 * 0.35;
-				particles.push({ x: fx.x, y: fx.y, dx: Math.cos(angle) * speed, dy: Math.sin(angle) * speed - 0.4, life: 14 + i % 9, color: colors[fx.tint] });
+				const speed = fx.style === 'ring' ? 1.6 : spark ? 1.5 + i % 4 : 0.4 + i % 5 * 0.35;
+				const dx = Math.cos(angle) * speed + (spark ? k.face : 0);
+				const dy = fx.style === 'dust' ? -0.4 : Math.sin(angle) * speed - 0.4;
+				particles.push({ x: fx.x, y: fx.y, dx, dy, life: spark ? 7 + i % 5 : 14 + i % 9, color: colors[fx.tint] });
 			}
+		}
 	}
 	function draw(reduced: boolean) {
 		const bounds = canvas.getBoundingClientRect();
@@ -195,10 +256,21 @@ export function createScene(canvas: HTMLCanvasElement, w: World) {
 			c.drawImage(back, -shift, 0, skyWidth, height);
 			rect(c, '#090d2d40', 0, 0, width, height);
 		}
+		const offset = Math.round(x * .52) % lamps.width;
+		for (let left = -offset; left < width; left += lamps.width)
+			c.drawImage(lamps, left, -Math.min(42, Math.round(y * .12)));
+		// Sparse foreground motes move independently of the distant plate and lanterns.
+		for (let i = 0; i < 15; i++) {
+			const rising = theme === 'foundry' || theme === 'catacombs';
+			const px = ((i * 113 - x * .76 + Math.sin(t + i) * 6) % width + width) % width;
+			const py = ((i * 61 - y * .42 + t * (rising ? -13 : 6)) % height + height) % height;
+			rect(c, theme === 'foundry' ? '#ff995f' : p.edge + 'a0', px, py, theme === 'gardens' ? 3 : 1, rising ? 2 : 1);
+		}
 		const visible = (px: number, py: number) =>
 			px > x - 40 && px < x + width + 40 && py > y - 55 && py < y + height + 40;
 		c.save();
-		c.translate(-x, -y);
+		const jolt = reduced ? 0 : Math.ceil(kick / 2) * (kick % 2 ? 1 : -1);
+		c.translate(-x + jolt, -y + Math.trunc(jolt / 2));
 		for (let ty = Math.max(0, Math.floor(y / TILE)); ty < Math.min(w.level.h, (y + height) / TILE + 1); ty++) {
 			for (let tx = Math.max(0, Math.floor(x / TILE)); tx < Math.min(w.level.w, (x + width) / TILE + 1); tx++) {
 				const i = ty * w.level.w + tx,
@@ -378,6 +450,24 @@ export function createScene(canvas: HTMLCanvasElement, w: World) {
 				line(c, '#a0ede6', sx + 2, b.y + 7, sx + 2, b.y + 20);
 			}
 			if (b.phase === 'tell') {
+				if (b.pattern === 'mines' || b.pattern === 'wall') {
+					const mines = b.pattern === 'mines';
+					for (let i = 0; i < (mines ? 4 : 8); i++) {
+						const mark = mines ? mineOrigin(b, i) : wallOrigin(b, middle(k).x, i);
+						if (mark) {
+							diamond(c, mark.x, mark.y, 3, '#ffbc61');
+							diamond(c, mark.x, mark.y, 2, p.night);
+						}
+					}
+				}
+				if (b.pattern === 'halo') {
+					const center = middle(b);
+					for (let i = 0; i < 8; i++) {
+						const a = .2 + i * Math.PI / 4;
+						line(c, '#ffca80', center.x + 21 * Math.cos(a), center.y + 21 * Math.sin(a),
+							center.x + 27 * Math.cos(a), center.y + 27 * Math.sin(a));
+					}
+				}
 				if (b.targets.length)
 					for (const target of b.targets) {
 						for (let dy = b.y - 65; dy < b.y + b.h; dy += 6) rect(c, '#e7a07f', target, dy, 1, 3);
@@ -398,8 +488,29 @@ export function createScene(canvas: HTMLCanvasElement, w: World) {
 			rect(c, ink, b.x - 1, b.y, b.w + 2, b.h);
 			rect(c, '#fff3c0', b.x, b.y + 1, b.w, Math.max(1, b.h - 3));
 		}
-		knightArt(c, k, t, w.immune > 0, reduced);
-		if (!reduced) for (const s of particles) rect(c, s.color, s.x, s.y, 2, 1);
+		if (k.ground) ellipse(c, '#100b2ba8', k.x + k.w / 2, k.y + k.h, 11, 2);
+		if (!reduced) {
+			c.save();
+			c.globalCompositeOperation = 'lighter';
+			for (const e of echoes) {
+				c.globalAlpha = e.life * .072;
+				knightArt(c, { ...k, ...e, dash: 1, attack: null }, t, motion, false, false);
+			}
+			c.restore();
+		}
+		knightArt(c, k, t, motion, w.immune > 0, reduced);
+		if (!reduced) for (const impact of impacts) {
+			const { x, y, face, life, heavy } = impact;
+			const r = life * (heavy ? 4 : 3);
+			const ink = heavy ? '#ffc265' : '#67faff';
+			poly(c, ink, [x - face * r, y + r, x - face * 2, y - 1, x + face * r, y - r, x + face * 2, y + 1]);
+			line(c, '#fff6db', x - face * r, y - r / 3, x + face * r, y + r / 3);
+			diamond(c, x, y, life, '#fffce4');
+		}
+		if (!reduced) for (const s of particles) {
+			line(c, s.color, s.x, s.y, s.x - s.dx * 1.6, s.y - s.dy * 1.6);
+			if (s.life > 6) rect(c, '#fffce4', s.x, s.y, 1, 1);
+		}
 		pointer(c, w, x, y, width, height);
 		c.restore();
 	}

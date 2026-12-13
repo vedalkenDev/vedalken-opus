@@ -13,6 +13,7 @@ const effects: Record<Cue, Voice> = {
 	slash: ['sawtooth', 410, 72, 0.09],
 	dash: ['triangle', 580, 100, 0.13],
 	shot: ['square', 650, 160, 0.1],
+	finish: ['sawtooth', 295, 38, 0.16],
 	hit: ['triangle', 150, 47, 0.09],
 	hurt: ['sawtooth', 122, 42, 0.19],
 	chime: ['sine', 520, 860, 0.26],
@@ -79,7 +80,18 @@ export function knightAudio() {
 	return {
 		set,
 		score,
-		play: (cue: Cue) => voice(effects[cue], 0.06),
+		play(cue: Cue) {
+			voice(effects[cue], 0.06);
+			if (cue === 'finish') {
+				voice(['sine', 128, 28, .23], .17);
+				voice(['triangle', 1260, 530, .12], .055);
+			}
+			if (cue === 'hit') {
+				voice(['sine', 176, 33, 0.14], 0.15);
+				voice(['square', 1100, 240, 0.038], 0.028);
+			}
+			if (cue === 'slash') voice(['triangle', 1020, 180, 0.055], 0.04);
+		},
 		dispose() {
 			if (context) void context.close().catch(() => {});
 			context = null;

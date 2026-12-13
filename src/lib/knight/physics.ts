@@ -81,7 +81,8 @@ const AIR_JUMP_V = 215;
 export const COYOTE = 0.1;
 export const BUFFER = 0.12;
 export const DASH_V = 270;
-export const DASH_TIME = 0.15;
+export const DASH_TIME = 10 * STEP;
+export const dashRemaining = (seconds: number, dt: number) => seconds <= dt + Number.EPSILON ? 0 : seconds - dt;
 const DASH_COOL = 0.32;
 const WALL_SLIDE = 75;
 const WALL_JUMP_X = 150;
@@ -106,13 +107,20 @@ export const SLASH_TIME = 0.26;
 const SLASH_ON = 0.035;
 const SLASH_OFF = 0.14;
 export const PLUNGE_TIME = 0.32;
-const ATTACK_GAP = 0.16;
+export const ATTACK_GAP = 0.16;
 const COMBO_WINDOW = 0.38;
 export const CHARGE_TIME = 0.6;
 const RECHARGE_DELAY = 0.45;
 const RECHARGE = 0.9;
 
+export type Action = 'jump' | 'attack' | 'dash' | 'fire';
 export type Input = {
+	/** Re-presses between ticks when there was no sampled release. */
+	pressed?: ReadonlySet<Action>;
+	/** A fresh horizontal input, consumed on the first steerable tick. */
+	turn?: boolean;
+	/** A tapped direction can aim a buffered attack without adding movement. */
+	attackFacing?: -1 | 1;
 	x: -1 | 0 | 1;
 	y: -1 | 0 | 1;
 	jump: boolean;
@@ -123,7 +131,9 @@ export type Input = {
 export const NO_INPUT: Input = { x: 0, y: 0, jump: false, attack: false, dash: false, fire: false };
 
 /** What the knight carries. Rebuilt from the save whenever a mission starts. */
+export type Mastery = { edge: number; aegis: number; flux: number };
 export type Gear = {
+	mastery?: Mastery;
 	plunge: boolean;
 	grip: boolean;
 	arc: boolean;
@@ -144,7 +154,12 @@ export type Gear = {
 };
 
 export type AttackKind = 'slash' | 'up' | 'air' | 'plunge';
-export type Attack = { kind: AttackKind; t: number; combo: 0 | 1 | 2; hits: number[] };
+export type Attack = { kind: AttackKind; t: number; combo: 0 | 1 | 2; refunded?: boolean; hits: number[] };
+const cut = { start: SLASH_ON, end: SLASH_OFF, duration: SLASH_TIME, reach: 27 };
+const finisher = { ...cut, reach: 32 };
+const plunge = { start: 0.02, end: PLUNGE_TIME, duration: PLUNGE_TIME, reach: 14 };
+export const stroke = (a: Attack) => a.kind === 'plunge' ? plunge : a.combo === 2 ? finisher : cut;
+
 export type Hazard = 'spike' | 'lava' | 'pit';
 
 export type Knight = Body & {
@@ -391,12 +406,11 @@ function releaseGhosts(t: Terrain, k: Rect): void {
 export function attackBox(k: Knight): Rect | null {
 	const a = k.attack;
 	if (!a) return null;
-	if (a.kind === 'plunge') {
-		return a.t >= 0.02 && a.t <= PLUNGE_TIME ? { x: k.x - 4, y: k.y + k.h - 6, w: k.w + 8, h: 20 } : null;
-	}
-	if (a.t < SLASH_ON || a.t > SLASH_OFF) return null;
+	const move = stroke(a);
+	if (a.t < move.start || a.t > move.end) return null;
+	if (a.kind === 'plunge') return { x: k.x - 4, y: k.y + k.h - 6, w: k.w + 8, h: 20 };
 	if (a.kind === 'up') return { x: k.x - 7, y: k.y - 22 - k.gear.reach, w: k.w + 14, h: 26 + k.gear.reach };
-	const reach = (a.combo === 2 ? 32 : 27) + k.gear.reach;
+	const reach = move.reach + k.gear.reach;
 	return { x: k.face > 0 ? k.x + k.w - 3 : k.x - reach + 3, y: k.y + 1, w: reach, h: 19 };
 }
 
@@ -442,10 +456,11 @@ function pogoTiles(t: Terrain, k: Knight): boolean {
 /** One fixed step of movement, jumping, dashing, sword timing and the blaster's cells. */
 export function stepKnight(t: Terrain, k: Knight, input: Input, dt: number): void {
 	const prev = k.prev;
-	const pJump = input.jump && !prev.jump;
-	const pAttack = input.attack && !prev.attack && !k.laden;
-	const pDash = input.dash && !prev.dash;
-	const pFire = input.fire && !prev.fire && !k.laden;
+	const pressed = (key: Action) => input[key] && (!prev[key] || input.pressed?.has(key));
+	const pJump = pressed('jump');
+	const pAttack = pressed('attack') && !k.laden;
+	const pDash = pressed('dash');
+	const pFire = pressed('fire') && !k.laden;
 	k.jumped = null;
 	k.landed = false;
 	k.dashed = false;
@@ -472,7 +487,7 @@ export function stepKnight(t: Terrain, k: Knight, input: Input, dt: number): voi
 		k.dash = DASH_TIME;
 		k.dashDir = input.x !== 0 ? input.x : k.face;
 		k.face = k.dashDir;
-		k.dashCool = DASH_COOL;
+		k.dashCool = (k.gear.mastery?.aegis ?? 0) >= 2 ? 0.25 : DASH_COOL;
 		k.vy = 0;
 		k.rising = false;
 		k.attack = null;
@@ -484,7 +499,7 @@ export function stepKnight(t: Terrain, k: Knight, input: Input, dt: number): voi
 	const drop = k.ground && input.y > 0 && pJump && (k.ride >= 0 || t.tiles[k.groundTile] === T.ONEWAY);
 	if (drop && k.ride >= 0) k.rideDrop = RIDE_DROP;
 	if (k.dash > 0) {
-		k.dash -= dt;
+		k.dash = dashRemaining(k.dash, dt);
 		k.vx = k.dashDir * DASH_V;
 		k.vy = 0;
 		if (moveX(t, k, k.vx * dt)) k.dash = 0;
@@ -495,6 +510,9 @@ export function stepKnight(t: Terrain, k: Knight, input: Input, dt: number): voi
 		if (k.wallLock > 0) target = -k.wallSide * RUN;
 		if (k.attack && k.ground && k.attack.kind === 'slash') target *= 0.55;
 		const rate = k.ground ? (target !== 0 ? ACCEL : DECEL) : target !== 0 ? AIR_ACCEL : AIR_DECEL;
+		if (input.turn && k.wallLock <= 0 && target * k.vx < 0) {
+			k.vx = k.ground ? 0 : Math.sign(k.vx) * Math.min(Math.abs(k.vx), RUN / 2);
+		}
 		k.vx = approach(k.vx, target, rate * dt);
 		if (input.x !== 0 && !k.attack && k.wallLock <= 0) k.face = input.x;
 
@@ -645,6 +663,7 @@ export function stepKnight(t: Terrain, k: Knight, input: Input, dt: number): voi
 			k.combo = combo;
 			k.comboT = COMBO_WINDOW + SLASH_TIME;
 		}
+		if (input.attackFacing && k.wallLock <= 0) k.face = input.attackFacing;
 		k.attack = { kind, t: 0, combo, hits: [] };
 		k.attackCool = combo === 2 ? 0.12 : 0.02;
 		k.struck = kind;
@@ -656,6 +675,7 @@ export function stepKnight(t: Terrain, k: Knight, input: Input, dt: number): voi
 	if (pFire && k.dash <= 0) {
 		if (k.cells >= 1) {
 			k.cells--;
+			if (!k.attack && input.attackFacing && k.wallLock <= 0) k.face = input.attackFacing;
 			k.fired = 'shot';
 			k.recharge = RECHARGE_DELAY + RECHARGE;
 		}

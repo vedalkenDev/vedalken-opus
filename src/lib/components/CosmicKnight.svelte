@@ -5,9 +5,10 @@
 	import { MISSIONS, missionsIn, GOALS, FEATS, SORTIES, keepOf } from '#lib/knight/missions.ts';
 	import { BOSSES } from '#lib/knight/bosses.ts';
 	import { PARS } from '#lib/knight/pars.ts';
-	import { NO_INPUT, STEP, type Input } from '#lib/knight/physics.ts';
+	import { controls, direction, keys as bindings, type Control, type Direction } from '#lib/knight/controls.ts';
+	import { STEP, type Action } from '#lib/knight/physics.ts';
 	import { beginning, bank, loadCampaign, storeCampaign, outfitFor, isOpen, settle, marksOf, MARKS,
-		charmSlots, forge, wear, purse, sortiesNeeded, type Campaign, type Debrief } from '#lib/knight/progress.ts';
+		paths, rankOf, thresholds, unspent, train, charmSlots, forge, wear, purse, sortiesNeeded, type Campaign, type Debrief } from '#lib/knight/progress.ts';
 	import { newWorld, type World, type Mission } from '#lib/knight/world.ts';
 	import { stepWorld } from '#lib/knight/sim.ts';
 	import { readout } from '#lib/knight/tasks.ts';
@@ -16,31 +17,13 @@
 
 	let { onback }: { onback: () => void } = $props();
 	type Panel = 'title' | 'chart' | 'forge' | 'play' | 'pause' | 'fallen' | 'clear';
-	type Control = 'left' | 'right' | 'up' | 'down' | 'jump' | 'attack' | 'dash' | 'fire';
-	const map: Record<string, Control> = {
-		ArrowLeft: 'left',
-		KeyA: 'left',
-		ArrowRight: 'right',
-		KeyD: 'right',
-		ArrowDown: 'down',
-		KeyS: 'down',
-		ArrowUp: 'up',
-		KeyW: 'up',
-		Space: 'jump',
-		KeyZ: 'jump',
-		KeyJ: 'attack',
-		KeyX: 'attack',
-		KeyK: 'fire',
-		KeyC: 'fire',
-		ShiftLeft: 'dash',
-		ShiftRight: 'dash',
-		KeyL: 'dash'
-	};
-	const pads: { id: Control; label: string; mark: string }[] = [
+	const arrows: { id: Direction; label: string; mark: string }[] = [
 		{ id: 'up', label: 'Aim up', mark: '▲' },
 		{ id: 'left', label: 'Move left', mark: '◀' },
 		{ id: 'down', label: 'Aim down', mark: '▼' },
-		{ id: 'right', label: 'Move right', mark: '▶' },
+		{ id: 'right', label: 'Move right', mark: '▶' }
+	];
+	const actions: { id: Action; label: string; mark: string }[] = [
 		{ id: 'dash', label: 'Dash', mark: '⇢' },
 		{ id: 'fire', label: 'Blaster', mark: '◎' },
 		{ id: 'attack', label: 'Sword', mark: '⚔' },
@@ -64,6 +47,7 @@
 	let scene: ReturnType<typeof createScene> | undefined;
 	let visibleTouch = $state(false), sound = $state(false), reduced = false, persistent = $state(true);
 	let tip = $state(''), bossName = $state(''), bossHp = $state(0);
+	let maxHp = $state(5), maxCells = $state(3);
 	let hp = $state(5), cells = $state(3), shards = $state(0), seconds = $state(0);
 	let task = $state.raw<ReturnType<typeof readout>>({ label: '', value: '', gauge: null });
 	let hint = $state('');
@@ -71,6 +55,8 @@
 	const keep = $derived(KEEPS[sector]);
 	const entry = $derived(save.log[mission.id]);
 	const needed = $derived(sortiesNeeded(save, sector));
+	const rank = $derived(rankOf(save));
+	const points = $derived(unspent(save));
 	const money = $derived(purse(save));
 	const slots = $derived(charmSlots(save));
 	const won = $derived(panel === 'clear' && mission.slot === SORTIES && sector === LAST_KEEP);
@@ -84,64 +70,55 @@
 		const gate = keepOf(s);
 		return isOpen(save, gate) && !save.log[gate.id] ? gate : missionsIn(s).find((m) => !save.log[m.id] && isOpen(save, m)) ?? gate;
 	}
-	const soundboard = knightAudio(),
-		held = new Map<string, Control>(),
-		queued = new Set<Control>();
-	let down = $state<Control[]>([]),
-		last = 0,
-		acc = 0,
-		raf = 0,
-		tipUntil = 0,
-		repeatBlade = 0;
+	const soundboard = knightAudio();
+	const pad = controls();
+	let down = $state<Control[]>([]);
+	let pollController = true;
+	let last = 0, acc = 0, raf = 0, tipUntil = 0, freeze = 0;
 
-	function input(): Input {
-		const pressed = new Set([...held.values(), ...queued]);
-		queued.clear();
-		const axis = (a: Control, b: Control) => (Number(pressed.has(a)) - Number(pressed.has(b))) as -1 | 0 | 1;
-		// Holding the blade button repeats deliberate strokes, including on a touch screen.
-		repeatBlade = pressed.has('attack') ? repeatBlade + 1 : 0;
-		return {
-			x: axis('right', 'left'),
-			y: axis('down', 'up'),
-			jump: pressed.has('jump'),
-			dash: pressed.has('dash'),
-			fire: pressed.has('fire'),
-			attack: pressed.has('attack') && repeatBlade % 16 !== 0
-		};
+	function steer(e: PointerEvent) {
+		const area = e.currentTarget as HTMLElement;
+		if (!area.hasPointerCapture(e.pointerId)) return;
+		const box = area.getBoundingClientRect();
+		const x = (e.clientX - box.left) / box.width - 0.5;
+		const y = (e.clientY - box.top) / box.height - 0.5;
+		const aim = direction(x * 2, y * 2);
+		pad.set('x' + e.pointerId, aim.x);
+		pad.set('y' + e.pointerId, aim.y);
+		down = [...pad.held.values()];
 	}
-	function clearInput() {
-		held.clear();
-		queued.clear();
-		down = [];
-		repeatBlade = 0;
-		if (world) world.knight.prev = NO_INPUT;
-	}
-	function engage(source: string, action: Control) {
-		if (!held.has(source)) {
-			held.set(source, action);
-			queued.add(action);
-			down = [...held.values()];
-		}
-	}
-	function release(source: string) {
-		held.delete(source);
-		down = [...held.values()];
-	}
-	function touchStart(e: PointerEvent, id: Control) {
+	function touchStart(e: PointerEvent, action?: Action) {
 		if (panel !== 'play' || e.button !== 0) return;
 		e.preventDefault();
 		(e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
-		engage('p' + e.pointerId, id);
+		if (action) {
+			pad.set('p' + e.pointerId, action);
+			down = [...pad.held.values()];
+		} else steer(e);
+	}
+	function slide(e: PointerEvent) {
+		if (!(e.currentTarget as HTMLElement).hasPointerCapture(e.pointerId)) return;
+		const button = document.elementFromPoint(e.clientX, e.clientY)?.closest('button');
+		const action = actions.find(a => a.id === button?.dataset.action);
+		pad.set('p' + e.pointerId, action?.id);
+		down = [...pad.held.values()];
 	}
 	function touchEnd(e: PointerEvent) {
-		release('p' + e.pointerId);
+		for (const axis of ['x', 'y', 'p']) {
+			const source = axis + e.pointerId;
+			if (e.type === 'pointerup') pad.set(source);
+			else if (pad.held.has(source)) pad.cancel(source);
+		}
+		down = [...pad.held.values()];
 	}
 	function sync() {
+		maxHp = world.knight.gear.hearts;
+		maxCells = world.knight.gear.cells;
 		hp = world.hp;
 		cells = world.knight.cells;
 		shards = world.taken.length;
 		seconds = Math.floor(world.time);
-		bossName = world.boss ? BOSSES[world.boss.id].name : '';
+		bossName = world.boss ? BOSSES[world.boss.id].name + (world.boss.furious ? ' · II' : '') : '';
 		bossHp = world.boss ? world.boss.hp / world.boss.max : 0;
 		task = readout(world);
 		const col = world.knight.x / 16;
@@ -163,7 +140,9 @@
 	}
 	async function show(next: Panel) {
 		panel = next;
-		clearInput();
+		pad.clear(world?.knight);
+		down = [];
+		freeze = 0;
 		last = 0;
 		acc = 0;
 		await tick();
@@ -192,11 +171,19 @@
 		if (panel === 'play') section.focus({ preventScroll: true });
 	}
 	function step() {
-		stepWorld(world, input());
-		if (!reduced) scene?.effects();
+		if (freeze > 0) {
+			freeze--;
+			return;
+		}
+		stepWorld(world, pad.sample(world.knight));
+		scene?.effects(reduced);
 		soundboard.score(sector, world.time, Boolean(world.boss));
 		for (const e of world.events) {
 			soundboard.play(e.cue);
+			if (!reduced && (e.cue === 'hit' || e.cue === 'finish' || e.cue === 'clang' || e.cue === 'hurt')) {
+				const heavy = e.cue === 'finish' || e.cue === 'hurt' || world.knight.attack?.combo === 2;
+				freeze = Math.max(freeze, heavy ? 3 : 1);
+			}
 			if (e.text) {
 				tip = e.text;
 				tipUntil = world.time + 2.5;
@@ -219,7 +206,18 @@
 			last = 0;
 			return;
 		}
-		acc += last ? Math.min((now - last) / 1000, 0.1) : 0;
+		if (pollController && navigator.getGamepads) {
+			try {
+				const devices = navigator.getGamepads();
+				const controller = devices.find((p): p is Gamepad => p?.mapping === 'standard');
+				pad.gamepad(controller);
+			} catch {
+				// The Gamepad API may be blocked in an embedded arcade.
+				pollController = false;
+				pad.gamepad();
+			}
+		}
+		acc += last ? Math.min((now - last) / 1000, 0.1) * 1.22 : 0;
 		last = now;
 		while (acc >= STEP && panel === 'play') {
 			acc -= STEP;
@@ -246,11 +244,14 @@
 			toggle();
 			return;
 		}
-		const action = map[e.code];
+		const action = bindings[e.code];
 		if (action && panel === 'play') {
 			if (e.code === 'Space' && e.target instanceof HTMLButtonElement) return;
 			e.preventDefault();
-			engage(e.code, action);
+			if (!e.repeat) {
+				pad.set(e.code, action);
+				down = [...pad.held.values()];
+			}
 		}
 	}
 	onMount(() => {
@@ -265,7 +266,10 @@
 		save = loadCampaign();
 		mission = nextIn(save.stage);
 		void show('title');
-		const up = (e: KeyboardEvent) => release(e.code),
+		const up = (e: KeyboardEvent) => {
+			pad.set(e.code);
+			down = [...pad.held.values()];
+		},
 			visibility = () => {
 				if (document.hidden) pause();
 			};
@@ -285,7 +289,7 @@
 		return () => {
 			cancelAnimationFrame(raf);
 			resize.disconnect();
-			clearInput();
+			pad.clear(world?.knight);
 			soundboard.dispose();
 			motion.removeEventListener('change', prefs);
 			touch.removeEventListener('change', prefs);
@@ -302,9 +306,13 @@
 	bind:this={section} tabindex="-1" aria-label="Cosmic Knight">
 	<header>
 		{#if panel === 'play'}
-			<div class="hp" aria-label="{hp} hearts">
-				<span>{'♥'.repeat(hp)}</span>
-				<b aria-label="{cells} cells">{'▰'.repeat(cells)}</b>
+			<div class="hp" class:critical={hp === 1}>
+				<span role="img" aria-label="{hp} of {maxHp} hearts">
+					{#each Array(maxHp) as _, i}<i class:full={i < hp}></i>{/each}
+				</span>
+				<span class="cells" role="img" aria-label="{cells} of {maxCells} cells">
+					{#each Array(maxCells) as _, i}<i class:full={i < cells}></i>{/each}
+				</span>
 			</div>
 			<span class="telemetry">{#if mission.level().shards.length}◆ {shards}/{mission.level().shards.length}　{/if}{seconds}s</span>
 		{:else}
@@ -319,7 +327,7 @@
 	<div class="field" class:behind={panel !== 'play'}>
 		<canvas bind:this={canvas} aria-label="Side-scrolling knight adventure"></canvas>
 		{#if panel === 'play'}
-			<div class="objective">
+			<div class="objective" class:boss={!!bossName}>
 				<span>{bossName || task.label} <b>{bossName ? '' : task.value}</b></span>
 				{#if bossName || task.gauge !== null}
 					<meter min="0" max="1" value={bossName ? bossHp : task.gauge ?? 0} aria-label={bossName ? 'Boss health' : task.label}></meter>
@@ -331,15 +339,22 @@
 	{#if panel === 'play'}
 		{#if visibleTouch}
 			<div class="pads">
-				{#each pads as pad}
-					<button class={pad.id} aria-label={pad.label} class:pressed={down.includes(pad.id)}
-						onpointerdown={(e) => touchStart(e, pad.id)} onpointerup={touchEnd}
-						onlostpointercapture={touchEnd} onpointercancel={touchEnd}
-						oncontextmenu={(e) => e.preventDefault()}>
-						{pad.mark}
-						{#if ['dash','attack','jump','fire'].includes(pad.id)}<small>{pad.label}</small>{/if}
-					</button>
-				{/each}
+				<div class="directions" role="group" aria-label="Move and aim"
+					onpointerdown={(e) => touchStart(e)} onpointermove={steer} onpointerup={touchEnd}
+					onlostpointercapture={touchEnd} onpointercancel={touchEnd} oncontextmenu={(e) => e.preventDefault()}>
+					{#each arrows as arrow}
+						<button class={arrow.id} aria-label={arrow.label} class:pressed={down.includes(arrow.id)}>{arrow.mark}</button>
+					{/each}
+				</div>
+				<div class="moves">
+					{#each actions as action}
+						<button class={action.id} data-action={action.id} aria-label={action.label} class:pressed={down.includes(action.id)}
+							onpointerdown={(e) => touchStart(e, action.id)} onpointermove={slide} onpointerup={touchEnd}
+							onlostpointercapture={touchEnd} onpointercancel={touchEnd} oncontextmenu={(e) => e.preventDefault()}>
+							{action.mark}<small>{action.label}</small>
+						</button>
+					{/each}
+				</div>
 			</div>
 		{:else}
 			<footer>← → Move　 Space Jump　 X Sword　 C Blaster　 Shift Dash　 Esc Pause</footer>
@@ -406,6 +421,25 @@
 				<div class="chart">
 					<div class="stripe"><button data-first onclick={() => show('chart')}>← Star chart</button>
 						<div class="eyebrow">★ {money} available</div></div>
+					<h2>Mastery　{rank} / {thresholds.length}</h2>
+					<p aria-live="polite">{points} points available · {marksOf(save)} lifetime marks
+						{#if thresholds[rank]} · Next point at {thresholds[rank]} ★{/if}</p>
+					<small>Earn marks by clearing missions, beating par and completing feats. Refund ranks freely. Forging charms keeps your mastery.</small>
+					<div class="paths">
+						{#each paths as path}
+							{@const level = save.mastery[path.id]}
+							<section>
+								<h3>{path.name}　{level}/4</h3>
+								{#each path.perks as perk, i}
+									<small class:learned={i < level}>{i < level ? '◆' : '◇'} {perk}</small>
+								{/each}
+								<div class="actions">
+									<button aria-label="Refund {path.name}" disabled={!level} onclick={() => persist(train(save, path.id, -1))}>−</button>
+									<button aria-label="Train {path.name}" disabled={!points || level === 4} onclick={() => persist(train(save, path.id, 1))}>+ Train</button>
+								</div>
+							</section>
+						{/each}
+					</div>
 					<h2>Charm forge</h2>
 					<p>Spend marks to forge charms. Equipped {save.worn.length}/{slots}.</p>
 					<div class="forge">
@@ -427,13 +461,16 @@
 						<h2>Paused</h2>
 						<p>{mission.brief}</p>
 						<p>{notes[sector]}</p>
-						<small>{visibleTouch ? 'Hold Sword to repeat. Aim up or down with the left pad.' : 'Arrows move and aim · Space jumps · X slashes · C fires · Shift dashes'}</small>
+						<small>{visibleTouch ? 'Slide to steer and aim. Hold Sword to chain cuts. Dash to cancel.' : 'Arrows or WASD move and aim · Space or Z jumps · Hold X or J to chain cuts · C or K fires · Shift or L dashes'}</small>
+						<small>Gamepad · Stick or D-pad to move · A jump · X attack · Y fire · B or RB dash</small>
 					{:else if panel === 'fallen'}
 						<h2>Knight down</h2>
 						<p>{world.cause} {mission.brief}</p>
 					{:else}
 						<h2>{won ? 'The crown is yours' : 'Mission clear'}</h2>
 						<p class="stars">{marks(mission)}</p>
+						{#if points}<button onclick={() => show('forge')}>Spend mastery points · {points}</button>
+						{:else if thresholds[rank]}<small>Next mastery point　{marksOf(save)} / {thresholds[rank]} ★</small>{/if}
 						<p>{world.resumed ? 'Beacon run' : world.time.toFixed(2) + 's'}　/　Par {PARS[mission.id]}s　·　{FEATS[mission.feat].line}</p>
 						{#if result?.opened && keep.relic}
 							<p>{RELICS[keep.relic].name} acquired. {RELICS[keep.relic].line}</p>
@@ -512,8 +549,18 @@
 	header button { background: none; border: 0; padding: 5px; }
 	header i { font-style: normal; color: var(--lit); }
 	.telemetry { color: #ffe2a0; margin-left: auto; font-variant-numeric: tabular-nums; }
-	.hp { line-height: 1; color: #ff6b95; font-size: clamp(15px, 2.2vw, 24px); }
-	.hp b { font-size: .8em; }
+	.hp { display: grid; gap: 3px; }
+	.hp span { display: flex; gap: 2px; }
+	.hp i {
+		width: clamp(10px, 1.7vw, 17px);
+		aspect-ratio: 1;
+		background: #44364f;
+		clip-path: polygon(0 16%,16% 16%,16% 0,40% 0,40% 16%,60% 16%,60% 0,84% 0,84% 16%,100% 16%,100% 55%,84% 55%,84% 72%,66% 72%,66% 86%,56% 86%,56% 100%,44% 100%,44% 86%,34% 86%,34% 72%,16% 72%,16% 55%,0 55%);
+	}
+	.hp .full { background: linear-gradient(#ffab96 24%, #ff5367 24% 65%, #be2d58 65%); }
+	.critical .full { background: #ffb56e; }
+	.cells i { flex: 1; height: 4px; clip-path: none; transform: skew(-20deg); background: #303b54; }
+	.cells .full { background: #67faff; }
 	b { color: var(--lit); }
 	.screen {
 		z-index: 2;
@@ -606,6 +653,12 @@
 		align-items: center;
 	}
 	.brief .primary { display: block; margin-top: 15px; }
+	.paths { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 205px), 1fr)); gap: 16px; margin: 20px 0 32px; }
+	.paths section { display: flex; flex-direction: column; border-top: 2px solid var(--lit); padding-top: 10px; }
+	.paths small { margin-block: 5px; }
+	.paths .learned { color: #ffdc8b; }
+	.paths .actions { margin: auto 0 0; padding-top: 10px; }
+	.paths button { min-width: 44px; min-height: 44px; }
 	.forge { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 	.forge button { text-align: left; }
 	.forge b { float: right; font-size: 12px; }
@@ -630,19 +683,42 @@
 		font-size: clamp(11px, 1.3vw, 15px);
 		pointer-events: none;
 	}
-	.objective { top: 8px; }
+	.objective {
+		--signal: #67faff;
+		top: 8px;
+		border-inline: 2px solid var(--signal);
+		box-shadow: 0 2px #0c0a20;
+	}
+	.objective.boss { --signal: #ff766f; min-width: min(46%, 22rem); }
+	.objective b { color: var(--signal); }
+	meter::-webkit-meter-bar { background: #332d49; border: 0; border-radius: 0; }
+	meter::-webkit-meter-optimum-value { background: var(--signal); }
+	meter::-moz-meter-bar { background: var(--signal); }
 	meter { display: block; width: 100%; height: 9px; }
 	.tip { bottom: 2%; color: #fff2bd; max-width: min(90%, 76ch); line-height: 1.25; }
 	footer { padding: 8px; text-align: center; }
 	.pads {
-		display: grid;
-		--size: clamp(43px, 13vw, 65px);
-		grid-template-columns: repeat(3, var(--size)) 1fr repeat(3, var(--size));
-		grid-template-rows: repeat(3, var(--size));
+		display: flex;
+		justify-content: space-between;
+		--size: clamp(44px, 14vw, 66px);
 		padding: 10px 3vw max(14px, env(safe-area-inset-bottom));
 		touch-action: none;
 		-webkit-touch-callout: none;
 		background: #070b11;
+	}
+	.directions, .moves {
+		width: calc(3 * var(--size));
+		height: calc(3 * var(--size));
+		display: grid;
+	}
+	.directions {
+		grid-template: repeat(3, 1fr) / repeat(3, 1fr);
+		background: radial-gradient(circle, #233951 0 12%, #0d1d31b3 13% 58%, transparent 59%);
+	}
+	.moves {
+		grid-template: 1fr 1.22fr / 1fr 1fr;
+		gap: 4px;
+		padding-block: calc(var(--size) * .16);
 	}
 	.pads button {
 		display: grid;
@@ -654,12 +730,12 @@
 		padding: 0;
 		border-radius: 8px;
 	}
-	.pads small { font-size: 9px; }
+	.moves button { border-radius: 36%; box-shadow: inset 0 -4px #05091759; }
+	.pads small { font-size: 10px; }
 	.pads .jump { background: #193d68; border-color: #8adfff; }
 	.pads .attack { background: #4f2140; border-color: #ff7fa2; }
 	.pads .pressed { filter: brightness(2); }
 	.up { grid-area: 1/2; } .left { grid-area: 2/1; } .down { grid-area: 3/2; } .right { grid-area: 2/3; }
-	.dash { grid-area: 1/6; } .fire { grid-area: 2/5; } .attack { grid-area: 2/7; } .jump { grid-area: 3/6; }
 	.storage { position: absolute; bottom: 2px; left: 8px; z-index: 6; background: #050508; }
 	@media (max-width: 760px) {
 		.game { font-size: 13px; }
@@ -692,7 +768,7 @@
 	}
 	@media (orientation: landscape) and (max-height: 560px), (orientation: landscape) and (pointer: coarse) {
 		header { padding-block: 0; }
-		.pads { position: absolute; bottom: 0; width: 100%; background: transparent; --size: clamp(42px, 11vh, 62px); opacity: .84; padding: 8px 2vw; }
+		.pads { position: absolute; bottom: 0; width: 100%; background: transparent; --size: clamp(44px, 12vh, 62px); opacity: .84; padding: 8px 2vw; }
 		.tip { bottom: 8px; max-width: 44%; }
 		.title { padding-block: 10px; }
 		.intro { width: min(65%, 550px); }

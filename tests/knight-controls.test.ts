@@ -1,0 +1,115 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { controls, type Control } from '../src/lib/knight/controls.ts';
+import { MISSIONS } from '../src/lib/knight/missions.ts';
+import { attackBox } from '../src/lib/knight/physics.ts';
+import { beginning, outfitFor } from '../src/lib/knight/progress.ts';
+import { stepWorld } from '../src/lib/knight/sim.ts';
+import { newWorld } from '../src/lib/knight/world.ts';
+
+function practice() {
+	const pad = controls();
+	const world = newWorld(MISSIONS[0], outfitFor(beginning(), MISSIONS[0]));
+	const k = world.knight;
+	function hold(ticks: number, ...buttons: Control[]) {
+		for (const [source, action] of pad.held) if (!buttons.includes(action)) pad.set(source);
+		for (const button of buttons) pad.set(button, button);
+		for (let i = 0; i < ticks; i++) stepWorld(world, pad.sample(k));
+	}
+	hold(2);
+	return { k, world, hold, pad };
+}
+
+test('a quick reverse slash queued during a dash hits behind the dash', () => {
+	const { k, hold } = practice();
+	hold(2, 'right', 'dash');
+	hold(1, 'left', 'attack');
+	hold(10);
+	assert.equal(k.face, -1);
+	assert.ok(attackBox(k)!.x < k.x);
+});
+
+test('a reverse combo keeps the active swing facing forward and chains on time', () => {
+	const { k, hold, world } = practice();
+	hold(1, 'attack');
+	hold(3);
+	hold(1, 'left', 'attack');
+	assert.ok(attackBox(k)!.x > k.x);
+	hold(6, 'left');
+	assert.equal(world.tally.strokes, 2);
+	assert.equal(k.attack?.combo, 1);
+	assert.equal(k.face, -1);
+});
+
+test('a later direction overrides queued aim, without losing a tapped upward strike', () => {
+	const { k, hold } = practice();
+	hold(1, 'dash');
+	hold(1, 'left', 'up', 'attack');
+	hold(9, 'right');
+	assert.equal(k.face, 1);
+	assert.equal(k.attack?.kind, 'up');
+});
+
+test('releasing controls on pause drops the pending follow-up', () => {
+	const { pad, k, hold, world } = practice();
+	hold(1, 'attack');
+	hold(1);
+	hold(1, 'left', 'attack');
+	pad.clear(k);
+	hold(20);
+	assert.equal(world.tally.strokes, 1);
+	assert.equal(k.attack?.kind, undefined);
+});
+
+test('reversing a grounded run changes direction on the first tick', () => {
+	const { hold, k } = practice();
+	hold(10, 'right');
+	const x = k.x;
+	hold(1, 'left');
+	assert.ok(k.x < x);
+	assert.equal(k.face, -1);
+});
+
+test('a buffered jump and strike leave a full dash together as an air attack', () => {
+	const { hold, k } = practice();
+	const x = k.x;
+	hold(1, 'right', 'dash', 'jump', 'attack');
+	hold(9);
+	assert.equal(k.x - x, 45);
+	assert.equal(k.dash, 0);
+	assert.equal(k.attack?.kind, undefined);
+	hold(1);
+	assert.ok(k.vy < 0);
+	assert.equal(k.attack?.kind, 'air');
+});
+
+test('a reverse shot tapped during a dash fires once in the tapped direction', () => {
+	const { hold, world, k } = practice();
+	hold(2, 'right', 'dash');
+	hold(1, 'left', 'fire');
+	hold(8);
+	assert.equal(k.cells, 2);
+	assert.equal(world.bolts.length, 1);
+	assert.ok(world.bolts[0].vx < 0);
+});
+
+test('a held attack still chains after the dash without repeating a held dash', () => {
+	const { hold, world } = practice();
+	hold(24, 'right', 'dash', 'attack');
+	assert.equal(world.tally.dashes, 1);
+	assert.equal(world.tally.strokes, 2);
+});
+
+test('holding back through a dash turns the jump on the first free step', () => {
+	const { hold, k } = practice();
+	const start = k.x;
+	hold(8, 'right', 'dash');
+	hold(2, 'left', 'jump', 'attack');
+	assert.equal(k.x - start, 45);
+	const exit = k.x;
+	hold(1, 'left', 'jump');
+	assert.ok(k.x < exit);
+	assert.ok(k.vy < 0);
+	assert.equal(k.attack?.kind, 'air');
+	assert.equal(k.face, -1);
+});

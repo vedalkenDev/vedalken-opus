@@ -6,7 +6,7 @@ import { beamHeat, rideAt } from './atlas.ts';
 import { breakTiles, stepBolts } from './bolts.ts';
 import { harmBoss, stepBoss, wake } from './bosses.ts';
 import { UPGRADES } from './keeps.ts';
-import { buried, harmFoe, stepFoes } from './foes.ts';
+import { buried, harmFoe, interruptWindup, stepFoes } from './foes.ts';
 import { attackBox, bounce, boxBlocked, KNIGHT_H, KNIGHT_W, moveX, overlaps, STEP, stepKnight, T, TILE, type Input } from './physics.ts';
 import { goalMet, openArena, stepTask, strikeFixtures } from './tasks.ts';
 import { burst, cue, hurt, middle, muster, near, sealArena, shoot, type World } from './world.ts';
@@ -93,19 +93,29 @@ function swing(w: World) {
 	const box = attackBox(k);
 	const attack = k.attack;
 	if (!box || !attack) return;
+	const edge = k.gear.mastery?.edge ?? 0;
+	const bonus = attack.combo === 2 && edge >= 2 ? 1 : 0;
+	const refund = () => {
+		if (edge !== 4 || attack.combo !== 2 || attack.refunded) return;
+		attack.refunded = true;
+		k.cells = Math.min(k.gear.cells, k.cells + 1);
+	};
 	breakTiles(w, box, T.BREAK);
 	strikeFixtures(w, box);
 	const from = middle(k);
 	for (const f of [...w.foes]) {
 		if (f.hp <= 0 || attack.hits.includes(f.id) || !overlaps(box, f) || (buried(f) && f.phase === 'patrol')) continue;
 		attack.hits.push(f.id);
-		const through = harmFoe(w, f, k.gear.blade + (attack.combo === 2 ? 1 : 0), attack.kind === 'plunge' ? { x: from.x, y: f.y - 12 } : from);
+		const through = harmFoe(w, f, k.gear.blade + bonus + (attack.combo === 2 ? 1 : 0), attack.kind === 'plunge' ? { x: from.x, y: f.y - 12 } : from);
+		if (through) refund();
+		if (through && f.hp <= 0 && edge >= 3) k.dashCool = 0;
+		if (through && attack.combo === 2) interruptWindup(w, f, from);
 		if (attack.kind === 'plunge') bounce(k);
 		else if (!through) k.vx = -k.face * 90;
 	}
 	if (w.boss && !attack.hits.includes(-1) && overlaps(w.boss, box)) {
 		attack.hits.push(-1);
-		harmBoss(w, k.gear.blade + (attack.combo === 2 ? 2 : 0));
+		if (harmBoss(w, k.gear.blade + bonus + (attack.combo === 2 ? 2 : 0))) refund();
 		if (attack.kind === 'plunge') bounce(k);
 	}
 	if (w.charms.includes('mirror')) {
@@ -154,9 +164,10 @@ function act(w: World) {
 		}
 	}
 	if (k.fired) {
-		const heavy = k.fired === 'charged';
+		const flux = k.gear.mastery?.flux ?? 0;
+		const heavy = k.fired === 'charged' || (flux === 4 && k.cells === 0);
 		const muzzle = { x: c.x + k.face * 6, y: k.y + 12 };
-		shoot(w, 'knight', heavy ? 'arc' : 'bolt', muzzle, { vx: k.face * 235, vy: 0 }, { damage: heavy ? 5 : 2 });
+		shoot(w, 'knight', heavy ? 'arc' : 'bolt', muzzle, { vx: k.face * 235, vy: 0 }, { damage: (heavy ? 5 : 2) + Number(flux >= 3) });
 		cue(w, 'shot');
 	}
 	if (k.dash > 0 && w.charms.includes('echo')) {

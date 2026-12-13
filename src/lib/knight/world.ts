@@ -35,10 +35,11 @@ export type Foe = Body & {
 	face: -1 | 1;
 	home: Point;
 	vertical: boolean;
-	phase: 'patrol' | 'tell' | 'strike' | 'rest';
+	phase: 'patrol' | 'tell' | 'strike' | 'rest' | 'stagger';
 	clock: number;
 	flash: number;
 	target: Point;
+	flank?: Point;
 	/** Seconds of an acolyte's protection left. */
 	warded: number;
 };
@@ -96,6 +97,7 @@ export type Cue =
 	| 'dash'
 	| 'shot'
 	| 'hit'
+	| 'finish'
 	| 'clang'
 	| 'hurt'
 	| 'chime'
@@ -361,7 +363,13 @@ export function hurt(w: World): boolean {
 	const k = w.knight;
 	if (w.mode !== 'play' || w.immune > 0 || k.dash > 0) return false;
 	w.hp--;
-	w.immune = 1.25;
+	const aegis = k.gear.mastery?.aegis ?? 0;
+	w.immune = aegis >= 3 ? 1.5 : 1.25;
+	if (aegis === 4) {
+		k.airDashes = k.gear.dashes;
+		k.airJumps = Number(k.gear.thrust);
+		k.dashCool = 0;
+	}
 	w.tally.hurts++;
 	burst(w, middle(k), 'ember', 12);
 	if (w.hp <= 0 && w.charms.includes('second') && !w.revived) {

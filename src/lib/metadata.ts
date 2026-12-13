@@ -27,10 +27,10 @@ export function metadataFor(pathname: string) {
 		'/work': 'Selected work by Luqmaan Sayed, featuring PlanCheck, Toolmac and Cosmic Archive ASCII.',
 		'/work/earlier': 'A gallery of earlier retail, wholesale and industrial websites by Luqmaan Sayed.',
 		'/studio': 'Studio practice. The design concept and finished homepage for MIP Brands.',
-		'/ai': 'Applied AI by Luqmaan Sayed, who builds AI agents and trains designers to use them.',
-		'/cv/web': 'CV of Luqmaan Sayed, Web Designer & Developer.',
-		'/cv/fde': 'CV of Luqmaan Sayed, Forward Deployed Engineer.',
-		'/work/for-recruiters': 'CVs and design files for recruiters from Luqmaan Sayed, web designer and forward deployed engineer.',
+		'/ai': 'Applied AI by Luqmaan Sayed. A microchip carries the Cosmic Archive pixel helmet.',
+		'/cv/web': 'Luqmaan Sayed’s Web Designer & Developer CV with desktop and mobile views of the Toolmac store.',
+		'/cv/fde': 'Luqmaan Sayed’s Forward Deployed Engineer CV with a terminal prompt on a stack of servers.',
+		'/work/for-recruiters': 'Two floppy disks labelled Web CV and FDE CV for recruiters viewing Luqmaan Sayed’s work.',
 		'/work/ai-training': 'AI agents for designers. Two workshop decks, Chatbot to Co-worker and Show & Tell, by Luqmaan Sayed.'
 	};
 	const image = page.image ?? '/social-preview.png';

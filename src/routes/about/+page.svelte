@@ -1,3 +1,14 @@
+<script lang="ts">
+	const experiments = [
+		{ href: '/', title: 'Helmet arcade', note: 'Tap the homepage helmet four times in quick succession.' },
+		{ href: '/studio#workbench', title: 'Agent workbench', note: 'Choose the files, check the draft and send it back.' },
+		{ href: '/work/plancheck#sample', title: 'Sample plan review', note: 'Work through five findings on a fictional house.' },
+		{ href: '/work/ai-training#context-demo-title', title: 'Folder exercise', note: 'See what an agent reads when you narrow its folder.' },
+		{ href: '/work/ascii-image-generator#examples', title: 'Photo to glyphs', note: 'Drag between a photograph and its ASCII version.' },
+		{ href: '/shelf', title: 'ASCII book covers', note: 'Select a cover on my shelf to redraw it in characters.' }
+	];
+</script>
+
 <p class="eyebrow">Durban, South Africa</p>
 <h1>About me</h1>
 <div class="introduction">
@@ -7,6 +18,35 @@
 	<p>I'm open to remote roles across EMEA in web design and development or <a href="/work/for-recruiters#forward-deployed-engineering">forward deployed engineering</a>.</p>
 	<p><a href="/luqmaan-sayed-cv.pdf">Web Designer &amp; Developer CV ↗</a> · <a href="/luqmaan-sayed-cv-fde.pdf">Forward Deployed Engineer CV ↗</a></p>
 </div>
+
+<section aria-labelledby="design-heading">
+	<div class="section-heading"><h2 id="design-heading">How I design</h2></div>
+	<p class="belief">I start with how people already describe what they need. Then I check my own assumptions before the client has to.</p>
+	<dl class="principles">
+		<div>
+			<dt>Question the first layout</dt>
+			<dd>I started the Toolmac store with a symmetrical heading. When I went back to the brand principles, I realised symmetry was my assumption, so I dropped it. <a href="/work/toolmac#decisions">Make the same calls →</a></dd>
+		</div>
+		<div>
+			<dt>Judge it with the real content</dt>
+			<dd>On the MIP Brands site, two banner layouts hid the copy and button once the client’s photos went in. I rejected both and chose a full-width banner. <a href="/studio#review">See the banner →</a></dd>
+		</div>
+		<div>
+			<dt>Leave something people can edit</dt>
+			<dd>I had a custom plugin removed from the same site because Divi could already do the job. The client can edit those tiles without it. <a href="/work/more/mip-brands#decisions">Read the build notes →</a></dd>
+		</div>
+	</dl>
+</section>
+
+<section aria-labelledby="progress-heading">
+	<div class="section-heading"><h2 id="progress-heading">What changed along the way</h2></div>
+	<ol class="progress">
+		<li><span class="time">2021 — 2023</span><p>As a junior developer, I built the system testers used to send feedback on shipping software.</p></li>
+		<li><span class="time">2024</span><p>I managed a team of four and wrote the procedures new interns worked from.</p></li>
+		<li><span class="time">2025</span><p>I led Toolmac from Figma to launch. Next time I’d plan for the whole catalogue from day one and set up measurement before launch.</p></li>
+		<li><span class="time">2026</span><p>On PlanCheck, I caught myself adding features before asking whether an architect would use them. Now I take the next change to the people testing it.</p></li>
+	</ol>
+</section>
 
 <section aria-labelledby="experience-heading">
 	<div class="section-heading">
@@ -59,6 +99,18 @@
 	<p>Bachelor of Computer Application Development and Systems Management<br /><span class="muted">Varsity College, Durban</span></p>
 </section>
 
+<details class="experiments" id="experiments">
+	<summary>
+		<span class="role"><strong>Hidden experiments</strong><span>Small things on this site you can play with</span></span>
+		<span class="toggle" aria-hidden="true"></span>
+	</summary>
+	<ul>
+		{#each experiments as { href, title, note }}
+			<li><a {href}>{title}</a><span>{note}</span></li>
+		{/each}
+	</ul>
+</details>
+
 <section class="contact" aria-labelledby="contact-heading">
 	<div class="section-heading"><h2 id="contact-heading">Contact</h2></div>
 	<div class="links">
@@ -96,6 +148,23 @@
 	.details-body li + li { margin-top: 0.65rem; }
 	.detail-link { display: inline-block; margin-top: 0.35rem; color: var(--ice); }
 
+	.belief { max-width: 40ch; font: 450 clamp(1.15rem, 2vw, 1.4rem)/1.5 var(--display); letter-spacing: -.02em; }
+	.principles { margin: 1.5rem 0 0; }
+	.principles > div, .progress li { display: grid; grid-template-columns: 12rem minmax(0, 1fr); gap: .35rem 1.5rem; padding-block: 1rem; border-top: 1px solid var(--line); }
+	.principles dt { font: 600 1rem/1.4 var(--display); letter-spacing: -.02em; }
+	.principles dd { margin: 0; line-height: 1.7; color: var(--muted); }
+	.principles a, .experiments a { display: inline-flex; align-items: center; min-height: 44px; }
+	.principles a { display: flex; width: fit-content; }
+	.progress, .experiments ul { list-style: none; margin: 0; padding: 0; }
+	.progress li { grid-template-columns: 9.3rem minmax(0, 1fr); gap: .25rem .8rem; }
+	.progress li:first-child { border-top: 0; padding-top: 0; }
+	.experiments { margin-top: 3.5rem; border-block: 1px solid var(--line); scroll-margin-top: 1.5rem; }
+	.experiments summary { grid-template-columns: minmax(0, 1fr) 1rem; }
+	.experiments .toggle { grid-area: 1 / 2; }
+	.experiments ul { padding-bottom: 1rem; }
+	.experiments li { display: grid; grid-template-columns: 12rem minmax(0, 1fr); align-items: center; gap: 0 1.5rem; border-top: 1px solid var(--line); }
+	.experiments li span { color: var(--muted); font-size: .9rem; }
+
 	.links { display: flex; flex-wrap: wrap; gap: 1.4rem; margin-top: 1rem; }
 	@media (hover: hover) {
 		summary:hover .role strong { color: var(--ice); }
@@ -106,6 +175,8 @@
 		.role { grid-column: 1; }
 		.toggle { grid-column: 2; grid-row: 1 / 3; align-self: center; }
 		.details-body { padding: 0 1rem 1.3rem 0; }
+		.principles > div, .progress li, .experiments li { grid-template-columns: minmax(0, 1fr); }
+		.experiments li { padding-bottom: .75rem; }
 
 	}
 	@media (prefers-reduced-motion: reduce) { .toggle::after { transition: none; } }

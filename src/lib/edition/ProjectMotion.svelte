@@ -1,17 +1,23 @@
 <script lang="ts">
-	import { onMount } from 'svelte';
+	import { onMount, tick } from 'svelte';
+	import { savesData } from '#lib/data-saver.ts';
 
 	let { slug, featured = false }: { slug: string; featured?: boolean } = $props();
 	let clip: HTMLVideoElement;
+	let wanted = $state(false);
 
 	onMount(() => {
 		const link = clip.closest('a')!;
 		const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 		const touch = matchMedia('(hover: none)');
 
-		function play() {
-			if (reduced.matches || !clip.paused) return;
-			void clip.play().catch(() => {});
+		let visible = false;
+
+		async function play() {
+			if (reduced.matches || savesData() || !clip.paused) return;
+			wanted = true;
+			await tick();
+			if (visible && !reduced.matches) void clip.play().catch(() => {});
 		}
 
 		function motionChanged() {
@@ -19,7 +25,8 @@
 		}
 
 		const observer = new IntersectionObserver(([entry]) => {
-			if (!entry.isIntersecting) clip.pause();
+			visible = entry.isIntersecting;
+			if (!visible) clip.pause();
 			else if (entry.intersectionRatio >= .55 && (featured || touch.matches)) play();
 		}, { threshold: [0, .55] });
 
@@ -37,17 +44,21 @@
 </script>
 
 <div class="object {slug}" class:featured aria-hidden="true">
+	<!-- A video poster can't load lazily, so the still is an image underneath. -->
+	<img src="/work/objects/{slug}.webp" alt="" loading="lazy" decoding="async" />
 	<video bind:this={clip} muted playsinline preload="none"
-		poster="/work/objects/{slug}.webp" src="/work/objects/{slug}.mp4"></video>
+		src={wanted ? `/work/objects/${slug}.mp4` : undefined}></video>
 </div>
 
 <style>
 	.object { width: 100%; aspect-ratio: 1.75; display: grid; place-items: center; overflow: hidden; }
 	.featured { aspect-ratio: 1; }
-	video { display: block; height: 100%; width: 100%; min-width: 0; min-height: 0; object-fit: contain; }
+	img, video { grid-area: 1 / 1; display: block; height: 100%; width: 100%; min-width: 0; min-height: 0; object-fit: contain; }
+	/* Drop the layout's image placeholder stripes, the cover already has a colour. */
+	.object img[src] { background: none; }
 	.object { grid-template: minmax(0,1fr) / minmax(0,1fr); }
 	.toolmac { background: #ff6322; }
-	.toolmac video { mask-image: radial-gradient(circle closest-side, black 92%, transparent); }
+	.toolmac :is(img, video) { mask-image: radial-gradient(circle closest-side, black 92%, transparent); }
 	.plancheck { background: #163b9a; }
 	.ai-training { background: #b7a9ed; }
 	.ascii-image-generator { background: #000; }

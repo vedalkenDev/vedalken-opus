@@ -10,8 +10,8 @@
 	const project = $derived(data.project);
 	const position = $derived(selectedWork.findIndex(item => item.slug === project.slug));
 	const chapters: Record<string, string[][]> = {
-		plancheck: [['testing', 'Testing with architects'], ['report', 'The report'], ['outcome', 'Beta results']],
-		toolmac: [['layout', 'Layout'], ['navigation', 'Store navigation'], ['outcome', 'Load time']],
+		plancheck: [['sample', 'Sample review'], ['testing', 'Testing with architects'], ['report', 'The report'], ['outcome', 'Beta results']],
+		toolmac: [['decisions', 'Make the call'], ['layout', 'Layout'], ['navigation', 'Store navigation'], ['outcome', 'Load time']],
 		'ascii-image-generator': [['workflow', 'Editor'], ['print', 'Print Studio'], ['motion', 'Motion'], ['engineering', 'Benchmarks'], ['examples', 'Before & after']]
 	};
 	const next = $derived(selectedWork[position + 1]);

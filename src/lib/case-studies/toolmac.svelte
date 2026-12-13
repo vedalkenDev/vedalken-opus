@@ -1,6 +1,6 @@
 <script lang="ts">
 	import CaseMetric from '#lib/components/CaseMetric.svelte';
-
+	import StoreDecisions from '#lib/components/StoreDecisions.svelte';
 </script>
 
 <article>
@@ -19,6 +19,9 @@
 <li>The catalogue is big. The project brief listed 119 power tools, 57 welding products and 57 in its Tools category, across 11 categories and 16 brands.</li>
 <li>Speed. A theme, a page builder and a slider plugin all add weight, and the site runs a lot of plugins.</li>
 </ul>
+<h2 id="decisions">What would you do?</h2>
+<p>Four decisions shaped the store. Pick an answer, then compare it with what I launched.</p>
+<StoreDecisions />
 <h2 id="layout">Why I dropped the symmetrical layout</h2>
 <p>I designed the store in Figma and reviewed it with the client before building it in WordPress.</p>
 <p>I started with a symmetrical heading section. When I revisited Toolmac’s brand principles, I realised symmetry was my assumption. I changed the layout to be asymmetrical so the heading felt more like Toolmac.</p>
@@ -51,6 +54,8 @@
 <h2>What I learned</h2>
 <p>I&#x27;d plan for the catalogue at full scale from day one. A hundred products is easy. Seven hundred to a thousand, plus variations, is a different site, and I wish I&#x27;d mapped what that bulk addition would look like before I built for it.</p>
 <p>Next time I&#x27;d set up measurement before launch, with Core Web Vitals on the key pages and conversion tracking in WooCommerce, so the result section has more than one number.</p>
+<h3>How I work with AI agents</h3>
+<p>My studio page has a separate scripted demo where you choose an agent's files, check its draft and send it back with changes. <a href="/studio#workbench">Try the agent workbench →</a></p>
 </article>
 
 <style>

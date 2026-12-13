@@ -2,6 +2,7 @@
 	import { onMount } from 'svelte';
 	import { daylight, spectrum } from './helmet-light';
 	import { CELLS, COLS, DEPTH_LEVELS, ROWS } from '#lib/helmet-cells.ts';
+	import { savesData } from '#lib/data-saver.ts';
 	import { getDurbanWeather, nextWeatherRefreshMs, type WeatherCue } from '#lib/weather.ts';
 
 	const TTL_MS = 3 * 60 * 60 * 1000;
@@ -892,7 +893,7 @@
 
 		reduce.addEventListener('change', kick);
 
-		loadWeather();
+		if (!savesData()) loadWeather();
 		window.addEventListener('pointermove', move);
 		window.addEventListener('pointerdown', down);
 		document.documentElement.addEventListener('mouseleave', rest);

@@ -4,6 +4,8 @@
 	import Contact from '#lib/components/Contact.svelte';
 	import Helmet from '#lib/components/Helmet.svelte';
 	import Gallery from '#lib/components/Gallery.svelte';
+	import { accents } from '#lib/edition/accent.ts';
+	import { selectedWork } from '#lib/projects.ts';
 
 	let project = $state('');
 	let arcade: Arcade | undefined = $state();
@@ -84,12 +86,16 @@
 
 <section class="hero" id="about" aria-labelledby="identity">
 	<div class="intro">
-
 		<h1 id="identity">Luqmaan<br />Sayed</h1>
 		<p class="role">Web Designer &amp; Developer</p>
-		<p class="bio">I <a href="/studio">lead web design and development</a> and teach designers to work with <a href="/ai">AI agents</a>. I built <a href="/work/plancheck">PlanCheck</a> to help architects catch missing details before they submit building plans.</p>
+		<p class="bio">I <a href="/studio">lead web design and development</a> and teach designers to work with <a href="/ai">AI agents</a>.</p>
+		<nav class="featured" aria-label="Featured work">
+			{#each selectedWork as item}
+				<a href="/work/{item.slug}" style:--accent={accents[item.slug]}>{item.title}<span>{item.discipline}</span></a>
+			{/each}
+		</nav>
+		<div class="actions"><a href="mailto:hello@vedalken.dev">Email me</a><a href="/luqmaan-sayed-cv.pdf">Web CV (PDF)</a><a href="/work/for-recruiters">For recruiters</a></div>
 		<p class="location">Durban, ZA · Open to remote work in EMEA</p>
-		<div class="actions"><a href="mailto:hello@vedalken.dev">hello@vedalken.dev</a><a href="/luqmaan-sayed-cv.pdf">Web CV (PDF)</a><a href="/work/for-recruiters">For recruiters</a></div>
 	</div>
 	<div class="instrument">
 		<img class="rom" src="/brand/rom.svg" alt="" aria-hidden="true" />
@@ -136,11 +142,15 @@
 		clip-path: inset(50%);
 		white-space: nowrap;
 	}
-	.hero { display: grid; grid-template-columns: 1.05fr 1fr; align-items: center; padding-block: clamp(2.4rem, 4.5vw, 4.5rem); }
-	.intro h1 { margin: 0 0 1.8rem; font: 600 clamp(5rem, 9.3vw, 8.55rem)/.88 var(--display); letter-spacing: -.058em; }
+	.hero { display: grid; grid-template-columns: 1.05fr 1fr; align-items: center; padding-block: clamp(2rem, 3.5vw, 3.5rem); }
+	.intro h1 { margin: 0 0 1.4rem; font: 600 clamp(5rem, 8.6vw, 8rem)/.88 var(--display); letter-spacing: -.058em; }
 	.location { text-wrap: balance; font: clamp(.72rem, 3.3vw, .82rem)/1.6 var(--mono); color: var(--muted); margin: 0; }
 	.role { font: 500 clamp(1.4rem, 2.3vw, 2rem)/1.2 var(--display); letter-spacing: -.045em; margin: 0; color: var(--cream); }
-	.bio { font-size: clamp(1rem, 1.25vw, 1.125rem); max-width: 43ch; color: var(--muted); margin: 1.25rem 0 1.65rem; text-wrap: pretty; }
+	.bio { font-size: clamp(1rem, 1.25vw, 1.125rem); max-width: 43ch; color: var(--muted); margin: .9rem 0 1.4rem; text-wrap: pretty; }
+	.featured { display: grid; grid-template-columns: 1fr 1fr; column-gap: 1.25rem; max-width: 34rem; border-bottom: 1px solid var(--line); }
+	.featured a { display: flex; flex-direction: column; justify-content: center; min-height: 44px; padding-block: .55rem; border-top: 1px solid var(--line); font: 550 clamp(.92rem, 1.25vw, 1.05rem)/1.3 var(--display); letter-spacing: -.02em; text-decoration: none; }
+	.featured span { font: .72rem/1.5 var(--mono); letter-spacing: 0; color: var(--accent); }
+	.featured a:is(:hover, :focus-visible) { color: var(--accent); border-color: var(--accent); }
 	.actions, .actions a, .heading { display: flex; align-items: center; }
 	.actions { gap: 0 clamp(.9rem, 2vw, 1.75rem); flex-wrap: wrap; }
 	.actions a, .heading a { font: 500 clamp(.82rem, 1.16vw, .94rem) Inter, sans-serif; text-underline-offset: .3em; min-height: 46px; }
@@ -180,10 +190,10 @@
 	.heading h2 { margin: 0; font-size: clamp(1.7rem, 2.75vw, 2.5rem); font-weight: 550; letter-spacing: -.055em; }
 	.heading a { display: inline-flex; align-items: center; color: var(--ice); }
 	@media(max-width: 760px) {
-		.hero { grid-template-columns: 1fr; padding: 2.5rem 0 3rem; }
-		.intro h1 { font-size: clamp(4rem, 18vw, 6rem); margin: 0 0 1.4rem; }
-		.bio { margin: 1rem 0 1.3rem; }
-		.instrument { justify-self: center; width: min(72%, 300px); margin-top: .6rem; }
+		.hero { grid-template-columns: 1fr; padding: 1.5rem 0 2.5rem; }
+		.intro h1 { font-size: clamp(3.4rem, 16vw, 5.5rem); margin: 0 0 .9rem; }
+		.bio { margin: .6rem 0 1rem; }
+		.instrument { justify-self: center; width: min(58%, 260px); margin-top: 1.25rem; }
 		.legend { bottom: -1rem; font-size: 10px; }
 		.heading { padding-block: 1.4rem; }
 	}

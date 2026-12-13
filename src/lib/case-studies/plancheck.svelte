@@ -1,5 +1,6 @@
 <script lang="ts">
 	import PlanDemo from '#lib/components/PlanDemo.svelte';
+	import SampleReview from '#lib/components/SampleReview.svelte';
 </script>
 
 <article>
@@ -10,6 +11,9 @@
 <dt>Tools</dt><dd>Next.js, shadcn/ui, Tailwind CSS, Vercel, Supabase, Cursor cloud agents</dd>
 <dt>Team</dt><dd>Me, with Cursor coding agents and architects supplying drawings for testing</dd>
 </dl>
+<h2 id="sample">Review a sample plan</h2>
+<p>This is a simulation. The house is fictional and I wrote its five findings for this page. Nothing is uploaded or checked. Open a finding, then mark it as fixed to see the correction on the sheet.</p>
+<SampleReview />
 <h2>What sends a plan back?</h2>
 <p>In South Africa, building plans go to the local municipality for approval, and SANS 10400 is the national rulebook they&#x27;re checked against. If one item is missing, the plan comes back and the architect starts again.</p>
 <p>PlanCheck is for the architects who prepare those plans. Many aren&#x27;t CAD power users, so the product can&#x27;t assume they know what a layer is. Its two jobs are to save them time and to check the plan against SANS 10400 before anyone else does.</p>

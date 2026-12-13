@@ -2,6 +2,25 @@
 
 The cabinet uses the portfolio’s visor mark, six-color visor stripe, monospaced lettering and charcoal panels. Its shell, joystick and buttons stay fixed when the player switches games. The monitor shows a separate illustration for each title. Starting a game gives its session the viewport, audio and input listeners.
 
+## Start here when working on the game
+
+The goal is fast, responsive combat with readable wind-ups and recoveries. Preserve fast reversals, buffered inputs, the three-cut combo and dash cancels. Keep the Knight's original pixel art and respect reduced motion. The portfolio and the other arcade game share the cabinet.
+
+**Keep local work light.** Use the CLI below for movement and combat. Run `node --test --test-concurrency=1 tests/knight*.test.ts` for the Knight suite. The tests replay existing inputs. Do not record gameplay or regenerate campaign tapes for routine checks. Avoid repeated project-wide type checks and builds. For visual changes, inspect a few static poses or a paused layout. CLI success alone cannot establish frame rate, sound quality or touch feel.
+
+### Where to make a change
+
+- Enter through the homepage helmet with four activations less than five seconds apart. Select Cosmic Knight in [Arcade.svelte](../src/lib/components/Arcade.svelte). [CosmicKnight.svelte](../src/lib/components/CosmicKnight.svelte) owns the screens, input events, HUD, audio and frame loop.
+- In [controls.ts](../src/lib/knight/controls.ts), each finger, key or gamepad control has a separate source. Preserve taps between ticks and clear pending inputs on pause. [physics.ts](../src/lib/knight/physics.ts) owns movement, collisions, attack timing and hitboxes.
+- [world.ts](../src/lib/knight/world.ts) defines runtime state. [sim.ts](../src/lib/knight/sim.ts) advances it in fixed 1/60-second steps. Sword hits resolve before projectiles, enemies and bosses. Events and visual effects reset each tick. The browser scales elapsed time by 1.22 and adds hit-stop. The CLI advances simulation ticks directly.
+- [foes.ts](../src/lib/knight/foes.ts) handles pursuit, sight lines, coordinated attacks and stagger. [bosses.ts](../src/lib/knight/bosses.ts) owns phase changes and attack patterns. Keep warning positions in sync with the actual attacks. [render.ts](../src/lib/knight/render.ts) draws the scene, [hero.ts](../src/lib/knight/hero.ts) the Knight and [art.ts](../src/lib/knight/art.ts) the enemies and bosses.
+- [missions.ts](../src/lib/knight/missions.ts) assembles six sectors of ten sorties and one keep each. Five distinct sortie clears open a keep. The regression suite checks all 198 marks with sector starting gear and a separate continuous campaign. If a replay breaks, inspect the first changed encounter before changing a fixture.
+- [progress.ts](../src/lib/knight/progress.ts) parses and stores `cosmic-knight:campaign:v1`. Preserve old saves and beacon progress. Test the path from `parseCampaign` through `outfitFor`, `bank` and `settle`. Mastery uses lifetime marks. Charms spend the available balance.
+
+### Mobile handoff
+
+Portrait places controls below the arena. Landscape puts them beside it. The pause menu saves swapped sides and larger controls under `cosmic-knight:touch:v1`, independently of campaign progress. Rotation pauses touch play. Check simultaneous movement and jump, sliding from Jump to Sword, releasing one finger, cancellation and resuming after rotation. Previous checks used touch emulation with the game loop stopped. Physical phone and controller feel remain unverified.
+
 ## What shaped the campaign
 
 - Yacht Club Games shows the same room with different backgrounds and explains how a dark recess makes an interactable stand out. The six environments here use subdued parallax illustrations. Traversable ledges have lit top edges, hostile attacks get a visible wind-up and every secret wall has a mortar fault or a trail of shards. [Specter of Torment art breakdown](https://www.yachtclubgames.com/blog/specter-of-torment-level-design-deep-dive-4-5/)

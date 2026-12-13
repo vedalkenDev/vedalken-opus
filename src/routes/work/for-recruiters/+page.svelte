@@ -13,6 +13,7 @@
 	<p class="intro-copy">I design and launch online stores. I also build software for design teams and teach them how to use AI agents on client work.</p>
 	<p class="availability">Open to remote roles across EMEA</p>
 	<div class="intro-actions"><a class="primary-action" href="/luqmaan-sayed-cv.pdf">Download CV · Web design <span aria-hidden="true">↗</span></a><a class="primary-action" href="/luqmaan-sayed-cv-fde.pdf">Forward Deployed Engineer CV ↗</a><a href="mailto:hello@vedalken.dev">Get in touch ↗</a></div>
+	<p class="cv-pages">Read online: <a href="/cv/web">Web Designer &amp; Developer CV →</a> <a href="/cv/fde">Forward Deployed Engineer CV →</a></p>
 	<nav class="jump-links" aria-label="On this page"><a href="#forward-deployed-engineering">Forward deployed engineering</a><a href="#figma-heading">Figma</a><a href="#wordpress-heading">WordPress</a><a href="#ai-heading">Applied AI</a><a href="#creative-heading">Products & concepts</a></nav>
 </section>
 
@@ -94,6 +95,7 @@
 	.availability { color: var(--sage); font-size: .8rem; }
 	.intro-actions, .jump-links { display: flex; flex-wrap: wrap; gap: 1rem 1.4rem; align-items: center; }
 	.intro-actions { margin-top: 1.5rem; }
+	.cv-pages { display: flex; flex-wrap: wrap; gap: .5rem 1.4rem; margin: 1.25rem 0 0; font-size: .85rem; }
 	.primary-action { padding: .7rem .9rem; border: 1px solid var(--cream); text-decoration: none; }
 	.jump-links { margin-top: 2.5rem; padding-top: 1rem; border-top: 1px solid color-mix(in srgb, var(--cream) 20%, transparent); font-size: .8rem; }
 	.jump-links a { text-underline-offset: .25em; }

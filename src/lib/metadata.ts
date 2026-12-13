@@ -10,11 +10,13 @@ export function metadataFor(pathname: string) {
 		'/work/earlier': { title: 'Earlier websites · Luqmaan Sayed', description: 'A selection of retail, wholesale and industrial websites.', image: '/share/earlier.png' },
 		'/work': { title: 'Work · Luqmaan Sayed', description: 'Selected websites, products and tools designed and built by Luqmaan Sayed.', image: '/share/work.png' },
 		'/studio': { title: 'Studio practice · Luqmaan Sayed', description: 'How I review design work, teach designers and build internal tools.', image: '/share/studio.png' },
-		'/ai': { title: 'Applied AI · Luqmaan Sayed', description: 'AI agents and tools I’ve built, who uses them and how I review agent work before it ships.' },
+		'/ai': { title: 'Applied AI · Luqmaan Sayed', description: 'AI agents and tools I’ve built, who uses them and how I review agent work before it ships.', image: '/share/ai.png' },
+		'/cv/web': { title: 'Web Designer & Developer CV · Luqmaan Sayed', description: 'Websites and products Luqmaan Sayed designed and built, with a CV to download.', image: '/share/cv-web.png' },
+		'/cv/fde': { title: 'Forward Deployed Engineer CV · Luqmaan Sayed', description: 'AI agents, design automation and training by Luqmaan Sayed, with a CV to download.', image: '/share/cv-fde.png' },
 		'/404': { title: 'Page missing · Cosmic Archive', description: 'Return to Luqmaan Sayed’s work.' },
 		'/about': { title: 'About · Luqmaan Sayed', description: 'Luqmaan Sayed is a web designer and developer in Durban, working across design, development and AI systems.', image: '/share/about.png' },
 		'/shelf': { title: 'My library · Luqmaan Sayed', description: 'A personal library of books collected by Luqmaan Sayed.', image: '/share/shelf.png' },
-		'/work/for-recruiters': { title: 'For recruiters · Luqmaan Sayed', description: 'Web design, applied AI and product engineering projects, with CVs for web development and forward deployed engineering roles.', image: '/social-preview-recruiters.png' }
+		'/work/for-recruiters': { title: 'For recruiters · Luqmaan Sayed', description: 'Web design, applied AI and product engineering projects, with CVs for web development and forward deployed engineering roles.', image: '/social-preview-recruiters.png?v=3' }
 	};
 	for (const project of selectedWork) pages[`/work/${project.slug}`] = { title: `${project.title} · Luqmaan Sayed`, description: project.summary, image: `/share/${project.slug}.png` };
 	for (const project of additionalWork) if (project.slug) pages[`/work/more/${project.slug}`] = { title: `${project.title} · Luqmaan Sayed`, description: project.summary, image: `/share/${project.slug}.png` };
@@ -25,11 +27,14 @@ export function metadataFor(pathname: string) {
 		'/work': 'Selected work by Luqmaan Sayed, featuring PlanCheck, Toolmac and Cosmic Archive ASCII.',
 		'/work/earlier': 'A gallery of earlier retail, wholesale and industrial websites by Luqmaan Sayed.',
 		'/studio': 'Studio practice. The design concept and finished homepage for MIP Brands.',
-		'/work/for-recruiters': 'Luqmaan Sayed’s CV and design files, with a mockup of the MIP Brands website.',
+		'/ai': 'Applied AI by Luqmaan Sayed, who builds AI agents and trains designers to use them.',
+		'/cv/web': 'CV of Luqmaan Sayed, Web Designer & Developer.',
+		'/cv/fde': 'CV of Luqmaan Sayed, Forward Deployed Engineer.',
+		'/work/for-recruiters': 'CVs and design files for recruiters from Luqmaan Sayed, web designer and forward deployed engineer.',
 		'/work/ai-training': 'AI agents for designers. Two workshop decks, Chatbot to Co-worker and Show & Tell, by Luqmaan Sayed.'
 	};
 	const image = page.image ?? '/social-preview.png';
 	const alt = descriptions[path] ?? (page.image ? page.title : 'Luqmaan Sayed, web designer and developer, with a pixel-art space helmet.');
-	const version = ['/social-preview.png', '/social-preview-recruiters.png', '/share/ai-training.png', '/share/studio.png'].includes(image) ? '?v=2' : '';
+	const version = ['/social-preview.png', '/share/ai-training.png', '/share/studio.png'].includes(image) ? '?v=2' : '';
 	return { ...page, alt, url: `${origin}${path}`, image: `${origin}${image}${version}` };
 }

@@ -34,8 +34,11 @@ https://vedalken.dev/work/ascii-image-generator
 I design and build websites from the first client brief through launch. For forward deployed engineering roles, my focus is AI implementation and training.
 https://vedalken.dev/work/for-recruiters#forward-deployed-engineering
 
-Web Designer & Developer CV: https://vedalken.dev/luqmaan-sayed-cv.pdf
-Forward Deployed Engineer CV: https://vedalken.dev/luqmaan-sayed-cv-fde.pdf
+Web Designer & Developer CV: https://vedalken.dev/cv/web
+PDF: https://vedalken.dev/luqmaan-sayed-cv.pdf
+
+Forward Deployed Engineer CV: https://vedalken.dev/cv/fde
+PDF: https://vedalken.dev/luqmaan-sayed-cv-fde.pdf
 
 ## Contact
 

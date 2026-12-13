@@ -38,10 +38,11 @@ export function metadataFor(pathname: string) {
 		'/cv/web': 'Luqmaan Sayed’s Web Designer & Developer CV with desktop and mobile views of the Toolmac store.',
 		'/cv/fde': 'Luqmaan Sayed’s Forward Deployed Engineer CV with a terminal prompt on a stack of servers.',
 		'/work/for-recruiters': 'Two floppy disks labelled Web CV and FDE CV for recruiters viewing Luqmaan Sayed’s work.',
+		'/work/ascii-image-generator': 'Cosmic Archive ASCII Image Studio with a gold ringed planet rendered in characters.',
 		'/work/ai-training': 'AI agents for designers. Two workshop decks, Chatbot to Co-worker and Show & Tell, by Luqmaan Sayed.'
 	};
 	const image = page.image ?? '/social-preview.png';
 	const alt = descriptions[path] ?? (page.image ? page.title : 'Luqmaan Sayed, web designer and developer, with a pixel-art space helmet.');
-	const version = ['/social-preview.png', '/share/ai-training.png', '/share/studio.png'].includes(image) ? '?v=2' : '';
+	const version = ['/social-preview.png', '/share/ascii-image-generator.png', '/share/ai-training.png', '/share/studio.png'].includes(image) ? '?v=2' : '';
 	return { ...page, alt, url: `${origin}${path}`, image: `${origin}${image}${version}` };
 }

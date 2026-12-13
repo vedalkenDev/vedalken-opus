@@ -256,8 +256,8 @@ async function work(p, shot) {
 	await card.scrollIntoViewIfNeeded();
 	await shot('selected');
 	await p.getByRole('link', { name: 'Play PlanCheck demo' }).click();
-	await p.waitForFunction(() => document.querySelector('video')?.currentTime > 0);
-	await p.locator('video').evaluate(player => player.pause());
+	await p.waitForFunction(() => document.querySelector('#feature-plancheck video[controls]')?.currentTime > 0);
+	await p.locator('#feature-plancheck video[controls]').evaluate(player => player.pause());
 	for (const name of ['Catalogue', 'Workshop 01', 'Proofs']) {
 		const control = button(p, name);
 		if (width < 700) await control.tap();

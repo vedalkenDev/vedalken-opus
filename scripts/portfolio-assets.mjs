@@ -8,7 +8,7 @@ const { chromium } = await import(process.env.PLAYWRIGHT_PATH ? pathToFileURL(re
 const browser = await chromium.launch({ channel: process.env.CHROME_CHANNEL || undefined });
 const url = file => pathToFileURL(resolve(file)).href;
 const projects = [
-	...selectedWork.filter(item => item.slug !== 'ai-training'),
+	...selectedWork.filter(item => item.slug !== 'ai-training' && item.slug !== 'ascii-image-generator'),
 	...additionalWork.filter(item => item.slug).map(item => ({
 		...item, preview: item.image, discipline: item.slug === 'mrbuild-landing' ? 'Design concept' : 'Web design'
 	}))

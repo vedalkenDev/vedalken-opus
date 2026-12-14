@@ -98,7 +98,8 @@ export function banked(p: Pix, side: -1 | 1): Pix {
 		for (let x = 0; x < p.w; x++) {
 			const d = x - mid;
 			const far = Math.sign(d) === side;
-			const source = at(p, Math.round(mid + d * (far ? 1.45 : 1.08)), y);
+			const sweep = Math.round(d * side * 0.18);
+			const source = at(p, Math.round(mid + d * (far ? 1.45 : 1.02)), y - sweep);
 			out.data[y * p.w + x] = far && Math.abs(d) > 1 ? shift(source, -1) : source;
 		}
 	}

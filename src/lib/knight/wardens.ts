@@ -80,6 +80,13 @@ const painters: Record<Exclude<BossId, 'king'>, Painter> = {
 			cut: [[-5, 3, -8, -15, -3.5, 20, 12, 3, -12], [6, 3, 12, -8, .2, 14, 20, 3, -9], [3, 0, 11, -24, -.4, 14, 20, 3, -16]]
 		});
 		const y = dip + s.breath, wave = Math.round(Math.sin(s.t * 6) * 2), drag = s.strike ? -6 : 0;
+		// The standard unfurls into a falcon's pinions.
+		if (s.fury) for (let i = 0; i < 5; i++) {
+			const x = lean - 27 + i * 2 + drag, tip = y - 42 + i * 6 + wave - (s.tell ? 4 * s.wind : 0);
+			plate(c, p, i % 2 ? 'f' : 'r', [lean, y - 25, x, tip, x + 4, tip + 7, lean - 6, y - 15]);
+			line(c, p.p, x + 2, tip + 2, lean - 6, y - 22 + i);
+			rect(c, p.y, x + 5, tip + 4, 3, 2);
+		}
 		plate(c, p, 'r', [lean - 4, -24 + y, lean - 13 + drag, -10, -15 + drag + wave, -1, -9 + drag, -3, -5, -1, 0, -12]);
 		line(c, p.f, lean - 7, -22 + y, -12 + drag + wave, -4, 2);
 		line(c, p.f, lean - 4, -18 + y, -7 + drag, -5);
@@ -92,7 +99,10 @@ const painters: Record<Exclude<BossId, 'king'>, Painter> = {
 			const back = i * 3 + (s.strike ? i * 2 : 0);
 			plate(c, p, i % 2 ? 'f' : 'p', [lean - back + 2, -36 + y + i, lean - 4 - back, -39 + y + i * 2 + (i % 2 ? wave : 0), lean - 5 - back, -33 + y + i * 2]);
 		}
-		sprite(c, p, [
+		if (s.fury) sprite(c, p, [
+			'o..........o....', 'oyo..oooo.oyo...', '.oyyobvllhyo....', '.ogyyyllhhyyo...', '..obvgyyyyyyyo..', '..osbooooaaaoo..', '..osbvvotaoyyyo.', '.osbvvllooooyhyo', 'osbbvllhhho.ogyo', '..osbvlhho...oo.', '...obvlho.......', '....oooo........'
+		], lean - 7, y - 36);
+		else sprite(c, p, [
 			'...ooooooo..', '..osbvlhhwo.', '.osbvvllhhwo', '.osbvvllhhwo', '.ogyyyyyyyyo', '.osoooooooo.', '.osbaaoaaoo.', '.osbooooooo.', '.osbvlolhlo.', '.ossbvolvo..', '..oooooooo..'
 		], lean - 5, -35 + y);
 		const ax = Math.cos(angle), ay = Math.sin(angle), tx = hx + ax * fore, ty = hy + ay * fore;
@@ -127,6 +137,14 @@ const painters: Record<Exclude<BossId, 'king'>, Painter> = {
 		});
 		const slant = sway + (s.rest ? 0 : Math.sin(s.t * 2.2) * .06), y = lift + s.breath, top = -35 + y;
 		const at = (x: number, row: number) => x + slant * row;
+		// A belfry grows from the yoke. The two smaller bells swing in counterpoint.
+		if (s.fury) for (const d of [-1, 1]) {
+			const x = d * 17, swing = Math.sin(s.t * 5 + d) * .32 + slant;
+			shaft(c, p, 0, top - 3, x, top - 6);
+			plate(c, p, 'f', [d * 6, top - 3, x, top - 12, x + d * 5, top - 4]);
+			line(c, p.g, x, top - 5, x, top, 2);
+			swayed(c, p, ['....oyo....','..ogyyyo...','.osbvlhho..','.osboooho..','.osotaoho..','.osboooho..','osbbvllhho.','ogyyyyyyyyo','.ooooooooo.','....oto....','....oao....'], x - 5, top, swing);
+		}
 		// Mourning silk under the rim.
 		for (let i = 0; i < 6; i++) {
 			const x = at(-9 + i * 3.6, 26), tail = Math.round(Math.sin(s.t * 4 + i * 1.3) * 2);
@@ -144,6 +162,11 @@ const painters: Record<Exclude<BossId, 'king'>, Painter> = {
 			'........oooooooo.......', '......oobvvllhhoo......', '.....osbvvvllhhhwo.....', '....osbbvvvlllhhhwo....', '....osbbvvvvlllhhwo....', '....oggyyyyyyyyyyyo....', '....osbbbvvvlllhhho....', '...osbboobvvlloohhwo...', '...osboooovvloooohwo...', '...osboaaovvloaaohwo...',
 			'...osbotaovvlotaohho...', '...osbboobvvlloolhho...', '...osbbbvvvvllllhhho...', '...osbbvvvooollllhho...', '..osbbbvvooooollllhwo..', '..osbbbvvooaooollhhwo..', '..oggyyyyoaaaoyyyyyyo..', '..osbbbvvoaaaolllhhho..', '.osbbbbvvvoaovllllhhwo.', '.osssbbbvvvvvvlllllhho.', 'oggyyyyyyyyyyyyyyyyyywo', 'ogggggygyygyyyyyyyyyyyo', '.ooooooooooooooooooooo.'
 		], -11, top, slant);
+		if (s.fury) {
+			const jaw = s.strike ? 5 : 2 + Math.round(Math.sin(s.t * 6));
+			swayed(c, p, ['ooooooooooooooo','owovowowowovowo','otototatatototo','otttaaaaaaattto'], at(-7, 13), top + 13, slant);
+			swayed(c, p, ['owowowowowowowo','ogyyyyyyyyyyyyo','..ooooooooooo..'], at(-7, 14 + jaw), top + 14 + jaw, slant);
+		}
 		// A crack lets the light out once it has been struck.
 		for (const [x, r] of [[6, 2], [7, 3], [6, 4], [7, 5], [8, 6]]) rect(c, s.fury ? p.a : p.s, at(x, r + 2), top + r + 2, 1, 2);
 		const toll = at(Math.sin(s.t * 4.4 - .8) * 3 + slant * 8, 25);
@@ -167,6 +190,12 @@ const painters: Record<Exclude<BossId, 'king'>, Painter> = {
 			cut: [[-4, 1, -18, -15, -10, -13], [5, 2, -12, -10, 21, -7], [3, 0, -12, -12, 19, -26]]
 		});
 		const y = dip + s.breath, hot = s.tell || s.strike;
+		if (s.fury) for (const d of [-1, 1]) {
+			const x = lean + d * 16, top = y - 32 + Math.sin(s.t * 5 + d) * 2;
+			plate(c, p, 'b', [lean, y - 19, x - d * 4, top, x + d * 7, top - 4, x + d * 4, y - 19, lean, y - 15]);
+			line(c, p.t, x - d * 4, top + 3, x + d * 5, top, 2);
+			line(c, p.a, x, top + 2, x + d * 1, y - 20, 2);
+		}
 		for (const [x, h] of [[-8, 12], [-1, 9]]) {
 			const px = lean + x, py = -28 + y - h;
 			rect(c, p.o, px - 1, py, 8, h + 4);
@@ -198,6 +227,15 @@ const painters: Record<Exclude<BossId, 'king'>, Painter> = {
 			'.......oooooooooooo.......', '.....oosbbvvvlllhhhoo.....', '...oosbbovvvvolllhohhoo...', '..osbbbvovvvvollllohhhwo..', '.ooooooooooooooooooooooo..', '.osbbovvooooovoooooolhwo..', '.osbbovottaaovottaaolhho..', '.ogggygyoooyygyoooyyyyyo..', '.osbvvvvolllllohhhhhohwo..', '.ooooooooooooooooooooooo..',
 			'.osbbobbooooooooovlolhho..', '.osbboboogggyyyyyoolohho..', '.oooooogottttttttoyooooo..', '.osbvvogtotaototaoyolhwo..', '.osbbbogtotaotataoyolhho..', '.ooooooggotaotoaoyyooooo..', '.osbbobgtotaototaoyohhho..', '.osbbobgtotaotataoyollho..', '.oogggygttttttttttyyyyoo..', '..oggggygygyyyyyyyyyyyo...', '...ooooooooooooooooooo....'
 		], lean - 12, -29 + y);
+		// The grate splits into a furnace maw, with molten teeth and a rising fire mane.
+		if (s.fury) {
+			for (let i = -3; i <= 3; i++) {
+				const x = lean + 3 * i, tip = y - 40 + Math.abs(i) * 2 + Math.sin(s.t * 12 + i * 2) * 4;
+				plate(c, p, 't', [x - 3, y - 27, x + 2, tip, x + 3, y - 26]);
+				poly(c, p.a, [x - 2, y - 28, x + 1, tip + 5, x + 2, y - 28]);
+			}
+			sprite(c, p, ['..ooooooooooooooo..','.oyyyyyyyyyyyyyyyo.','osoooooooooooooooso','ofwwowwowwowwowwwfo','ofototttattatttotfo','ofottataaaaaattttfo','ofoaaaaaaaaaaaaaofo','ofowowowowowowowofo','.oyyyyyyyyyyyyyyyo.','..ooooooooooooooo..'], lean - 9, y - 19);
+		}
 		const flame = hot ? p.a : p.t;
 		for (let i = 0; i < 3; i++) rect(c, flame, lean - 3 + i * 3, -12 + y - Math.abs(Math.sin(s.t * 9 + i * 2)) * 3, 1, 4);
 		if (s.rest) rect(c, p.o, lean - 5, -23 + y, 14, 1);
@@ -215,6 +253,16 @@ const painters: Record<Exclude<BossId, 'king'>, Painter> = {
 			cut: [[-4, 2, -11, -15, -8, -16, -3.4, .7], [5, 2, -9, -14, 15, -8, .2, .8], [3, 0, -9, -14, 14, -25, -.3, 1]]
 		});
 		const y = dip + s.breath, wave = Math.sin(s.t * 3) * 1.5;
+		// Orchid moth. Fold both pairs of wings back on the downstroke.
+		if (s.fury) for (const d of [-1, 1]) {
+			const span = 23 + bloom * 5 + Math.sin(s.t * 7) * 4;
+			for (const upper of [true, false]) {
+				const x = lean + d * (upper ? span : span * .8), tip = y - (upper ? 43 : 6);
+				plate(c, p, upper ? 'f' : 'r', [lean, y - 21, x - d * 9, tip + (upper ? 2 : -1), x, tip, x - d * 2, y - 22, lean, y - 17]);
+				line(c, p.p, lean, y - 20, x - d * 2, tip + (upper ? 2 : -2), 2);
+				orb(c, p, x - d * 6, tip + (upper ? 8 : -6), 3, 4, 'ryta');
+			}
+		}
 		// Back petals of the gown, then the front ones.
 		for (const [x, w, tone] of [[-13, 6, 'r'], [13, 6, 'r'], [-8, 6, 'b'], [9, 6, 'b'], [-3, 5, 's'], [4, 5, 'v']] as const) {
 			const tip = x * (s.rest ? 1.25 : 1) + wave - (s.strike ? 3 : 0);
@@ -234,7 +282,10 @@ const painters: Record<Exclude<BossId, 'king'>, Painter> = {
 			line(c, tone === 'p' ? p.a : p.p, bx, by, ex - Math.cos(open) * 2, ey - Math.sin(open) * 2);
 			rect(c, p.t, bx + (ex - bx) * .55, by + (ey - by) * .55, 2, 2);
 		}
-		sprite(c, p, [
+		if (s.fury) sprite(c, p, [
+			'oo.........oo', '.oyo.....oyo.', '..oyo...oyo..', '..obyyyyybo..', '.otoovlhootao', 'otatovlhotato', 'otaaovlhoaaao', '.otoovlhooto.', '..osbvlhhho..', '...oowowo....', '....ovlo.....', '.....oo......'
+		], lean - 6, y - 36);
+		else sprite(c, p, [
 			'...oyoyoyo..', '..oyyyyyyyo.', '..oblhhhhwo.', '.osvlhhhhwo.', '.osvooholoo.', '.obvtaohtao.', '.osvlhhlhho.', '..osvlrrho..', '...osvllo...', '....oooo....'
 		], lean - 5, -34 + y);
 		limb(c, thin, [lean + 4, -24 + y, (lean + 6 + rx) / 2, (ry - 18) / 2 + 2, rx, ry], true, 2);
@@ -260,6 +311,13 @@ const painters: Record<Exclude<BossId, 'king'>, Painter> = {
 			cut: [[-5, 3, -9, -16, -3.5, 6, -14], [6, 4, 13, -7, .1, -12, -13], [3, 0, 12, -24, -.3, -12, -15]]
 		});
 		const y = dip + s.breath, wave = Math.round(Math.sin(s.t * 5) * 2), drag = s.strike ? -7 : 0;
+		// The mirror fractures into a fan of floating, silvered shards.
+		if (s.fury) for (const d of [-1, 1]) for (let i = 0; i < 3; i++) {
+			const x = lean + d * (12 + i * 6), tip = y - 45 + i * 6 + Math.sin(s.t * 4 + i) * 3;
+			plate(c, p, 'b', [lean, y - 18, x - d * 5, tip + 6, x, tip, x + d * 2, tip + 12, lean + d * 6, y - 16]);
+			poly(c, p.l, [x, tip, x + d * 2, tip + 12, lean + d * 6, y - 16]);
+			line(c, p.w, x - d * 4, tip + 7, x, tip + 2);
+		}
 		plate(c, p, 'r', [lean - 2, -24 + y, lean - 10, -18 + y, -13 + drag, -5 + wave, -11 + drag, -1, -6, -4, 0, -12]);
 		line(c, p.f, lean - 5, -21 + y, -11 + drag, -4 + wave);
 		line(c, p.p, lean - 8, -19 + y, -12 + drag, -6 + wave);
@@ -281,7 +339,10 @@ const painters: Record<Exclude<BossId, 'king'>, Painter> = {
 		sprite(c, p, [
 			'..ooooooooo...', '.osbvllhhwwo..', 'osbbvvllhhhwo.', 'osboyyyyyylho.', '.osobvhwlyoo..', '..oobvlhhyo...', '..ossbvvlyo...', '...osbvllo....', '...oyyyyyo....', '..osbvvllho...', '.osbvolvlhho..', '.osboobvoolho.', '.ooo..oo..ooo.'
 		], Math.round(lean * .7) - 6, -24 + y);
-		sprite(c, p, [
+		if (s.fury) sprite(c, p, [
+			'.......oy.......', '..o...oyyo...o..', '.oyo.oyhhyo.oyo.', 'oylyoyhwwhyoylyo', 'ohllyhlwwlhyllho', 'obvwoovhhvoowvbo', 'osbaaoovvooaabso', '.ovlloaooaollvo.', '..ovwoohhoowvo..', '...olhowwohlo...', '....oowhhwoo....', '......oyyo......', '.......oo.......'
+		], lean - 7, y - 37);
+		else sprite(c, p, [
 			'.....oo.....', '....oyyo....', '...oylhyo...', '.o.oylhyo.o.', 'oyooyyyyooyo', 'oyyobvlhoyyo', '.oyvbvlhwyo.', '.oybvlhhwyo.', '.oyvlhhwhyo.', '.oylhhwhlyo.', '.oyhhwhlvyo.', '..oyhhlvyo..', '...oyyyyo...', '....oooo....'
 		], lean - 5, -37 + y);
 		if (s.tell || s.strike) { rect(c, p.a, lean - 2, -30 + y, 2, 3); rect(c, p.a, lean + 2, -30 + y, 2, 3); }
@@ -312,9 +373,23 @@ const painters: Record<Exclude<BossId, 'king'>, Painter> = {
 		sprite(c, p, [
 			'....ooooooooooo......', '..oosbvvllllhhhoo....', '.osbbvvvlllhhhhhwoo..', 'osbbbvvvllhllhhhhhwo.', 'osbbsbvvllvvllhhhhwo.', 'osbbsgyyyyyyyyyvlhho.', '.ossorrffyyfffpobvo..', '..ooorrfyggyffpooo...', '...osrrfyggyffpo.....', '...osbrrfyyffppo.....', '...ogggyyyyyyyyo.....', '...osbbrfffffpvo.....', '..osbbovrfffpolho....', '..osbo.orrffpoolo....', '..ooo...oooooo.oo....'
 		], Math.round(lean * .7) - 10, -25 + y);
+		if (s.fury) for (const d of [-1, 1]) {
+			const x = lean + d * 13, tip = y - 37 - (s.tell ? s.wind * 4 : 0);
+			plate(c, p, 'h', [lean, y - 26, x, y - 28, x + d * 4, tip, x + d * 4, y - 26, lean, y - 21]);
+			line(c, p.g, lean + d * 3, y - 24, x + d * 1, y - 27, 2);
+		}
+		// The boar breaks out of its helm. Bristles lift as it braces.
+		if (s.fury) for (let i = 0; i < 6; i++) {
+			const x = lean - 4 - i * 2, tip = y - 45 + i * 4 + Math.sin(s.t * 6 + i) * 2;
+			plate(c, p, 'r', [lean, y - 28, x - 8, tip, x, y - 23 + i]);
+			line(c, p.p, x - 6, tip + 2, x, y - 27 + i);
+		}
 		// Gatebreaker's helm: portcullis visor and boar tusks.
 		for (let i = 0; i < 5; i++) plate(c, p, i % 2 ? 'f' : 'p', [lean - 5 + i * 2, -36 + y - (i === 2 ? 1 : 0), lean - 9 + i * 2, -42 + y + Math.abs(i - 2), lean - 3 + i * 2, -37 + y]);
-		sprite(c, p, [
+		if (s.fury) sprite(c, p, [
+			'o.........o........', 'owo......owo.......', 'ohhwoooohwho.......', '.obvvllhhho........', 'osbbggyyyyyo....o..', 'osbvooooaaao...owo.', 'osbvvvvoooofoo.owo.', 'osbbvworrffpppohho.', '.osbbwhorfopopohho.', '..osbowworrffowho..', '...osbohwwwwwwho...', '....osbbooooooo....', '.....oooo..........'
+		], lean - 7, y - 38);
+		else sprite(c, p, [
 			'..oooooooooo..', '.osbvvllhhhwo.', 'osbbvvlllhhhwo', 'ogyyyyyyyyyyyo', 'osboloolooloo.', 'osbaloalaaloa.', 'osboloolooloo.', 'osbyyyyyyyyyo.', 'osboloolooloo.', '.owoloolooloow', '.owwobbvvlowwo', '..oowooooowoo.'
 		], lean - 6, -37 + y);
 		const ax = Math.cos(angle), ay = Math.sin(angle), tx = hx + ax * fore, ty = hy + ay * fore;
@@ -369,6 +444,13 @@ const painters: Record<Exclude<BossId, 'king'>, Painter> = {
 				sprite(c, p, ['.osvlvo.', '..oooo..'], x - 4, yy + jaw);
 			}
 		};
+		// Two new voices grow long vertebral necks above the original trio.
+		if (s.fury) for (const d of [-1, 1]) {
+			const x = d * (15 + spread) + Math.sin(s.t * 4 + d) * 3, jaw = y - 29 + Math.sin(s.t * 5 + d) * 2;
+			limb(c, p, [d * 6, y - 14, x + d * 4, jaw + 8, x, jaw], true, 3);
+			for (let i = 1; i <= 3; i++) rect(c, p.y, x + d * i - 2, jaw + i * 2, 5, 1);
+			skull(x, jaw, open + 1 + Math.sin(s.t * 9 + d), false);
+		}
 		const voice = (i: number) => open * (s.strike ? 1 : .6 + .4 * Math.sin(s.t * 8 + i * 2));
 		skull(-10 - spread, -13 + y + Math.sin(s.t * 3 + 1) * 1.2, voice(1), false);
 		skull(11 + spread, -13 + y + Math.sin(s.t * 3 + 2.4) * 1.2, voice(2), false);
@@ -393,6 +475,13 @@ const painters: Record<Exclude<BossId, 'king'>, Painter> = {
 		});
 		const y = dip + s.breath - (s.air > 3 ? 4 : 0), beat = Math.round(Math.sin(s.t * 5));
 		const iron = { ...p, b: p.f, s: p.r, l: p.y, v: p.p };
+		// A second pair of connecting rods drives alternating overhead presses.
+		if (s.fury) for (const d of [-1, 1]) {
+			const x = lean + d * 18, press = y - 39 + d * beat * 5 + (s.strike ? 8 : 0);
+			limb(c, p, [lean, y - 20, x, y - 24, x, press], true, 5);
+			orb(c, p, x, y - 24, 4, 4, 'fpyg');
+			sprite(c, p, ['.ooooooooooo.','ogyyyyyyyyyyo','ofpffpffpffpo','ofpffpffpffpo','ogyyyyyyyyyyo','.osbvvllhho..','..oooooooo...'], x - 6, press - 5);
+		}
 		// Exhaust horns behind the cowl.
 		for (const d of [-1, 1]) {
 			limb(c, iron, [lean + d * 7, -24 + y, lean + d * 12, -31 + y, lean + d * 12, -37 + y], d > 0, 4);
@@ -428,7 +517,10 @@ const painters: Record<Exclude<BossId, 'king'>, Painter> = {
 		const turn = -2.5 + (s.tell ? s.wind * 2.6 : s.strike ? 2.6 : steam) + beat * .08;
 		line(c, p.o, lean - 1, -19 + y, lean - 1 + Math.cos(turn) * 4, -19 + y + Math.sin(turn) * 3);
 		rect(c, p.t, lean - 1, -19 + y, 1, 1);
-		sprite(c, p, [
+		if (s.fury) sprite(c, p, [
+			'....ooooooooooo....', '..oobvvllllhhwoo...', '.ogyyyyyyyyyyyyo...', 'osbboooooooooobvvo.', 'obbottaaaaaattohho.', 'osbboooooooooobvvo.', '.ogyyyyyyyyyyyyo...', '..ofopopopopofo....', '..ofopopopopofo....', '..ogyyyyyyyyyyo....', '...ooooooooooo.....'
+		], lean - 9, y - 38);
+		else sprite(c, p, [
 			'......ooooo......', '....oosbvlhoo....', '...osbbvvlhhwo...', '..osbbvvvllhhwo..', '..osbvoooooohwo..', '.osbboooooooohwo.', '.osbooooooooooho.', '.osbooaaooaaooho.', '.osbootaootaoovo.', '.osboooooooooovo.', '.ossbogyygyyobvo.', '..osbogoyogyobo..', '...oooooooooooo..'
 		], lean - 8, -39 + y);
 		rect(c, p.y, lean, -43 + y, 2, 5);
@@ -452,6 +544,12 @@ const painters: Record<Exclude<BossId, 'king'>, Painter> = {
 			cut: [[-6, 2, -20, -22, -15, -12, .8], [6, 2, -14, -20, 26, -6, 1], [3, 0, -14, -22, 25, -31, 1]]
 		});
 		const y = dip + s.breath;
+		// The rose takes root on four jointed, thorn-covered legs.
+		if (s.fury) for (const d of [-1, 1]) for (const i of [0, 1]) {
+			const x = d * (25 - i * 6), knee = y - 30 + i * 13 + Math.sin(s.t * 5 + i + d) * 3;
+			limb(c, p, [lean, y - 17, x, knee, x + d * 4, knee + 10, x + d * 2, -1], true, 3);
+			plate(c, p, 'l', [x - d * 4, knee + 3, x + d * 3, knee - 7, x + d * 2, knee + 3]);
+		}
 		const vine = (x: number, yy: number, near: boolean) => {
 			const d = near ? 1 : -1, root = [d * 8, -9], bend = Math.sin(s.t * 3 + d) * 2;
 			const path = [root[0], root[1], d * 15 + bend, (root[1] + yy) / 2 + 5, (d * 14 + x) / 2 + d * 3, (yy * 1.6 - 12) / 2.2 + 2, x, yy];
@@ -489,6 +587,16 @@ const painters: Record<Exclude<BossId, 'king'>, Painter> = {
 		] : [
 			'...ooooooo...', '..osblllhoo..', '.osbvllhhhwo.', 'osboollhhoowo', 'osbooolhoooho', 'osbtaaolotaao', 'osbvvolhlohho', '.oowowowowoo.', '.oorrrtrrroo.', '..owowowowo..', '...ooooooo...'
 		], cx - 6, cy - 6);
+		if (s.fury) {
+			const gape = s.strike ? 5 : 2 + Math.round(Math.sin(s.t * 5));
+			oval(c, p.o, cx, cy + 1, 9, 6 + gape);
+			oval(c, p.t, cx, cy + 1, 5, 3 + gape);
+			oval(c, p.o, cx, cy + 1, 2, gape + 1);
+			for (const d of [-1, 1]) for (let i = -2; i <= 2; i++) {
+				const x = cx + 3 * i, base = cy + 1 + d * (6 + gape - Math.abs(i));
+				poly(c, p.h, [x - 2, base, x + 2, base, x, base - d * 4]);
+			}
+		}
 		if (s.tell || s.strike) for (let i = 0; i < 6; i++) {
 			const a = i * 1.05 + s.t * 1.5, r = 8 + ((s.t * 20 + i * 4) % 14);
 			rect(c, i % 2 ? p.y : p.a, cx + Math.cos(a) * r, cy + Math.sin(a) * r, 2, 2);
@@ -533,6 +641,14 @@ const painters: Record<Exclude<BossId, 'king'>, Painter> = {
 		plate(c, p, 'f', [lean - 8, -25 + y, lean, -22 + y, lean + 8, -25 + y, lean + 5, -20 + y, lean, -17 + y, lean - 5, -20 + y]);
 		line(c, p.p, lean - 7, -25 + y, lean, -22 + y);
 		line(c, p.y, lean, -22 + y, lean + 7, -25 + y);
+		// A living orrery. The smaller eyes roll independently on their stalks.
+		if (s.fury) for (const d of [-1, 1]) for (const i of [0, 1]) {
+			const a = s.t * 3 + i * 2 + d, x = lean + d * (13 + i * 8) + Math.cos(a) * 2, eye = y - 42 + i * 12 + Math.sin(a) * 3;
+			shaft(c, p, lean, y - 23, x, eye);
+			orb(c, p, x, eye, 5, 5, 'gylh');
+			oval(c, p.o, x, eye, 4, 3);
+			oval(c, p.a, x + Math.sin(a) * 2, eye, 1, 2);
+		}
 		// Faceted head with the pupil behind the glass.
 		const hx = lean, hy = -33 + y;
 		plate(c, p, 'v', [hx, hy - 12, hx + 8, hy - 3, hx + 6, hy + 5, hx, hy + 9, hx - 6, hy + 5, hx - 8, hy - 3]);
@@ -564,6 +680,13 @@ const painters: Record<Exclude<BossId, 'king'>, Painter> = {
 			cut: [[-7, 4, -11, -17, -3.45, 26, 2, -16], [7, 4, 14, -8, .1, 27, -11, -13], [3, -1, 13, -28, -.4, 27, -11, -18]]
 		});
 		const y = dip + s.breath, drag = s.strike ? -9 : 0;
+		// Shadows peel off the mantle and reach back with hooked fingers.
+		if (s.fury) for (let i = 0; i < 3; i++) {
+			const x = lean - 18 - i * 4 + Math.sin(s.t * 4 + i) * 3, palm = y - 42 + i * 14 + Math.cos(s.t * 5 + i) * 3;
+			limb(c, p, [lean, y - 25, x - 3, palm + 9, x, palm], false, 4);
+			orb(c, p, x, palm, 3, 3, 'sbv');
+			for (let j = -1; j <= 1; j++) limb(c, p, [x + j * 2, palm, x + j * 4, palm - 6, x + j * 4 + 3, palm - 8 + j], true, 1);
+		}
 		// Smoke pours down where the legs should be.
 		for (let i = 0; i < 7; i++) {
 			const x = -12 + i * 3.8, curl = Math.sin(s.t * 5 + i * 1.4) * 3;
@@ -581,7 +704,10 @@ const painters: Record<Exclude<BossId, 'king'>, Painter> = {
 			'..oo.........oo..', '.olho..ooo..olho.', '.obvloosbvooolho.', 'osbbvvbbvvllvlho.', 'osbbbvvbbvlllvlo.', '.osbsobvvlosvlo..', '..osbsotaosvlo...', '..ossotaaaoblo...', '...osbotaosvo....', '...ossbovsbvo....', '....osbvsvbo.....', '....ossbsbvo.....', '.....osbvbo......'
 		], Math.round(lean * .8) - 8, -29 + y);
 		// Hollow crown over a burning stare.
-		sprite(c, p, [
+		if (s.fury) sprite(c, p, [
+			'o.............o', 'olo.........olo', '.ovlo.....olvo.', '.osvloooollvso.', '..osbvllhlvso..', '..osoooooooso..', '.osotaaoaatooo.', '.osooooooooovo.', 'osbowowowowovo.', 'osbotttttttovo.', '.osowowowowoho.', '..osoosooovol..', '...obsoosbo....', '....oo..oo.....'
+		], lean - 7, y - 42);
+		else sprite(c, p, [
 			'o.....o......o', 'lo...olo....ol', 'olo..olo...olo', 'oblo.ovo..olvo', '.obvoovoovlvo.', '.osbvvbvvllvo.', '..osbbbvvvlo..', '..ossooooovo..', '..osowaowaoo..', '..osotaotaoo..', '..ossooooobo..', '...osbobobo...', '....obvovo....', '.....o.o......'
 		], lean - 6, -42 + y);
 		for (let i = 0; i < 3; i++) {
@@ -612,8 +738,44 @@ const cuirass = [
 	'...oiisbghghhhhggbso.....', '...osvssbghgwwhgbso......', '....ovssbgghghgbgso......', '....osssggbhhgbhso.......', '......oshgsbbgghso.......', '......oghghwwhghgo.......', '.....obgghhggghggbo......', '.....osgbggrcgbggso......', '....obghgsrrcrbghgbo.....', '....osbgbsrccrsbgbso.....'
 ];
 
-/** The Astral King keeps his old regalia and finally uses his whole body to swing it. */
-function king(c: Ink, metal: Dye, p: Dye, edge: Dye, s: Stance) {
+// The last crown is a living eclipse. The two lower hands still follow the attack sheet.
+function eclipse(c: Ink, p: Dye, s: Stance, x: number, y: number, hx: number, hy: number, ox: number, oy: number, angle: number, fore: number) {
+	const cy = y - 27, pulse = Math.sin(s.t * 4), reach = s.strike ? 5 : s.tell ? 3 * s.wind : 0;
+	for (const d of [-1, 1]) {
+		const palm = x + d * (20 + reach), lift = cy - 11 + pulse * 3 - reach;
+		limb(c, p, [x, cy, palm - d * 2, cy + 4, palm, lift], false, 3);
+		orb(c, p, palm, lift, 4, 4, 'gyl');
+		for (let i = -1; i <= 1; i++) shaft(c, p, palm + i * 2, lift, palm + i * 4, lift - 7 + Math.abs(i) * 2);
+		star(c, p.a, palm, lift, 2);
+	}
+	for (let i = -2; i <= 2; i++) {
+		const tip = i * 5 + Math.sin(s.t * 4 + i) * 4;
+		plate(c, p, i % 2 ? 'b' : 'f', [x + i * 4 - 4, cy, x + i * 4 + 4, cy, tip + 3, -9, tip, -2 - Math.abs(i) * 2, tip - 3, -8]);
+		line(c, p.l, x + i * 4, cy, tip, -8);
+	}
+	limb(c, p, [x - 7, cy, x - 16, cy + 8, ox, oy], false, 4);
+	for (let i = 0; i < 12; i++) {
+		const a = i * Math.PI / 6 + s.t * .6, dx = Math.cos(a), dy = Math.sin(a), r = 17 + (i % 2) * 4 + pulse;
+		plate(c, p, i % 2 ? 'y' : 'l', [x + dx * 10 - dy * 4, cy + dy * 10 + dx * 4, x + dx * r, cy + dy * r, x + dx * 10 + dy * 4, cy + dy * 10 - dx * 4]);
+	}
+	for (const [radius, tone] of [[14, 'o'], [13, 'y'], [12, 'w'], [11, 's']] as const) oval(c, p[tone], x, cy, radius, radius);
+	const lid = s.rest ? 2 : 5 + pulse;
+	oval(c, p.a, x, cy, 9, lid);
+	oval(c, p.o, x + 1, cy, 4, lid);
+	star(c, p.w, x + 1, cy, 3);
+	sprite(c, p, ['o......o......o','oyo...owo...oyo','oyyo.oyhyo.oyyo','.ogyoyyayoyygo.','.ogyyyyyyyyyyo.','..ooooooooooo..'], x - 7, cy - 22 + pulse);
+	// The blade breaks into a train of stars, retaining the original reach and angle.
+	const dx = Math.cos(angle), dy = Math.sin(angle);
+	for (let i = 1; i <= 5; i++) {
+		const u = fore * i / 5, px = hx + dx * u, py = hy + dy * u;
+		star(c, p.t, px, py, i === 5 ? 6 : 4);
+		star(c, p.a, px, py, i === 5 ? 4 : 2);
+	}
+	limb(c, p, [x + 8, cy + 6, x + 14, cy + 12, hx, hy], true, 4);
+	orb(c, p, hx, hy, 4, 4, 'gyhl');
+}
+
+function king(c: Ink, metal: Dye, p: Dye, edge: Dye, s: Stance, finalForm: boolean) {
 	const [lean, dip, hx, hy, angle, fore, ox, oy] = hold(s, {
 		idle: [0, 0, 11, -17, -.28, 21, -11, -15],
 		rest: [4, 6, 14, -9, .42, 19, -9, -8],
@@ -623,6 +785,17 @@ function king(c: Ink, metal: Dye, p: Dye, edge: Dye, s: Stance) {
 		cut: [[-6, 3, -11, -17, -3.45, 24, 3, -17], [7, 4, 14, -9, .1, 24, -11, -14], [3, 0, 13, -28, -.35, 24, -11, -18]]
 	});
 	const y = dip + s.breath, wave = Math.round(Math.sin(s.t * 4) * 2);
+	if (finalForm) return eclipse(c, p, s, lean, y, hx, hy, ox, oy, angle, fore);
+	// The gilded mantle unfolds into two tiers of articulated solar wings.
+	if (s.fury) for (const d of [-1, 1]) {
+		const elbow = lean + d * (16 + wave), lift = y - 39 - wave - (s.tell ? 4 * s.wind : 0);
+		for (let i = 4; i >= 0; i--) {
+			const x = elbow + d * (15 - i * 2), tip = lift - 10 + i * 9;
+			plate(c, p, i % 2 ? 'g' : 'y', [lean, y - 23, elbow, lift + i * 4, x, tip, x - d * 4, tip + 8, lean, y - 15]);
+			line(c, p.h, elbow, lift + i * 4, x - d * 2, tip + 3);
+		}
+		orb(c, p, elbow, lift, 4, 4, 'gyta');
+	}
 	const train = s.strike && s.act !== 'raise' ? -27 : s.tell ? -18 : -20;
 	// The mantle is anchored under the pauldrons; its train trails the lunge.
 	plate(c, p, 'r', [lean - 6, -31 + y, lean - 13, -24 + y, train, -4, train - 2 + wave, 0, -13, -2, -10, 0, -4, -3, 5, -3, lean + 8, -24 + y]);
@@ -643,7 +816,10 @@ function king(c: Ink, metal: Dye, p: Dye, edge: Dye, s: Stance) {
 		const lick = Math.sin(s.t * 11 + i * 2) * 1.5;
 		poly(c, p.t, [lean - 3 + i * 2.6, -37 + y, lean - 3 + i * 2.6 + lick, -44 + y - (i % 2) * 3, lean + i * 2.6, -37 + y]);
 	}
-	sprite(c, metal, crown, lean - 9, -41 + y);
+	if (s.fury) sprite(c, p, [
+		'o.......o.......o', 'oyo....owo....oyo', 'oyho..oyhyo..ohyo', '.ogyooyyayyooygo.', '.ogyyyyyyyyyyyyo.', '..obghhhwhhhgbo..', '...ogooooooogo...', '...ohotaaaatoho..', '...ohgooooogho...', '...obhygygyhbo...', '....obygygybo....', '.....oygygyo.....', '......oygyo......', '.......oyo.......'
+	], lean - 8, y - 42);
+	else sprite(c, metal, crown, lean - 9, -41 + y);
 	const ax = Math.cos(angle), ay = Math.sin(angle), tx = hx + ax * fore, ty = hy + ay * fore;
 	const at = (u: number, v: number) => [hx + ax * u - ay * v, hy + ay * u + ax * v] as [number, number];
 	plate(c, edge, 'b', [...at(1, -3), ...at(fore * .8, -2), tx, ty, ...at(fore * .75, 3), ...at(1, 3)]);
@@ -679,6 +855,7 @@ const wardrobe: Record<Exclude<BossId, 'king'>, string> = {
 const enraged = (p: Dye): Dye => ({ ...p, t: '#d4234a', a: '#ffc0a8' });
 const suit = (calm: Dye) => ({ calm, fury: enraged(calm), hot: heated(calm), hurt: bleached(calm) });
 const suits = Object.fromEntries(Object.entries(wardrobe).map(([id, tones]) => [id, suit(dye(tones))])) as Record<Exclude<BossId, 'king'>, ReturnType<typeof suit>>;
+const eclipseDye = suit(dye('170f34 221547 493585 7655ba 99aaff d0f5ff ffffff 3886dc 8cf7ff bc6036 ffc85c 301464 532e9c a382ff'));
 const regal = { metal: suit(royalMetal), dye: suit(royalDye), edge: suit(dye('261d31 35324e 56537c 8d8ab0 b4b2da e6e5ff ffffff 59a8bc 91e9e2 a97966 ffe29a 552a43 813c57 c86771')) };
 /** Height above the feet where the warning floats. */
 const brow: Record<BossId, number> = { marshal: -52, vesper: -56, kiln: -58, orchid: -62, castellan: -54, king: -62, halberd: -56, choir: -50, piston: -60, thorn: -60, magister: -60, shade: -60 };
@@ -716,7 +893,10 @@ export function bossArt(c: Ink, b: Boss, time: number) {
 	if (b.furious) embers(false);
 	c.save();
 	c.scale(b.face, 1);
-	if (b.id === 'king') king(c, regal.metal[mood], regal.dye[mood], regal.edge[mood], pose);
+	if (b.id === 'king') {
+		const finalForm = b.hp <= b.max * .25;
+		king(c, regal.metal[mood], finalForm ? eclipseDye[mood] : regal.dye[mood], regal.edge[mood], pose, finalForm);
+	}
 	else painters[b.id](c, suits[b.id][mood], pose);
 	c.restore();
 	if (b.furious) embers(true);

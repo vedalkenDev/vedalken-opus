@@ -245,6 +245,8 @@ test('fall recovery drops held controls and queued actions until each source cha
 	fall();
 	assert.equal(world.hp, hp - 1);
 	assert.ok(world.immune >= 2);
+	assert.ok(k.ground && k.groundTile >= 0);
+	assert.ok(world.fx.some(fx => fx.style === 'return' && fx.from.y > world.level.h * TILE));
 	pad.recover(k);
 	const x = k.x;
 	for (let frame = 0; frame < 60; frame++) {

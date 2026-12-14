@@ -10,7 +10,7 @@ import { harmBoss, stepBoss, wake } from './bosses.ts';
 import { fireGun } from './guns.ts';
 import { UPGRADES } from './keeps.ts';
 import { buried, harmFoe, interruptWindup, stepFoes } from './foes.ts';
-import { attackBox, bounce, boxBlocked, KNIGHT_H, KNIGHT_W, moveX, overlaps, STEP, stepKnight, stroke, T, TILE, type Input, type Rect } from './physics.ts';
+import { attackBox, bounce, boxBlocked, KNIGHT_H, KNIGHT_W, moveX, overlaps, STEP, stepKnight, stroke, support, T, TILE, type Input, type Rect } from './physics.ts';
 import { astralAct, stepAffix } from './rift-combat.ts';
 import { arc, brand, openRift, shock, stepRift } from './runes.ts';
 import { goalMet, openArena, stepRelayBounce, stepTask, strikeFixtures } from './tasks.ts';
@@ -71,12 +71,13 @@ function stumble(w: World) {
 		: k.gear.plunge ? 'Caught on spikes. Plunge onto the tips to bounce.' : 'Caught on spikes. Jump before the edge.');
 	if (w.mode !== 'play') return;
 	w.immune = 2.5;
-	burst(w, middle(k), 'ice', 14, 'ghost');
+	w.fx.push({ style: 'return', from: middle(k) });
 	Object.assign(k, { x: w.safe.x, y: w.safe.y, vx: 0, vy: 0, attack: null, meleeCharge: 0, charge: 0,
 		ride: -1, rideDrop: 0, rising: false, buffer: 0, ground: false, groundTile: -1, queued: false,
 		coyote: 0, wall: 0, wallCoyote: 0, wallLock: 0, dashCool: 0, airDashes: k.gear.dashes });
 	w.terrain.ghost.clear();
-	burst(w, middle(k), 'ice', 14, 'ring');
+	k.groundTile = support(w.terrain, k);
+	k.ground = k.groundTile >= 0;
 }
 
 function stepCrumbles(w: World) {

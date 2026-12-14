@@ -119,6 +119,7 @@
 		}
 	}
 	const playRate = 1.22;
+	const recoveryFrames = Math.ceil(.6 * playRate / STEP);
 	let last = 0, acc = 0, raf = 0, tipUntil = 0, freeze = 0;
 
 	function steer(e: PointerEvent) {
@@ -217,7 +218,7 @@
 		await tick();
 		if (next === 'play') {
 			section.focus({ preventScroll: true });
-			scene?.draw(reduced, cut);
+			drawScene();
 		} else {
 			section.querySelector('.screen')?.scrollTo(0, 0);
 			section.querySelector<HTMLButtonElement>('[data-first]')?.focus({ preventScroll: true });
@@ -268,6 +269,9 @@
 		if (sound) soundboard.play('chime');
 		if (panel === 'play') section.focus({ preventScroll: true });
 	}
+	function drawScene() {
+		scene?.draw(reduced, cut, 1 - freeze / recoveryFrames);
+	}
 	function step() {
 		if (cut) {
 			cut.elapsed += STEP;
@@ -314,7 +318,7 @@
 			}
 		}
 		if (k.hazard && world.mode === 'play') {
-			freeze = Math.ceil(.6 * playRate / STEP);
+			freeze = recoveryFrames;
 			pad.recover(k);
 			tip = 'Protected. Release held controls and press again.';
 			tipUntil = world.time + world.immune;
@@ -362,7 +366,7 @@
 			acc -= STEP;
 			step();
 		}
-		scene?.draw(reduced, cut);
+		drawScene();
 	}
 	function keys(e: KeyboardEvent) {
 		if (e.metaKey || e.ctrlKey || e.altKey) return;
@@ -404,7 +408,7 @@
 		const prefs = () => {
 			reduced = motion.matches;
 			visibleTouch = touch.matches || navigator.maxTouchPoints > 0;
-			scene?.draw(reduced, cut);
+			drawScene();
 		};
 		prefs();
 		try {
@@ -435,7 +439,7 @@
 		const orientation = matchMedia('(orientation: landscape)');
 		const rotate = () => { if (visibleTouch) pause(); };
 		orientation.addEventListener('change', rotate);
-		const resize = new ResizeObserver(() => scene?.draw(reduced));
+		const resize = new ResizeObserver(drawScene);
 		resize.observe(canvas);
 		window.addEventListener('keydown', keys, true);
 		window.addEventListener('keyup', up, true);

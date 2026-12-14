@@ -235,3 +235,17 @@ export const BOSS_ART = {
 	escapement: { core: escapement },
 	unwritten: { eye: [unwritten(0), unwritten(0.35), unwritten(0.7), unwritten(1)], false: falseEye }
 } as const;
+
+/** The last intact silhouette supplies the pixels that fly apart on the killing blow. */
+export const REMNANTS = {
+	wreckwright: BOSS_ART.wreckwright.body[1],
+	leviathan: leviathanHead,
+	crucible: BOSS_ART.crucible.body[2],
+	lamplighter: BOSS_ART.lamplighter.body[1],
+	accretor: BOSS_ART.accretor.body[1],
+	parallax,
+	choir: BOSS_ART.choir.pylon[1],
+	broodmatron: BOSS_ART.broodmatron.body[1],
+	escapement: escapement[1],
+	unwritten: BOSS_ART.unwritten.eye[3]
+};

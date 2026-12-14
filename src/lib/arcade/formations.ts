@@ -124,3 +124,14 @@ export const STREAMS: Record<StreamPath, (lane: number) => readonly Vec[]> = {
 		return [...path, v(MID, -20)];
 	}
 };
+
+/** A wingman banks away from the leader's target, leaving room to slip between the two paths. */
+export function wingDive(from: Vec, target: Vec): Vec[] | null {
+	const side = from.x < MID ? -1 : 1;
+	const lane = target.x + side * 64;
+	if (lane < 16 || lane > W - 16) return null;
+	return [
+		v(from.x, from.y), v(from.x, from.y - 18), v(MID + side * 94, from.y + 40),
+		v(lane, target.y - 72), v(lane, target.y), v(lane + side * 12, H + 24)
+	];
+}

@@ -34,6 +34,8 @@ export type Boss = {
 	/** Seconds since it took its place. Negative while it arrives. */
 	t: number;
 	phase: number;
+	/** Time spent changing form. The normal attack clock pauses during this interval. */
+	change: number;
 	/** What it is doing and for how long. Each guardian names its own acts. */
 	act: string;
 	beat: number;
@@ -53,7 +55,24 @@ export const LANE_WARN = 1;
 export const LANE_W = 24;
 export const HAND_WARN = 1.2;
 export const HAND_REACH = 300;
-const INTRO = 2.2;
+export const INTRO = 2.2;
+export const TRANSFORM = 0.72;
+
+// Each row is a beat of the last stand. Empty columns stay clear for the entire phrase.
+const LAST_STAND: Record<BossId, number[][]> = {
+	wreckwright: [[40, 200], [72, 168]],
+	leviathan: [[16], [48], [80], [112], [144]],
+	crucible: [[24, 96, 168], [48, 120, 192]],
+	lamplighter: [[120], [88, 152], [56, 184]],
+	accretor: [[16, 224], [48, 192], [80, 160]],
+	parallax: [[48, 192], [120], [48, 192]],
+	choir: [[32, 144], [80, 192], [32, 144]],
+	broodmatron: [[64, 176], [88, 152], [120]],
+	escapement: [[208], [176], [144], [112], [80]],
+	unwritten: [[24, 216], [120], [48, 192], [120]]
+};
+
+export const fallen = new WeakMap<Game, { id: BossId; at: Vec; start: number }>();
 
 const part = (key: string, r: number, hp: number, rest: Partial<Part> = {}): Part => ({ key, x: 0, y: 0, r, hp, max: hp, vital: false, open: true, angle: 0, flash: 0, t: 0, ...rest });
 const alive = (b: Boss, key: string) => b.parts.filter((p) => p.hp > 0 && p.key === key);
@@ -116,7 +135,7 @@ export const chorusLinks = (b: Boss): [Part, Part][] => {
 	if (live.length === 3) return [[live[0], live[1]], [live[1], live[2]], [live[2], live[0]]];
 	return [[live[0], live[1]], [live[2], live[3]]];
 };
-export const chorusLive = (b: Boss): 'off' | 'warm' | 'live' => { const at = b.t % 4.2; return b.t < 0 || at < 1.8 ? 'off' : at < 2.7 ? 'warm' : 'live'; };
+export const chorusLive = (b: Boss): 'off' | 'warm' | 'live' => { const at = b.beat % 4.2; return b.change || b.t < 0 || at < 1.8 ? 'off' : at < 2.7 ? 'warm' : 'live'; };
 
 export const BOSSES: Record<BossId, Design> = {
 	wreckwright: {
@@ -473,7 +492,9 @@ export function summon(g: Game, id: BossId): Boss {
 	const d = BOSSES[id];
 	const ease = (g.assist ? 0.75 : 1) * (g.legs[g.leg].twists.includes('plated') ? 1.3 : 1);
 	const parts = d.build().map((p) => ({ ...p, hp: p.hp * ease, max: p.max * ease, x: d.at.x, y: d.at.y }));
-	return { id, x: d.at.x, y: d.at.y, t: -INTRO, phase: 1, act: '', beat: 0, count: 0, from: { ...d.at }, to: { ...d.at }, angle: 0, parts, lanes: [], hands: [], trail: [], pull: 0 };
+	const b: Boss = { id, x: d.at.x, y: d.at.y, t: -INTRO, phase: 1, change: 0, act: '', beat: 0, count: 0, from: { ...d.at }, to: { ...d.at }, angle: 0, parts, lanes: [], hands: [], trail: [], pull: 0 };
+	settle(b);
+	return b;
 }
 
 /** 1 to 0 across every vital part, for the bar at the top of the screen. */
@@ -485,24 +506,51 @@ export function vigor(b: Boss): number {
 export function stepBoss(g: Game) {
 	const b = g.boss;
 	if (!b) return;
-	b.t += STEP;
+	if (!b.change) b.t += STEP;
 	for (const p of b.parts) p.flash = Math.max(0, p.flash - STEP);
 	// It arrives unable to hurt or be hurt, with its parts already in place.
 	const arriving = b.t < 0;
-	if (!arriving) b.beat += STEP;
+	if (!arriving && !b.change) b.beat += STEP;
 	for (const l of b.lanes) l.t += STEP;
 	b.lanes = b.lanes.filter((l) => l.t < LANE_WARN + l.hold);
 	for (const h of b.hands) { h.t += STEP; if (h.t > HAND_WARN) h.angle += h.spin * STEP; }
 	b.hands = b.hands.filter((h) => h.t < HAND_WARN + h.hold);
-	if (arriving) { settle(b); return; }
+	if (arriving) return;
+	if (b.change) {
+		b.change += STEP;
+		if (b.change >= TRANSFORM && !b.lanes.length) b.change = 0;
+		return;
+	}
 	BOSSES[b.id].step(g, b);
 	const v = vigor(b);
 	const phase = v > 0.66 ? 1 : v > 0.33 ? 2 : 3;
-	if (phase > b.phase) { b.phase = phase; g.events.push({ kind: 'phase', phase }); g.shake = 0.3; }
+	if (phase <= b.phase) return;
+	b.phase = phase;
+	if (b.id === 'choir') act(b, 'sing');
+	b.change = STEP;
+	b.lanes = [];
+	b.hands = [];
+	b.pull = 0;
+	g.bolts = [];
+	if (phase === 3) {
+		LAST_STAND[b.id].forEach((row, i) => {
+			for (const x of row) pour(g, b, x, i * 0.24, 0.42);
+		});
+	}
+	g.events.push({ kind: 'phase', phase });
+	g.shake = 0.3;
 }
 
 /** Where each part hangs before the fight starts. */
 function settle(b: Boss) {
+	if (b.id === 'leviathan') {
+		for (let i = 45; i >= 0; i--) {
+			const a = i / 30;
+			b.trail.push({ x: b.x - Math.sin(a) * 90, y: b.y - (1 - Math.cos(a)) * 90 });
+		}
+		b.parts.forEach((p, i) => Object.assign(p, b.trail[45 - i * 5]));
+		return;
+	}
 	for (const [i, p] of b.parts.entries()) {
 		if (b.id === 'choir') Object.assign(p, STANDS[4](0, i));
 		else if (b.id === 'wreckwright' && p.key === 'claw') put(p, b.x + p.angle * 58, b.y + 26);
@@ -531,6 +579,7 @@ export function strikeBoss(g: Game, x: number, y: number, r: number, damage: num
 	g.events.push({ kind: 'blast', x: p.x, y: p.y, r: p.r * 1.6, hue: 'violet' });
 	d.broke?.(g, b, p);
 	if (b.parts.some((o) => o.vital && o.hp > 0)) { if (p.vital) g.shake = 0.35; return 'hurt'; }
+	fallen.set(g, { id: b.id, at: { x: p.x, y: p.y }, start: g.t });
 	return 'dead';
 }
 

@@ -108,14 +108,25 @@ function trail(c: Ink, at: (t: number) => Edge, from: number, to: number, heavy:
 		}
 	};
 	const [low, mid, high] = glints[id];
-	layer(heavy ? '#a52f35' : low, 1.5, heavy ? 18 : 13);
-	layer(gems[0] ?? (heavy ? '#ff8f2f' : mid), 1, heavy ? 13 : 9);
-	layer(gems[1] ?? (heavy ? '#ffd35c' : high), .6, heavy ? 8 : 5.5);
-	layer('#fffdf0', .2, heavy ? 4 : 3);
+	const width = { sword: 13, lance: 5, hammer: 17, twins: 7, scythe: 10 }[id] + (heavy ? 5 : 0);
+	if (id === 'scythe') {
+		layer(low, -15, 4);
+		layer(high, -15, 1);
+	} else if (id === 'twins') {
+		layer(mid, -11, 3);
+		layer(high, -11, 1);
+	} else if (id === 'sword') layer(gems[1] ?? mid, 4, 1.5);
+	layer(heavy ? '#a52f35' : low, 1.5, width);
+	layer(gems[0] ?? (heavy ? '#ff8f2f' : mid), 1, width * .7);
+	layer(gems[1] ?? (heavy ? '#ffd35c' : high), .6, width * .44);
+	layer('#fffdf0', .2, width * .21);
 	// Sparks shed where the tip has just been.
 	for (const i of heavy ? [2, 5, 8, 12] : [3, 8]) {
 		const [x, y] = reach(path[i], path[i].length + 4 + (i % 3));
-		rect(c, heavy ? steel.y : steel.a, x, y, heavy ? 2 : 1, 1);
+		if (id === 'hammer') {
+			poly(c, heavy ? steel.y : mid, [x,y-2, x+2,y, x-1,y+3, x-2,y]);
+			rect(c, high, x, y-1, 1, 2);
+		} else rect(c, gems[0] ?? (heavy ? steel.y : high), x, y, heavy ? 2 : 1, 1);
 	}
 }
 
@@ -134,7 +145,7 @@ const cuts: Record<'fall' | 'rise' | 'finish' | 'up' | 'air', Key[]> = {
 		[.03, [-5, 1, -3, -7, -23, -2.75, 1, ...legs([6, -9, 3, -5], [-4, -6, -7, -2])]],
 		[CONTACT, [5, 3, 3, 9, -16, -.2, 1, ...legs([9, -7, 11, -2], [-3, -5, -10, -2])]],
 		[.14, [7, 5, 4, 7, -9, .36, 1, ...legs([10, -6, 11, -2], [-5, -4, -13, -2])]],
-		[.2, [6, 5, 3, 6, -9, .41, 1, ...legs([10, -6, 11, -2], [-5, -4, -13, -2])]]
+		[.2, [4, 4, 2, 5, -10, .24, 1, ...legs([10, -6, 11, -2], [-5, -4, -13, -2])]]
 	],
 	// The sword is already low, so the hips turn first and drag it round and up.
 	rise: [
@@ -187,7 +198,7 @@ function weaponKeys(a: Attack, id: WeaponId): Key[] {
 			[wind, [-5,4,-4, -6,-12, high ? -.28 : .11,1, ...brace]],
 			[hit, [7,4,4, 12,high ? -17 : -12, high ? -.1 : 0,1, ...plant]],
 			[end, [finish ? 10 : 7,5,5, 13,-12, .02,1, ...plant]],
-			[settle, [2,3,0, 3,-11, -.04,1, ...brace]]
+			[settle, [0,3,-2, 1,-12, -.15,1, ...brace]]
 		];
 		case 'hammer': return high ? [
 			[wind, [-4,6,-5, -3,-7, .32,.65, ...brace]],
@@ -198,13 +209,13 @@ function weaponKeys(a: Attack, id: WeaponId): Key[] {
 			[wind, [-7,-2,-5, -7,-26, -2.8,1, ...legs([7,-12,6,-7],[-5,-7,-6,-2])]],
 			[hit, [6,4,5, 10,-16, -.16,1, ...plant]],
 			[end, [9,8,5, 10,-10, .03,1, ...plant]],
-			[settle, [7,7,4, 9,-12, -.05,1, ...plant]]
+			[settle, [6,6,3, 8,-14, -.26,1, ...plant]]
 		];
 		case 'twins': return [
 			[wind, [-2,3,-4, 0,high ? -7 : -21, high ? 1.4 : -1.95,.7, ...brace]],
 			[hit, [5,3,4, 10,-13, 0,1, ...plant]],
 			[end, [4,high ? 0 : 5,5, 8,high ? -20 : -9, high ? -1.1 : .66,.8, ...plant]],
-			[settle, [2,3,2, 6,-12, -.3,.7, ...brace]]
+			[settle, [1,3,-1, 4,-13, high ? -.83 : .34,.7, ...brace]]
 		];
 		case 'scythe': return high ? [
 			[wind, [2,5,4, 5,-9, .75,.45, ...brace]],
@@ -215,7 +226,7 @@ function weaponKeys(a: Attack, id: WeaponId): Key[] {
 			[wind, [-5,2,-5, -8,-17, -3,.55, ...brace]],
 			[hit, [6,2,4, 10,-17, -.36,1, ...plant]],
 			[end, [5,4,5, 8,-14, .12,.48, ...plant]],
-			[settle, [-1,5,-3, 1,-12, .72,.34, ...brace]]
+			[settle, [-3,5,-4, -2,-11, .95,.38, ...brace]]
 		];
 		default: return cuts.fall;
 	}
@@ -264,7 +275,15 @@ function strike(a: Attack, keys: Key[], t: number, ready: Pose, hold: boolean): 
 	return mix(start, to, to === keys[keys.length - 3][1] ? u : 1 - (1 - u) ** 2);
 }
 
-/** Frames the bolter stays up after a shot. */
+// Peak and return are in animation frames. Pitch is the wrist rotation at peak recoil.
+const gunPose = {
+	bolter: { peak: 2, return: 10, pitch: .46, pull: 4, brace: 2, dip: 1, twist: 2 },
+	scatter: { peak: 3, return: 15, pitch: .58, pull: 4, brace: 3, dip: 3, twist: 4 },
+	rail: { peak: 2, return: 16, pitch: .14, pull: 9, brace: 5, dip: 4, twist: 5 },
+	wisp: { peak: 5, return: 17, pitch: .62, pull: 2, brace: -2, dip: -3, twist: -3 },
+	disc: { peak: 4, return: 13, pitch: -.32, pull: 5, brace: 3, dip: 2, twist: 6 }
+};
+
 export const SHOT = 22;
 
 /** Petals of flame on the first frames, then sparks and a curl of smoke. */
@@ -304,6 +323,7 @@ export function knightArt(c: Ink, k: Knight, time: number, motion: Motion, immun
 	const dash = k.dash > 0, run = k.ground && Math.abs(k.vx) > 12;
 	const a = k.attack;
 	const id = k.gear.loadout?.weapon ?? 'sword';
+	const artTime = reduced ? 0 : time;
 	const gems = id === 'sword' ? k.gear.loadout?.runes.map(r => RUNES[r].color) ?? [] : [];
 	const rest = restLength[id];
 	const i = Math.floor(motion.stride / 3) % strides.length;
@@ -419,18 +439,22 @@ export function knightArt(c: Ink, k: Knight, time: number, motion: Motion, immun
 	const age = SHOT - motion.shot, shooting = motion.shot > 0, charging = k.charge > .2;
 	const armed = !k.laden && !dash && !winding && !a?.heavy && (shooting || charging);
 	const power = Math.min(1, k.charge / CHARGE_TIME);
-	// Level on the frame the bolt leaves, then the muzzle climbs and settles.
-	const kick = shooting && !reduced ? gunArt[gun].kick * (age < 2 ? .25 + age * .5 : Math.exp((2 - age) * (motion.heavy ? .24 : .34))) : 0;
-	const lower = shooting && !charging && !reduced ? Math.max(0, (age - 13) / (SHOT - 13)) : 0;
+	const stance = gunPose[gun];
+	const brace = charging && !reduced ? power * stance.brace : 0;
+	const recovery = Math.max(0, Math.min(1, (age - stance.peak) / (stance.return - stance.peak)));
+	const recoil = age < stance.peak ? Math.sin(age / stance.peak * Math.PI / 2) : (1 - recovery) ** 2;
+	const kick = shooting && !reduced ? gunArt[gun].kick * recoil * (motion.heavy ? 1.18 : 1) : 0;
+	const settle = shooting && !reduced ? Math.sin(recovery * Math.PI) : 0;
+	const lower = shooting && !charging && !reduced ? Math.max(0, (age - stance.return) / (SHOT - stance.return)) : 0;
 	if (armed && !a) {
 		// The shot travels up the arm, into the shoulder and down through the back heel.
-		lean = Math.round(lean * .6 - kick * (motion.heavy ? 8 : 5) - (charging ? 2 * power : 0));
-		twist = Math.round(-3 * kick);
-		dip += Math.round(kick * 2 + (charging ? 1 + power : 0));
+		lean = Math.round(lean * .6 - kick * stance.pull - brace + settle);
+		twist = Math.round(-stance.twist * (kick + brace * .12 - settle * .25));
+		dip += Math.round(stance.dip * (kick + Math.abs(brace) * .2) + settle);
 		billow = kick * 1.3;
 		if (k.ground && !run) {
-			front = [5, -6, 7, -2];
-			back = [-5, -5, -8 - Math.round(kick * 3), -2];
+			front = [5, -6, 7 + Math.round(brace), -2];
+			back = [-5, -5, -8 - Math.round(kick * 3 + Math.abs(brace)), -2];
 		}
 		if (hx >= 0) { hx = -6; hy = -8; angle = 2.75; }
 	}
@@ -476,8 +500,11 @@ export function knightArt(c: Ink, k: Knight, time: number, motion: Motion, immun
 			if (!reduced) trail(c, edge, Math.max(open, a.t - (heavy ? .075 : .06)), a.t, heavy, id, gems, Math.min(1, 1 - (a.t - end) / .05));
 			else if (a.t <= end) trail(c, edge, open, id === 'sword' && !a.heavy ? CONTACT : start + (end - start) * .23, heavy, id, gems);
 			if (id === 'lance' && a.t <= end) {
-				const tip = hx + sword.dx * length;
-				for (const d of [-1, 1]) line(c, '#afffe8', tip - 23, hy + d * 4, tip, hy + d * 2);
+				const { dx, dy } = sword;
+				for (const d of [-1, 1]) {
+					const x = hx + dx * length, y = hy + dy * length;
+					line(c, '#afffe8', x - dx * 23 - dy * d * 5, y - dy * 23 + dx * d * 5, x - dy * d, y + dx * d);
+				}
 			}
 		}
 	}
@@ -485,9 +512,9 @@ export function knightArt(c: Ink, k: Knight, time: number, motion: Motion, immun
 		if (id === 'twins') {
 			const u = a ? reduced ? .6 : Math.min(1, a.t / stroke(a).end, (stroke(a).duration - a.t) / .08) : 0;
 			const x = lean + 4 + 5 * Math.sin(u * Math.PI), y = neck + 11 - u * 8;
-			const turn = .45 - u * 2;
+			const turn = a?.combo === 1 ? -.65 + u * 1.45 : .45 - u * 2;
 			arm(c, lean + 2, neck + 5, x, y, false);
-			weaponArt(c, id, { x, y, dx: Math.cos(turn), dy: Math.sin(turn), length: 13 }, heavy);
+			weaponArt(c, id, { x, y, dx: Math.cos(turn), dy: Math.sin(turn), length: 13 }, heavy, [], artTime);
 		} else if (id !== 'sword' || heavy || a?.kind === 'plunge') arm(c, lean + 3, neck + 5, hx - sword.dx * 3, hy - sword.dy * 3, false);
 		else {
 			arm(c, lean + 2, neck + 5, lean + fist, neck + lift + 1, false);
@@ -497,12 +524,13 @@ export function knightArt(c: Ink, k: Knight, time: number, motion: Motion, immun
 	leg(c, -9 + dip, back, false);
 	leg(c, -9 + dip, front, true);
 	const behind = hx < 0 && !heavy;
-	if (!k.laden && behind) weaponArt(c, id, sword, false, gems);
+	if (!k.laden && behind) weaponArt(c, id, sword, false, gems, artTime);
 	if (armed) {
-		const gx = 10 - kick * 5 - lower * 4, gy = -10 - kick * 2 + lower * 4;
-		const aim = -kick * (motion.heavy ? .75 : .5) + lower * .9;
+		const gx = 10 - kick * stance.pull - lower * 4 - brace + settle;
+		const gy = -10 - kick * 2 + lower * 4 - Math.abs(brace) + settle;
+		const aim = stance.pitch * (settle * .2 - kick + brace * .08) + lower * .9;
 		arm(c, lean + 2, neck + 5, gx - 1, gy + 1, false);
-		const [mx, my] = drawGun(c, gun, arsenal?.mods[gun] ?? [], gx, gy, aim, kick * 3, shooting ? 1 - age / 12 : power);
+		const [mx, my] = drawGun(c, gun, arsenal?.mods[gun] ?? [], gx, gy, aim, kick * 3, shooting ? 1 - age / 12 : power, artTime);
 		rect(c, steel.o, gx - 3, gy, 5, 5);
 		rect(c, steel.l, gx - 2, gy + 1, 3, 3);
 		if (shooting) {
@@ -529,7 +557,7 @@ export function knightArt(c: Ink, k: Knight, time: number, motion: Motion, immun
 		// An overhead wind-up passes behind the helm but in front of the cape.
 		arm(c, sx, neck + 4, hx, hy, true);
 		sprite(c, steel, shoulder, sx - 4, neck + 1);
-		if (!behind) weaponArt(c, id, sword, heavy, gems);
+		if (!behind) weaponArt(c, id, sword, heavy, gems, artTime);
 	}
 	if (winding || a?.heavy && a.t <= stroke(a).end) {
 		const full = draw === 1 || a?.heavy;

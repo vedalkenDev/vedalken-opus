@@ -232,3 +232,24 @@ test('a killing blow cancels enemy projectiles still in flight on the same frame
 	assert.equal(w.hp, w.knight.gear.hearts);
 	assert.deepEqual(w.bolts, []);
 });
+
+test('every beacon has a safe retry and an entrance route without losing saved equipment', () => {
+	for (const sector of KEEPS.keys()) {
+		const mission = keepOf(sector);
+		const level = mission.level();
+		for (const [beacon, point] of level.beacons.entries()) {
+			const save = { ...beginning(), stage: sector, beacon, upgrades: [...KEEPS[sector].upgrades] };
+			for (const route of ['resume', 'entrance'] as const) {
+				const w = newWorld(mission, outfitFor(save, mission), route);
+				const spawn = route === 'resume' ? point : level.start;
+				assert.equal(middle(w.knight).x, spawn.x, mission.id);
+				assert.equal(w.knight.y + w.knight.h, spawn.y, mission.id);
+				assert.equal(w.resumed, route === 'resume');
+				assert.deepEqual(bank(save, w), save);
+				advance(w, 60);
+				assert.equal(w.mode, 'play', mission.id);
+				assert.equal(w.tally.hurts, 0, mission.id);
+			}
+		}
+	}
+});

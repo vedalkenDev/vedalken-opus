@@ -154,7 +154,7 @@ export type Fx = Burst | { style: 'arc'; from: Point; to: Point };
 /** What a goal has to remember. One shape per goal kind, so no field goes unused. */
 export type Task =
 	| { kind: 'reach' | 'purge' | 'duel' | 'keep' }
-	| { kind: 'relays'; lit: number[] }
+	| { kind: 'relays'; lit: number[]; bouncedAt?: Point }
 	| { kind: 'hold'; left: number; wave: number }
 	| { kind: 'guard'; hp: number; immune: number; wave: number; rest: number }
 	| { kind: 'flee'; edge: number; grace: number }

@@ -13,7 +13,7 @@ import { buried, harmFoe, interruptWindup, stepFoes } from './foes.ts';
 import { attackBox, bounce, boxBlocked, KNIGHT_H, KNIGHT_W, moveX, overlaps, STEP, stepKnight, stroke, T, TILE, type Input, type Rect } from './physics.ts';
 import { astralAct, stepAffix } from './rift-combat.ts';
 import { arc, brand, openRift, shock, stepRift } from './runes.ts';
-import { goalMet, openArena, stepTask, strikeFixtures } from './tasks.ts';
+import { goalMet, openArena, stepRelayBounce, stepTask, strikeFixtures } from './tasks.ts';
 import { BESTIARY, burst, cue, hurt, middle, muster, near, sealArena, shoot, type Cue, type Status, type World } from './world.ts';
 
 const CRUMBLE_HOLD = 0.42;
@@ -327,7 +327,9 @@ export function stepWorld(w: World, input: Input) {
 	if (w.time >= w.chain.until) w.chain.hits = 0;
 	w.immune = Math.max(0, w.immune - STEP);
 	stepRides(w);
+	const previousFeet = k.y + k.h;
 	stepKnight(w.terrain, k, input, STEP);
+	stepRelayBounce(w, previousFeet);
 	const fence = w.boss ?? (w.arena === 'sealed' ? w.level.arena : null);
 	if (fence) k.x = Math.max(fence.x0, Math.min(fence.x1 - k.w, k.x));
 	if (k.hazard) stumble(w);

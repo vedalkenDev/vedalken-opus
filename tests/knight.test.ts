@@ -290,3 +290,26 @@ test('Grave Lamps opens the first door with three ordinary jumps and no attack',
 		assert.equal(w.tally.hurts, 0);
 	}
 });
+
+test('a jump on the first lit Grave Lamps switch gives a second lift and settles safely', () => {
+	const mission = MISSIONS.find(m => m.id === 'grave-lamps')!;
+	for (const hold of [35, 37, 39]) {
+		const w = newWorld(mission, outfitFor({ ...beginning(), stage: mission.sector }, mission));
+		advance(w, 5);
+		for (let i = 0; i < 3; i++) {
+			advance(w, hold, { x: 1, jump: true });
+			advance(w, 20);
+		}
+		assert.ok(w.task.kind === 'relays' && w.task.lit.length === 1);
+		const floor = w.knight.y;
+		advance(w, 30, { jump: true });
+		assert.ok(w.knight.vy > 0);
+		advance(w, 15);
+		assert.ok(w.knight.vy < 0);
+		advance(w, 40);
+		assert.ok(w.knight.ground);
+		assert.equal(w.knight.y, floor);
+		assert.equal(w.tally.hurts, 0);
+		assert.deepEqual(w.task.lit, [0]);
+	}
+});

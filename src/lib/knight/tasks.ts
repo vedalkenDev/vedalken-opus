@@ -1,6 +1,6 @@
 /** The twelve objectives: what each remembers, how it fails, and when it is met. */
 import type { Point } from './atlas.ts';
-import { blocks, KNIGHT_H, KNIGHT_W, overlaps, STEP, TILE, type Rect } from './physics.ts';
+import { attackBox, bounce, blocks, T, KNIGHT_H, KNIGHT_W, overlaps, STEP, TILE, type Rect } from './physics.ts';
 import {
 	burst,
 	CORE_HP,
@@ -30,6 +30,36 @@ export const gaze = (index: number, time: number) => Math.PI / 2 + Math.sin(time
 export function ringOrder(w: World): Point[] {
 	const goal = w.mission.goal;
 	return goal.kind === 'race' && goal.climb ? [...w.level.rings].sort((a, b) => b.y - a.y) : w.level.rings;
+}
+
+/** A landing springs once. A deliberate plunge can chain bounces on the same switch. */
+export function stepRelayBounce(w: World, previousFeet: number) {
+	const task = w.task;
+	if (task.kind !== 'relays') return;
+	const k = w.knight;
+	if (k.ground) task.bouncedAt = undefined;
+	if (k.ground || k.vy <= 0 || k.dash > 0 || k.hazard) return;
+	const plunge = k.attack?.kind === 'plunge' ? attackBox(k) : null;
+	const lands = (x: number, y: number) => previousFeet <= y && k.y + k.h >= y &&
+		k.x < x + 7 && k.x + k.w > x - 7 &&
+		(task.bouncedAt?.x !== x || task.bouncedAt.y !== y);
+	for (const p of w.level.relays) {
+		const box = relayBox(p);
+		if (!lands(p.x, box.y) && !(plunge && overlaps(plunge, box))) continue;
+		strikeFixtures(w, box);
+		task.bouncedAt = { x: p.x, y: box.y };
+		bounce(k);
+		return;
+	}
+	// Cyan bulbs draw their spring surface six pixels below the tile edge.
+	const row = Math.floor((k.y + k.h - 6) / TILE);
+	for (let col = Math.floor((k.x - 7) / TILE); col <= Math.floor((k.x + k.w + 7) / TILE); col++) {
+		const x = col * TILE + TILE / 2, y = row * TILE + 6;
+		if (w.terrain.tiles[row * w.terrain.w + col] !== T.BULB || !lands(x, y)) continue;
+		task.bouncedAt = { x, y };
+		bounce(k);
+		return;
+	}
 }
 
 /** Lights relays and blinds eyes the blow passes through. Returns whether it touched one. */

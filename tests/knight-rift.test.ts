@@ -53,6 +53,16 @@ test('an elite pact spends a heart, death ends the run and unbanked powers disap
 	assert.equal(begin(loss.legacy, r.weapon, r.seed).mutations.length, 0);
 });
 
+test('optional duels restore up to two missing hearts before combat, wardens do not', () => {
+	const r = { ...start(), depth: 2 };
+	for (const missing of [0, 1, 2, 3]) {
+		const injured = { ...r, hp: r.hearts - missing };
+		const duel = choices(injured)[0];
+		assert.equal(enter(duel.next).hp, injured.hp + Math.min(missing, 2));
+		assert.equal(enter(choices({ ...injured, depth: 3 })[0].next).hp, injured.hp);
+	}
+});
+
 test('shops, shrines and treasure have distinct costs and cannot strand a broke knight', () => {
 	const r = { ...start(), depth: 2, hp: 1, gold: 0 };
 	const shop = choices({ ...r, stage: { kind: 'merchant' } });

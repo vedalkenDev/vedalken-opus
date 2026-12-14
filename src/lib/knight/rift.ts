@@ -181,12 +181,14 @@ function route(r: Run, kind: Fight): Choice {
 	const room = roomFor(r, kind);
 	const affix = room.affix && AFFIXES[room.affix];
 	const cost = kind === 'curse' ? 1 : 0;
+	const heal = kind === 'miniboss' ? Math.min(2, r.hearts - r.hp) : 0;
+	const entry = heal ? `Heal ${heal} ${heal === 1 ? 'heart' : 'hearts'} before the duel. ` : cost ? 'Pay 1 heart. ' : '';
 	return {
 		name: room.boss ? BOSSES[room.boss].name : fightNames[kind],
 		tag: (room.boss ? fightNames[kind] + ' · ' : '') + '+' + room.gold + ' gold',
 		icon: room.boss ? 'gate' : kind === 'curse' ? 'siphon' : kind === 'elite' ? 'thorns' : 'reach',
-		line: (cost ? 'Pay 1 heart. ' : '') + (affix ? affix.name + ' · ' + affix.line : 'Clear the room and reach the arch.'),
-		next: { ...r, hp: r.hp - cost, stage: { kind: 'combat', room } },
+		line: entry + (affix ? affix.name + ' · ' + affix.line : 'Clear the room and reach the arch.'),
+		next: { ...r, hp: r.hp - cost + heal, stage: { kind: 'combat', room } },
 		disabled: r.hp <= cost
 	};
 }

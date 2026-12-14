@@ -2,13 +2,13 @@
 
 > Web Designer & Developer
 
-I lead web design and development and teach designers to work with AI agents. I'm building PlanCheck with architects who test it on their own drawings.
+I led web design and development at Cerebro Creative from January 2025 to December 2026. I'm building PlanCheck with architects who test it on their own drawings.
 
 Durban, ZA. Open to remote work in EMEA.
 
 ## Applied AI
 
-I build AI agents, review their work and teach designers how to brief them. My document templates and editing controls cut the time spent gathering packshots and adjusting documents from 4+ hours to 15 minutes a day per designer.
+I built AI agents, reviewed their work and taught designers how to brief them. My document templates and editing controls cut the time spent gathering packshots and adjusting documents from 4+ hours to 15 minutes a day per designer.
 https://vedalken.dev/ai
 
 ## Selected work
@@ -18,11 +18,11 @@ I built PlanCheck to catch missing details in building plans. Architects can upl
 https://vedalken.dev/work/plancheck
 
 Toolmac (E-commerce)
-I designed and launched a WooCommerce store that lets customers browse by brand or tool. It drew about 10,000 visits a month while we managed it. Caching cut the reported homepage load time from 12 seconds to 0.5 seconds.
+I designed and built Toolmac’s entire WooCommerce store from the ground up with more than 500 products. It drew about 10,000 visits a month while we managed it. Caching cut the reported homepage load time from 12 seconds to 0.5 seconds.
 https://vedalken.dev/work/toolmac
 
 AI agents for designers (AI systems & training)
-I taught two sessions on AI agents. One participant built his own system and now makes a video in 10 minutes. The same video would have taken an estimated three working days by hand.
+I taught two sessions on AI agents. One participant built his own system and made a video in 10 minutes. The same video would have taken an estimated three working days by hand.
 https://vedalken.dev/work/ai-training
 
 Cosmic Archive ASCII (Creative coding)

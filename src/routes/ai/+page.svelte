@@ -23,7 +23,7 @@
 	</article>
 	<article>
 		<h3>Handing it over</h3>
-		<div><p>Divi already supported the tiles, so I had Claude Code remove the plugin. The client can edit those tiles with the rest of the page.</p>
+		<div><p>Divi already supported the tiles, so I had Claude Code remove the plugin. The client could edit those tiles with the rest of the page.</p>
 		<p>We launched with <strong>32 products in four categories</strong>. The build took eight active working days between 29 September and 11 November 2026.</p>
 		<a href="/work/more/mip-brands#decisions">Read the build and launch notes →</a></div>
 	</article>
@@ -34,19 +34,19 @@
 	<article>
 		<div><h3>Catalogue updates</h3><p class="meta">3 studio agents</p></div>
 		<div>
-			<p>I built and maintain three agents for our designers. This one helps them keep supermarket product listings up to date.</p>
+			<p>I built and maintained three agents for the design team. This one helped them keep supermarket product listings up to date.</p>
 			<a href="/studio#handover">See the studio tools →</a>
 		</div>
 	</article>
 	<article>
 		<div><h3>Document templates</h3><p class="meta">Design team</p></div>
-		<div><p>Finding product photos and adjusting documents took each designer at least four hours a day. I built templates with controls for finding and editing the content. The same work now takes <strong>15 minutes a day per designer</strong>.</p></div>
+		<div><p>Finding product photos and adjusting documents took each designer at least four hours a day. I built templates with controls for finding and editing the content. The same work took <strong>15 minutes a day per designer</strong>.</p></div>
 	</article>
 	<article>
 		<div><h3>Content adaptation</h3><p class="meta">Design team</p></div>
 		<div>
-			<p>Two designers use my tool to adapt the same content for different formats.</p>
-			<a href="/studio#handover">See how the team uses it →</a>
+			<p>Two designers used my tool to adapt the same content for different formats.</p>
+			<a href="/studio#handover">See how the team used it →</a>
 		</div>
 	</article>
 	<article>
@@ -82,7 +82,7 @@
 		<div><h3>Two workshops</h3><p class="meta">Design team</p></div>
 		<div>
 			<p>We wrote briefs together. Then the designers tried them on their own work and brought the results back for a second session.</p>
-			<p>One designer built a system that makes a video in <strong>10 minutes</strong>. The estimate for doing it by hand was three working days.</p>
+			<p>One designer built a system that produced a video in <strong>10 minutes</strong>. The estimate for doing it by hand was three working days.</p>
 			<a href="/work/ai-training#sessions">See both sessions →</a>
 		</div>
 	</article>

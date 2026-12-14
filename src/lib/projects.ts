@@ -40,7 +40,7 @@ export const projects: Project[] = [
 		slug: 'toolmac',
 		title: 'Toolmac',
 		year: '2025',
-		summary: 'Some customers asked for a brand. Others just wanted a drill. I gave them both a way into the catalogue.',
+		summary: 'I designed and built Toolmac’s WooCommerce store from the ground up. Customers could browse 500+ products by brand or tool.',
 		role: 'Research, design & development',
 		result: 'Reported homepage load time fell from 12 seconds to 0.5 seconds after caching.',
 		preview: '/work/toolmac/storefront.webp',
@@ -103,7 +103,7 @@ export const additionalWork = [
 	{
 		title: 'AI agents and studio tools',
 		graphic: 'agents',
-		summary: 'I built tools that help our designers update supermarket catalogues and adapt the same content for different formats.'
+		summary: 'I built tools that helped designers update supermarket catalogues and adapt the same content for different formats.'
 	},
 	{
 		slug: 'mrbuild-landing',
@@ -134,7 +134,7 @@ export const selectedWork = [
 	{
 		slug: 'ai-training', title: 'AI agents for designers', discipline: 'AI systems & training', plate: 'Workshop 02', width: 1920, height: 1080, alternate: { label: 'Workshop 01', src: '/work/ai-training/chatbot-to-coworker.webp' },
 		summary: 'I asked our designers to bring back what they’d made with an AI agent. We spent the second workshop figuring out where it went wrong.',
-		result: 'One designer now makes a video in 10 minutes. The manual estimate was three working days.',
+		result: 'One designer made a video in 10 minutes. The manual estimate was three working days.',
 		preview: '/work/ai-training/show-and-tell.webp'
 	},
 	{ ...getProject('ascii-image-generator')!, result: 'In the original editor, caching cut render time on hover from 19.4 ms to 2 ms per frame.', discipline: 'Creative coding', plate: 'Riso', width: 1440, height: 960, alternate: { label: 'Proofs', src: '/work/ascii-image-generator/proofs.webp' } }

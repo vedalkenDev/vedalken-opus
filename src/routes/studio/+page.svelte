@@ -6,7 +6,7 @@
 <div class="archive-page">
 	<p class="eyebrow">Durban, South Africa</p>
 	<h1>Studio practice</h1>
-	<p class="lead">I lead web design and development at Cerebro Creative. Here’s a review I did for a client and an exercise you can try yourself.</p>
+	<p class="lead">I led web design and development at Cerebro Creative. Here’s a review I did for a client and an exercise you can try yourself.</p>
 	<a class="jump" href="#workbench">Try the agent workbench ↓</a>
 
 	<section aria-labelledby="review">
@@ -49,13 +49,13 @@
 			<p class="eyebrow">03 / Studio tools</p>
 			<h2 id="handover">Who takes over tomorrow?</h2>
 			<p>The first version of MIP used a custom plugin for the category tiles. Could the client edit those tiles in Divi anyway? Yes. We took the plugin out.</p>
-			<p>In the studio, I maintain the tools I build. The designers need to be able to use them on the next job without waiting for me.</p>
+			<p>I maintained the tools I built at Cerebro Creative. The designers needed to be able to use them on the next job without waiting for me.</p>
 		</div>
 		<dl>
 			<dt>Supermarket catalogues</dt>
-			<dd>I look after three agents. One helps our designers update supermarket product listings.</dd>
+			<dd>I maintained three agents. One helped designers update supermarket product listings.</dd>
 			<dt>Content adaptation</dt>
-			<dd>Two designers use a tool I built to adapt the same material for different formats. I teach the team how to use our tools.</dd>
+			<dd>Two designers used a tool I built to adapt the same material for different formats. I taught the team how to use the tools.</dd>
 			<dt>Job folders</dt>
 			<dd>I set up the job folder so anyone on the team can tell a draft from an approved file and find the notes that go with it. <a href="/work/ai-training#job-folder">Open the kit →</a></dd>
 		</dl>

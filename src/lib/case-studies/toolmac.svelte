@@ -7,7 +7,7 @@
 <dl>
 <dt>Timeline</dt><dd>March to July 2025</dd>
 <dt>Tools</dt><dd>Figma, WordPress, WooCommerce, Elementor, Woodmart theme, Slider Revolution, WP Fastest Cache</dd>
-<dt>Team</dt><dd>I led design and development and worked directly with Toolmac</dd>
+<dt>My role</dt><dd>I designed and built the entire store, working directly with Toolmac</dd>
 </dl>
 <h2>Selling one tool or a bulk order</h2>
 <p>Toolmac Industrial Supplies has sold tools since 1971, mostly to workshops and businesses. Now they wanted someone buying a single heat gun to be able to order it online too.</p>

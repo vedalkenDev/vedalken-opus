@@ -4,27 +4,34 @@
 
 <CvPage
 	role="Forward Deployed Engineer"
-	lead="I work with designers on jobs they have to repeat, like updating a supermarket catalogue. I build the tools, teach the team to use them and maintain them afterwards."
+	lead="At Cerebro Creative, I built and maintained tools for recurring jobs like updating supermarket catalogues. I taught designers to use them on client work."
 	pdf="/luqmaan-sayed-cv-fde.pdf"
 	cases={[
 		{
+			title: 'Toolmac',
+			meta: '500+ products · WooCommerce',
+			summary: 'I designed and built the entire store from the ground up. One template picked the banner for each brand and screen size. I configured caching that cut the reported homepage load time from 12 seconds to 0.5 seconds.',
+			href: '/work/toolmac',
+			link: 'See how I built the store'
+		},
+		{
 			title: 'MIP Brands',
 			meta: '32 products · WooCommerce',
-			summary: 'Browser edits kept stopping for permission. I had Claude Code generate layouts I could import into WordPress. I also cut a plugin so the client could edit category tiles in Divi.',
+			summary: 'I replaced a custom plugin with Divi components so the client could edit the catalogue tiles.',
 			href: '/ai#catalogue',
 			link: 'See what I changed'
 		},
 		{
 			title: 'AI agents',
 			meta: '3 studio agents',
-			summary: 'I built three agents and still maintain them. One helps update supermarket catalogues. My starter kit tells the agent which brand files to use and where to leave a draft.',
+			summary: 'I built and maintained three agents. One helped update supermarket catalogues. My starter kit told the agent which brand files to use and where to leave a draft.',
 			href: '/work/ai-training#job-folder',
 			link: 'Inspect the starter kit'
 		},
 		{
 			title: 'Agent training',
 			meta: 'Two workshops',
-			summary: 'We wrote briefs in the first workshop. In the second, we looked at what broke on real jobs. One designer’s system makes a video in 10 minutes. The manual estimate was three working days.',
+			summary: 'We wrote briefs in the first workshop. In the second, we looked at what broke on real jobs. One designer’s system produced a video in 10 minutes. The manual estimate was three working days.',
 			href: '/work/ai-training#sessions',
 			link: 'See both workshops'
 		},

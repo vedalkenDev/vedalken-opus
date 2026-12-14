@@ -1,7 +1,7 @@
 import { additionalWork, selectedWork } from '#lib/projects.ts';
 
 const origin = 'https://vedalken.dev';
-const homeDescription = 'I’m Luqmaan Sayed, a web designer and developer in Durban. I build online stores and tools for designers at Cerebro Creative.';
+const homeDescription = 'I’m Luqmaan Sayed, a web designer and developer in Durban. At Cerebro Creative, I built online stores and tools for designers.';
 
 export const projectPages = new Map<string, { slug: string; title: string; summary: string }>([
 	...selectedWork.map(({ slug, title, summary }) => [`/work/${slug}`, { slug, title, summary }] as const),
@@ -15,9 +15,9 @@ const pages: Record<string, { title: string; description: string; image?: string
 	'/studio': { title: 'Studio practice · Luqmaan Sayed', description: 'See why I changed the MIP Brands homepage, then try reviewing a draft in the studio workbench.', image: '/share/studio.png' },
 	'/ai': { title: 'Applied AI · Luqmaan Sayed', description: 'I used Claude Code to build a 32-product WooCommerce catalogue. Here’s what I asked it to change and what I took out.', image: '/share/ai.png' },
 	'/cv/web': { title: 'Web Designer & Developer CV · Luqmaan Sayed', description: 'Read my web design CV and see the work behind it, including Toolmac and PlanCheck.', image: '/share/cv-web.png' },
-	'/cv/fde': { title: 'Forward Deployed Engineer CV · Luqmaan Sayed', description: 'Read my engineering CV and see how I teach designers to use the AI tools I build.', image: '/share/cv-fde.png' },
+	'/cv/fde': { title: 'Forward Deployed Engineer CV · Luqmaan Sayed', description: 'Read my engineering CV and see how I taught designers to use the AI tools I built.', image: '/share/cv-fde.png' },
 	'/404': { title: 'Page missing · Cosmic Archive', description: 'Return to Luqmaan Sayed’s work.' },
-	'/about': { title: 'About · Luqmaan Sayed', description: 'I’m Luqmaan. I lead web design and development at Cerebro Creative in Durban. Here’s how I work and what I’d do differently next time.', image: '/share/about.png' },
+	'/about': { title: 'About · Luqmaan Sayed', description: 'I’m Luqmaan. I led web design and development at Cerebro Creative in Durban. Here’s how I work and what I’d do differently next time.', image: '/share/about.png' },
 	'/shelf': { title: 'My library · Luqmaan Sayed', description: 'Browse my books by author, series or category. Open a cover to see it in ASCII.', image: '/share/shelf.png' },
 	'/work/for-recruiters': { title: 'For recruiters · Luqmaan Sayed', description: 'Hiring for web design or forward deployed engineering? Pick a CV, open the Figma files or see what went live.', image: '/social-preview-recruiters.png?v=3' }
 };

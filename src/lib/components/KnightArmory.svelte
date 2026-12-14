@@ -34,6 +34,7 @@
 <div class="detail" aria-live="polite">
 	<b>Equipped　◆　{WEAPONS[loadout.weapon].name}</b>
 	<span>{WEAPONS[loadout.weapon].line}</span>
+	<span>Tap three times for a combo. Hold any hit until the gold star, then release for a heavy strike.</span>
 </div>
 <div class="sockets">
 	<strong>Sword runes</strong>

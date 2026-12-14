@@ -32,7 +32,9 @@ The cabinet illustrations and six background plates were generated for this proj
 
 ## Choose a weapon
 
-Open **Armory** on the title screen or in **Forge**. Select the sword, lance, hammer, twin blades, or scythe. All five are available at the start. Your choice applies when you launch a mission. Hold X to chain attacks. Press C to fire the blaster with any weapon.
+Open **Armory** on the title screen or in **Forge**. Select the sword, lance, hammer, twin blades, or scythe. All five are available at the start. Your choice applies when you launch a mission.
+
+Tap **X** or **J** three times for a ground combo. The second hit rises or sweeps back, and the third triggers your weapon’s finisher. Hold any of those presses to charge after the initial hit. Release when the gold star appears for a heavier finisher, or dash to cancel. Aim up as you release to strike overhead. On touch, hold the weapon button until it reads **Release**. Press **C** to fire the blaster.
 
 Select up to two runes to enhance the sword. Select a fitted rune again to free its socket. If you switch weapons, the sword keeps its runes. Their effects resume when you equip the sword again.
 
@@ -48,7 +50,7 @@ After a defeat, select **Change weapon** to retry the same mission with another 
 
 Open Forge from the title or star chart. Each new clear, par and feat counts once toward lifetime marks. The eight training points unlock at 1, 4, 9, 16, 26, 40, 60 and 90 marks. Previously earned marks count, including marks used to forge charms. Select **Refund** on a path to recover one point for free. Changes apply on launch.
 
-Edge rewards third cuts and melee kills. Aegis helps with dash recovery and surviving contact. Flux adds blaster capacity and makes the last cell pierce at rank four. Two paths can be maxed, or split points across all three. For practice, run `node scripts/knight.ts "build 4 2 2" "duel duelist" "right 20" "attack 25"`. The ranks are Edge, Aegis and Flux in that order. The command restarts the current encounter without touching the campaign.
+Edge rewards third cuts and melee kills. Aegis helps with dash recovery and surviving contact. Flux adds blaster capacity and makes the last cell pierce at rank four. Two paths can be maxed, or split points across all three. For practice, run `node scripts/knight.ts "build 4 2 2" "duel duelist" "right 20" "attack 30" "wait 6"`. The ranks are Edge, Aegis and Flux in that order. The command restarts the current encounter without touching the campaign.
 
 Standard gamepads use the left stick or D-pad to move and aim, A to jump, X to attack, Y to fire and B or RB to dash. Use the keyboard or touch for menus.
 
@@ -65,7 +67,7 @@ Each line holds exactly the listed controls for 1–600 ticks at 60 ticks per se
 
 ### Single-enemy practice
 
-Use `foes` to list opponents. Try `node scripts/knight.ts "duel duelist" "right 20" "attack 25" "wait 23"` to interrupt a lunge with the third cut. The readout shows facing direction, phase, remaining ticks and distance. A staggered foe cannot deal contact damage. Duelists brake at pits but can pursue down a step. Direct shooters track the opening of a wind-up and commit to their aim before firing. Use `reset` to repeat a duel or `start first-watch` to return to the regular mission.
+Use `foes` to list opponents. Try `node scripts/knight.ts "duel duelist" "right 20" "attack 1" "wait 9" "attack 1" "wait 9" "attack 5" "wait 23"` to interrupt a lunge with the third cut. The readout shows facing direction, phase, remaining ticks and distance. A staggered foe cannot deal contact damage. Duelists brake at pits but can pursue down a step. Direct shooters track the opening of a wind-up and commit to their aim before firing. Use `reset` to repeat a duel or `start first-watch` to return to the regular mission.
 
 ## Timing and verification
 

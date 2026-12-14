@@ -122,6 +122,8 @@ export type Input = {
 	y: -1 | 0 | 1;
 	jump: boolean;
 	attack: boolean;
+	/** Physical hold, separate from the buffered strike that starts a swing. */
+	meleeHeld?: boolean;
 	dash: boolean;
 	fire: boolean;
 };
@@ -159,6 +161,7 @@ export type Attack = {
 	weapon?: WeaponId;
 	t: number;
 	combo: 0 | 1 | 2;
+	heavy?: boolean;
 	refunded?: boolean;
 	/** Whether the storm rune has already arced from this stroke. */
 	arced?: boolean;
@@ -169,7 +172,11 @@ const plunge: Move = { start: 0.02, end: 0.32, duration: 0.32, gap: 0.16, reach:
 export function stroke(a: Attack): Move {
 	if (a.kind === 'plunge') return plunge;
 	const set = MOVES[a.weapon ?? 'sword'];
-	return a.kind === 'up' ? set.up : a.combo === 2 ? set.finisher : set.cut;
+	if (a.heavy) return a.kind === 'up'
+		? { ...set.heavy, reach: set.up.reach + 12, back: set.up.back + 5 }
+		: set.heavy;
+	if (a.kind === 'up') return set.up;
+	return a.combo === 2 ? set.finisher : a.combo === 1 ? set.follow : set.cut;
 }
 
 export type Hazard = 'spike' | 'lava' | 'pit';
@@ -199,6 +206,7 @@ export type Knight = Body & {
 	wallCoyote: number;
 	wallLock: number;
 	attack: Attack | null;
+	meleeCharge: number;
 	attackCool: number;
 	combo: 0 | 1 | 2;
 	comboT: number;
@@ -245,6 +253,7 @@ export function newKnight(x: number, y: number, gear: Gear): Knight {
 		wallCoyote: 0,
 		wallLock: 0,
 		attack: null,
+		meleeCharge: 0,
 		attackCool: 0,
 		combo: 0,
 		comboT: 0,
@@ -506,6 +515,7 @@ export function stepKnight(t: Terrain, k: Knight, input: Input, dt: number): voi
 		k.rising = false;
 		k.attack = null;
 		k.charge = 0;
+		k.meleeCharge = 0;
 		k.dashed = true;
 		if (t.eclipse) flipPhase(t, k);
 	}
@@ -664,17 +674,26 @@ export function stepKnight(t: Terrain, k: Knight, input: Input, dt: number): voi
 		else if (k.attack.t >= stroke(k.attack).duration) k.attack = null;
 	}
 	if (pAttack && k.attack && k.attack.t > Math.min(0.06, stroke(k.attack).gap / 2)) k.queued = true;
-	const wants = pAttack || (k.queued && !k.attack);
+	const weapon = wielded(k.gear);
+	const held = input.meleeHeld ?? input.attack;
+	const required = MOVES[weapon].charge;
+	const heavy = !held && !k.laden && k.meleeCharge >= required;
+	if (!held || k.laden) k.meleeCharge = 0;
+	else if (k.meleeCharge > 0) k.meleeCharge = Math.min(required, k.meleeCharge + dt);
+	const wants = heavy || pAttack || (k.queued && !k.attack);
 	if (wants && k.dash <= 0 && (!k.attack || k.attack.t >= stroke(k.attack).gap) && k.attackCool <= 0) {
 		k.queued = false;
 		let kind: AttackKind = 'slash';
-		if (!k.ground && input.y > 0 && k.gear.plunge) kind = 'plunge';
+		if (!heavy && !k.ground && input.y > 0 && k.gear.plunge) kind = 'plunge';
 		else if (input.y < 0) kind = 'up';
 		else if (!k.ground) kind = 'air';
-		const combo: 0 | 1 | 2 = kind === 'slash' && k.comboT > 0 ? (((k.combo + 1) % 3) as 0 | 1 | 2) : 0;
+		const chain = kind === 'slash' && k.comboT > 0;
+		const combo = heavy ? 2 : chain ? ([1, 2, 0] as const)[k.combo] : 0;
 		if (input.attackFacing && k.wallLock <= 0) k.face = input.attackFacing;
-		k.attack = { kind, weapon: wielded(k.gear), t: 0, combo, hits: [] };
-		if (kind === 'slash') {
+		k.attack = { kind, weapon, t: 0, combo, heavy, hits: [] };
+		k.meleeCharge = held && kind !== 'plunge' ? dt : 0;
+		if (heavy) k.comboT = 0;
+		else if (kind === 'slash') {
 			k.combo = combo;
 			k.comboT = COMBO_WINDOW + stroke(k.attack).duration;
 		}

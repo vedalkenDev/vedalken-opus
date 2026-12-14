@@ -71,7 +71,7 @@ function stumble(w: World) {
 		: k.gear.plunge ? 'Caught on spikes. Plunge onto the tips to bounce.' : 'Caught on spikes. Jump before the edge.');
 	if (w.mode !== 'play') return;
 	burst(w, middle(k), 'ice', 14, 'ghost');
-	Object.assign(k, { x: w.safe.x, y: w.safe.y, vx: 0, vy: 0, attack: null, ride: -1, rising: false, buffer: 0, ground: false });
+	Object.assign(k, { x: w.safe.x, y: w.safe.y, vx: 0, vy: 0, attack: null, meleeCharge: 0, ride: -1, rising: false, buffer: 0, ground: false });
 	w.terrain.ghost.clear();
 	burst(w, middle(k), 'ice', 14, 'ring');
 }

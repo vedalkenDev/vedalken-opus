@@ -93,11 +93,15 @@ test('a reverse shot tapped during a dash fires once in the tapped direction', (
 	assert.ok(world.bolts[0].vx < 0);
 });
 
-test('a held attack still chains after the dash without repeating a held dash', () => {
+test('a strike buffered through a dash charges without repeating either move', () => {
 	const { hold, world } = practice();
 	hold(24, 'right', 'dash', 'attack');
 	assert.equal(world.tally.dashes, 1);
+	assert.equal(world.tally.strokes, 1);
+	hold(30, 'attack');
+	hold(1);
 	assert.equal(world.tally.strokes, 2);
+	assert.ok(world.knight.attack?.heavy);
 });
 
 test('holding back through a dash turns the jump on the first free step', () => {
@@ -168,4 +172,27 @@ test('holding fire through a dash does not spend a second cell', () => {
 	hold(1);
 	hold(1, 'fire');
 	assert.equal(k.cells, 1);
+});
+
+test('gamepad X chains three distinct taps, then a hold releases one heavy', () => {
+	const { k, world, pad } = practice();
+	const buttons = Array.from({ length: 16 }, () => ({ pressed: false, touched: false, value: 0 }));
+	function play(pressed: boolean, ticks: number) {
+		buttons[2].pressed = pressed;
+		for (let i = 0; i < ticks; i++) {
+			pad.gamepad({ axes: [0, 0], buttons });
+			stepWorld(world, pad.sample(k));
+		}
+	}
+	for (const combo of [0, 1, 2]) {
+		play(true, 1);
+		assert.equal(k.attack?.combo, combo);
+		assert.ok(!k.attack?.heavy);
+		play(false, 11);
+	}
+	play(true, 50);
+	assert.equal(world.tally.strokes, 4);
+	play(false, 1);
+	assert.ok(k.attack?.heavy);
+	assert.equal(world.tally.strokes, 5);
 });

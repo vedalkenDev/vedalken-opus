@@ -24,7 +24,11 @@ function duel(kind: Foe['kind']) {
 test('a third cut interrupts a duelist wind-up and creates breathing room', () => {
 	const { world, foe, hold } = duel('duelist');
 	hold(20, 'right');
-	hold(21, 'attack');
+	hold(1, 'attack');
+	hold(9);
+	hold(1, 'attack');
+	hold(9);
+	hold(1, 'attack');
 	assert.equal(foe.phase, 'tell');
 	const before = foe.x;
 	hold(4, 'attack');
@@ -39,7 +43,11 @@ test('a third cut interrupts a duelist wind-up and creates breathing room', () =
 test('a frontal combo cannot stun through a raised shield', () => {
 	const { foe, hold } = duel('bulwark');
 	hold(20, 'right');
-	hold(25, 'attack');
+	hold(1, 'attack');
+	hold(9);
+	hold(1, 'attack');
+	hold(9);
+	hold(5, 'attack');
 	assert.equal(foe.hp, 10);
 	assert.equal(foe.phase, 'tell');
 });

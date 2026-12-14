@@ -9,6 +9,7 @@
 	import { airborne, BOSSES, executable, finalForm } from '#lib/knight/bosses.ts';
 	import { PARS } from '#lib/knight/pars.ts';
 	import { controls, canDash, steerThumb, slideAction, keys as bindings, type Control, type Direction } from '#lib/knight/controls.ts';
+	import { MOVES, wielded } from '#lib/knight/armory.ts';
 	import { STEP, type Action } from '#lib/knight/physics.ts';
 	import { beginning, bank, loadCampaign, storeCampaign, outfitFor, isOpen, settle, marksOf, MARKS,
 		rankOf, thresholds, unspent, train, charmSlots, forge, wear, purse, sortiesNeeded, type Campaign, type Debrief } from '#lib/knight/progress.ts';
@@ -101,6 +102,7 @@
 	const soundboard = knightAudio();
 	const pad = controls();
 	let down = $state<Control[]>([]);
+	let heavyReady = $state(false);
 	let pollController = true;
 	let swapped = $state(false), large = $state(false), dashReady = $state(true);
 	const layoutKey = 'cosmic-knight:touch:v1';
@@ -149,7 +151,7 @@
 		for (const axis of ['x', 'y', 'p']) {
 			const source = axis + e.pointerId;
 			if (e.type === 'pointerup') pad.set(source);
-			else if (pad.held.has(source)) pad.cancel(source);
+			else if (pad.held.has(source)) pad.cancel(source, world.knight);
 		}
 		down = [...pad.held.values()];
 	}
@@ -162,7 +164,7 @@
 		pressure = boss?.pressure ?? 0;
 		bossAction = !boss ? '' : executable(boss) ? 'Execute' : boss.staggered ? 'Staggered' :
 			boss.ultimate?.name ?? (opening && !airborne(boss) ? 'Guard down' : '');
-		warning = boss?.staggered ? (executable(boss) ? 'Finish a three-hit combo to execute' : 'Staggered · attack now')
+		warning = boss?.staggered ? (executable(boss) ? 'Use a heavy strike or third hit to execute' : 'Staggered · attack now')
 			: boss?.ultimate?.dodge ?? '';
 		if (world.time >= feedbackUntil) feedback = '';
 		maxHp = world.knight.gear.hearts;
@@ -179,7 +181,7 @@
 			col < 9 ? (visibleTouch ? 'Hold ▶ to move' : 'Move with ← → or A D') :
 			col < 27 ? (visibleTouch ? 'Hold Jump to leap higher' : 'Hold Space to jump higher') :
 			col < 38 ? (visibleTouch ? 'Jump, then tap Dash' : 'Jump, then Shift to dash') :
-			col < 63 ? (visibleTouch ? `Hold ${attack.label} or tap Blaster` : 'Hold X to attack or tap C to fire') :
+			col < 63 ? `Tap ${visibleTouch ? attack.label : 'X'} to chain hits. Hold, then release at the gold star.` :
 			col < 78 ? 'Break cracked stone to find shards' :
 			col < 92 ? 'Dash into a shot just before it hits to send it back' : 'Cross the glowing arch'
 		) : '';
@@ -199,6 +201,7 @@
 		abandoning = false;
 		panel = next;
 		pad.clear(world?.knight);
+		heavyReady = false;
 		down = [];
 		freeze = 0;
 		last = 0;
@@ -272,7 +275,12 @@
 			return;
 		}
 		const previous = world.boss;
-		stepWorld(world, pad.sample(world.knight));
+		const k = world.knight;
+		stepWorld(world, pad.sample(k));
+		const ready = k.meleeCharge >= MOVES[wielded(k.gear)].charge;
+		if (ready && !heavyReady) soundboard.ready();
+		heavyReady = ready;
+		if (k.struck && k.attack) soundboard.accent(k.attack);
 		if (!reduced && world.mode !== 'fallen') {
 			const boss = world.boss;
 			if (previous && !boss) {
@@ -504,7 +512,9 @@
 					</div>
 				{/if}
 			</div>
-			{#if warning || tip || hint}<div class="tip" aria-live="polite">{warning || tip || hint}</div>{/if}
+			{#if warning || heavyReady || tip || hint}
+				<div class="tip" aria-live="polite">{warning || (heavyReady ? 'Release for heavy strike' : tip || hint)}</div>
+			{/if}
 		{/if}
 	</div>
 	{#if panel === 'play'}
@@ -522,19 +532,19 @@
 				</div>
 				<div class="moves">
 					{#each actions as action}
-						<button class={action.id} class:waiting={(action.id === 'dash' && !dashReady) || (action.id === 'fire' && !cells)} aria-label={action.label} class:pressed={down.includes(action.id)}
+						<button class={action.id} class:charged={action.id === 'attack' && heavyReady} class:waiting={(action.id === 'dash' && !dashReady) || (action.id === 'fire' && !cells)} aria-label={action.label} class:pressed={down.includes(action.id)}
 							onpointerdown={(e) => touchStart(e, action.id)} onpointermove={slide} onpointerup={touchEnd}
 							onlostpointercapture={touchEnd} onpointercancel={touchEnd} oncontextmenu={(e) => e.preventDefault()}>
 							<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
 								<path d={action.path} />
 							</svg>
-							<small>{action.label}</small>
+							<small>{action.id === 'attack' && heavyReady ? 'Release' : action.label}</small>
 						</button>
 					{/each}
 				</div>
 			</div>
 		{:else}
-			<footer>← → Move　 Space Jump　 X {attack.label}　 C Blaster　 Shift Dash　 Esc Pause</footer>
+			<footer>← → Move　 Space Jump　 X Tap / Hold　 C Blaster　 Shift Dash　 Esc Pause</footer>
 		{/if}
 	{:else}
 		<div class="screen" class:title={panel === 'title'} class:overlay={panel === 'pause' || panel === 'clear' || panel === 'fallen'}
@@ -674,8 +684,8 @@
 								</details>
 							{/if}
 						{:else}<p>{notes[sector]}</p>{/if}
-						<small>{#if world.boss}Break cover or counter shots to fill the gold bar. Finish a combo on a staggered boss below 20% health to execute.{:else}Dash just before impact to return a shot. Land {CHAIN_REWARD} hits unhurt to refill a cell.{/if}</small>
-						<small>{visibleTouch ? `Slide to aim. Hold ${attack.label} to chain attacks. Dim buttons recharge.` : 'Arrows or WASD move and aim · Space or Z jumps · Hold X or J to chain attacks · C or K fires · Shift or L dashes'}</small>
+						<small>{#if world.boss}Break cover or counter shots to fill the gold bar. Land a third hit or heavy strike on a staggered boss below 20% health to execute.{:else}Dash just before impact to return a shot. Land {CHAIN_REWARD} hits unhurt to refill a cell.{/if}</small>
+						<small>{visibleTouch ? `Slide to aim. Tap ${attack.label} to chain three hits. Hold until the gold star, then release for a heavy strike.` : 'Arrows or WASD move and aim · Space or Z jumps · Tap X or J to chain three hits · Hold and release at the gold star for a heavy strike · C or K fires · Shift or L dashes'}</small>
 						{#if !visibleTouch}<small>Gamepad · Stick or D-pad to move · A jump · X attack · Y fire · B or RB dash</small>{/if}
 					{:else if panel === 'fallen'}
 						<h2>Knight down</h2>
@@ -1164,13 +1174,14 @@
 		background: #192c43;
 		box-shadow: inset 0 2px #ffffff13, inset 0 -4px #05091770;
 	}
-	.moves button { border-radius: 40%; }
+	.moves button { border-radius: 40%; -webkit-tap-highlight-color: transparent; }
 	.moves svg { width: clamp(20px, 5.8vw, 26px); justify-self: center; margin-bottom: 3px; }
-	.pads small { font-size: clamp(11px, 2.8vw, 13px); line-height: 1.2; }
+	.pads small { color: inherit; font-size: clamp(11px, 2.8vw, 13px); line-height: 1.2; }
 	.pads .jump { background: #15466d; border-color: #8adfff; }
 	.pads .attack { background: #632642; border-color: #ff7fa2; }
 	.pads .dash { color: #ffda89; border-color: #c69554; }
 	.pads .fire { color: #99ffed; border-color: #48c8c7; }
+	.pads .attack.charged { background: #ffda74; color: #341b0d; border-color: #fff5cd; box-shadow: inset 0 3px #fff1ad; }
 	.pads .waiting { color: #a3afc5; border-color: #394561; background: #101828; }
 	.pads .pressed { background: #bdefff; color: #061426; border-color: white; box-shadow: inset 0 3px #518caa; }
 	.up { grid-area: 1/2; } .left { grid-area: 2/1; } .down { grid-area: 3/2; } .right { grid-area: 2/3; }

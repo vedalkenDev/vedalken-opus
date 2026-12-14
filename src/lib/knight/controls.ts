@@ -85,7 +85,8 @@ export function controls() {
 		if (dashing && pressed.has('jump')) queuedJump = true;
 		const busy = input.dash || dashRemaining(k.dash, STEP) > 0 || (dashing && queuedJump);
 		const ready = !k.attack || k.attack.t + STEP >= stroke(k.attack).gap;
-		input.attack = !busy && ready && !k.laden && (input.attack || queuedAim !== null);
+		input.meleeHeld = input.attack;
+		input.attack = !busy && ready && !k.laden && queuedAim !== null;
 		// Keep an existing hold continuous. Mask only fresh taps until the dash releases them.
 		input.fire = !k.laden && (busy ? input.fire && k.prev.fire && queuedFire === null : input.fire || queuedFire !== null);
 		input.jump = dashing ? input.jump && k.prev.jump && !queuedJump : input.jump || queuedJump;
@@ -112,11 +113,15 @@ export function controls() {
 		dash = 0;
 		if (!k) return;
 		k.prev = NO_INPUT;
-		k.buffer = k.charge = 0;
+		k.buffer = k.charge = k.meleeCharge = 0;
 		k.queued = false;
 	}
 
-	function cancel(source: string) {
+	function cancel(source: string, k?: Knight) {
+		if (held.get(source) === 'attack') {
+			queuedAim = null;
+			if (k) k.meleeCharge = 0;
+		}
 		taps.delete(source);
 		held.delete(source);
 	}

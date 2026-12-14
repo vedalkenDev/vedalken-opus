@@ -1,3 +1,5 @@
+import type { Attack } from './physics.ts';
+import { MOVES } from './armory.ts';
 import type { Cue } from './world.ts';
 
 type Voice = [OscillatorType, number, number, number];
@@ -95,6 +97,19 @@ export function knightAudio() {
 	return {
 		set,
 		score,
+		ready() {
+			voice(['sine', 880, 880, .16], .065);
+			voice(['triangle', 1320, 1320, .22], .05, .045);
+		},
+		accent(a: Attack) {
+			if (a.heavy) {
+				const impact = MOVES[a.weapon ?? 'sword'].heavy.start;
+				voice(['triangle', 190, 760, impact + .04], .07);
+				voice(['sine', 152, 34, .28], .16, impact);
+				voice(['sawtooth', 520, 85, .1], .04, impact);
+			} else if (a.combo === 1) voice(['sine', 440, 880, .085], .045);
+			else if (a.combo === 2) voice(['triangle', 330, 65, .16], .085);
+		},
 		play(cue: Cue, streak = 0) {
 			if (cue === 'clear') {
 				for (const [i, note] of [64, 67, 71, 76].entries()) {

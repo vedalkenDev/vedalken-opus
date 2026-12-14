@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { controls } from '../src/lib/knight/controls.ts';
-import { blocks, TILE } from '../src/lib/knight/physics.ts';
+import { blocks, STEP, stroke, TILE } from '../src/lib/knight/physics.ts';
 import {
 	begin,
 	choices,
@@ -113,7 +113,7 @@ function fight(w: World) {
 		const walk = (!w.boss || Math.abs(dx) > 24 || Math.sign(dx) !== k.face) && !drop;
 		pad.set('y', drop ? 'down' : target && target.y < k.y - 16 && Math.abs(dx) < 20 ? 'up' : undefined);
 		pad.set('walk', walk ? (dx > 0 ? 'right' : 'left') : undefined);
-		pad.set('sword', target && Math.abs(dx) < 45 ? 'attack' : undefined);
+		pad.set('sword', (!k.attack || k.attack.t + STEP >= stroke(k.attack).gap) && target && Math.abs(dx) < 45 ? 'attack' : undefined);
 		pad.set('leap', jump ? 'jump' : undefined);
 		pad.set('gun', target && i % 25 < 21 ? 'fire' : undefined);
 		stepWorld(w, pad.sample(k));

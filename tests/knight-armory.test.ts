@@ -300,3 +300,59 @@ test('two runes combine, and both sleep while another weapon is in hand', () => 
 		assert.ok(!f.burn && !w.rift);
 	}
 });
+
+test('holding each weapon gives one immediate light and a stronger finisher only on release', () => {
+	for (const id of WEAPON_IDS) {
+		const w = arena(id), pad = controls();
+		const tick = () => stepWorld(w, pad.sample(w.knight));
+		const f = stand(w, 7);
+		pad.set('key', 'attack');
+		tick();
+		assert.equal(w.tally.strokes, 1, id);
+		for (let i = 0; i < 75; i++) tick();
+		assert.equal(w.tally.strokes, 1, id);
+		const light = 60 - f.hp;
+		assert.ok(light > 0, id);
+		const target = stand(w, 9);
+		pad.set('key');
+		tick();
+		assert.ok(w.knight.attack?.heavy, id);
+		assert.equal(w.knight.attack.combo, 2);
+		for (let i = 0; i < 50; i++) tick();
+		assert.ok(60 - target.hp > light, id);
+		assert.equal(w.tally.strokes, 2, id);
+	}
+});
+
+test('a second tap can become a held upward finisher, while early release gives only the light', () => {
+	const w = arena('sword');
+	step(w, 8, { attack: true });
+	step(w, 4);
+	assert.equal(w.tally.strokes, 1);
+	step(w, 1, { attack: true });
+	assert.equal(w.knight.attack?.combo, 1);
+	step(w, 30, { attack: true });
+	step(w, 1, { y: -1 });
+	assert.equal(w.knight.attack?.kind, 'up');
+	assert.ok(w.knight.attack?.heavy);
+	assert.equal(w.tally.strokes, 3);
+});
+
+test('pause, interrupted touch and dash discard a full charge', () => {
+	for (const interrupt of ['pause', 'cancel', 'dash']) {
+		const w = arena('hammer'), pad = controls();
+		const tick = () => stepWorld(w, pad.sample(w.knight));
+		pad.set('finger', 'attack');
+		for (let i = 0; i < 60; i++) tick();
+		if (interrupt === 'pause') pad.clear(w.knight);
+		if (interrupt === 'cancel') pad.cancel('finger', w.knight);
+		if (interrupt === 'dash') {
+			pad.set('key', 'dash');
+			tick();
+			pad.set('finger');
+		}
+		for (let i = 0; i < 30; i++) tick();
+		assert.equal(w.tally.strokes, 1, interrupt);
+		assert.equal(w.knight.meleeCharge, 0);
+	}
+});

@@ -1,5 +1,5 @@
 import { glints, restLength, weaponArt, type Edge } from './weapon-art.ts';
-import { RUNES, type WeaponId } from './armory.ts';
+import { MOVES, RUNES, type WeaponId } from './armory.ts';
 import { line, oval, poly, rect, sprite, star, type Ink } from './art.ts';
 import { CHARGE_TIME, stroke, type Attack, type Knight } from './physics.ts';
 
@@ -188,7 +188,12 @@ function weaponKeys(a: Attack, id: WeaponId): Key[] {
 			[end, [finish ? 10 : 7,5,5, 13,-12, .02,1, ...plant]],
 			[settle, [2,3,0, 3,-11, -.04,1, ...brace]]
 		];
-		case 'hammer': return [
+		case 'hammer': return high ? [
+			[wind, [-4,6,-5, -3,-7, .32,.65, ...brace]],
+			[hit, [6,3,4, 11,-12, -.12,1, ...plant]],
+			[end, [4,-2,5, 8,-21, -1.14,1, ...plant]],
+			[settle, [1,-2,2, 4,-22, -1.65,1, ...brace]]
+		] : [
 			[wind, [-7,-2,-5, -7,-26, -2.8,1, ...legs([7,-12,6,-7],[-5,-7,-6,-2])]],
 			[hit, [6,4,5, 10,-16, -.16,1, ...plant]],
 			[end, [9,8,5, 10,-10, .03,1, ...plant]],
@@ -200,7 +205,12 @@ function weaponKeys(a: Attack, id: WeaponId): Key[] {
 			[end, [4,high ? 0 : 5,5, 8,high ? -20 : -9, high ? -1.1 : .66,.8, ...plant]],
 			[settle, [2,3,2, 6,-12, -.3,.7, ...brace]]
 		];
-		case 'scythe': return [
+		case 'scythe': return high ? [
+			[wind, [2,5,4, 5,-9, .75,.45, ...brace]],
+			[hit, [6,3,2, 11,-13, -.06,1, ...plant]],
+			[end, [-3,1,-4, -5,-19, -2.9,.42, ...brace]],
+			[settle, [-4,2,-5, -7,-17, -3,.55, ...brace]]
+		] : [
 			[wind, [-5,2,-5, -8,-17, -3,.55, ...brace]],
 			[hit, [6,2,4, 10,-17, -.36,1, ...plant]],
 			[end, [5,4,5, 8,-14, .12,.48, ...plant]],
@@ -208,6 +218,30 @@ function weaponKeys(a: Attack, id: WeaponId): Key[] {
 		];
 		default: return cuts.fall;
 	}
+}
+
+// The held pose is also the first frame of the release.
+const drawn: Record<WeaponId, Pose> = {
+	sword: [-5,1,-4, -6,-24,-2.85,1],
+	lance: [-5,5,-5, -9,-12,-.08,1],
+	hammer: [-6,0,-5, -7,-26,-2.64,1],
+	twins: [-3,4,-4, -5,-18,-2.5,.85],
+	scythe: [-6,4,-5, -9,-16,-3.24,.68]
+};
+
+function releaseKeys(a: Attack, id: WeaponId): Key[] {
+	const { start, end, duration } = stroke(a);
+	const brace = legs([7,-7,9,-2], [-5,-6,-9,-2]);
+	const pull = [...drawn[id], ...brace];
+	const keys = id === 'sword' && a.kind !== 'up' ? cuts.finish.slice(1) : weaponKeys(a, id);
+	const contact = start + (end - start) * .18;
+	return [
+		[0, pull],
+		[start * .76, a.kind === 'up' ? keys[0][1] : pull],
+		[contact, keys[1][1]],
+		[end, keys[2][1]],
+		[end + (duration - end) * .32, keys[3][1]]
+	];
 }
 
 /** The pose `t` seconds into a stroke, leaving from and returning to whatever the body was doing. */
@@ -340,6 +374,17 @@ export function knightArt(c: Ink, k: Knight, time: number, motion: Motion, immun
 		}
 	}
 	const heavy = a?.combo === 2;
+	const draw = dash || k.laden ? 0 : Math.min(1, k.meleeCharge / MOVES[id].charge);
+	const winding = draw > .28 && !a?.heavy;
+	if (winding) {
+		const u = reduced ? 1 : Math.min(1, (draw - .28) / .65);
+		const stance = mix([lean, dip, twist, hx, hy, angle, flat], drawn[id], u);
+		[lean, dip, twist, hx, hy, angle, flat] = stance;
+		if (k.ground && !run) {
+			front = [7,-7,9,-2];
+			back = [-5,-6,-9,-2];
+		}
+	}
 	let billow = 0, edge: ((t: number) => Edge) | null = null;
 	if (a?.kind === 'plunge') {
 		// Hilt in both hands, body stacked over the point.
@@ -349,8 +394,8 @@ export function knightArt(c: Ink, k: Knight, time: number, motion: Motion, immun
 		front = [6, -11, 7, -6 + kickback]; back = [-4, -10, -9, -9 - kickback];
 		billow = .4;
 	} else if (a) {
-		const move = stroke(a), ready: Pose = [lean, dip, 0, hx, hy, angle, 1, ...front, ...back];
-		const keys = id === 'sword'
+		const move = stroke(a), ready: Pose = [lean, dip, twist, hx, hy, angle, flat, ...front, ...back];
+		const keys = a.heavy ? releaseKeys(a, id) : id === 'sword'
 			? cuts[a.kind === 'up' || a.kind === 'air' ? a.kind : a.combo === 2 ? 'finish' : a.combo ? 'rise' : 'fall']
 			: weaponKeys(a, id);
 		const pose = (t: number) => strike(a, keys, t, ready, false);
@@ -388,7 +433,7 @@ export function knightArt(c: Ink, k: Knight, time: number, motion: Motion, immun
 		if (k.ground) { front = [5, -9, 8, -4]; back = [-5, -5, -8, -2]; }
 	}
 	const age = SHOT - motion.shot, shooting = motion.shot > 0, charging = k.charge > .2;
-	const armed = !k.laden && !dash && (shooting || charging);
+	const armed = !k.laden && !dash && !winding && !a?.heavy && (shooting || charging);
 	const power = Math.min(1, k.charge / CHARGE_TIME);
 	// Level on the frame the bolt leaves, then the muzzle climbs and settles.
 	const kick = shooting && !reduced ? (age < 2 ? .25 + age * .5 : Math.exp((2 - age) * (motion.heavy ? .24 : .34))) : 0;
@@ -426,7 +471,7 @@ export function knightArt(c: Ink, k: Knight, time: number, motion: Motion, immun
 			const u = reduced ? .65 : (a.t - start) / (end - start);
 			if (id === 'hammer') {
 				for (const side of [-1, 1]) {
-					const at = side * (rear + 4);
+					const at = side * (side < 0 ? rear + 4 : stroke(a).reach + k.gear.reach);
 					poly(c, '#ff783e', [0,0, at,-2, at,-14*(1-u), at*.7,-4, at*.46,-9*(1-u), at*.3,-3]);
 					line(c, '#ffe19e',0,0,at,-2);
 				}
@@ -438,14 +483,14 @@ export function knightArt(c: Ink, k: Knight, time: number, motion: Motion, immun
 			}
 		}
 		if (again && a.t >= again && a.t < end) {
-			const x = reduced ? 20 : 12 + (a.t - again) * 210;
+			const x = (a.heavy ? 8 : 0) + (reduced ? 20 : 12 + (a.t - again) * 210);
 			line(c, '#ff5187', x-10,-5,x+6,-23,3);
 			line(c, '#fff7c3', x-10,-5,x+6,-23);
 			star(c, '#fffefa',x,-14,4);
 		}
 		if (a.t > start && a.t < end + .05) {
 			if (!reduced) trail(c, edge, Math.max(open, a.t - (heavy ? .075 : .06)), a.t, heavy, id, gems, Math.min(1, 1 - (a.t - end) / .05));
-			else if (a.t <= end) trail(c, edge, open, id === 'sword' ? CONTACT : start + (end - start) * .23, heavy, id, gems);
+			else if (a.t <= end) trail(c, edge, open, id === 'sword' && !a.heavy ? CONTACT : start + (end - start) * .23, heavy, id, gems);
 			if (id === 'lance' && a.t <= end) {
 				const tip = hx + sword.dx * length;
 				for (const d of [-1, 1]) line(c, '#afffe8', tip - 23, hy + d * 4, tip, hy + d * 2);
@@ -501,6 +546,28 @@ export function knightArt(c: Ink, k: Knight, time: number, motion: Motion, immun
 		arm(c, sx, neck + 4, hx, hy, true);
 		sprite(c, steel, shoulder, sx - 4, neck + 1);
 		if (!behind) weaponArt(c, id, sword, heavy, gems);
+	}
+	if (winding || a?.heavy && a.t <= stroke(a).end) {
+		const full = draw === 1 || a?.heavy;
+		const [low, mid, high] = glints[id];
+		const reach = length * (full ? 1 : draw);
+		const x = hx + sword.dx * reach, y = hy + sword.dy * reach;
+		if (!reduced && winding) {
+			for (let j = 0; j < 6; j++) {
+				const radius = 14 * (1 - ((time * 2 + j / 6) % 1));
+				const turn = j * 2.4 + time * 3;
+				rect(c, j % 2 ? mid : high, x + radius * Math.cos(turn), y + radius * Math.sin(turn), 2, 1);
+			}
+		}
+		star(c, full ? steel.g : low, x, y, full ? 7 : 3);
+		star(c, full ? steel.y : high, x, y, full ? 6 : 2);
+		star(c, steel.w, x, y, full ? 4 : 1);
+		if (full && winding) {
+			for (const d of [-1, 1]) {
+				line(c, steel.y, x + d * 4, y - 2, x + d * 6, y);
+				line(c, steel.y, x + d * 6, y, x + d * 4, y + 2);
+			}
+		}
 	}
 	if (immune) {
 		rect(c, steel.y, lean - 9, neck - 3, 1, 4);

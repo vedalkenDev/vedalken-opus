@@ -56,7 +56,7 @@ export type Move = {
 	/** When a stroke lands a second time. */
 	again?: number;
 };
-type Moveset = { cut: Move; finisher: Move; up: Move };
+type Moveset = { cut: Move; follow: Move; finisher: Move; up: Move; charge: number; heavy: Move };
 
 const sword: Move = { start: 0.035, end: 0.14, duration: 0.26, gap: 0.16, reach: 27, top: 1, height: 19, back: -7, pace: 0.55, heft: 0 };
 const lance: Move = { start: 0.07, end: 0.17, duration: 0.34, gap: 0.24, reach: 46, top: 7, height: 8, back: -7, pace: 0.45, heft: 0 };
@@ -65,19 +65,46 @@ const twins: Move = { start: 0.02, end: 0.07, duration: 0.17, gap: 0.095, reach:
 const scythe: Move = { start: 0.09, end: 0.22, duration: 0.4, gap: 0.28, reach: 36, top: -5, height: 27, back: 12, pace: 0.5, heft: 0 };
 
 export const MOVES: Record<WeaponId, Moveset> = {
-	sword: { cut: sword, finisher: { ...sword, reach: 32, heft: 1 }, up: { ...sword, back: 7 } },
-	lance: { cut: lance, finisher: { ...lance, reach: 56, heft: 1 }, up: { ...lance, reach: 44, back: 0 } },
+	sword: {
+		charge: .44,
+		heavy: { ...sword, start: .05, end: .18, duration: .39, gap: .31, reach: 42, top: -5, height: 27, heft: 4 },
+		cut: sword,
+		follow: { ...sword, top: -5, height: 25 },
+		finisher: { ...sword, reach: 32, heft: 1 },
+		up: { ...sword, back: 7 }
+	},
+	lance: {
+		charge: .5,
+		heavy: { ...lance, start: .05, end: .19, duration: .42, gap: .34, reach: 72, top: 4, height: 14, heft: 5 },
+		cut: lance,
+		follow: { ...lance, top: 2, height: 13 },
+		finisher: { ...lance, reach: 56, heft: 1 },
+		up: { ...lance, reach: 44, back: 0 }
+	},
 	hammer: {
+		charge: .68,
+		heavy: { ...hammer, start: .1, end: .27, duration: .58, gap: .48, reach: 55, back: 47, heft: 8 },
 		cut: hammer,
+		follow: { ...hammer, top: -12, height: 34 },
 		finisher: { ...hammer, reach: 42, top: 0, height: 22, back: 34, heft: 2 },
 		up: { ...hammer, reach: 30, back: 12 }
 	},
 	twins: {
+		charge: .32,
+		heavy: { ...twins, start: .035, end: .2, duration: .32, gap: .25, reach: 32, again: .115, top: -1, height: 23, heft: 2 },
 		cut: twins,
+		follow: { ...twins, top: -2, height: 20 },
 		finisher: { ...twins, end: 0.16, duration: 0.26, gap: 0.19, reach: 24, again: 0.095 },
 		up: { ...twins, reach: 22, back: 9 }
 	},
-	scythe: { cut: scythe, finisher: { ...scythe, reach: 42, back: 36, heft: 1 }, up: { ...scythe, reach: 33, back: 18 } }
+	scythe: {
+		charge: .56,
+		heavy: { ...scythe, start: .07, end: .25, duration: .5, gap: .41, reach: 52, back: 48, heft: 6 },
+		cut: scythe,
+		follow: { ...scythe, back: 22 },
+		finisher: { ...scythe, reach: 42, back: 36, heft: 1 },
+		up: { ...scythe, reach: 33, back: 18 }
+	}
 };
 
 const MIGHT: Record<WeaponId, number> = { sword: 1, lance: 1.2, hammer: 2, twins: 0.75, scythe: 1.5 };

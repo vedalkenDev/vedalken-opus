@@ -3,7 +3,7 @@ import test from 'node:test';
 import { THEMES, type Point } from '../src/lib/knight/atlas.ts';
 import { harmBoss } from '../src/lib/knight/bosses.ts';
 import { controls } from '../src/lib/knight/controls.ts';
-import { blocks, NO_INPUT, STEP, stepKnight, TILE } from '../src/lib/knight/physics.ts';
+import { blocks, NO_INPUT, STEP, stepKnight, stroke, TILE } from '../src/lib/knight/physics.ts';
 import { beginning, outfitFor } from '../src/lib/knight/progress.ts';
 import { riftMission } from '../src/lib/knight/rift-maps.ts';
 import { stepWorld } from '../src/lib/knight/sim.ts';
@@ -85,7 +85,7 @@ test('early hunts can be cleared with the starting sword', () => {
 				const drop = target && Math.abs(dx) < 24 && k.ground && target.y > k.y + k.h;
 				pad.set('down', drop ? 'down' : undefined);
 				pad.set('walk', drop ? undefined : dx > 0 ? 'right' : 'left');
-				pad.set('sword', target && Math.abs(dx) < 38 ? 'attack' : undefined);
+				pad.set('sword', (!k.attack || k.attack.t + STEP >= stroke(k.attack).gap) && target && Math.abs(dx) < 38 ? 'attack' : undefined);
 				pad.set('leap', drop || k.rising || (k.ground && stepAhead(w, dx)) ? 'jump' : undefined);
 				stepWorld(w, pad.sample(k));
 			}

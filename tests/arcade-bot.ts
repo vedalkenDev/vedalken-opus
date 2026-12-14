@@ -8,7 +8,7 @@ import { HAND_REACH, HAND_WARN, LANE_W, LANE_WARN, chorusLinks, chorusLive, gapO
 import { lit, shut, solid, wires } from '../src/lib/arcade/foes.ts';
 import { along } from '../src/lib/arcade/formations.ts';
 import { coreOpen } from '../src/lib/arcade/goals.ts';
-import { choose, createGame, stepGame, type Setup } from '../src/lib/arcade/sim.ts';
+import { choose, createGame, stepGame, takeCourse, type Setup } from '../src/lib/arcade/sim.ts';
 import type { Input } from '../src/lib/arcade/pilot.ts';
 import { SHIPS } from '../src/lib/arcade/ships.ts';
 import { STRIKE_LIFE, STRIKE_WARN, VENT_W, WALL_H, blocks, drag, reflect, ventState, voidState } from '../src/lib/arcade/terrain.ts';
@@ -206,6 +206,7 @@ export function flyMission(setup: Setup, limit = 240): Flight {
 	let losses = 0;
 	const order = ['twin', 'rapidcache', 'spreadcache', 'shield', 'seeker', 'pierce', 'wing', 'arc', 'reserve', 'boost', 'thrusters', 'static', 'magnet', 'ricochet'];
 	while (game.stage.kind !== 'ended' && onLeg < limit) {
+		if (game.stage.kind === 'route') { takeCourse(game, 0); continue; }
 		if (game.stage.kind === 'offer') { choose(game, [...game.stage.picks].sort((a, b) => order.indexOf(a) - order.indexOf(b))[0]); continue; }
 		const before = game.stage.kind;
 		stepGame(game, bot(game));

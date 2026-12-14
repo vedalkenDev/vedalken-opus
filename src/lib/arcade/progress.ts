@@ -1,3 +1,4 @@
+import { RANKS, parseLogbook, type Logbook } from './mastery.ts';
 import { CAMPAIGNS, type CampaignId } from './campaigns.ts';
 import { CHECKPOINTS, type Checkpoint } from './missions.ts';
 import { MODULES, MODULE_IDS, SHOP, type ModuleId } from './modules.ts';
@@ -10,7 +11,7 @@ export const PROGRESS_KEY = 'cosmic-arcade:progress:v1';
 const MAX_DUST = 1e7;
 type RecordBook = Partial<Record<CampaignId, { medals: number[]; from: Checkpoint; cleared: boolean; overdrive: boolean }>>;
 type Fleet = { unlocked: UnlockableShip[]; selected: ShipId };
-export type Progress = { dust: number; unlocked: ModuleId[]; persistent: boolean; fleet?: Fleet; records?: RecordBook };
+export type Progress = { logbook?: Logbook; plans?: boolean; dust: number; unlocked: ModuleId[]; persistent: boolean; fleet?: Fleet; records?: RecordBook };
 
 export const pool = (p: Progress) => MODULE_IDS.filter((id) => MODULES[id].cost === 0 || p.unlocked.includes(id));
 
@@ -26,6 +27,10 @@ export function refund(p: Progress): Progress {
 }
 
 export function recordClear(p: Progress, g: Game): Progress {
+	if (g.inVault) return { ...p, plans: true };
+	const id = g.ship.id;
+	const log = p.logbook?.[id];
+	const logbook = { ...p.logbook, [id]: { clears: (log?.clears ?? 0) + 1, choices: log?.choices ?? RANKS.map(() => null) } };
 	const { campaign, wave } = g.legs[g.leg];
 	const old = p.records?.[campaign];
 	const at = wave === 'boss' ? 9 : wave;
@@ -35,7 +40,7 @@ export function recordClear(p: Progress, g: Game): Progress {
 	const from = CHECKPOINTS.filter((n) => n <= Math.max(old?.from ?? 0, run ? at + 1 : 0)).at(-1)!;
 	const cleared = !!old?.cleared || (run && wave === 'boss');
 	const overdrive = !!old?.overdrive || (g.mission.kind === 'campaign' && g.mission.overdrive && wave === 'boss');
-	return { ...p, records: { ...p.records, [campaign]: { medals, from, cleared, overdrive } } };
+	return { ...p, logbook, records: { ...p.records, [campaign]: { medals, from, cleared, overdrive } } };
 }
 
 export const earned = (g: Game) => g.dust + Math.floor(g.score / 100) + (g.stage.kind === 'ended' && g.stage.outcome === 'victory' ? 50 : 0);
@@ -86,11 +91,13 @@ export function parseProgress(raw: unknown): Omit<Progress, 'persistent'> {
 			};
 		}
 	}
-	if (!('fleet' in r) || typeof r.fleet !== 'object' || r.fleet === null) return { dust, unlocked, records };
+	const logbook = parseLogbook('logbook' in r ? r.logbook : null);
+	const saved = { dust, unlocked, records, logbook, plans: 'plans' in r && r.plans === true };
+	if (!('fleet' in r) || typeof r.fleet !== 'object' || r.fleet === null) return saved;
 	const f = r.fleet;
 	const ships = 'unlocked' in f && Array.isArray(f.unlocked) ? [...new Set(f.unlocked.filter(isUnlockableShip))] : [];
 	const selected = 'selected' in f && isUnlockableShip(f.selected) && ships.includes(f.selected) ? f.selected : 'basic';
-	return { dust, unlocked, records, fleet: { unlocked: ships, selected } };
+	return { ...saved, fleet: { unlocked: ships, selected } };
 }
 
 let memory: Omit<Progress, 'persistent'> = { dust: 0, unlocked: [] };

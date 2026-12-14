@@ -4,6 +4,7 @@
  * exactly from its seed and its inputs.
  */
 
+import type { Course } from './routes.ts';
 import type { FoeKind } from './sprites.ts';
 import type { Boss } from './bosses.ts';
 import type { GoalState } from './goals.ts';
@@ -150,6 +151,7 @@ export type Mods = {
 export type Outcome = 'victory' | 'defeat';
 
 export type Stage =
+	| { kind: 'route'; t: number; at: number; options: Course[] }
 	| { kind: 'brief'; t: number; life: number }
 	| { kind: 'play'; t: number }
 	| { kind: 'won'; t: number }
@@ -179,6 +181,8 @@ export type Leg = { campaign: CampaignId; wave: number | 'boss'; twists: readonl
 export type Tally = { hits: number; kills: number; grazes: number; escaped: number; time: number; missed: number };
 
 export type Game = {
+	course?: Course;
+	inVault?: boolean;
 	mission: Mission;
 	seed: number;
 	dice: number;

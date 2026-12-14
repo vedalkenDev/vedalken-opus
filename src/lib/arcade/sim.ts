@@ -3,6 +3,7 @@
  * seed and the pilot's inputs decide everything, so any run can be flown again exactly.
  */
 
+import { courses, redirect, vaultWave } from './routes.ts';
 import { campaign, tierOf, type Wave } from './campaigns.ts';
 import { stepBoss, summon } from './bosses.ts';
 import { sendSquad, sendStreamer, stepFoes, strike } from './foes.ts';
@@ -17,7 +18,7 @@ import {
 	type Game, type Leg, type Squad, type Tally
 } from './world.ts';
 
-export type Setup = { mission: Mission; ship: ShipId; seed: number; assist?: boolean; pool: readonly ModuleId[] };
+export type Setup = { mission: Mission; ship: ShipId; seed: number; assist?: boolean; pool: readonly ModuleId[]; starter?: readonly ModuleId[] };
 
 /** One bit for each medal a wave can give. */
 export const MEDAL = { clear: 1, untouched: 2, mastery: 4 } as const;
@@ -34,9 +35,12 @@ export const waveOf = (leg: Leg): Wave => (leg.wave === 'boss' ? campaign(leg.ca
 
 const blankTally = (): Tally => ({ hits: 0, kills: 0, grazes: 0, escaped: 0, time: 0, missed: 0 });
 
-export function createGame({ mission, ship, seed, assist = false, pool }: Setup): Game {
+export function createGame({ mission, ship, seed, assist = false, pool, starter = [] }: Setup): Game {
 	const legs = legsOf(mission);
 	const fitted = [...kitFor(mission)];
+	if (mission.kind !== 'daily') for (const id of starter) {
+		if (fitted.filter(m => m === id).length < MODULES[id].limit) fitted.push(id);
+	}
 	const start = missionSeed(mission) ?? seed;
 	const wave = waveOf(legs[0]);
 	const g: Game = {
@@ -47,7 +51,8 @@ export function createGame({ mission, ship, seed, assist = false, pool }: Setup)
 		dust: 0, fitted, pool, events: [], nextId: 1, hush: 0, shake: 0
 	};
 	g.goal = setGoal(g, wave.goal);
-	startLeg(g, 0);
+	if (mission.kind === 'deep') planLeg(g, 0);
+	else startLeg(g, 0);
 	offer(g, offersOwed(mission));
 	return g;
 }
@@ -55,10 +60,39 @@ export function createGame({ mission, ship, seed, assist = false, pool }: Setup)
 const TWIST_ENV: readonly [twist: 'blackout' | 'gale', spec: EnvSpec][] = [['blackout', { k: 'dark', sight: 64, lamps: 2 }], ['gale', { k: 'current', force: 30, turn: 4 }]];
 const HAUNTING: Squad = { map: 'o.....o', enter: 'warp', drill: 'hover', top: 40 };
 
+function planLeg(g: Game, at: number) {
+	if (g.mission.kind === 'deep' && [0, 3, 6].includes(at % 10)) {
+		g.stage = { kind: 'route', t: 0, at, options: courses(g, at) };
+	} else startLeg(g, at);
+}
+
+function fitModule(g: Game, id: ModuleId) {
+	if (id === 'reserve') g.lives = Math.min(MAX_SHIPS, g.lives + 1);
+	if (g.fitted.filter(m => m === id).length >= MODULES[id].limit) return;
+	g.fitted = [...g.fitted, id];
+	g.mods = modsOf(g.fitted);
+}
+
+export function takeCourse(g: Game, choice: number) {
+	if (g.stage.kind !== 'route') return;
+	const { at, options } = g.stage;
+	const course = options[choice];
+	if (!course) return;
+	g.course = course;
+	g.legs = redirect(g.legs, at, course);
+	g.inVault = course.kind === 'vault';
+	if (course.kind === 'pact') fitModule(g, course.mod);
+	if (course.kind === 'dock') {
+		g.lives = Math.min(MAX_SHIPS, g.lives + 1);
+		charge(g, .5);
+	}
+	startLeg(g, at);
+}
+
 function startLeg(g: Game, leg: number) {
 	const at = g.legs[leg];
 	g.leg = leg;
-	g.wave = waveOf(at);
+	g.wave = g.inVault ? vaultWave(g.seed, leg) : waveOf(at);
 	g.tier = tierOf(at.campaign);
 	Object.assign(g, { foes: [], bolts: [], shots: [], pickups: [], marks: [], arcs: [], boss: null, tally: blankTally() });
 	g.terrain = raise(g, [...(g.wave.env ?? []), ...TWIST_ENV.flatMap(([twist, spec]) => (hasTwist(g, twist) && !g.wave.env?.some((e) => e.k === spec.k) ? [spec] : []))]);
@@ -83,10 +117,8 @@ function offer(g: Game, left: number): boolean {
 export function choose(g: Game, id: ModuleId) {
 	if (g.stage.kind !== 'offer' || !g.stage.picks.includes(id)) return;
 	const { left } = g.stage;
-	g.fitted = [...g.fitted, id];
-	g.mods = modsOf(g.fitted);
-	if (id === 'reserve') g.lives = Math.min(MAX_SHIPS, g.lives + 1);
-	if (!offer(g, left)) startLeg(g, g.tally.time > 0 ? g.leg + 1 : g.leg);
+	fitModule(g, id);
+	if (!offer(g, left)) planLeg(g, g.tally.time > 0 ? g.leg + 1 : g.leg);
 }
 
 /** Calls in squads as the last one thins out, and runs the trains on their timetables. */
@@ -183,7 +215,10 @@ function settle(g: Game) {
 	if (!result || g.stage.kind !== 'play') return;
 	if (result === 'won') {
 		const medals = MEDAL.clear | (g.tally.hits ? 0 : MEDAL.untouched) | (mastered(g) ? MEDAL.mastery : 0);
-		g.medals[g.leg] = medals;
+		if (g.inVault) g.dust += 35;
+		else g.medals[g.leg] = medals;
+		if (g.course?.kind === 'cache' || g.course?.kind === 'vault') fitModule(g, g.course.mod);
+		g.course = undefined;
 		award(g, 500 + medalCount(medals) * 250);
 		if (g.legs[g.leg].wave === 'boss') g.lives = Math.min(MAX_SHIPS, g.lives + 1);
 		sweep(g);
@@ -211,7 +246,7 @@ const fade = <T extends { t: number }>(list: T[], life: (it: T) => number) => {
 export function stepGame(g: Game, input: Input) {
 	const { stage } = g;
 	stage.t += STEP;
-	if (stage.kind === 'offer' || stage.kind === 'ended') return;
+	if (stage.kind === 'offer' || stage.kind === 'route' || stage.kind === 'ended') return;
 	// Time runs at a third of its speed for a moment after a guardian falls.
 	if (g.hush > 0) { g.hush -= STEP; if (Math.round(g.hush / STEP) % 3) return; }
 	g.t += STEP;
@@ -241,8 +276,11 @@ export function stepGame(g: Game, input: Input) {
 		if (at.wave === 'boss') g.boss = summon(g, campaign(at.campaign).boss);
 		else if (hasTwist(g, 'haunted')) sendSquad(g, HAUNTING);
 	} else if (stage.kind === 'won' && stage.t >= WON) {
-		if (g.leg + 1 >= g.legs.length) finish(g, 'victory');
-		else if (!offerAfter(g.mission, g.leg) || !offer(g, 1)) startLeg(g, g.leg + 1);
+		if (g.inVault) {
+			g.inVault = false;
+			startLeg(g, g.leg);
+		} else if (g.leg + 1 >= g.legs.length) finish(g, 'victory');
+		else if (!offerAfter(g.mission, g.leg) || !offer(g, 1)) planLeg(g, g.leg + 1);
 	} else if (stage.kind === 'failed' && stage.t >= FAILED) {
 		if (g.lives <= 0) finish(g, 'defeat');
 		else startLeg(g, g.leg);

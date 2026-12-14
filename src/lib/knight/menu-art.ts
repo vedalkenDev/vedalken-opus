@@ -497,3 +497,46 @@ export const charmCrests: Record<CharmId, Blazon> = {
 		'..oooooooooooooooooooo..'
 	], dyes)
 };
+
+/** Socket stones, drawn on a smaller grid for the two-column touch layout. */
+export const sigils = {
+	ember: blazon([
+		'.......p......',
+		'......pf......',
+		'......pyf.....',
+		'.....ppyg..f..',
+		'..p..pyygr.fr.',
+		'..fpgywyggfpr.',
+		'.rfppywyggpyf.',
+		'.fpyyywyggygf.',
+		'.fyywwhwygygr.',
+		'.rpywhhwwyygr.',
+		'..fpywhwyygr..',
+		'...rfpyypfr...',
+		'....rrffrr....',
+		'..............'
+	], dyes),
+	frost: blazon(mirrored([
+		'......a', '.....aw', '...a..w', '.d.wa.d', '..awwad', '..daawb', 'awwdaww',
+		'.dcbawa', '..caawd', '..awdad', '.a.dc.a','...c..d', '.....dc','......c'
+	]), dyes),
+	storm: blazon([
+		'...........wy.', '.........wwyg.', '.......wwyyg..', '......wyyyg...', '....wwyyyg....',
+		'...wyyyywwwww.', '..wyyyyyyyyg..', '.gggggyyyg....', '.....wyyg.....',
+		'....wyyg......', '...wyg........', '..wyg.........', '.yg...........', '.g............'
+	], dyes),
+	void: blazon([
+		'.....uqqq.....','...uqiiwwiq...','..qiwu...uiq..','.qiwu.....uiq.',
+		'.qw...q....ui.', 'ui...uqu..uuiq','qi..uqwqu..uqq','qq...uqu...uqq',
+		'qu....u...uqiu','.qu......uqi..','.iqu...uuqiwu.','..qiuuuqqiwu..','...uqiwiqu....','.....uuu......'
+	], dyes),
+	seek: blazon(mirrored([
+		'......m', '....kmw','...km.m','..km..k','.km....','.m....m','mwkk.mw',
+		'jk...kw','.k....k','.jk....','..jk..k','...jk.m','....jkm','......k'
+	]), dyes),
+	echo: blazon([
+		'..............','..iw....iq....','..iwi...qiq...', '...iwi...qiq..',
+		'....iwi...qiq.', '.u...iwi...qiq','..q...iwq...iq','..q...iiq...iq',
+		'.u...iiq...iqu','....iiq...iqu.', '...iiq...iqu..', '..iiq...iqu...', '..qq....qu....', '..............'
+	], dyes)
+};

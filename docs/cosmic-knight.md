@@ -34,6 +34,8 @@ The cabinet illustrations and six background plates were generated for this proj
 
 Open **Armory** on the title screen or in **Forge**. Select the sword, lance, hammer, twin blades, or scythe. All five are available at the start. Your choice applies when you launch a mission.
 
+The Armory shows a light combo and a charged finisher, or a quick shot and a charged volley. The demonstration uses practice targets and lends you the Arc Cell. It spends no campaign cells and grants no rewards. Use the game’s sound switch to listen. With reduced motion enabled, select **Play** to start the demonstration.
+
 Tap **X** or **J** three times for a ground combo. The second hit rises or sweeps back, and the third triggers your weapon’s finisher. Hold any of those presses to charge after the initial hit. Release when the gold star appears for a heavier finisher, or dash to cancel. Aim up as you release to strike overhead. On touch, hold the weapon button until it reads **Release**. Press **C** to fire the blaster.
 
 Select up to two runes to enhance the sword. Select a fitted rune again to free its socket. If you switch weapons, the sword keeps its runes. Their effects resume when you equip the sword again.
@@ -49,6 +51,24 @@ Open **Armory → Guns**. Tap **C**, **K**, gamepad **Y** or the fire button to 
 - **Moon Disc** can hit again on its return flight.
 
 Each gun remembers two sigils. Ember burns, Frost chills, Seeker steers and Echo adds a weaker trailing shot. Try Seeker and Echo on the disc, or Ember and Frost on the fan.
+
+A full pair adds a bonus in either socket order. **Thermal Shock** works on both the sword and guns. Ember and Frost together add one damage on a follow-up hit while the target is burning and chilled. Gun pair bonuses trigger at most once per volley.
+
+| Pair | Sword bonus |
+| --- | --- |
+| Ember + Storm | Sunstrike adds one damage to lightning. |
+| Frost + Storm | Thunder Snow reaches a third nearby foe. |
+| Ember + Void | Supernova widens the rift explosion. |
+| Frost + Void | Glacier pulls from farther away. |
+| Storm + Void | Event Horizon fires lightning as the rift closes. |
+
+| Pair | Gun bonus |
+| --- | --- |
+| Ember + Seeker | Wildfire spreads fire to a nearby foe. |
+| Frost + Seeker | Icebound chills up to two nearby foes. |
+| Ember + Echo | Afterburn adds a burn tick on the echo. |
+| Frost + Echo | Deep Freeze doubles the echo’s chill duration. |
+| Seeker + Echo | Ricochet arcs from the echo to one more foe. |
 
 The Rift starts with your Armory selection. Changing it at the Rift entrance only affects that run. The daily challenge assigns everyone the same gun without sigils.
 

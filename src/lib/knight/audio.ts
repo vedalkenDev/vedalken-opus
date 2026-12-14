@@ -1,6 +1,6 @@
 import type { Attack } from './physics.ts';
-import { MOVES, type GunId, type WeaponId } from './armory.ts';
-import type { Cue } from './world.ts';
+import { MOVES, wielded, type GunId, type WeaponId } from './armory.ts';
+import type { Cue, World } from './world.ts';
 
 type Voice = [OscillatorType, number, number, number];
 type Weapon = WeaponId | GunId;
@@ -133,6 +133,18 @@ export function knightAudio() {
 	return {
 		set,
 		score,
+		combat(w: World, wasReady: boolean) {
+			const k = w.knight, id = wielded(k.gear);
+			const ready = k.meleeCharge >= MOVES[id].charge;
+			if (ready && !wasReady) this.ready(id);
+			if (k.struck && k.attack) this.accent(k.attack);
+			for (const fx of w.fx) if (fx.style !== 'arc' && fx.weapon) this.impact(fx.weapon);
+			for (const e of w.events) {
+				if (e.cue === 'shot' && k.fired) this.fire(k.gear.loadout?.arsenal?.gun ?? 'bolter', k.fired === 'charged');
+				else this.play(e.cue, w.chain.hits);
+			}
+			return ready;
+		},
 		fire(id: GunId, charged: boolean) {
 			const { strike, grit } = timbres[id];
 			voice(strike, strike[0] === 'square' ? .045 : .085);

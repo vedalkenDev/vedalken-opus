@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { knight, type Blazon } from '#lib/knight/heraldry.ts';
 	import { sectorCrests, charmCrests } from '#lib/knight/menu-art.ts';
-	import { onMount, tick } from 'svelte';
+	import { onMount, tick, setContext } from 'svelte';
 	import { KEEPS, LAST_KEEP, RELICS, UPGRADES, wardenOf } from '#lib/knight/keeps.ts';
 	import { CHARM_IDS, CHARMS, type CharmId } from '#lib/knight/charms.ts';
 	import { MISSIONS, missionsIn, GOALS, FEATS, SORTIES, keepOf } from '#lib/knight/missions.ts';
@@ -9,7 +9,7 @@
 	import { airborne, BOSSES, executable, finalForm } from '#lib/knight/bosses.ts';
 	import { PARS } from '#lib/knight/pars.ts';
 	import { controls, canDash, steerThumb, slideAction, keys as bindings, type Control, type Direction } from '#lib/knight/controls.ts';
-	import { GUNS, MOVES, wielded } from '#lib/knight/armory.ts';
+	import { GUNS } from '#lib/knight/armory.ts';
 	import { STEP, type Action } from '#lib/knight/physics.ts';
 	import { beginning, bank, loadCampaign, storeCampaign, outfitFor, isOpen, settle, marksOf, MARKS,
 		rankOf, thresholds, unspent, train, charmSlots, forge, wear, purse, sortiesNeeded, type Campaign, type Debrief } from '#lib/knight/progress.ts';
@@ -101,7 +101,7 @@
 		const gate = keepOf(s);
 		return isOpen(save, gate) && !save.log[gate.id] ? gate : missionsIn(s).find((m) => !save.log[m.id] && isOpen(save, m)) ?? gate;
 	}
-	const soundboard = knightAudio();
+	const soundboard = setContext(knightAudio, knightAudio());
 	const pad = controls();
 	let down = $state<Control[]>([]);
 	let heavyReady = $state(false);
@@ -279,10 +279,7 @@
 		const previous = world.boss;
 		const k = world.knight;
 		stepWorld(world, pad.sample(k));
-		const ready = k.meleeCharge >= MOVES[wielded(k.gear)].charge;
-		if (ready && !heavyReady) soundboard.ready();
-		heavyReady = ready;
-		if (k.struck && k.attack) soundboard.accent(k.attack);
+		heavyReady = soundboard.combat(world, heavyReady);
 		if (!reduced && world.mode !== 'fallen') {
 			const boss = world.boss;
 			if (previous && !boss) {
@@ -295,8 +292,6 @@
 		scene?.effects(reduced);
 		soundboard.score(world.mission.sector, world.time, Boolean(world.boss));
 		for (const e of world.events) {
-			if (e.cue === 'shot' && k.fired) soundboard.fire(gun, k.fired === 'charged');
-			else soundboard.play(e.cue, world.chain.hits);
 			if (e.cue === 'counter' || e.cue === 'recharge') {
 				feedback = e.cue === 'counter' ? 'Counter!' : '+1 cell';
 				feedbackUntil = world.time + .85;
@@ -550,7 +545,7 @@
 			<footer>← → Move　 Space Jump　 X Tap / Hold　 C {fireLabel}　 Shift Dash　 Esc Pause</footer>
 		{/if}
 	{:else}
-		<div class="screen" class:title={panel === 'title'} class:overlay={panel === 'pause' || panel === 'clear' || panel === 'fallen'}
+		<div class="screen" class:title={panel === 'title'} class:armory={panel === 'armory'} class:overlay={panel === 'pause' || panel === 'clear' || panel === 'fallen'}
 			style:--sky={'url(/arcade/' + (panel === 'title' ? 'knight' : run ? KEEPS[biome(run)].theme : panel === 'rift' ? 'citadel' : mission.theme) + '.webp)'}>
 			{#if panel === 'title'}
 				<div class="intro">
@@ -862,6 +857,8 @@
 		scrollbar-width: thin;
 		background: linear-gradient(#060913b8,#050508f5), var(--sky) center/cover fixed;
 	}
+	.screen { font: 15px/1.5 Inter, sans-serif; }
+	.screen.armory { align-content: start; background: linear-gradient(95deg,#070b16 3%,#070a14ed 48%,#090a15be),var(--sky) center / cover; }
 	.title {
 		padding-left: 6vw;
 		background: linear-gradient(90deg,#050508 3%,#08091bec 23%,#07081950 56%,transparent 80%),
@@ -963,7 +960,7 @@
 		border-color: #886636;
 	}
 	.screen { scrollbar-color: #aa8455 #101425; }
-	.screen button:not(.primary) {
+	.screen :where(button:not(.primary)) {
 		background: linear-gradient(#1a2541f5,#0a1127fa);
 		border-color: #76664f;
 		box-shadow: inset 0 0 0 2px #090e1e;
@@ -1302,4 +1299,23 @@
 		.intro button:not(.primary) { font-size: 11px; }
 		.game .telemetry { font-size: 11px; }
 	}
+	.screen .stripe button:not(.primary), .intro .actions button:not(.primary):not(.rift-link),
+	nav button, .forge button:not(.current), .report .actions button:not(.primary) {
+		background: transparent;
+		border-color: transparent;
+		box-shadow: none;
+	}
+	.screen .stripe button:first-child { padding-left: 0; }
+	.screen .stripe { border-color: #a8875a66; }
+	.screen .stripe button:not(.primary):hover, .intro .actions button:not(.primary):hover,
+	nav button:enabled:hover, .forge button:enabled:hover, .report .actions button:not(.primary):hover { color: #ffda94; }
+	.screen nav button.current { box-shadow: inset 0 -2px var(--gold); background: transparent; border-color: transparent; }
+	.screen .primary { border: 0; box-shadow: none; background: #f3d598; clip-path: polygon(7px 0,100% 0,100% calc(100% - 7px),calc(100% - 7px) 100%,0 100%,0 7px); }
+	.screen .primary:focus-visible { box-shadow: inset 0 0 0 4px #71eaff; }
+	.screen .primary:hover { background: #ffedbf; color: #12101d; }
+	.screen .brief, .screen .report { box-shadow: none; border-inline: none; background: #060b17ed; }
+	.screen .intro .rift-link { background: transparent; border-inline: none; border-block: 1px solid #bba0ef66; box-shadow: none; }
+	.screen .forge { gap: 0 18px; }
+	.screen .forge button { border-bottom: 1px solid #b7a37e44; }
+	@media(max-width:640px) { .screen { font-size: 14px; } }
 </style>

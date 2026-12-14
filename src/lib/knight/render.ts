@@ -20,7 +20,7 @@ function ellipse(c: Ink, color: string, x: number, y: number, rx: number, ry: nu
 		rect(c, color, x - dx, y + row, dx * 2 + 1, 1);
 	}
 }
-export function createScene(canvas: HTMLCanvasElement, w: World) {
+export function createScene(canvas: HTMLCanvasElement, w: World, fitLevel = false) {
 	const drawFoundations = foundations(w.level);
 	const c = canvas.getContext('2d', { alpha: false })!;
 	const theme = w.level.theme,
@@ -79,7 +79,7 @@ export function createScene(canvas: HTMLCanvasElement, w: World) {
 				arcs.push({ from: fx.from, to: fx.to, life: 8 });
 				continue;
 			}
-			const { weapon }: { weapon?: Impact['weapon']; x: number } = fx;
+			const { weapon } = fx;
 			const profile = weapon && debris[weapon];
 			const face = weapon ? Math.sign(fx.x - k.x - k.w/2) || k.face : k.face;
 			const spark = fx.style === 'spark';
@@ -102,8 +102,8 @@ export function createScene(canvas: HTMLCanvasElement, w: World) {
 		const bounds = canvas.getBoundingClientRect();
 		// The window grows on wide displays and gains vertical look-ahead on portrait phones.
 		const ratio = Math.max(0.65, Math.min(2.4, bounds.width / Math.max(1, bounds.height)));
-		const width = ratio < 1.25 ? 248 : Math.round(192 * ratio);
-		const height = Math.round(width / ratio);
+		const width = fitLevel ? w.level.w * TILE : ratio < 1.25 ? 248 : Math.round(192 * ratio);
+		const height = fitLevel ? w.level.h * TILE : Math.round(width / ratio);
 		if (canvas.width !== width || canvas.height !== height) {
 			canvas.width = width;
 			canvas.height = height;
@@ -143,7 +143,9 @@ export function createScene(canvas: HTMLCanvasElement, w: World) {
 			c.drawImage(back, -shift, 0, skyWidth, height);
 			rect(c, '#090d2d40', 0, 0, width, height);
 		}
-		biome.backdrop(c, x, y, width, height, t);
+		// The full-height foreground towers obscure a court only five tiles tall.
+		if (!fitLevel) biome.backdrop(c, x, y, width, height, t);
+		else rect(c, '#080e2840', 0, 0, width, height);
 		const visible = (px: number, py: number) =>
 			px > x - 40 && px < x + width + 40 && py > y - 55 && py < y + height + 40;
 		c.save();
@@ -369,7 +371,7 @@ export function createScene(canvas: HTMLCanvasElement, w: World) {
 		c.restore();
 		if (cut && !reduced) portrait(c, cut, width, height);
 	}
-	return { draw, effects };
+	return { draw, effects, back };
 }
 
 /** A curved pane of light on the side a warden guards. It is gone whenever they can be hurt from the front. */

@@ -180,7 +180,7 @@
 		hint = run ? (affix ? affix.name + ' · ' + affix.line : '') : mission === MISSIONS[0] ? (
 			col < 9 ? (visibleTouch ? 'Hold ▶ to move' : 'Move with ← → or A D') :
 			col < 27 ? (visibleTouch ? 'Hold Jump to leap higher' : 'Hold Space to jump higher') :
-			col < 38 ? (visibleTouch ? 'Jump, then tap Dash' : 'Jump, then Shift to dash') :
+			col < 38 ? (visibleTouch ? 'Jump, then tap Dash' : 'Jump, then double-tap ← or → to dash') :
 			col < 63 ? `Tap ${visibleTouch ? attack.label : 'X'} to chain hits. Hold, then release at the gold star.` :
 			col < 78 ? 'Break cracked stone to find shards' :
 			col < 92 ? 'Dash into a shot just before it hits to send it back' : 'Cross the glowing arch'
@@ -382,7 +382,7 @@
 			if (e.code === 'Space' && e.target instanceof HTMLButtonElement) return;
 			e.preventDefault();
 			if (!e.repeat) {
-				pad.set(e.code, action);
+				pad.set(e.code, action, e.timeStamp);
 				down = [...pad.held.values()];
 			}
 		}
@@ -685,7 +685,7 @@
 							{/if}
 						{:else}<p>{notes[sector]}</p>{/if}
 						<small>{#if world.boss}Break cover or counter shots to fill the gold bar. Land a third hit or heavy strike on a staggered boss below 20% health to execute.{:else}Dash just before impact to return a shot. Land {CHAIN_REWARD} hits unhurt to refill a cell.{/if}</small>
-						<small>{visibleTouch ? `Slide to aim. Tap ${attack.label} to chain three hits. Hold until the gold star, then release for a heavy strike.` : 'Arrows or WASD move and aim · Space or Z jumps · Tap X or J to chain three hits · Hold and release at the gold star for a heavy strike · C or K fires · Shift or L dashes'}</small>
+						<small>{visibleTouch ? `Slide to aim. Tap ${attack.label} to chain three hits. Hold until the gold star, then release for a heavy strike.` : 'Arrows or WASD move and aim · Space or Z jumps · Tap X or J to chain three hits · Hold and release at the gold star for a heavy strike · C or K fires · Double-tap ←, →, A or D to dash, or press Shift or L'}</small>
 						{#if !visibleTouch}<small>Gamepad · Stick or D-pad to move · A jump · X attack · Y fire · B or RB dash</small>{/if}
 					{:else if panel === 'fallen'}
 						<h2>Knight down</h2>

@@ -22,15 +22,27 @@ export function direction(x: number, y: number) {
 	} as const;
 }
 
+const DOUBLE_TAP_MS = 240;
+
 export function controls() {
 	const held = new Map<string, Control>();
 	// Keep even a tap that begins and ends between two simulation ticks.
 	const taps = new Map<string, Control>();
 
-	function set(source: string, control?: Control) {
+	let lastTap: { key: string; time: number } | null = null;
+	let dashDirection: Input['x'] = 0;
+
+	function set(source: string, control?: Control, keyTime?: number) {
 		if (held.get(source) === control) return;
 		held.delete(source);
 		if (control) {
+			if (keyTime !== undefined && (control === 'left' || control === 'right')) {
+				if (lastTap?.key === source && keyTime - lastTap.time <= DOUBLE_TAP_MS) {
+					dashDirection = control === 'left' ? -1 : 1;
+					dash = 6;
+					lastTap = null;
+				} else lastTap = { key: source, time: keyTime };
+			}
 			held.set(source, control);
 			taps.set(source, control);
 		}
@@ -66,15 +78,21 @@ export function controls() {
 
 		// Keep a single follow-up through hit stop, recovery, or the end of a dash.
 		if (pressed.has('attack')) queuedAim = { x: input.x, y: input.y };
-		if (pressed.has('dash')) dash = 6;
+		if (pressed.has('dash')) {
+			lastTap = null;
+			dashDirection = 0;
+			dash = 6;
+		}
 		if (pressed.has('fire')) queuedFire = input.x;
 		if (k.laden) {
 			queuedAim = null;
 			queuedFire = null;
 		}
 		input.dash = dash > 0 && canDash(k);
-		if (input.dash) dash = 0;
-		else if (dash) dash--;
+		if (input.dash) {
+			if (dashDirection) input.x = dashDirection;
+			dash = 0;
+		} else if (dash) dash--;
 
 		// Movement runs before attacks. A jump needs the first free movement tick.
 		const dashing = input.dash || k.dash > 0;
@@ -104,6 +122,8 @@ export function controls() {
 	}
 
 	function clear(k?: Knight) {
+		lastTap = null;
+		dashDirection = 0;
 		held.clear();
 		taps.clear();
 		queuedAim = null;

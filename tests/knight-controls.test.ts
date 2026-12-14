@@ -196,3 +196,35 @@ test('gamepad X chains three distinct taps, then a hold releases one heavy', () 
 	assert.ok(k.attack?.heavy);
 	assert.equal(world.tally.strokes, 5);
 });
+
+test('two quick presses of the same movement key dash once in that direction', () => {
+	for (const [key, direction] of [['ArrowLeft', 'left'], ['KeyA', 'left'], ['ArrowRight', 'right'], ['KeyD', 'right']] as const) {
+		const { pad, k, world } = practice();
+		pad.set(key, direction, 100);
+		stepWorld(world, pad.sample(k));
+		assert.equal(world.tally.dashes, 0);
+		pad.set(key);
+		pad.set(key, direction, 280);
+		pad.set(key);
+		stepWorld(world, pad.sample(k));
+		assert.equal(world.tally.dashes, 1);
+		assert.equal(k.dashDir, direction === 'left' ? -1 : 1);
+	}
+});
+
+test('holding, reversing, pausing or tapping slowly never starts a dash', () => {
+	for (const action of ['hold', 'reverse', 'pause', 'slow', 'alias']) {
+		const { pad, k, world } = practice();
+		pad.set('KeyD', 'right', 0);
+		stepWorld(world, pad.sample(k));
+		if (action !== 'hold') pad.set('KeyD');
+		if (action === 'pause') pad.clear(k);
+		if (action === 'reverse') {
+			pad.set('KeyA', 'left', 60);
+			pad.set('KeyA');
+		}
+		pad.set(action === 'alias' ? 'ArrowRight' : 'KeyD', 'right', action === 'slow' ? 400 : 120);
+		for (let i = 0; i < 12; i++) stepWorld(world, pad.sample(k));
+		assert.equal(world.tally.dashes, 0, action);
+	}
+});

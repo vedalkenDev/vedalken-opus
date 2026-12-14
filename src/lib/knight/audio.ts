@@ -1,8 +1,21 @@
 import type { Attack } from './physics.ts';
-import { MOVES, type GunId } from './armory.ts';
+import { MOVES, type GunId, type WeaponId } from './armory.ts';
 import type { Cue } from './world.ts';
 
 type Voice = [OscillatorType, number, number, number];
+type Weapon = WeaponId | GunId;
+const timbres: Record<Weapon, { strike: Voice; contact: Voice; grit: number }> = {
+	sword: { strike: ['triangle', 1480, 465, .13], contact: ['sine', 1870, 1710, .22], grit: 3600 },
+	lance: { strike: ['sine', 510, 2120, .09], contact: ['triangle', 2400, 870, .13], grit: 5100 },
+	hammer: { strike: ['triangle', 165, 34, .34], contact: ['sine', 112, 28, .38], grit: 490 },
+	twins: { strike: ['square', 1450, 540, .055], contact: ['triangle', 1560, 1130, .07], grit: 6400 },
+	scythe: { strike: ['sawtooth', 365, 68, .23], contact: ['triangle', 640, 118, .28], grit: 1230 },
+	bolter: { strike: ['square', 790, 155, .105], contact: ['triangle', 470, 60, .11], grit: 2300 },
+	scatter: { strike: ['triangle', 185, 43, .23], contact: ['sawtooth', 250, 46, .14], grit: 970 },
+	rail: { strike: ['triangle', 2480, 134, .2], contact: ['sine', 3300, 390, .15], grit: 7300 },
+	wisp: { strike: ['sine', 530, 960, .13], contact: ['sine', 1175, 1175, .32], grit: 2900 },
+	disc: { strike: ['triangle', 1050, 185, .17], contact: ['triangle', 850, 1420, .135], grit: 4400 }
+};
 const effects: Record<Cue, Voice> = {
 	arrival: ['triangle', 48, 122, .55],
 	ascend: ['sawtooth', 78, 316, .48],
@@ -52,6 +65,8 @@ export function knightAudio() {
 	let context: AudioContext | null = null;
 	let enabled = false;
 	let lastBeat = -1;
+	let noise: AudioBuffer | undefined;
+	let lastImpact = -Infinity;
 
 	function set(on: boolean) {
 		enabled = on;
@@ -80,6 +95,27 @@ export function knightAudio() {
 		oscillator.stop(at + duration + 0.01);
 	}
 
+	function rush(frequency: number, duration: number, volume: number, delay = 0) {
+		if (!enabled || !context || context.state !== 'running') return;
+		if (!noise) {
+			noise = context.createBuffer(1, Math.ceil(context.sampleRate * .4), context.sampleRate);
+			const samples = noise.getChannelData(0);
+			for (let i = 0; i < samples.length; i++) samples[i] = Math.random()*2-1;
+		}
+		const at = context.currentTime + delay;
+		const source = context.createBufferSource(), filter = context.createBiquadFilter(), gain = context.createGain();
+		source.buffer = noise;
+		filter.type = 'bandpass';
+		filter.frequency.setValueAtTime(frequency, at);
+		filter.frequency.exponentialRampToValueAtTime(frequency*.25, at + duration);
+		gain.gain.setValueAtTime(0, at);
+		gain.gain.linearRampToValueAtTime(volume, at + .004);
+		gain.gain.exponentialRampToValueAtTime(.001, at + duration);
+		source.connect(filter).connect(gain).connect(context.destination);
+		source.start(at);
+		source.stop(at + duration);
+	}
+
 	function score(stage: number, seconds: number, duel: boolean) {
 		if (!enabled) return;
 		const song = songs[stage],
@@ -98,39 +134,58 @@ export function knightAudio() {
 		set,
 		score,
 		fire(id: GunId, charged: boolean) {
-			if (charged) voice(['sine', 310, 49, .26], .09);
+			const { strike, grit } = timbres[id];
+			voice(strike, strike[0] === 'square' ? .045 : .085);
+			rush(grit, strike[3], id === 'wisp' ? .035 : .14);
+			if (charged) {
+				voice(['sine', strike[1] / 2, 49, .28], .095);
+				voice(strike, .04, .075);
+			}
 			switch (id) {
 				case 'bolter':
-					voice(effects.shot, .06);
+					voice(['triangle', 260, 58, .115], .08);
 					break;
 				case 'scatter':
-					for (const pitch of [380, 510, 690]) voice(['sawtooth', pitch, 64, .13], .029);
+					for (const pitch of [380, 510, 690]) voice(['sawtooth', pitch, 64, .13], .026);
+					rush(3200, .08, .13, .09);
 					break;
 				case 'rail':
-					voice(['triangle', 2240, 142, .18], .09);
 					voice(['square', 770, 330, .09], .027, .03);
+					voice(['sine', 1800, 95, .22], .04, .052);
 					break;
 				case 'wisp':
-					voice(['sine', 530, 960, .13], .09);
 					voice(['sine', 780, 1440, .17], .062, .054);
 					break;
 				case 'disc':
-					voice(['triangle', 1050, 185, .17], .082);
 					voice(['triangle', 185, 820, .21], .058, .14);
 			}
 		},
-		ready() {
-			voice(['sine', 880, 880, .16], .065);
-			voice(['triangle', 1320, 1320, .22], .05, .045);
+		ready(id: Weapon = 'sword') {
+			const root = Math.sqrt(timbres[id].strike[1] * 520);
+			voice(['sine', root*.75, root, .16], .065);
+			voice(['triangle', root*1.5, root*1.5, .22], .05, .045);
 		},
 		accent(a: Attack) {
+			const id = a.weapon ?? 'sword';
+			const { strike, grit } = timbres[id];
+			const delay = a.heavy ? MOVES[id].heavy.start : 0;
 			if (a.heavy) {
-				const impact = MOVES[a.weapon ?? 'sword'].heavy.start;
-				voice(['triangle', 190, 760, impact + .04], .07);
-				voice(['sine', 152, 34, .28], .16, impact);
-				voice(['sawtooth', 520, 85, .1], .04, impact);
-			} else if (a.combo === 1) voice(['sine', 440, 880, .085], .045);
-			else if (a.combo === 2) voice(['triangle', 330, 65, .16], .085);
+				voice(['triangle', strike[1]*.3, strike[1], delay + .04], .055);
+				voice(['sine', 152, 34, .28], .13, delay);
+			}
+			const pitch = a.heavy ? .68 : a.combo === 1 ? 1.22 : a.combo === 2 ? .8 : 1;
+			voice([strike[0], strike[1]*pitch, strike[2]*pitch, strike[3]], .048, delay);
+			rush(grit*pitch, strike[3], a.heavy ? .19 : .105, delay);
+			if (id === 'twins') voice(['triangle', 1750, 780, .055], .05, delay+.045);
+		},
+		impact(id: Weapon) {
+			if (!enabled || !context || context.currentTime - lastImpact < .035) return;
+			lastImpact = context.currentTime;
+			const { contact, grit } = timbres[id];
+			voice(contact, id === 'hammer' ? .115 : .055);
+			rush(grit, id === 'hammer' || id === 'scatter' ? .21 : .085, .16);
+			if (id === 'wisp') voice(['sine', 1760, 1760, .26], .042, .055);
+			if (id === 'twins' || id === 'disc') voice(contact, .034, .047);
 		},
 		play(cue: Cue, streak = 0) {
 			if (cue === 'clear') {
@@ -170,6 +225,8 @@ export function knightAudio() {
 		dispose() {
 			if (context) void context.close().catch(() => {});
 			context = null;
+			noise = undefined;
+			lastImpact = -Infinity;
 		}
 	};
 }

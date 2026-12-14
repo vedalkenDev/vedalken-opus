@@ -10,7 +10,7 @@
 		<div>
 			<div class="meta">From the second workshop</div>
 			<strong>10 minutes</strong>
-			<p>That’s how long one designer now takes to make a video using a system he built. The estimate for the same job was three working days by hand.</p>
+			<p>That’s how long one designer took to make a video using a system he built. The estimate for the same job was three working days by hand.</p>
 		</div>
 		<img src="/work/objects/ai-training.webp" width="880" height="880" alt="" />
 	</div>
@@ -70,7 +70,7 @@
 
 	<section class="chapter follow" aria-labelledby="studio-next">
 		<h2 id="studio-next">Review a studio job</h2>
-		<p>Our designers use agents to update catalogues and adapt content for different formats. Try a fictional job below. Would you sign off on the draft?</p>
+		<p>The designers used agents to update catalogues and adapt content for different formats. Try a fictional job below. Would you sign off on the draft?</p>
 		<a href="/studio#workbench">Open the agent workbench →</a>
 		<a href="/studio">See the studio practice →</a>
 	</section>

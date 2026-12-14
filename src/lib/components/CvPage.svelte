@@ -36,7 +36,7 @@
 <section aria-labelledby="background">
 	<h2 id="background">Experience and skills</h2>
 	<dl>
-		<div><dt>Cerebro Creative</dt><dd>Lead Web Designer &amp; Developer and Head of AI Systems, January 2025 to present</dd></div>
+		<div><dt>Cerebro Creative</dt><dd>Lead Web Designer &amp; Developer and Head of AI Systems, January 2025 to December 2026</dd></div>
 		{#each skills as skill (skill.label)}
 			<div><dt>{skill.label}</dt><dd>{skill.items}</dd></div>
 		{/each}

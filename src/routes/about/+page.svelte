@@ -12,9 +12,9 @@
 <p class="eyebrow">Durban, South Africa</p>
 <h1>About me</h1>
 <div class="introduction">
-	<p>I’m Luqmaan. I live in Durban and lead <a href="/studio">web design and development</a> at Cerebro Creative. If we’re working on a site together, I’m the one who sits down with you to figure out what you need. I’ll build it too.</p>
-	<p>Outside the studio, I’m building <a href="/work/plancheck">PlanCheck</a>. It helps South African architects spot missing details before they send a drawing to council.</p>
-	<p>Our designers used to spend hours finding product photos and adjusting documents. I built <a href="/ai">templates</a> that cut that work to 15 minutes a day per designer.</p>
+	<p>I’m Luqmaan. I live in Durban. I led <a href="/studio">web design and development</a> at Cerebro Creative. If we’re working on a site together, I’m the one who sits down with you to figure out what you need. I’ll build it too.</p>
+	<p>I’m building <a href="/work/plancheck">PlanCheck</a>. It helps South African architects spot missing details before they send a drawing to council.</p>
+	<p>Designers at Cerebro used to spend hours finding product photos and adjusting documents. I built <a href="/ai">templates</a> that cut that work to 15 minutes a day per designer.</p>
 	<p>I'm open to remote roles across EMEA in web design and development or <a href="/work/for-recruiters#forward-deployed-engineering">forward deployed engineering</a>.</p>
 	<p><a href="/luqmaan-sayed-cv.pdf">Web Designer &amp; Developer CV ↗</a> · <a href="/luqmaan-sayed-cv-fde.pdf">Forward Deployed Engineer CV ↗</a></p>
 </div>
@@ -56,17 +56,18 @@
 	<div class="timeline">
 		<details open>
 			<summary>
-				<span class="time">2025 to present</span>
+				<span class="time">January 2025 to December 2026</span>
 				<span class="role"><strong>Cerebro Creative</strong><span>Lead web designer &amp; developer · Head of AI systems</span></span>
 				<span class="toggle" aria-hidden="true"></span>
 			</summary>
 			<div class="details-body">
-				<p>I design and build websites with our clients. I also look after the AI tools we use in the studio.</p>
+				<p>I designed and built <a href="/work/toolmac">Toolmac’s entire WooCommerce store</a> from the ground up. I worked with the client in Figma on how shoppers would find more than 500 products, then launched the store in July 2025.</p>
 				<ul>
-					<li>Built three AI agents for the studio, including an agent that helps keep supermarket product catalogues current.</li>
-					<li>Built a tool that lets two FMCG designers reuse the same material in different formats.</li>
-					<li>Led research, design and development for <a href="/work/toolmac">Toolmac</a>. Caching cut the reported homepage load time from 12 seconds to 0.5 seconds.</li>
+					<li>Built three AI agents for the studio, including one that helped keep supermarket product catalogues current.</li>
+					<li>Built a tool that let two FMCG designers reuse the same material in different formats.</li>
+					<li>Configured caching that cut Toolmac’s reported homepage load time from 12 seconds to 0.5 seconds.</li>
 					<li>Designed and built <a href="/work/more/bargain-xpress">Bargain Xpress</a> and <a href="/work/more/bargain-wholesalers">Bargain Wholesalers</a> with the senior director.</li>
+					<li>Worked on every BagnoDesign page except the landing page and improved site speed and mobile usability.</li>
 				</ul>
 				<a class="detail-link" href="/#work">Explore my work <span aria-hidden="true">→</span></a>
 			</div>
@@ -78,7 +79,7 @@
 				<span class="toggle" aria-hidden="true"></span>
 			</summary>
 			<div class="details-body">
-				<p>I led a team of four. We made presentations for clients and prospects in the SETA sector. I wrote the guides we used to train new interns.</p>
+				<p>I led a four-person team that made presentations for training providers.</p>
 			</div>
 		</details>
 		<details>

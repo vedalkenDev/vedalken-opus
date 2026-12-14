@@ -88,7 +88,7 @@
 	<div class="intro">
 		<h1 id="identity">Luqmaan<br />Sayed</h1>
 		<p class="role">Web Designer &amp; Developer</p>
-		<p class="bio">I lead <a href="/studio">web design and development</a> at Cerebro Creative. I also build <a href="/ai">AI tools</a> for the designers I work with.</p>
+		<p class="bio">I led <a href="/studio">web design and development</a> at Cerebro Creative. I also built <a href="/ai">AI tools</a> for the design team.</p>
 		<nav class="featured" aria-label="Featured work">
 			{#each selectedWork as item}
 				<a href="/work/{item.slug}" style:--accent={accents[item.slug]}>{item.title}<span>{item.discipline}</span></a>

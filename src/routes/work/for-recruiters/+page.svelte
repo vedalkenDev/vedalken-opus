@@ -10,7 +10,7 @@
 <section class="intro">
 	<p class="back"><a href="/work">← All work</a></p>
 	<h1>Luqmaan Sayed</h1>
-	<p class="intro-copy">I lead web design and development at Cerebro Creative in Durban. I also build tools for our designers and teach the team how to use AI agents on client work.</p>
+	<p class="intro-copy">I led web design and development at Cerebro Creative in Durban. I also built tools for designers and taught the team how to use AI agents on client work.</p>
 	<p class="availability">Durban · Open to remote roles across EMEA · <a href="mailto:hello@vedalken.dev">Email me</a></p>
 	<div class="roles">
 		<div>
@@ -30,17 +30,17 @@
 <section class="featured" aria-labelledby="featured-heading">
 	<div class="featured-heading"><div><h2 id="featured-heading">Toolmac</h2><p>Design through launch</p></div><span>WORDPRESS / WOOCOMMERCE</span></div>
 	<a class="featured-image" href="/work/toolmac"><img src="/work/toolmac/storefront.webp" srcset={thumbnailSet('/work/toolmac/storefront.webp', 1440)} sizes="min(90vw, 1180px)" width="1440" height="980" alt="Toolmac online store homepage" /></a>
-	<div class="featured-copy"><p>Toolmac customers can browse by brand or by tool. I worked out the navigation with the client in Figma and built the store in WooCommerce. We launched in July 2025. The store drew about 10,000 visits a month while we managed it.</p><p class="result">Reported homepage load: 12s → 0.5s</p><div class="work-links"><a href="/work/toolmac">Read the case study →</a><a href="https://toolmac.co.za/" target="_blank" rel="noopener">Visit live site ↗</a></div></div>
+	<div class="featured-copy"><p>I designed and built Toolmac’s entire WooCommerce store from the ground up. I worked through the navigation with the client in Figma so shoppers could browse more than 500 products by brand or tool. I launched the store in July 2025. The store drew about 10,000 visits a month while we managed it.</p><p class="result">Reported homepage load: 12s → 0.5s</p><div class="work-links"><a href="/work/toolmac">Read the case study →</a><a href="https://toolmac.co.za/" target="_blank" rel="noopener">Visit live site ↗</a></div></div>
 </section>
 
 <section aria-labelledby="forward-deployed-engineering">
 	<div class="section-heading"><h2 id="forward-deployed-engineering">Forward deployed engineering</h2></div>
 	<h3>AI implementation and training</h3>
-	<p>I built three agents for our studio and still maintain them. One helps our designers update supermarket catalogues.</p>
-	<p>I ran two workshops. We wrote briefs in the first and reviewed the designers’ own projects in the second. One designer built a system that makes a video in <strong>10 minutes</strong>. He’d have needed an estimated three working days to do it by hand.</p>
+	<p>I built and maintained three agents for the studio. One helped designers update supermarket catalogues.</p>
+	<p>I ran two workshops. We wrote briefs in the first and reviewed the designers’ own projects in the second. One designer built a system that produced a video in <strong>10 minutes</strong>. He’d have needed an estimated three working days to do it by hand.</p>
 	<div class="work-links"><a href="/work/ai-training#sessions">See the workshops →</a><a href="/work/ai-training#job-folder">Inspect the starter kit →</a><a href="/luqmaan-sayed-cv-fde.pdf">Forward Deployed Engineer CV ↗</a></div>
 	<h3>Design automation</h3>
-	<p>Each designer spent at least four hours a day finding product photos and adjusting documents. With the templates I built, that work takes <strong>15 minutes a day per designer</strong>.</p>
+	<p>Each designer spent at least four hours a day finding product photos and adjusting documents. With the templates I built, that work took <strong>15 minutes a day per designer</strong>.</p>
 </section>
 
 <section aria-labelledby="figma-heading">

@@ -4,7 +4,7 @@
 	let { slug, children }: { slug: string; children?: import('svelte').Snippet } = $props();
 	const lines: Record<string, string> = {
 		plancheck: 'Check a building plan before it goes to council.',
-		toolmac: 'An online tool shop for workshops and first-time buyers.',
+		toolmac: 'I designed and built the entire WooCommerce store from the ground up, with 500+ products.',
 		'ai-training': 'Two workshops with our designers. Try the exercises yourself.',
 		'ascii-image-generator': 'Make a print or a moving image out of type.'
 	};

@@ -4,7 +4,7 @@ import { beacon, belt, bloom, eclipse, lift, magma, portal, spikes } from './rel
 import { knightArt, SHOT, type Motion } from './hero.ts';
 import { foeArt, line, poly, rect, type Ink } from './art.ts';
 import { bossArt } from './wardens.ts';
-import { affliction, vortex, boltArt, impactArt, IMPACT, type Impact } from './shots.ts';
+import { affliction, vortex, boltArt, debris, impactArt, IMPACT, type Impact } from './shots.ts';
 import { createBiome, palettes } from './biomes.ts';
 import { beamHeat, type Point } from './atlas.ts';
 import { airborne, mineOrigin, wallOrigin } from './bosses.ts';
@@ -34,7 +34,7 @@ export function createScene(canvas: HTMLCanvasElement, w: World) {
 	let kick = 0;
 	const impacts: Impact[] = [];
 	const arcs: { from: Point; to: Point; life: number }[] = [];
-	const particles: { x: number; y: number; dx: number; dy: number; life: number; color: string }[] = [];
+	const particles: { x: number; y: number; dx: number; dy: number; gravity: number; life: number; color: string }[] = [];
 	const colors: Record<Tint, string> = {
 		teal: '#57ffe5', gold: '#ffcd73', ember: '#ff7c68', violet: '#ce91ff', ice: '#b8e7ff', stone: p.edge, green: '#9fff8a'
 	};
@@ -67,7 +67,7 @@ export function createScene(canvas: HTMLCanvasElement, w: World) {
 			const f = particles[i];
 			f.x += f.dx;
 			f.y += f.dy;
-			f.dy += 0.045;
+			f.dy += f.gravity;
 			if (--f.life <= 0) particles.splice(i, 1);
 		}
 		for (let i = impacts.length - 1; i >= 0; i--)
@@ -79,15 +79,22 @@ export function createScene(canvas: HTMLCanvasElement, w: World) {
 				arcs.push({ from: fx.from, to: fx.to, life: 8 });
 				continue;
 			}
-			if (hit && fx.style === 'spark' && impacts.length < 6)
-				impacts.push({ x: fx.x, y: fx.y, life: IMPACT, face: k.face, heavy: fx.tint === 'gold' || k.attack?.combo === 2 });
+			const { weapon }: { weapon?: Impact['weapon']; x: number } = fx;
+			const profile = weapon && debris[weapon];
+			const face = weapon ? Math.sign(fx.x - k.x - k.w/2) || k.face : k.face;
+			const spark = fx.style === 'spark';
+			if ((weapon || (hit && spark)) && impacts.length < 6) {
+				const heavy = fx.tint === 'gold' || (k.attack?.weapon === weapon && (k.attack?.heavy || k.attack?.combo === 2));
+				impacts.push({ x: fx.x, y: fx.y, life: IMPACT, face, heavy, weapon });
+			}
 			for (let i = 0; i < fx.n && particles.length < 180; i++) {
-				const spark = fx.style === 'spark';
 				const angle = i * Math.PI * 2 / fx.n;
 				const speed = fx.style === 'ring' ? 1.6 : spark ? 1.5 + i % 4 : 0.4 + i % 5 * 0.35;
-				const dx = Math.cos(angle) * speed + (spark ? k.face : 0);
-				const dy = fx.style === 'dust' ? -0.4 : Math.sin(angle) * speed - 0.4;
-				particles.push({ x: fx.x, y: fx.y, dx, dy, life: spark ? 7 + i % 5 : 14 + i % 9, color: colors[fx.tint] });
+				const dx = Math.cos(angle) * speed + (spark ? face : 0);
+				const dy = fx.style === 'dust' ? -0.4 : Math.sin(angle) * speed * (profile?.spread ?? 1) - (profile?.lift ?? .4);
+				const color = profile && (fx.tint !== 'stone' || i % 2) ? profile.colors[1 + i % 2] : colors[fx.tint];
+				const life = spark && weapon !== 'hammer' ? 7 + i % 5 : 14 + i % 9;
+				particles.push({ x: fx.x, y: fx.y, dx, dy, gravity: profile?.gravity ?? .045, life, color });
 			}
 		}
 	}
@@ -239,8 +246,17 @@ export function createScene(canvas: HTMLCanvasElement, w: World) {
 		if (e && visible(e.x, e.y)) portal(c, e.x, e.y, goalMet(w), t, p.edge);
 		fixtures(c, w, t);
 		if (w.rift) vortex(c, w.rift.x, w.rift.y, t);
+		function flinch(target: { flash: number; x: number; w: number }, distance: number) {
+			if (reduced || target.flash <= .05) return false;
+			const away = Math.sign(target.x + target.w/2 - k.x - k.w/2);
+			c.save();
+			c.translate(away * Math.round(distance * (target.flash-.05)*10), target.flash > .1 ? -1 : 0);
+			return true;
+		}
 		for (const f of w.foes) if (visible(f.x, f.y)) {
+			const recoiling = flinch(f, 3);
 			foeArt(c, f, t);
+			if (recoiling) c.restore();
 			affliction(c, f, t);
 			if (f.id === w.astral?.elite) {
 				diamond(c, f.x + f.w / 2, f.y - 13, 5, '#451448');
@@ -291,7 +307,9 @@ export function createScene(canvas: HTMLCanvasElement, w: World) {
 					for (let i = 0; i < 5; i++)
 						rect(c, '#ffcb8e', b.x + b.w / 2 + (i - 2) * 7, b.y - 4 - Math.sin((i * Math.PI) / 4) * 8, 3, 3);
 			}
+			const recoiling = flinch(b, 1);
 			bossArt(c, b, t);
+			if (recoiling) c.restore();
 			affliction(c, b, t);
 			for (const xx of [b.x0, b.x1 - 2])
 				for (let yy = b.floor - 108; yy < b.floor; yy += 7) rect(c, '#ff99ab', xx, yy, 2, 3);

@@ -1,5 +1,7 @@
 import { line, oval, poly, rect, star, type Ink } from './art.ts';
 import { gunArt, modColors } from './gun-art.ts';
+import { glints } from './weapon-art.ts';
+import type { WeaponId, GunId } from './armory.ts';
 import type { Rect } from './physics.ts';
 import type { Bolt, Shape, Status } from './world.ts';
 
@@ -18,7 +20,8 @@ const heats: Partial<Record<Shape, Heat>> = {
 const wakes: Partial<Record<Shape, number>> = { bolt: .1, arc: .12, blade: .1, ember: .16, star: .13, seed: .1, bone: .07, spore: .08 };
 
 export function boltArt(c: Ink, b: Bolt, reduced: boolean) {
-	const colors = b.gun && gunArt[b.gun].colors;
+	const gun = b.gun ?? (b.owner === 'knight' && !b.reflected ? 'bolter' : undefined);
+	const colors = gun && gunArt[gun].colors;
 	const [deep, body, light, core] = colors ? [colors[0], colors[1], b.shape === 'arc' ? charged[2] : colors[2], cold[3]] : b.owner === 'knight' ? (b.shape === 'arc' ? charged : cold) : heats[b.shape] ?? warm;
 	// Remaining life is the only clock a shot needs, and reduced motion simply stops it.
 	const t = reduced ? 0 : b.life, speed = Math.hypot(b.vx, b.vy);
@@ -39,36 +42,58 @@ export function boltArt(c: Ink, b: Bolt, reduced: boolean) {
 			rect(c, i ? body : light, x, y, 1, 1);
 		}
 	}
-	if (b.mods) {
-		for (const [i, mod] of b.mods.entries()) {
-			const [x, y] = along(-5 - i * 4, (i ? 1 : -1) * (2 + Math.sin(t * 22)));
-			rect(c, modColors[mod], x, y, 2, 2);
-		}
-	}
 	const turn = t * 11;
 	const radius = b.shape === 'arc' ? 7 : 4;
-	if (b.gun === 'disc') {
+	const pulse = Math.sin(t * 27);
+	if (gun === 'disc') {
+		const spin = turn * (b.returning ? -2 : 2);
 		oval(c, deep, 0, 0, radius, radius);
 		oval(c, body, 0, 0, radius - 1, radius - 1);
 		oval(c, deep, 0, 0, radius - 2, radius - 2);
 		for (let i = 0; i < 3; i++) {
-			const a = turn * 2 + i * Math.PI * 2 / 3;
-			line(c, light, Math.cos(a) * radius, Math.sin(a) * radius, Math.cos(a + .72) * (radius + 1), Math.sin(a + .72) * (radius + 1));
+			const a = spin + i * Math.PI * 2 / 3;
+			const x = Math.cos(a), y = Math.sin(a);
+			const tip = radius + 2;
+			poly(c, light, [x*tip,y*tip, x*radius-y*4,y*radius+x*4, x*2,y*2]);
+			rect(c, core, x*tip, y*tip, 1, 1);
 		}
-		star(c, core, 0, 0, 2);
-	} else if (b.gun === 'wisp') {
+		star(c, b.returning ? '#ffe08a' : core, 0, 0, radius-2);
+	} else if (gun === 'wisp') {
+		for (const d of [-1,1]) {
+			const [x,y] = along(-7+d*Math.cos(turn)*3, d*(radius+2)*Math.sin(turn));
+			star(c, light, x, y, 2);
+		}
 		oval(c, deep, 0, 0, radius, radius);
-		star(c, body, 0, 0, radius + 2);
+		star(c, body, 0, 0, radius + 2 + Math.round(pulse));
 		star(c, light, 0, 0, radius);
-		star(c, core, 0, 0, radius - 2);
-	} else if (b.gun === 'rail') {
-		poly(c, body, along(9,0, -4,-radius*.7, -22,0, -4,radius*.7));
-		poly(c, core, along(8,0, -3,-1, -19,0, -3,1));
-		for (const d of [-1,1]) poly(c, light, along(0,0, -6,d*radius, -4,0));
-	} else if (b.gun === 'scatter') {
-		poly(c, body, along(radius,0, -1,-radius, -radius*1.5,0, -1,radius));
-		poly(c, light, along(radius,0, 0,-2, -3,0, 0,2));
-		rect(c, core, 0, -1, 2, 2);
+		oval(c, core, 0, 0, 2, 2);
+		rect(c, deep, -1, -1, 1, 2);
+		rect(c, deep, 1, -1, 1, 2);
+	} else if (gun === 'rail') {
+		poly(c, deep, along(11,0, -4,-radius, -24,0, -4,radius));
+		poly(c, body, along(10,0, -4,-radius*.7, -22,0, -4,radius*.7));
+		for (const d of [-1,1]) {
+			const edge = d*(radius+1+pulse);
+			poly(c, light, along(4,0, -5,edge, -17,edge*.5, -5,edge*.55));
+			if (!reduced) poly(c, body, along(-12,d*2, -22,edge*.7, -35,d, -22,d*2));
+		}
+		poly(c, core, along(9,0, -3,-1, -22,0, -3,1));
+	} else if (gun === 'scatter') {
+		const width = radius + pulse;
+		poly(c, deep, along(radius+2,0, -1,-width, -radius*2,0, -1,width));
+		poly(c, body, along(radius+1,0, -1,1-width, -radius*1.6,0, -1,width-1));
+		poly(c, light, along(radius,0, -1,1-width, -3,0, -1,2));
+		poly(c, core, along(3,0, 0,-1, -2,0, 0,1));
+	} else if (gun === 'bolter') {
+		for (const d of [-1,1]) {
+			const fin = d*(radius+1+pulse);
+			poly(c, deep, along(6,0, -7,fin, -4,d, -9,0));
+			poly(c, body, along(5,0, -6,fin, -3,d));
+		}
+		poly(c, body, along(9,0, 0,-3, -7,0, 0,3));
+		poly(c, core, along(8,0, 0,-1, -6,0, 0,1));
+		star(c, light, 0, 0, radius-1);
+		rect(c, core, -1,-1,2,2);
 	} else switch (b.shape) {
 		case 'bolt':
 			poly(c, deep, along(8, 0, 2, -3, -5, -2, -5, 2, 2, 3));
@@ -168,26 +193,114 @@ export function boltArt(c: Ink, b: Bolt, reduced: boolean) {
 			if (lit) rect(c, core, 0, -1, 1, 1);
 		}
 	}
+	if (b.mods) {
+		for (const [i, mod] of b.mods.entries()) {
+			const [x, y] = along(-9 - i * 4, (i ? 1 : -1) * (3 + Math.sin(t * 22)));
+			rect(c, modColors[mod], x, y, 2, 2);
+		}
+	}
 	c.restore();
 }
 
-/** Where a cut or shot lands: a slash of light through the target, then a ring thrown outward. */
-export type Impact = { x: number; y: number; life: number; face: number; heavy: boolean };
+type Weapon = WeaponId | GunId;
+export type Impact = { x: number; y: number; life: number; face: number; heavy: boolean; weapon?: Weapon };
 export const IMPACT = 9;
-export function impactArt(c: Ink, { x, y, face, life, heavy }: Impact) {
-	const age = IMPACT - life, size = heavy ? 1.5 : 1, [deep, body, light] = heavy ? ['#c4452d', '#ffb13d', '#ffe38f'] : ['#2358c4', '#4fe0ff', '#b9fbff'];
+
+export const debris = {
+	sword: { colors: glints.sword, spread: 1, lift: .6, gravity: .08 },
+	lance: { colors: glints.lance, spread: .32, lift: .1, gravity: .02 },
+	hammer: { colors: glints.hammer, spread: .65, lift: 2, gravity: .32 },
+	twins: { colors: glints.twins, spread: 1.25, lift: .3, gravity: .04 },
+	scythe: { colors: glints.scythe, spread: .8, lift: 1, gravity: -.04 },
+	bolter: { colors: gunArt.bolter.colors, spread: 1, lift: .4, gravity: .06 },
+	scatter: { colors: gunArt.scatter.colors, spread: 1.35, lift: .7, gravity: .2 },
+	rail: { colors: gunArt.rail.colors, spread: .18, lift: 0, gravity: 0 },
+	wisp: { colors: gunArt.wisp.colors, spread: .6, lift: .9, gravity: -.08 },
+	disc: { colors: gunArt.disc.colors, spread: .65, lift: .2, gravity: .04 }
+};
+
+export function impactArt(c: Ink, { x, y, face, life, heavy, weapon }: Impact) {
+	const age = IMPACT - life, size = heavy ? 1.35 : 1;
+	const [deep, body, light] = weapon ? debris[weapon].colors : heavy ? glints.hammer : glints.sword;
+	const core = heavy ? '#fff2bb' : '#ffffff';
+	const reach = (5 + age * 1.85) * size;
+	c.save();
+	c.translate(Math.round(x), Math.round(y));
+	c.scale(face, 1);
+	const cut = (length: number, slope: number, width: number) => {
+		const tip = length * slope;
+		poly(c, deep, [-length,-tip, 0,-width-1, length,tip, 0,width+1]);
+		poly(c, body, [-length,-tip, 0,-width, length,tip, 0,width]);
+		poly(c, core, [-length*.7,-tip*.7, 0,-width*.45, length*.7,tip*.7, 0,width*.45]);
+	};
+	const span = (14 + Math.sin(age*.6)*6) * size;
+	const width = (5-age)*size;
+	switch (weapon) {
+		case 'lance':
+			if (age < 5) cut(span * 1.4, 0, width*.7);
+			for (const d of [-1,1]) line(c, light, reach, d*8, reach+4, 0);
+			break;
+		case 'rail':
+			for (const d of [-1,1]) {
+				if (age < 5) line(c, body, -span*1.5, d*3, span*1.5, d*3);
+				line(c, light, d*reach, -10, d*reach, 10);
+				line(c, core, d*reach, 0, d*(reach+8), 0);
+			}
+			break;
+		case 'hammer':
+			if (age < 5) cut(span*.28, -3, width);
+			for (const d of [-1,1]) {
+				const edge = d*reach;
+				line(c, light, edge*.5, 5, edge, 2, age < 5 ? 2 : 1);
+				poly(c, body, [edge,2, edge+d*5,age-9, edge+d*3,3]);
+			}
+			break;
+		case 'twins':
+			if (age < 5) cut(span*.8, -.75, width*.7);
+			if (age >= 1 && age < 6) cut(span*.8, .75, (width+1)*.7);
+			for (const d of [-1, 1]) {
+				star(c, light, reach*d, -reach*.75*d, age < 6 ? 2 : 1);
+				star(c, body, reach*d, reach*.75*d, age < 6 ? 2 : 1);
+			}
+			break;
+		case 'scythe':
+		case 'disc':
+			for (let i=0; i<2; i++) {
+				let a = i*Math.PI + age*.34;
+				const r = weapon === 'scythe' ? reach : reach*.72;
+				for (let j=0; j<10; j++, a+=.21)
+					line(c, j < 6 ? body : light, Math.cos(a)*r, Math.sin(a)*r, Math.cos(a+.21)*r, Math.sin(a+.21)*r, j < 6 && age < 6 ? 2 : 1);
+			}
+			if (weapon === 'scythe' && age < 5) cut(span, -.4, width*.6);
+			break;
+		case 'scatter':
+		case 'wisp':
+		case 'bolter': {
+			const n = weapon === 'scatter' ? 3 : weapon === 'wisp' ? 5 : 8;
+			for (let i=0; i<n; i++) {
+				const a = i*Math.PI*2/n + (weapon === 'wisp' ? age*.23 : .25);
+				const dx = Math.cos(a)*reach, dy = Math.sin(a)*reach;
+				if (weapon === 'wisp') star(c, light, dx, dy-age, 3-Math.floor(age/3));
+				else if (weapon === 'scatter') {
+					oval(c, body, dx*.65, dy*.65, 6-age*.6, 6-age*.6);
+					oval(c, light, dx*.65, dy*.65, 4-age*.4, 4-age*.4);
+					line(c, core, dx, dy, dx*1.45, dy*1.45);
+				} else line(c, light, dx*.72, dy*.72, dx, dy);
+			}
+			break;
+		}
+		default:
+			if (age < 5) cut(span, -.55, width);
+			if (age > 0) for (let i = 0; i < 8; i++) {
+				const a = i*Math.PI/4 + .3;
+				line(c, body, Math.cos(a)*reach, Math.sin(a)*reach, Math.cos(a)*(reach+3), Math.sin(a)*(reach+3));
+			}
+	}
 	if (age < 5) {
-		const long = [13, 19, 21, 18, 12][age] * size, wide = [4, 4, 3, 2, 1][age] * size;
-		const lens = (color: string, l: number, w: number) => poly(c, color, [x - face * l, y + l * .55, x - w * .5, y - w, x + face * l, y - l * .55, x + w * .5, y + w]);
-		lens(deep, long, wide + 1);
-		lens(body, long * .85, wide);
-		star(c, light, x, y, Math.round((8 - age * 1.3) * size));
-		lens('#fffdf0', long * .6, wide * .5);
+		star(c, light, 0, 0, Math.round((8-age*1.3)*size));
+		star(c, core, 0, 0, Math.round(width));
 	}
-	if (age > 0) for (let i = 0; i < (heavy ? 10 : 7); i++) {
-		const a = (i * Math.PI * 2) / (heavy ? 10 : 7) + .3, near = (4 + age * 2.2) * size, far = near + Math.max(0, 5 - age * .6) * size;
-		line(c, age < 5 ? light : body, x + Math.cos(a) * near, y + Math.sin(a) * near, x + Math.cos(a) * far, y + Math.sin(a) * far);
-	}
+	c.restore();
 }
 
 export function affliction(c: Ink, target: Status & Rect, t: number) {

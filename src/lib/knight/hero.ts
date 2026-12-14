@@ -139,13 +139,13 @@ type Key = [time: number, pose: Pose];
 /** The blade is level with whatever it hits, early in the window that can hurt. */
 const CONTACT = .062;
 const legs = (front: Leg, back: Leg) => [...front, ...back];
-const cuts: Record<'fall' | 'rise' | 'finish' | 'up' | 'air', Key[]> = {
-	// Over the shoulder and down across the front, stepping into it.
-	fall: [
-		[.03, [-5, 1, -3, -7, -23, -2.75, 1, ...legs([6, -9, 3, -5], [-4, -6, -7, -2])]],
-		[CONTACT, [5, 3, 3, 9, -16, -.2, 1, ...legs([9, -7, 11, -2], [-3, -5, -10, -2])]],
-		[.14, [7, 5, 4, 7, -9, .36, 1, ...legs([10, -6, 11, -2], [-5, -4, -13, -2])]],
-		[.2, [4, 4, 2, 5, -10, .24, 1, ...legs([10, -6, 11, -2], [-5, -4, -13, -2])]]
+const cuts: Record<'forward' | 'rise' | 'finish' | 'up' | 'air', Key[]> = {
+	// Step into a forward cut. Keep the tip at torso height throughout contact.
+	forward: [
+		[.016, [-5, 1, -3, -5, -16, -2.9, .35, ...legs([6, -9, 3, -5], [-4, -6, -7, -2])]],
+		[MOVES.sword.cut.start, [5, 3, 3, 8, -14, -.14, 1, ...legs([9, -7, 11, -2], [-3, -5, -10, -2])]],
+		[.14, [7, 4, 4, 9, -12, .04, 1, ...legs([10, -6, 11, -2], [-5, -4, -13, -2])]],
+		[.2, [4, 3, 2, 6, -13, -.08, .85, ...legs([10, -6, 11, -2], [-5, -4, -13, -2])]]
 	],
 	// The sword is already low, so the hips turn first and drag it round and up.
 	rise: [
@@ -172,10 +172,10 @@ const cuts: Record<'fall' | 'rise' | 'finish' | 'up' | 'air', Key[]> = {
 	],
 	// A level turn with the knees tucked.
 	air: [
-		[.03, [-3, 0, -4, -8, -16, 3.5, .7, ...legs([7, -12, 4, -8], [-3, -8, -8, -6])]],
-		[CONTACT, [5, 2, 4, 9, -14, .05, .7, ...legs([8, -10, 10, -6], [-4, -8, -11, -8])]],
-		[.14, [6, 3, 5, 6, -10, .65, .75, ...legs([7, -11, 8, -6], [-5, -9, -12, -10])]],
-		[.18, [5, 2, 4, 4, -10, .8, .75, ...legs([7, -10, 7, -5], [-4, -8, -11, -9])]]
+		[.016, [-3, 0, -4, -6, -15, -2.9, .35, ...legs([7, -12, 4, -8], [-3, -8, -8, -6])]],
+		[MOVES.sword.cut.start, [5, 2, 4, 8, -13, -.1, 1, ...legs([8, -10, 10, -6], [-4, -8, -11, -8])]],
+		[.14, [6, 3, 5, 9, -12, 0, 1, ...legs([7, -11, 8, -6], [-5, -9, -12, -10])]],
+		[.18, [5, 2, 4, 6, -13, -.12, .85, ...legs([7, -10, 7, -5], [-4, -8, -11, -9])]]
 	]
 };
 const mix = (a: Pose, b: Pose, u: number) => a.map((v, i) => v + (b[i] - v) * u);
@@ -228,7 +228,7 @@ function weaponKeys(a: Attack, id: WeaponId): Key[] {
 			[end, [5,4,5, 8,-14, .12,.48, ...plant]],
 			[settle, [-3,5,-4, -2,-11, .95,.38, ...brace]]
 		];
-		default: return cuts.fall;
+		default: return cuts.forward;
 	}
 }
 
@@ -409,7 +409,7 @@ export function knightArt(c: Ink, k: Knight, time: number, motion: Motion, immun
 	} else if (a) {
 		const move = stroke(a), ready: Pose = [lean, dip, twist, hx, hy, angle, flat, ...front, ...back];
 		const keys = a.heavy ? releaseKeys(a, id, held) : id === 'sword'
-			? cuts[a.kind === 'up' || a.kind === 'air' ? a.kind : a.combo === 2 ? 'finish' : a.combo ? 'rise' : 'fall']
+			? cuts[a.kind === 'up' || a.kind === 'air' ? a.kind : a.combo === 2 ? 'finish' : a.combo ? 'rise' : 'forward']
 			: weaponKeys(a, id);
 		const pose = (t: number) => strike(a, keys, t, ready, false);
 		const now = strike(a, keys, a.t, ready, reduced);

@@ -54,7 +54,7 @@
 		</fieldset>
 		<div class="paths">
 			<button class="bright" data-first onclick={()=>onrun(begin(legacy,weapon,crypto.getRandomValues(new Uint32Array(1))[0]))}>
-				<strong>New descent</strong>
+				<strong>Start run</strong>
 				<span>{WEAPONS[weapon].name} · {legacies.filter(l=>l.at<=legacy.echoes).length} legacy bonuses</span>
 			</button>
 			<button onclick={()=>onrun(begin(legacy,weapon,0,today()))}>
@@ -64,9 +64,9 @@
 			</button>
 		</div>
 		<details class="seed">
-			<summary>Play a shared seed</summary>
-			<label>Seed code <input bind:value={custom} maxlength="8" autocomplete="off" spellcheck="false" placeholder="A17E0001"/></label>
-			<button disabled={!/^[0-9a-f]{8}$/i.test(custom)} onclick={()=>onrun(begin(legacy,weapon,parseInt(custom,16)))}>Enter seed</button>
+			<summary>Have a run code? (optional)</summary>
+			<label>Run code <input bind:value={custom} maxlength="8" autocomplete="off" spellcheck="false" placeholder="A17E0001"/></label>
+			<button disabled={!/^[0-9a-f]{8}$/i.test(custom)} onclick={()=>onrun(begin(legacy,weapon,parseInt(custom,16)))}>Play shared run</button>
 		</details>
 		<div class="ledger">
 			<h3>Legacy · {legacy.echoes} echoes</h3>
@@ -80,7 +80,7 @@
 	{:else}
 		{@const stage=run.stage}
 		<div class="bar">
-			<span>{run.day ? 'Daily · '+run.day : 'Seed '+seedCode(run.seed)}</span>
+			<span>{run.day ? 'Daily · '+run.day : 'Astral Rift'}</span>
 			<span>{run.score} pts · {legacy.echoes} {legacy.echoes===1?'echo':'echoes'}</span>
 		</div>
 		<div class="trail" aria-label="Cycle {cycle(run)+1}, room {run.depth}">
@@ -100,7 +100,7 @@
 		{#if ended(run)}
 			<p>{run.cleared} fights won · {run.kills} defeated · {Math.floor(run.seconds)}s</p>
 			<div class="paths">
-				<button class="bright" data-first onclick={()=>onrun(begin(legacy,run.weapon,run.seed,run.day))}><strong>Retry seed</strong></button>
+				<button class="bright" data-first onclick={()=>onrun(begin(legacy,run.weapon,run.seed,run.day))}><strong>{run.day ? 'Retry daily Rift' : 'Replay same map'}</strong></button>
 				<button onclick={()=>onrun(null)}><strong>Rift entrance</strong></button>
 			</div>
 		{:else}
@@ -117,6 +117,7 @@
 		{/if}
 		<details>
 			<summary>Run build · {run.mutations.length} mutations</summary>
+			{#if !run.day}<p>Share this run · {seedCode(run.seed)}</p>{/if}
 			<p>+{run.blade} damage · +{run.reach} reach · +{run.cells} cells</p>
 			{#each run.mutations as id}<p><b>{MUTATIONS[id].name}</b> · {MUTATIONS[id].line}</p>{/each}
 		</details>

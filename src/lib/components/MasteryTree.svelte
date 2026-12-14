@@ -163,7 +163,7 @@
 	.crest { --px: 2px; position: relative; justify-self: center; }
 	h3 {
 		margin: 0;
-		font: 1000 26px/1 'Arial Black', Impact, sans-serif;
+		font: 700 24px/1 var(--display);
 		letter-spacing: -.045em;
 		color: #f7faff;
 	}
@@ -227,6 +227,10 @@
 		.arm { display: block; height: 52px; }
 		.arm.lit line { stroke: var(--hue); stroke-dasharray: none; }
 		.joint { fill: #d8e1f3; translate: -2px -2px; }
+	}
+	@container (max-width: 400px) {
+		.knight { --px: 2px; top: 16px; }
+		.crown li { font-size: 10px; }
 	}
 	@container (min-width: 820px) {
 		.crown { height: 180px; }

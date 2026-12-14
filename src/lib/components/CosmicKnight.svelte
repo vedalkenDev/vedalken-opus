@@ -1,6 +1,8 @@
 <script lang="ts">
+	import { knight, type Blazon } from '#lib/knight/heraldry.ts';
+	import { sectorCrests, charmCrests } from '#lib/knight/menu-art.ts';
 	import { onMount, tick } from 'svelte';
-	import { KEEPS, LAST_KEEP, RELICS, UPGRADES } from '#lib/knight/keeps.ts';
+	import { KEEPS, LAST_KEEP, RELICS, UPGRADES, wardenOf } from '#lib/knight/keeps.ts';
 	import { CHARM_IDS, CHARMS, type CharmId } from '#lib/knight/charms.ts';
 	import { MISSIONS, missionsIn, GOALS, FEATS, SORTIES, keepOf } from '#lib/knight/missions.ts';
 	import { BOSSES } from '#lib/knight/bosses.ts';
@@ -187,7 +189,10 @@
 		if (next === 'play') {
 			section.focus({ preventScroll: true });
 			scene?.draw(reduced);
-		} else section.querySelector<HTMLButtonElement>('[data-first]')?.focus({ preventScroll: true });
+		} else {
+			section.querySelector('.screen')?.scrollTo(0, 0);
+			section.querySelector<HTMLButtonElement>('[data-first]')?.focus({ preventScroll: true });
+		}
 	}
 	function launch(m: Mission) {
 		if (!isOpen(save, m)) return;
@@ -360,6 +365,21 @@
 	});
 </script>
 
+{#snippet seal({ w, h, inks }: Blazon)}
+	<svg class="seal" viewBox="0 0 {w} {h}" shape-rendering="crispEdges" aria-hidden="true">
+		{#each inks as { fill, d }}<path {fill} {d} />{/each}
+	</svg>
+{/snippet}
+
+{#snippet wings()}
+	<svg class="wings" viewBox="0 0 300 36" fill="currentColor" aria-hidden="true">
+		<path d="M0 12H124L136 21L101 18Z M64 21H122L137 26L100 25Z M300 12H176L164 21L199 18Z M236 21H178L163 26L200 25Z"/>
+		<path d="M150 1L156 12L169 17L156 22L150 35L144 22L131 17L144 12Z"/>
+		<path fill="#192339" d="M150 7L154 15L162 17L154 20L150 28L146 20L138 17L146 15Z"/>
+		<path fill="#a2ffff" d="M150 11L152 17L150 23L148 17Z"/>
+	</svg>
+{/snippet}
+
 <section class="game" class:touchplay={visibleTouch && panel === 'play'} class:swapped class:large data-phase={panel}
 	bind:this={section} tabindex="-1" aria-label="Cosmic Knight">
 	<header>
@@ -435,56 +455,64 @@
 			style:--sky={'url(/arcade/' + (panel === 'title' ? 'knight' : mission.theme) + '.webp)'}>
 			{#if panel === 'title'}
 				<div class="intro">
-					<div class="eyebrow">✦　THE ASTRAL CAMPAIGN</div>
+					<div class="eyebrow">THE ASTRAL CAMPAIGN</div>
 					<h1>Cosmic<br/><strong>Knight</strong></h1>
-					<p>{fresh ? 'Breach six keeps and reclaim the stars from the Astral King.' : save.cleared ? 'The crown is yours. Return for missed marks and hidden upgrades.' : keep.name + '　/　' + mission.name}</p>
+					{@render wings()}
+					<p>{fresh ? 'Breach six keeps and reclaim the stars from the Astral King.' : save.cleared ? 'The crown is yours. Return for missed marks and hidden upgrades.' : mission.slot === SORTIES ? keep.tagline : keep.name}</p>
 					<div class="actions">
 						<button class="primary" data-first onclick={() => launch(mission)}>
-							{fresh && mission === MISSIONS[0] ? 'Enter the ramparts' : 'Launch ' + mission.name}　▸
+							{fresh && mission === MISSIONS[0] ? 'Enter the ramparts' : 'Launch ' + mission.name}
 						</button>
-						<button onclick={() => show('chart')}>Star chart</button>
-						<button onclick={() => show('armory')}>Armory</button>
-						<button onclick={() => show('forge')}>Forge</button>
+						<button onclick={() => show('chart')}><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M12 1L15 9L23 12L15 15L12 23L9 15L1 12L9 9Z M12 8L9 12L12 16L15 12Z"/></svg>Star chart</button>
+						<button onclick={() => show('armory')}><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M22 2L20 9L10 17L13 20L11 22L7 18L3 22L1 20L5 16L1 12L3 10L6 13L15 3Z M8 14L9 15L19 5Z"/></svg>Armory</button>
+						<button onclick={() => show('forge')}><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M1 6H9V4H22V9L17 12V15L21 19V21H5V19L10 15V13Q2 12 1 6Z M4 8L10 11V8Z"/></svg>Forge</button>
 					</div>
 					<div class="keys">{visibleTouch ? 'Hold ▶ to move　·　Hold Jump to leap' : 'Arrows to move　·　Space to jump　·　X to attack'}</div>
 				</div>
 			{:else if panel === 'chart'}
 				<div class="chart">
 					<div class="stripe"><button onclick={() => show('title')}>← Title</button>
-						<div class="eyebrow">Star chart</div><button onclick={() => show('forge')}>Forge　★ {money}</button></div>
+						<h2>Star chart</h2><button onclick={() => show('forge')}>Forge　★ {money}</button></div>
 					<nav aria-label="Sectors">
 						{#each KEEPS as k, i}
 							<button class:current={i === sector} disabled={i > save.stage}
 								aria-label={k.name} aria-pressed={i === sector} onclick={() => mission = nextIn(i)}>
-								<span>{number(i + 1)}</span> <small>{k.theme}</small>
+								{@render seal(sectorCrests[k.theme])}<small>{k.theme}</small>
 							</button>
 						{/each}
 					</nav>
-					<h2>{keep.name}</h2>
-					<div class="nodes">
-						{#each missionsIn(sector) as m}
-							<button disabled={!isOpen(save, m)} class:current={m === mission} aria-pressed={m === mission}
-								aria-label={m.name} onclick={() => mission = m}>
-								{m.slot === SORTIES ? '♜' : number(m.slot + 1)}
-								<small>{marks(m)}</small>
-							</button>
-						{/each}
+					<div class="vista">
+						<div class="eyebrow">Sector {number(sector + 1)}</div>
+						<h2>{keep.name}</h2>
+						<div class="nodes">
+							{#each missionsIn(sector) as m}
+								<button disabled={!isOpen(save, m)} class:current={m === mission} aria-pressed={m === mission}
+									aria-label={m.name} onclick={() => mission = m}>
+									<span>{m.slot === SORTIES ? '♜' : number(m.slot + 1)}</span>
+									<small>{marks(m)}</small>
+								</button>
+							{/each}
+						</div>
+						<small>{needed ? 'Clear ' + needed + ' more to open the keep.' : '♜ Keep unlocked'}　·　{save.upgrades.length} / 10 upgrades</small>
 					</div>
-					<small>{needed ? 'Clear ' + needed + ' more to open the keep.' : '♜ Keep unlocked'}　·　{save.upgrades.length} / 10 upgrades</small>
 					<div class="brief">
 						<div>
 							<div class="eyebrow">{GOALS[mission.goal.kind].name}　{marks(mission)}</div>
-							<h3>{mission.name}</h3>
+							<h3>{mission.slot === SORTIES ? BOSSES[wardenOf(sector)].name : mission.name}</h3>
 							<p>{mission.brief} {mission.slot === SORTIES ? notes[sector] : ''}</p>
 							{#if mission.slot === SORTIES && keep.upgrades.length}
 								<small>{keep.upgrades.map((id) => (save.upgrades.includes(id) ? '◆ ' : '◇ ') + UPGRADES[id].name).join('　')}</small>
 							{/if}
 						</div>
 						<div>
-							<small>★ Clear　 ★ {PARS[mission.id]}s　 ★ {FEATS[mission.feat].line}</small>
+							<div class="goals">
+								<small>Clear</small>
+								<small>Beat {PARS[mission.id]}s</small>
+								<small>{FEATS[mission.feat].line}</small>
+							</div>
 							{#if entry?.best}<p>Best {entry.best.toFixed(2)}s</p>{/if}
 							<button class="primary" data-first onclick={() => launch(mission)}>
-								{outfitFor(save, mission).keep.beacon >= 0 ? 'From beacon' : 'Launch mission'}　▸
+								{outfitFor(save, mission).keep.beacon >= 0 ? 'From beacon' : 'Launch mission'}
 							</button>
 							<button onclick={() => show('armory')}>Armory · {attack.label}</button>
 						</div>
@@ -494,9 +522,9 @@
 				<div class="chart">
 					<div class="stripe">
 						<button data-first onclick={() => show(armoryReturn)}>← {armoryReturn === 'chart' ? 'Star chart' : armoryReturn === 'fallen' ? 'Results' : armoryReturn === 'forge' ? 'Forge' : 'Title'}</button>
-						<button class="primary" onclick={() => launch(mission)}>{armoryReturn === 'fallen' ? 'Retry' : 'Play'} · {mission.name} ▸</button>
+						<h2>Armory</h2>
+						<button class="primary" onclick={() => launch(mission)}>{armoryReturn === 'fallen' ? 'Retry' : 'Play'} · {mission.name}</button>
 					</div>
-					<h2>Armory</h2>
 					<KnightArmory loadout={save.loadout} onchange={(loadout) => {
 						persist({ ...save, loadout });
 						soundboard.play('chime');
@@ -505,21 +533,22 @@
 			{:else if panel === 'forge'}
 				<div class="chart">
 					<div class="stripe"><button data-first onclick={() => show('chart')}>← Star chart</button>
-						<button onclick={() => show('armory')}>Armory</button>
-						<div class="eyebrow">★ {money} available</div></div>
+						<h2>Forge</h2>
+						<button onclick={() => show('armory')}>Armory</button></div>
 					<h2>Mastery　{rank} / {thresholds.length}</h2>
 					<p class="mastery-summary" aria-live="polite">{points} {points === 1 ? 'point' : 'points'} available · {marksOf(save)} lifetime marks
 						{#if thresholds[rank]} · Next point at {thresholds[rank]} ★{/if}</p>
-					<small>Earn marks by clearing missions, beating par and completing feats. Refund ranks freely. Forging charms keeps your mastery.</small>
+					<small>Earn marks for clears, par times and feats. Refund ranks for free. Spending marks never lowers mastery.</small>
 					<MasteryTree mastery={save.mastery} {rank} {points} ontrain={(id, delta) => persist(train(save, id, delta))} />
 					<h2>Charm forge</h2>
-					<p>Spend marks to forge charms. Equipped {save.worn.length}/{slots}.</p>
+					<p>★ {money} available to forge charms. Equipped {save.worn.length}/{slots}.</p>
 					<div class="forge">
 						{#each CHARM_IDS as id}
 							{@const charm = CHARMS[id]}
 							{@const owned = save.owned.includes(id)}
 							{@const worn = save.worn.includes(id)}
 							<button class:current={worn} disabled={owned ? !worn && save.worn.length === slots : money < charm.cost} onclick={() => equip(id)}>
+								{@render seal(charmCrests[id])}
 								<strong>{charm.name}</strong> <b>{owned ? worn ? 'Remove' : 'Equip' : '★ ' + charm.cost}</b>
 								<small>{charm.line}</small>
 							</button>
@@ -528,6 +557,10 @@
 				</div>
 			{:else}
 				<div class="report">
+					<div class="insignia">
+						{@render wings()}
+						{@render seal(panel === 'clear' ? sectorCrests[keep.theme] : knight)}
+					</div>
 					<div class="eyebrow">{number(sector + 1)}　/　{mission.name}</div>
 					{#if panel === 'pause'}
 						<h2>Paused</h2>
@@ -539,8 +572,8 @@
 						{/if}
 						<p>{mission.brief}</p>
 						<p>{notes[sector]}</p>
-						<small>Dash into an incoming shot at the last moment to return it. Chain {CHAIN_REWARD} hits without taking damage to refill a cell.</small>
-						<small>{visibleTouch ? `Slide to steer and aim. Hold ${attack.label} to chain attacks. Dim buttons are recharging.` : 'Arrows or WASD move and aim · Space or Z jumps · Hold X or J to chain attacks · C or K fires · Shift or L dashes'}</small>
+						<small>Dash just before impact to return a shot. Land {CHAIN_REWARD} hits unhurt to refill a cell.</small>
+						<small>{visibleTouch ? `Slide to aim. Hold ${attack.label} to chain attacks. Dim buttons recharge.` : 'Arrows or WASD move and aim · Space or Z jumps · Hold X or J to chain attacks · C or K fires · Shift or L dashes'}</small>
 						{#if !visibleTouch}<small>Gamepad · Stick or D-pad to move · A jump · X attack · Y fire · B or RB dash</small>{/if}
 					{:else if panel === 'fallen'}
 						<h2>Knight down</h2>
@@ -587,7 +620,7 @@
 							<button onclick={() => show('armory')}>Change weapon</button>
 						{:else}
 							{@const next = nextIn(result?.opened ?? sector)}
-							<button class="primary" data-first onclick={() => launch(next)}>{next === mission ? 'Replay' : next.name}　▸</button>
+							<button class="primary" data-first onclick={() => launch(next)}>{next === mission ? 'Replay' : next.name}</button>
 						{/if}
 						<button onclick={() => show('chart')}>{panel === 'pause' ? 'Exit to star chart' : 'Star chart'}</button>
 						{#if panel === 'pause'}<button onclick={() => launch(mission)}>Restart</button>
@@ -601,7 +634,15 @@
 </section>
 
 <style>
+	@font-face {
+		font-family: Cinzel;
+		font-weight: 700;
+		font-display: swap;
+		src: url('/fonts/cinzel-latin-700-normal.woff2') format('woff2');
+	}
 	.game {
+		--display: Cinzel, Georgia, serif;
+		--gold: #ffda8b;
 		--metal: #d8e1f3;
 		--lit: #82d6ff;
 		--line: #344356;
@@ -636,7 +677,7 @@
 	@media (hover: hover) {
 		button:enabled:hover { color: white; background: #224b71; border-color: var(--lit); }
 	}
-	header, .stripe, .actions, .hp {
+	header, .actions, .hp {
 		display: flex;
 		align-items: center;
 		gap: 10px;
@@ -698,7 +739,7 @@
 		background: linear-gradient(#060913b8,#050508f5), var(--sky) center/cover fixed;
 	}
 	.title {
-		padding-left: 9vw;
+		padding-left: 6vw;
 		background: linear-gradient(90deg,#050508 3%,#08091bec 23%,#07081950 56%,transparent 80%),
 			linear-gradient(0deg,#050508 0%,transparent 28%), var(--sky) center 38% / cover;
 	}
@@ -709,65 +750,73 @@
 		pointer-events: none;
 		background: repeating-linear-gradient(transparent 0 3px, #0708171f 3px 4px);
 	}
-	.intro { width: min(48vw, 630px); position: relative; z-index: 1; }
-	.eyebrow {
-		color: var(--lit);
-		font-size: clamp(11px, 1.2vw, 15px);
+	.intro { width: min(45vw, 580px); position: relative; z-index: 1; text-align: center; }
+	.screen .eyebrow {
+		color: var(--gold);
+		font-size: clamp(11px, 1.2vw, 14px);
 		font-weight: bold;
 		text-transform: uppercase;
 		letter-spacing: .16em;
 	}
 	.game h1, .game h2, .game h3 {
-		font-family: 'Arial Black', Impact, sans-serif;
-		font-weight: 1000;
+		font: 700 1em/1.1 var(--display);
 		margin: 0;
-		line-height: 1;
-		letter-spacing: -.055em;
-		text-transform: none;
 		text-wrap: balance;
-		color: #f7faff;
+		color: #fff2cd;
 	}
 	.game h1 {
-		font-size: min(10vw, 17vh, 155px);
+		font-size: min(9.2vw, 15vh, 118px);
 		text-transform: uppercase;
-		font-style: italic;
-		line-height: .82;
-		margin: .24em 0;
-		filter: drop-shadow(0 3px #284677) drop-shadow(0 6px #11172b);
+		line-height: .9;
+		margin: .22em 0 .06em;
+		letter-spacing: -.045em;
+		color: #ebf7ff;
+		filter: drop-shadow(0 2px #51678f) drop-shadow(0 5px #0b1027);
 	}
 	h1 strong {
-		display: inline-block;
-		padding: .03em .1em .1em 0;
+		font-weight: inherit;
 		color: transparent;
-		background: linear-gradient(#fff 5%,#d1fbff 30%,#769ede 49%,#c2a2ff 51%,#91eeff 80%,white);
+		background: linear-gradient(#fff8db 18%,#ffd282 48%,#d48a3c 51%,#ffe09c 78%);
 		background-clip: text;
 	}
-	.game h2 { font-size: clamp(30px, 5vw, 66px); margin: .3em 0; }
-	.game h3 { font-size: clamp(24px, 3vw, 38px); margin: .4em 0; }
+	.game h2 { font-size: clamp(26px, 3.4vw, 44px); margin: .4em 0 .2em; }
+	.game h3 { font-size: clamp(23px, 2.7vw, 35px); margin: .3em 0; }
 	p { max-width: 55ch; margin: .65em 0; }
 	.mastery-summary { max-width: none; }
-	.intro p { font-size: clamp(14px, 1.4vw, 18px); max-width: 36ch; text-shadow: 1px 1px 3px black; }
+	.intro p { font-size: clamp(14px, 1.4vw, 18px); margin: .6em auto; max-width: 36ch; text-shadow: 1px 1px 3px black; }
 	.keys, small, footer { color: #b5c6de; font-size: 12px; }
 	.actions { flex-wrap: wrap; margin: 26px 0 18px; }
-	.primary {
+	.screen .primary {
 		color: #050c21;
 		font-weight: bold;
-		background: linear-gradient(107deg,#87eaff,#a9cdff 66%,#d9bdff);
-		border-color: #cde8ff;
+		background: linear-gradient(#fff0b5,#efbb6b);
+		border-color: #fff3bb; box-shadow: inset 0 0 0 2px #8e5a32, 0 3px #5b371d;
 		min-height: 48px;
 		padding-inline: 22px;
 	}
-	.stripe { justify-content: space-between; }
+	.stripe {
+		display: grid;
+		align-items: center;
+		grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+		gap: 10px;
+		padding-bottom: 12px;
+		border-bottom: 1px solid #a38150;
+		margin-bottom: 16px;
+	}
+	.stripe button:first-child { justify-self: start; }
+	.stripe button:last-child { justify-self: end; }
+	.stripe h2 { margin: 0; font-size: clamp(22px, 3vw, 36px); }
 	.chart, .report { margin: auto; width: min(100%, 1000px); }
-	nav, .nodes { display: grid; gap: 5px; margin-top: 20px; grid-template-columns: repeat(6, 1fr); }
+	nav, .nodes { display: grid; gap: 5px; grid-template-columns: repeat(6, 1fr); }
 	nav button, .nodes button { padding: 9px 2px; }
 	nav small { text-transform: uppercase; }
 	.nodes { grid-template-columns: repeat(11, 1fr); margin: 14px 0 8px; }
-	.nodes button { font-size: 20px; }
+
 	.nodes small { display: block; color: #ffd184; }
 	.brief, .report {
-		background: #080c15f2;
-		border-block: 1px solid #577496;
+		background: radial-gradient(ellipse at top,#192445f7, #080d1afc 80%);
+		border: 1px solid #cfaa67;
+		box-shadow: inset 0 0 0 4px #090e1d, inset 0 0 0 5px #876744, 0 14px 40px #03011088;
 		padding: clamp(18px, 3vw, 36px);
 	}
 	.brief {
@@ -777,14 +826,102 @@
 		gap: 1.5em;
 		align-items: center;
 	}
-	.brief .primary { display: block; margin-top: 15px; }
+	.brief .primary { display: block; margin: 12px 0 8px; width: 100%; }
 	.forge { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
-	.forge button { text-align: left; }
-	.forge b { float: right; font-size: 12px; }
-	.forge small { display: block; margin-top: .5em; line-height: 1.45; clear: both; }
+	.forge button { text-align: left; display: grid; grid-template-columns: 48px 1fr auto; align-items: center; column-gap: 9px; }
+	.forge b { font-size: 12px; color: var(--gold); }
+	.forge small { grid-column: 2/-1; margin-top: .35em; line-height: 1.45; }
 	.forge button:disabled { opacity: .7; }
 	.overlay { background: #050508a1; }
 	.report { max-width: 620px; }
+	.game:not([data-phase=play]) header {
+		background: linear-gradient(100deg,#080d1d,#192038 52%,#080d1d);
+		border-color: #886636;
+	}
+	.screen { scrollbar-color: #aa8455 #101425; }
+	.screen button:not(.primary) {
+		background: linear-gradient(#1a2541f5,#0a1127fa);
+		border-color: #76664f;
+		box-shadow: inset 0 0 0 2px #090e1e;
+	}
+	.screen button.current {
+		color: #fff4cd;
+		background: radial-gradient(ellipse at bottom,#21527b,#121c39);
+		border-color: var(--gold);
+		box-shadow: inset 0 -2px var(--gold), 0 0 12px #5dcaff35;
+	}
+	@media (hover:hover) {
+		.screen button:enabled:hover { border-color: #abecff; filter: brightness(1.23); }
+		.screen .primary:hover { color: #121629; }
+	}
+	.wings { width: 70%; max-width: 310px; color: var(--gold); }
+	.seal { display: block; width: 48px; height: 48px; margin: auto; filter: drop-shadow(0 2px 2px #03020a); }
+	.intro .actions { display: grid; grid-template-columns: 1.25fr 1fr 1fr; margin-inline: auto; max-width: 460px; }
+	.intro button { display: flex; justify-content: center; align-items: center; gap: 8px; padding: 10px 3px; }
+	.intro button svg { width: 18px; color: var(--gold); }
+	.intro .primary {
+		grid-column: 1/-1;
+		font: 700 clamp(16px,1.65vw,22px)/1.2 var(--display);
+		min-height: 56px;
+		margin-bottom: 5px;
+	}
+	.vista {
+		text-align: center;
+		background: linear-gradient(#050a1e66,#070e23a8 45%,#070d20 100%),var(--sky) center 38% / cover;
+		margin-top: 12px;
+		padding: 22px 12px 12px;
+		text-shadow: 0 2px 5px #02010a, 0 0 12px #030412;
+		border-block: 1px solid #95734b;
+	}
+	.vista h2 { margin-top: 4px; }
+	nav small { display: block; margin-top: 4px; letter-spacing: .08em; }
+	nav button:disabled .seal { filter: grayscale(1); }
+	.nodes { background: linear-gradient(#eac985,#eac985) center 38% / 91% 1px no-repeat; }
+	.vista .nodes button {
+		background: transparent;
+		border: 0;
+		box-shadow: none;
+		padding: 0;
+	}
+	.nodes span {
+		display: grid;
+		place-items: center;
+		width: 40px;
+		height: 40px;
+		margin: 0 auto 5px;
+		border-radius: 50%;
+		background: #0e1934;
+		border: 1px solid #afa083;
+		box-shadow: 0 0 0 3px #0a1127, inset 0 0 0 3px #090d1e;
+	}
+	.nodes .current span {
+		color: #241632;
+		font-weight: bold;
+		background: #ffda8b;
+		box-shadow: 0 0 0 2px #090d1e, 0 0 0 3px #ffda8b, 0 0 18px #ffbe52;
+	}
+	.nodes button:enabled:hover span { border-color: #bfffff; }
+	.brief button { width: 100%; }
+	.goals { display: flex; flex-wrap: wrap; gap: 4px 16px; }
+	.goals small::before { content: '★ '; color: var(--gold); }
+	.forge .seal { grid-row: span 2; }
+	.forge strong { color: #fff0ca; }
+	.report { text-align: center; }
+	.report p { margin-inline: auto; }
+	.report small { display: block; margin-top: 8px; }
+	.report .actions { justify-content: center; margin-bottom: 0; }
+	.insignia { display: grid; place-items: center; margin-bottom: 10px; }
+	.insignia > * { grid-area: 1/1; }
+	.insignia .seal { width: 64px; height: 64px; }
+	[data-phase=fallen] .report { --gold: #ffa390; border-color: var(--gold); background: radial-gradient(ellipse at top,#422038,#100e1c 76%); }
+	[data-phase=fallen] .seal { filter: grayscale(.7) sepia(.6); transform: rotate(-12deg); }
+	[data-phase=clear] .seal { filter: drop-shadow(0 0 9px #ffd46177); }
+	@media (prefers-reduced-motion:no-preference) {
+		.intro, .report, .chart { animation: reveal .23s ease-out; }
+		@keyframes reveal { from { opacity: .85; translate: 0 4px; } }
+		.screen button { transition: filter .14s, border-color .14s; }
+		.screen button:active:enabled { translate: 0 2px; }
+	}
 	.field { position: relative; min-height: 0; overflow: hidden; }
 	.field.behind { position: absolute; inset: 0; }
 	canvas { width: 100%; height: 100%; display: block; image-rendering: pixelated; }
@@ -919,6 +1056,10 @@
 		.telemetry.compact { display: none; }
 		.dash-gem { font-size: 18px; }
 	}
+	@media (max-width: 920px) {
+		.intro button:not(.primary) { gap: 4px; font-size: 12px; white-space: nowrap; }
+		.intro button svg { width: 14px; }
+	}
 	@media (max-width: 760px) {
 		.game { font-size: 13px; }
 		.screen { padding: 18px 5vw 32px; }
@@ -927,14 +1068,21 @@
 		.sound { min-width: 38px; font-size: 16px; }
 		.hp { display: grid; gap: 1px; }
 		.brief { grid-template-columns: 1fr; gap: 12px; }
-		.forge { grid-template-columns: 1fr 1fr; }
+		.forge { grid-template-columns: 1fr; }
 		.forge button { padding: 9px; }
-		.nodes { grid-template-columns: repeat(6, 1fr); }
+		.nodes { grid-template-columns: repeat(6, 1fr); background: none; row-gap: 8px; }
 		.nodes small { font-size: 10px; }
+		.nodes span { width: 34px; height: 34px; }
+		.vista { padding: 12px 4px; }
+		nav .seal { width: 32px; height: 32px; }
+		.stripe { grid-template-columns: auto 1fr; gap: 5px; }
+		.stripe h2 { grid-area: 1/1/2/-1; text-align: center; margin-bottom: 4px; }
+		.intro .primary { min-height: 46px; }
+		.insignia .seal { width: 44px; height: 44px; }
 		.stripe button { padding: 8px; }
 		.actions { gap: 6px; margin: 16px 0 10px; }
-		.actions button { padding-inline: 12px; }
-		.actions .primary { width: 100%; }
+		.report .actions button { padding-inline: 12px; }
+		.report .actions .primary { width: 100%; }
 		.actions button { flex-grow: 1; }
 		.intro { width: 100%; }
 		.keys { font-size: 11px; }
@@ -942,7 +1090,7 @@
 	@media (max-aspect-ratio: 4/5) {
 		.title {
 			align-content: safe end;
-			padding-top: 34vh;
+			padding-top: min(30vh, 64vw);
 			background: linear-gradient(0deg,#050508 14%,#080922d9 42%,transparent 70%), var(--sky) 78% top / auto 66% no-repeat, #050508;
 		}
 		.game h1 { font-size: min(18vw, 10vh); }
@@ -951,15 +1099,23 @@
 	@media (orientation: landscape) and (max-height: 560px), (orientation: landscape) and (pointer: coarse) {
 		header { padding-block: 0; }
 
-		.title { padding-block: 10px; }
-		.intro { width: min(65%, 550px); }
-		.game h1 { font-size: 14vh; }
+		.title { padding-block: 10px; background-position: center, center, center 18%; }
+		.intro { width: min(58%, 510px); }
+		.game h1 { font-size: min(12vh,10vw); margin-top: .1em; }
+		.intro .wings, .insignia { display: none; }
+		.intro p { font-size: 12px; max-width: 48ch; }
+		.intro .actions { margin-block: 6px; gap: 5px; }
+		.intro .primary { min-height: 44px; margin: 0; }
 		.actions { margin: 10px 0; }
-		.actions .primary { width: auto; }
+		.report .actions .primary { width: auto; }
 		.game h2 { font-size: 28px; }
-		.report { padding: 12px 22px; }
+		.report { padding: 12px 22px; max-width: 760px; }
+		.report small { margin-top: 4px; }
+		.report .actions { margin-block: 8px 0; }
+		.report .layout { justify-content: center; }
+		.report .layout button { flex: 0 1 180px; }
 		.overlay { padding-block: 10px; }
-		.report p { margin: .3em 0; }
+		.report p { margin-block: .3em; }
 		.keys { display: none; }
 	}
 	@media (orientation: landscape) {
@@ -1000,11 +1156,10 @@
 		.game .nodes, .game nav { gap: 4px; }
 		.game .nodes button { min-width: 0; padding-inline: 1px; }
 		.game .forge button { overflow-wrap: anywhere; }
-		.game .stripe { flex-wrap: wrap; gap: 5px; }
 	}
 	@media (max-width: 360px) {
-		.game .forge { grid-template-columns: 1fr; }
-		.game .stripe .eyebrow { order: 3; width: 100%; }
+		.intro button svg { display: none; }
+		.intro button:not(.primary) { font-size: 11px; }
 		.game .telemetry { font-size: 11px; }
 	}
 </style>

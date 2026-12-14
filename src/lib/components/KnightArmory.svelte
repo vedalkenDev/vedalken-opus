@@ -59,7 +59,8 @@
 	.rack, .runes { display: grid; grid-template-columns: repeat(5,minmax(0,1fr)); gap: 7px; }
 	button {
 		color: var(--ink); font: inherit; cursor: pointer; padding: 8px; min-width: 0;
-		background: linear-gradient(#10142dee,#090c20fa); border: 1px solid #414263;
+		background: linear-gradient(#141d37f5,#090c20fa); border: 1px solid #776344;
+		box-shadow: inset 0 0 0 3px #090c1c;
 		touch-action: manipulation; position: relative;
 	}
 	button[aria-pressed=true] {
@@ -71,17 +72,36 @@
 	button:disabled { opacity: .66; cursor: default; }
 	@media (hover: hover) { button:enabled:hover { border-color: var(--ink); } }
 	canvas { display: block; width: min(100%,120px); margin: auto; image-rendering: pixelated; filter: drop-shadow(0 0 9px color-mix(in srgb,var(--ink) 30%,transparent)); }
-	.detail { display: grid; border-left: 3px solid #ffd685; padding: 10px 16px; background: #131326d9; margin: 10px 0 24px; }
+	.rack button::after {
+		content: '';
+		position: absolute;
+		inset: 6px;
+		background: linear-gradient(var(--ink),var(--ink)) top left / 9px 1px,
+			linear-gradient(var(--ink),var(--ink)) top left / 1px 9px,
+			linear-gradient(var(--ink),var(--ink)) bottom right / 9px 1px,
+			linear-gradient(var(--ink),var(--ink)) bottom right / 1px 9px;
+		background-repeat: no-repeat;
+		pointer-events: none;
+	}
+	.rack canvas {
+		background: radial-gradient(circle, transparent 46%, #b698643d 47%, transparent 49%, transparent 54%, #c5a77666 55%, transparent 56%);
+	}
+	@media (prefers-reduced-motion:no-preference) {
+		canvas { transition: transform .2s ease-out; }
+		[aria-pressed=true] canvas { transform: translateY(-3px) scale(1.07); }
+	}
+	.detail { display: grid; border-left: 3px solid #ffd685; padding: 10px 16px; background: linear-gradient(100deg,#27253bf7,#0c1124ee); margin: 10px 0 24px; }
 	.detail b { color: #ffd685; }
 	.sockets { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
-	.sockets strong { font: bold 24px/1.15 system-ui; color: white; }
+	.sockets strong { font: 700 24px/1.15 var(--display); color: var(--gold); }
 	p { margin: 6px 0 12px; color: #bfcde5; }
 	.runes { grid-template-columns: 1fr 1fr; }
 	.runes button { display: grid; grid-template-columns: 42px 1fr; align-content: center; text-align: left; padding: 12px; }
-	svg { width: 28px; grid-row: span 2; align-self: center; }
+	svg { width: 24px; padding: 4px; border: 1px solid currentColor; border-radius: 50%; background: #090c20; filter: drop-shadow(0 0 6px color-mix(in srgb, currentColor 30%,transparent)); grid-row: span 2; align-self: center; }
 	.runes span { color: #e0ecff; font-size: 13px; }
 	@media(max-width:640px) {
 		.rack { gap: 3px; }
+		.rack button::after { display: none; }
 		.rack button { font-size: 11px; padding: 4px 1px; overflow-wrap: anywhere; }
 		.runes { grid-template-columns: 1fr; }
 		.sockets { gap: 6px; font-size: 12px; }

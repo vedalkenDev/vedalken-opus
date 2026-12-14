@@ -65,14 +65,16 @@ function markSafe(w: World) {
 /** Spikes, lava and pits cost a heart and send the knight back to firm ground. */
 function stumble(w: World) {
 	const k = w.knight;
-	w.immune = 0;
 	k.dash = 0;
 	hurt(w, k.hazard === 'pit' ? 'Lost in the gap. Dash at the top of a jump for more distance.'
 		: k.hazard === 'lava' ? 'Caught in lava. Look for a ledge before you jump.'
 		: k.gear.plunge ? 'Caught on spikes. Plunge onto the tips to bounce.' : 'Caught on spikes. Jump before the edge.');
 	if (w.mode !== 'play') return;
+	w.immune = 2.5;
 	burst(w, middle(k), 'ice', 14, 'ghost');
-	Object.assign(k, { x: w.safe.x, y: w.safe.y, vx: 0, vy: 0, attack: null, meleeCharge: 0, ride: -1, rising: false, buffer: 0, ground: false });
+	Object.assign(k, { x: w.safe.x, y: w.safe.y, vx: 0, vy: 0, attack: null, meleeCharge: 0, charge: 0,
+		ride: -1, rideDrop: 0, rising: false, buffer: 0, ground: false, groundTile: -1, queued: false,
+		coyote: 0, wall: 0, wallCoyote: 0, wallLock: 0, dashCool: 0, airDashes: k.gear.dashes });
 	w.terrain.ghost.clear();
 	burst(w, middle(k), 'ice', 14, 'ring');
 }

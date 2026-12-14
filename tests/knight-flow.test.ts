@@ -89,6 +89,7 @@ test('Bone Stair allows a range of jump-dash timings from one tile back, but a g
 	for (const delay of [0, 9, 12, 15, 18]) {
 		const w = newWorld(mission, outfitFor({ ...beginning(), stage: mission.sector }, mission));
 		const k = w.knight;
+		w.immune = 0; // Test the crossing after spawn protection expires.
 		k.x = 19.5 * TILE - k.w / 2;
 		k.y = 9 * TILE - k.h;
 		stepWorld(w, NO_INPUT);

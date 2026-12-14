@@ -81,6 +81,12 @@ test('falling returns to the last activated beacon with the equipment recovered 
 	w.hp = 1;
 	w.knight.y = w.level.h * 16 + 32;
 	advance(w, 1);
+	assert.equal(w.mode, 'play');
+	assert.equal(w.hp, 1);
+	advance(w, 155);
+	assert.equal(w.immune, 0);
+	w.knight.y = w.level.h * 16 + 32;
+	advance(w, 1);
 	assert.equal(w.mode, 'fallen');
 	const retry = newWorld(keepOf(0), outfitFor(bank(beginning(), w), keepOf(0)));
 	assert.equal(retry.knight.x, p.x - 5);

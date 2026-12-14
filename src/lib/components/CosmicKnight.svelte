@@ -118,6 +118,7 @@
 			// The layout still applies for this session.
 		}
 	}
+	const playRate = 1.22;
 	let last = 0, acc = 0, raf = 0, tipUntil = 0, freeze = 0;
 
 	function steer(e: PointerEvent) {
@@ -279,6 +280,7 @@
 		}
 		if (freeze > 0) {
 			freeze--;
+			if (!freeze && world.knight.hazard) pad.recover(world.knight);
 			return;
 		}
 		const previous = world.boss;
@@ -310,6 +312,12 @@
 				tip = e.text;
 				tipUntil = world.time + 2.5;
 			}
+		}
+		if (k.hazard && world.mode === 'play') {
+			freeze = Math.ceil(.6 * playRate / STEP);
+			pad.recover(k);
+			tip = 'Protected. Release held controls and press again.';
+			tipUntil = world.time + world.immune;
 		}
 		if (world.time > tipUntil || (world.boss && world.boss.phase === 'recover')) tip = '';
 		sync();
@@ -348,7 +356,7 @@
 				pad.gamepad();
 			}
 		}
-		acc += last ? Math.min((now - last) / 1000, 0.1) * 1.22 : 0;
+		acc += last ? Math.min((now - last) / 1000, 0.1) * playRate : 0;
 		last = now;
 		while (acc >= STEP && panel === 'play') {
 			acc -= STEP;

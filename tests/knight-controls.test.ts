@@ -2,10 +2,10 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { controls, steerThumb, slideAction, type Control } from '../src/lib/knight/controls.ts';
 import { MISSIONS } from '../src/lib/knight/missions.ts';
-import { attackBox } from '../src/lib/knight/physics.ts';
+import { attackBox, TILE } from '../src/lib/knight/physics.ts';
 import { beginning, outfitFor } from '../src/lib/knight/progress.ts';
 import { stepWorld } from '../src/lib/knight/sim.ts';
-import { newWorld } from '../src/lib/knight/world.ts';
+import { hurt, newWorld } from '../src/lib/knight/world.ts';
 
 function practice() {
 	const pad = controls();
@@ -227,4 +227,45 @@ test('holding, reversing, pausing or tapping slowly never starts a dash', () => 
 		for (let i = 0; i < 12; i++) stepWorld(world, pad.sample(k));
 		assert.equal(world.tally.dashes, 0, action);
 	}
+});
+
+test('fall recovery drops held controls and queued actions until each source changes', () => {
+	const { k, pad, world } = practice();
+	world.immune = 0;
+	const hp = world.hp;
+	const fall = () => {
+		k.y = world.level.h * TILE + 32;
+		stepWorld(world, pad.sample(k));
+	};
+	pad.set('ArrowRight', 'right', 100);
+	pad.set('finger', 'jump');
+	pad.set('padXButton', 'attack');
+	pad.set('ShiftLeft', 'dash');
+	pad.set('KeyC', 'fire');
+	fall();
+	assert.equal(world.hp, hp - 1);
+	assert.ok(world.immune >= 2);
+	pad.recover(k);
+	const x = k.x;
+	for (let frame = 0; frame < 60; frame++) {
+		pad.set('padXButton', 'attack');
+		stepWorld(world, pad.sample(k));
+		assert.equal(k.x, x);
+		assert.ok(!k.jumped && !k.attack && !k.fired && !k.dashed && !k.meleeCharge);
+	}
+	assert.equal(hurt(world), false);
+	fall();
+	assert.equal(world.hp, hp - 1);
+	pad.recover(k);
+	pad.set('ArrowRight');
+	pad.set('ArrowRight', 'right', 200);
+	stepWorld(world, pad.sample(k));
+	assert.ok(k.x > x && !k.dashed && !k.jumped);
+	pad.set('finger');
+	pad.set('finger', 'jump');
+	stepWorld(world, pad.sample(k));
+	assert.ok(k.jumped);
+	pad.clear(k);
+	for (let frame = 0; frame < 160; frame++) stepWorld(world, pad.sample(k));
+	assert.equal(hurt(world), true);
 });

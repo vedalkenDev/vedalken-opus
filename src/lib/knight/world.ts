@@ -149,7 +149,7 @@ export type Tint = 'teal' | 'gold' | 'ember' | 'violet' | 'ice' | 'stone' | 'gre
 /** A visual burst the renderer turns into particles. The simulation never reads it back. */
 type Burst = Point & { style: 'spark' | 'ring' | 'dust' | 'ghost'; tint: Tint; n: number; weapon?: WeaponId | GunId };
 
-export type Fx = Burst | { style: 'arc'; from: Point; to: Point };
+export type Fx = Burst | { style: 'return'; from: Point } | { style: 'arc'; from: Point; to: Point };
 
 /** What a goal has to remember. One shape per goal kind, so no field goes unused. */
 export type Task =

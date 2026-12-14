@@ -138,7 +138,7 @@ export function knightAudio() {
 			const ready = k.meleeCharge >= MOVES[id].charge;
 			if (ready && !wasReady) this.ready(id);
 			if (k.struck && k.attack) this.accent(k.attack);
-			for (const fx of w.fx) if (fx.style !== 'arc' && fx.weapon) this.impact(fx.weapon);
+			for (const fx of w.fx) if ('weapon' in fx && fx.weapon) this.impact(fx.weapon);
 			for (const e of w.events) {
 				if (e.cue === 'shot' && k.fired) this.fire(k.gear.loadout?.arsenal?.gun ?? 'bolter', k.fired === 'charged');
 				else this.play(e.cue, w.chain.hits);

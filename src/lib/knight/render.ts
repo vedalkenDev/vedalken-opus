@@ -32,6 +32,7 @@ export function createScene(canvas: HTMLCanvasElement, w: World, fitLevel = fals
 	const motion: Motion = { stride: 0, landing: 0, recoil: 0, shot: 0, heavy: false };
 	const echoes: { x: number; y: number; face: 1 | -1; life: number }[] = [];
 	let kick = 0;
+	let recovery: { from: Point; camera: Point } | undefined;
 	const impacts: Impact[] = [];
 	const arcs: { from: Point; to: Point; life: number }[] = [];
 	const particles: { x: number; y: number; dx: number; dy: number; gravity: number; life: number; color: string }[] = [];
@@ -43,7 +44,10 @@ export function createScene(canvas: HTMLCanvasElement, w: World, fitLevel = fals
 		if (k.ground) motion.stride += Math.abs(k.vx) * STEP;
 		motion.shot = k.fired ? SHOT : Math.max(0, motion.shot - 1);
 		if (k.fired) motion.heavy = k.fired === 'charged' || (k.gear.mastery?.flux === 4 && k.cells === 0);
-		if (reduced) {
+		const reset = w.fx.find(fx => fx.style === 'return');
+		recovery = reset ? { from: reset.from, camera: { x: camera.x, y: camera.y } } : undefined;
+		if (reset) motion.shot = motion.stride = camera.lead = 0;
+		if (reduced || reset) {
 			motion.landing = motion.recoil = kick = arcs.length = impacts.length = echoes.length = particles.length = 0;
 			return;
 		}
@@ -75,6 +79,7 @@ export function createScene(canvas: HTMLCanvasElement, w: World, fitLevel = fals
 		const hit = w.events.some(e => e.cue === 'hit' || e.cue === 'finish' || e.cue === 'clang');
 		for (let i = arcs.length - 1; i >= 0; i--) if (--arcs[i].life <= 0) arcs.splice(i, 1);
 		for (const fx of w.fx) {
+			if (fx.style === 'return') continue;
 			if (fx.style === 'arc') {
 				arcs.push({ from: fx.from, to: fx.to, life: 8 });
 				continue;
@@ -98,7 +103,7 @@ export function createScene(canvas: HTMLCanvasElement, w: World, fitLevel = fals
 			}
 		}
 	}
-	function draw(reduced: boolean, cut?: Cut) {
+	function draw(reduced: boolean, cut?: Cut, progress = 1) {
 		const bounds = canvas.getBoundingClientRect();
 		// The window grows on wide displays and gains vertical look-ahead on portrait phones.
 		const ratio = Math.max(0.65, Math.min(2.4, bounds.width / Math.max(1, bounds.height)));
@@ -125,14 +130,24 @@ export function createScene(canvas: HTMLCanvasElement, w: World, fitLevel = fals
 			height > w.level.h * TILE
 				? (w.level.h * TILE - height) * 0.75
 				: Math.max(0, Math.min(w.level.h * TILE - height, k.y - height * 0.57));
-		camera.x =
-			snap || Math.abs(camera.x - targetX) > width
-				? targetX
-				: camera.x + (targetX - camera.x) * (1 - .86 ** elapsed);
-		camera.y =
-			snap || Math.abs(camera.y - targetY) > height
-				? targetY
-				: camera.y + (targetY - camera.y) * (1 - .84 ** elapsed);
+		// Hit stop pauses world time. Use the recovery clock to settle the camera
+		// before controls return, fading across long gaps instead of panning through walls.
+		const phase = reduced ? 1 : progress;
+		let fade = 0;
+		if (recovery && !snap && phase < .8) {
+			const start = recovery.camera;
+			const u = phase / .8;
+			const far = Math.abs(start.x - targetX) > width / 2 || Math.abs(start.y - targetY) > height / 2;
+			const blend = far ? Number(u >= .5) : u * u * (3 - 2 * u);
+			if (far) fade = Math.min(1, Math.min(u, 1 - u) * 2.4);
+			camera.x = start.x + (targetX - start.x) * blend;
+			camera.y = start.y + (targetY - start.y) * blend;
+		} else {
+			camera.x = snap || recovery || Math.abs(camera.x - targetX) > width
+				? targetX : camera.x + (targetX - camera.x) * (1 - .86 ** elapsed);
+			camera.y = snap || recovery || Math.abs(camera.y - targetY) > height
+				? targetY : camera.y + (targetY - camera.y) * (1 - .84 ** elapsed);
+		}
 		const x = Math.round(camera.x),
 			y = Math.round(camera.y);
 		rect(c, p.night, 0, 0, width, height);
@@ -317,6 +332,11 @@ export function createScene(canvas: HTMLCanvasElement, w: World, fitLevel = fals
 				for (let yy = b.floor - 108; yy < b.floor; yy += 7) rect(c, '#ff99ab', xx, yy, 2, 3);
 		}
 		for (const b of w.bolts) if (visible(b.x, b.y)) boltArt(c, b, reduced);
+		const returning = phase < 1 ? recovery : undefined;
+		if (returning) {
+			c.save();
+			c.globalAlpha = Math.max(0, Math.min(1, (phase - .48) / .34));
+		}
 		if (k.ground) ellipse(c, '#100b2ba8', k.x + k.w / 2, k.y + k.h, 11, 2);
 		if (!reduced) {
 			c.save();
@@ -328,6 +348,10 @@ export function createScene(canvas: HTMLCanvasElement, w: World, fitLevel = fals
 			c.restore();
 		}
 		knightArt(c, k, t, motion, w.immune > 0, reduced);
+		if (returning) {
+			c.restore();
+			returnSpark(c, returning.from, middle(k), phase);
+		}
 		if (w.astral) {
 			const { shots, affix, clock } = w.astral;
 			const reach = affix === 'hunter' ? 160 : affix === 'shower' ? 70 : 32;
@@ -369,6 +393,12 @@ export function createScene(canvas: HTMLCanvasElement, w: World, fitLevel = fals
 		}
 		pointer(c, w, x, y, width, height);
 		c.restore();
+		if (fade) {
+			c.save();
+			c.globalAlpha = fade;
+			rect(c, p.night, 0, 0, width, height);
+			c.restore();
+		}
 		if (cut && !reduced) portrait(c, cut, width, height);
 	}
 	return { draw, effects, back };
@@ -393,6 +423,22 @@ function ward(c: Ink, f: { x: number; y: number; w: number; h: number }, t: numb
 	}
 	for (const d of [-1, 1]) diamond(c, x + d * rx, y, 2, '#eb97ff');
 	diamond(c, x, y - ry, 3, '#eb97ff');
+}
+
+function returnSpark(c: Ink, from: Point, to: Point, phase: number) {
+	const u = Math.min(1, phase / .65);
+	const x = from.x + (to.x - from.x) * u;
+	const y = from.y + (to.y - from.y) * u - Math.sin(u * Math.PI) * 18;
+	const radius = 4 + Math.sin(phase * Math.PI) * 10;
+	c.save();
+	c.globalAlpha = Math.min(1, (1 - phase) * 4);
+	for (let i = 0; i < 10; i++) {
+		const a = i * Math.PI / 5 + phase * 2;
+		diamond(c, x + radius * Math.cos(a), y + radius * Math.sin(a), 1 + i % 2, phase < .2 ? '#ff8666' : '#65fff2');
+	}
+	diamond(c, x, y, 5, '#60cfff');
+	diamond(c, x, y, 3, '#fff');
+	c.restore();
 }
 
 function diamond(c: Ink, x: number, y: number, r: number, color: string) {

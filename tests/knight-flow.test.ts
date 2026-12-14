@@ -132,7 +132,7 @@ test('low Catacomb tunnels and Ring Drill have reachable landings with room for 
 	}
 });
 
-test('every relay can be lit from an adjacent foothold with a single standing attack', () => {
+test('every relay lights automatically on an adjacent foothold', () => {
 	for (const m of MISSIONS.filter(m => m.goal.kind === 'relays')) {
 		const level = m.level();
 		for (const [index, relay] of level.relays.entries()) {
@@ -144,7 +144,7 @@ test('every relay can be lit from an adjacent foothold with a single standing at
 				k.face = side < 0 ? 1 : -1;
 				if (boxBlocked(w.terrain, k) || w.task.kind !== 'relays') return false;
 				for (let frame = 0; frame < 20; frame++) {
-					stepWorld(w, { ...NO_INPUT, attack: frame === 3 });
+					stepWorld(w, NO_INPUT);
 					if (!k.ground || w.tally.hurts) return false;
 					if (w.task.lit.includes(index)) return w.level.doors[0].tiles.every(tile => w.terrain.gone[tile]);
 				}

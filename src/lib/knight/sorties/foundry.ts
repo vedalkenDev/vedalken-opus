@@ -54,7 +54,7 @@ export const foundry: Sector = {
 		{
 			id: 'relay-smelter',
 			name: 'Relay Smelter',
-			brief: 'Three relays, three corners of one furnace hall. Each one lit opens a bolt on the way out.',
+			brief: 'Reach the gold switches in three corners of the furnace hall to unlock the exit.',
 			goal: { kind: 'relays' },
 			feat: 'unhurt',
 			map: `

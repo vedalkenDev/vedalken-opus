@@ -179,8 +179,8 @@
 		bossName = boss ? finalForm(boss) ? 'The Unbound Sun · III' : BOSSES[boss.id].name + (boss.furious ? ' · II' : '') : '';
 		bossHp = world.boss ? world.boss.hp / world.boss.max : 0;
 		task = readout(world);
-		if (world.task.kind === 'relays' && world.task.lit.length === 0) {
-			hint = `Stand beside a gold relay and tap ${visibleTouch ? attack.label : 'X'}.`;
+		if (world.task.kind === 'relays' && world.task.lit.length < world.level.relays.length) {
+			hint = 'Move next to a gold switch to open a door.';
 			return;
 		}
 		const col = world.knight.x / 16;

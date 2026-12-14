@@ -272,20 +272,20 @@ test('any two difficult missions can be skipped on the way to each keep', () => 
 	}
 });
 
-test('Grave Lamps opens the first door with three ordinary jumps and one grounded tap', () => {
+test('Grave Lamps opens the first door with three ordinary jumps and no attack', () => {
 	const mission = MISSIONS.find(m => m.id === 'grave-lamps')!;
 	for (const hold of [31, 34, 37]) {
 		const w = newWorld(mission, outfitFor({ ...beginning(), stage: mission.sector }, mission));
 		advance(w, 4);
+		const door = w.level.doors[0].tiles;
+		assert.ok(door.length && door.every(tile => !w.terrain.gone[tile]));
 		for (let jump = 0; jump < 3; jump++) {
 			advance(w, hold, { x: 1, jump: true });
 			advance(w, 20);
 			assert.ok(w.knight.ground);
 		}
-		const door = w.level.doors[0].tiles;
-		assert.ok(door.length && door.every(tile => !w.terrain.gone[tile]));
-		advance(w, 1, { attack: true });
-		advance(w, 15);
+		// A shorter jump lands at the edge of the platform. Walk up to the switch.
+		advance(w, 10, { x: 1 });
 		assert.ok(door.every(tile => w.terrain.gone[tile]));
 		assert.equal(w.tally.hurts, 0);
 	}

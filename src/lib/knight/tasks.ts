@@ -46,7 +46,7 @@ export function strikeFixtures(w: World, box: Rect): boolean {
 			burst(w, { x: (tile % w.level.w) * TILE + 8, y: Math.floor(tile / w.level.w) * TILE + 8 }, 'ice', 5);
 		}
 		const left = w.level.relays.length - t.lit.length;
-		cue(w, 'switch', left ? `Relay lit. ${left} left.` : 'Every relay is lit.');
+		cue(w, 'switch', left ? `Door opened. ${left} left.` : 'All switches lit. Find the exit.');
 		return true;
 	}
 	if (t.kind === 'stealth') {
@@ -89,7 +89,12 @@ export function stepTask(w: World, wounded: boolean) {
 	const t = w.task;
 	const goal = w.mission.goal;
 	const hero = middle(w.knight);
-	if (t.kind === 'hold' && goal.kind === 'hold') {
+	if (t.kind === 'relays') {
+		// Allow a landing one tile beside the switch, even when facing away.
+		const k = w.knight;
+		const reach = k.ground ? 5 : 0;
+		strikeFixtures(w, { x: k.x - reach, y: k.y, w: k.w + 2 * reach, h: k.h });
+	} else if (t.kind === 'hold' && goal.kind === 'hold') {
 		const pace = goal.seconds / goal.waves.length;
 		if (t.wave < goal.waves.length && goal.seconds - t.left >= t.wave * pace * 0.92) {
 			muster(w, goal.waves[t.wave], w.level.entries, t.wave);
@@ -223,7 +228,7 @@ export function readout(w: World): { label: string; value: string; gauge: number
 	if (t.kind !== 'stealth' && t.kind !== 'flee' && goalMet(w) && w.level.exit) return { label: 'Reach the star arch', value: '', gauge: null };
 	switch (t.kind) {
 		case 'relays':
-			return { label: 'Strike the relays', value: `${t.lit.length}/${w.level.relays.length}`, gauge: null };
+			return { label: 'Reach gold switches', value: `${t.lit.length}/${w.level.relays.length}`, gauge: null };
 		case 'purge':
 			return { label: 'Clear every foe', value: `${w.foes.length} left`, gauge: null };
 		case 'hold':

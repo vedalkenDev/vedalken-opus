@@ -53,7 +53,7 @@ export const catacombs: Sector = {
 		{
 			id: 'grave-lamps',
 			name: 'Grave Lamps',
-			brief: 'Jump up the ledges. Stand beside each gold relay and attack to open the next door.',
+			brief: 'Jump up the ledges. Land beside a gold switch to open a door.',
 			goal: { kind: 'relays' },
 			feat: 'unhurt',
 			roof: true,

@@ -3,7 +3,7 @@
  * release wrote, under the same key, and still describe the furthest keep. The rest is the star chart.
  */
 import type { UpgradeId } from './atlas.ts';
-import { RUNE_IDS, RUNE_SLOTS, WEAPON_IDS, type Loadout, type RuneId } from './armory.ts';
+import { GUN_IDS, MOD_IDS, MOD_SLOTS, type Arsenal, type ModId, RUNE_IDS, RUNE_SLOTS, WEAPON_IDS, type Loadout, type RuneId } from './armory.ts';
 import { CHARM_IDS, CHARMS, fitCharms, type CharmId } from './charms.ts';
 import { KEEPS, LAST_KEEP, UPGRADES } from './keeps.ts';
 import { keepOf, MISSIONS, missionsIn, SORTIES } from './missions.ts';
@@ -181,11 +181,31 @@ function parseLog(value: unknown): Record<string, Entry> {
 	return log;
 }
 
-/** Keeps the order the runes were socketed in. */
+function parseArsenal(value: unknown): Arsenal | undefined {
+	if (!value || typeof value !== 'object' || !('gun' in value)) return;
+	const gun = listed([value.gun], GUN_IDS)[0];
+	if (!gun) return;
+	const mods: Arsenal['mods'] = {};
+	const saved = 'mods' in value && value.mods;
+	if (saved && typeof saved === 'object') {
+		for (const id of GUN_IDS) {
+			const slots = (saved as Record<string, unknown>)[id];
+			if (!Array.isArray(slots)) continue;
+			const valid = slots.filter((m): m is ModId => MOD_IDS.includes(m));
+			mods[id] = [...new Set(valid)].slice(0, MOD_SLOTS);
+		}
+	}
+	return { gun, mods };
+}
+
+/** Keeps the order the runes and mods were socketed in. */
 function parseLoadout(value: unknown): Loadout {
 	const raw = (value && typeof value === 'object' ? value : {}) as Record<string, unknown>;
 	const runes = Array.isArray(raw.runes) ? raw.runes.filter((id): id is RuneId => RUNE_IDS.includes(id)) : [];
-	return { weapon: listed([raw.weapon], WEAPON_IDS)[0] ?? 'sword', runes: [...new Set(runes)].slice(0, RUNE_SLOTS) };
+	const loadout: Loadout = { weapon: listed([raw.weapon], WEAPON_IDS)[0] ?? 'sword', runes: [...new Set(runes)].slice(0, RUNE_SLOTS) };
+	const arsenal = parseArsenal(raw.arsenal);
+	if (arsenal) loadout.arsenal = arsenal;
+	return loadout;
 }
 
 /** Reads any save this game has written. Anything unreadable starts over rather than failing. */

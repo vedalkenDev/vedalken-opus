@@ -1,10 +1,39 @@
-/** The melee armory: what each weapon is, how its strokes are timed and shaped, and the sword's runes. */
+/** Equipment, sockets and melee timing. */
 
 export const WEAPON_IDS = ['sword', 'lance', 'hammer', 'twins', 'scythe'] as const;
 export type WeaponId = (typeof WEAPON_IDS)[number];
 export const RUNE_IDS = ['ember', 'frost', 'storm', 'void'] as const;
 export type RuneId = (typeof RUNE_IDS)[number];
-export type Loadout = { weapon: WeaponId; runes: RuneId[] };
+export const GUN_IDS = ['bolter', 'scatter', 'rail', 'wisp', 'disc'] as const;
+export type GunId = (typeof GUN_IDS)[number];
+export const MOD_IDS = ['ember', 'frost', 'seek', 'echo'] as const;
+export type ModId = (typeof MOD_IDS)[number];
+export type Arsenal = { gun: GunId; mods: Partial<Record<GunId, ModId[]>> };
+export type Loadout = { weapon: WeaponId; runes: RuneId[]; arsenal?: Arsenal };
+
+export const GUNS: Record<GunId, { name: string; line: string }> = {
+	bolter: { name: 'Star Bolter', line: 'A steady bolt that flies straight and far.' },
+	scatter: { name: 'Nova Fan', line: 'Three short rays overlap at close range.' },
+	rail: { name: 'Prism Rail', line: 'A swift beam pierces a line of foes and shields.' },
+	wisp: { name: 'Wisp Choir', line: 'A slow wisp bends toward nearby foes.' },
+	disc: { name: 'Moon Disc', line: 'A returning disc can hit again on its way back.' }
+};
+export const MODS: Record<ModId, { name: string; line: string }> = {
+	ember: { name: 'Ember', line: 'Hits set foes alight.' },
+	frost: { name: 'Frost', line: 'Hits chill and slow foes.' },
+	seek: { name: 'Seeker', line: 'Shots track foes. Wisps turn more sharply.' },
+	echo: { name: 'Echo', line: 'Each volley adds a weaker trailing shot.' }
+};
+export const MOD_SLOTS = 2;
+
+export const equipGun = (a: Arsenal, gun: GunId): Arsenal => a.gun === gun ? a : { ...a, gun };
+
+export function toggleMod(a: Arsenal, id: ModId): Arsenal {
+	const current = a.mods[a.gun] ?? [];
+	if (!current.includes(id) && current.length >= MOD_SLOTS) return a;
+	const mods = current.includes(id) ? current.filter((m) => m !== id) : [...current, id];
+	return { ...a, mods: { ...a.mods, [a.gun]: mods } };
+}
 
 export const WEAPONS: Record<WeaponId, { name: string; line: string }> = {
 	sword: { name: 'Star Sword', line: 'Quick, even cuts. Its hilt holds two runes.' },

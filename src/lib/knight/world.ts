@@ -1,3 +1,4 @@
+import type { GunId, ModId } from './armory.ts';
 import type { Astral } from './rift-combat.ts';
 import type { Cast } from './finales.ts';
 /** The state of one mission in play, and the small verbs every rule module shares. */
@@ -54,6 +55,9 @@ export type Shape = 'bolt' | 'arc' | 'blade' | 'wave' | 'ember' | 'star' | 'seed
 export type Bolt = Body & {
 	owner: 'knight' | 'foe';
 	reflected?: boolean;
+	gun?: GunId;
+	mods?: readonly ModId[];
+	returning?: boolean;
 	shape: Shape;
 	damage: number;
 	life: number;
@@ -459,7 +463,7 @@ export function shoot(
 	shape: Shape,
 	from: Point,
 	v: { vx: number; vy: number },
-	extra: Partial<Pick<Bolt, 'damage' | 'life' | 'weight' | 'spin' | 'reflected'>> = {}
+	extra: Partial<Pick<Bolt, 'damage' | 'life' | 'weight' | 'spin' | 'reflected' | 'gun' | 'mods'>> = {}
 ) {
 	const wide = WIDE.has(shape);
 	const size = shape === 'mine' || shape === 'bomb' ? 8 : 5;
@@ -473,6 +477,7 @@ export function shoot(
 		vx: v.vx,
 		vy: v.vy,
 		reflected: extra.reflected,
+		...(extra.gun && { gun: extra.gun, mods: extra.mods }),
 		damage: extra.damage ?? 1,
 		life: extra.life ?? 2.8,
 		weight: extra.weight ?? 0,

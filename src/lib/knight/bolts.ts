@@ -2,7 +2,7 @@ import { hitSeal } from './finales.ts';
 import { harmBoss } from './bosses.ts';
 import { harmFoe } from './foes.ts';
 import { blocks, DASH_TIME, overlaps, STEP, T, TILE, type Rect } from './physics.ts';
-import { brand } from './runes.ts';
+import { onHit, recall, steer } from './guns.ts';
 import { strikeFixtures } from './tasks.ts';
 import { burst, charge, cue, harmCharge, hurt, middle, near, shoot, type Bolt, type World } from './world.ts';
 
@@ -68,22 +68,23 @@ function land(w: World, b: Bolt) {
 		}
 		return;
 	}
-	const pierces = b.shape === 'arc' || w.astral?.powers.has('prism');
+	const pierces = b.shape === 'arc' || b.gun === 'rail' || w.astral?.powers.has('prism');
 	if (strikeFixtures(w, b)) b.life = 0;
 	for (const f of w.foes) {
 		if (f.hp <= 0 || b.hits.includes(f.id) || !overlaps(b, f) || (f.kind === 'burrower' && f.phase === 'patrol')) continue;
 		b.hits.push(f.id);
-		if (harmFoe(w, f, b.damage, { x: b.x - b.vx * STEP * 2, y: b.y }, pierces) && w.astral) brand(w, f, middle(f));
-		if (!pierces) {
+		if (harmFoe(w, f, b.damage, { x: b.x - b.vx * STEP * 2, y: b.y }, pierces)) onHit(w, b, f);
+		if (!pierces && b.gun !== 'disc') {
 			b.life = 0;
 			return;
 		}
 	}
-	if (w.boss && b.life > 0 && overlaps(b, w.boss)) {
+	if (w.boss && b.life > 0 && !b.hits.includes(-1) && overlaps(b, w.boss)) {
 		const counter = !!b.reflected;
 		const boss = w.boss;
-		if (harmBoss(w, b.damage, pierces || counter, counter ? 'counter' : 'shot') && w.astral) brand(w, boss, middle(boss));
-		b.life = 0;
+		if (harmBoss(w, b.damage, pierces || counter, counter ? 'counter' : 'shot')) onHit(w, b, boss);
+		if (b.gun === 'disc') b.hits.push(-1);
+		else b.life = 0;
 	}
 }
 
@@ -92,6 +93,8 @@ export function stepBolts(w: World) {
 	const count = w.bolts.length;
 	for (let n = 0; n < count; n++) {
 		const b = w.bolts[n];
+		if (b.life <= 0) continue;
+		if (b.gun) steer(w, b);
 		if (b.life <= 0) continue;
 		if (b.spin) {
 			const c = Math.cos(b.spin * STEP);
@@ -104,8 +107,13 @@ export function stepBolts(w: World) {
 		b.life -= STEP;
 		if (b.shape === 'arc') breakTiles(w, b, T.PLATE);
 		const c = middle(b);
-		if (blocks(w.terrain, Math.floor(c.x / TILE), Math.floor(c.y / TILE))) b.life = 0;
-		else if (b.owner === 'foe' && b.shape !== 'mine' && hitSeal(w, b, 1)) b.life = 0;
+		if (blocks(w.terrain, Math.floor(c.x / TILE), Math.floor(c.y / TILE))) {
+			if (b.gun === 'disc' && !b.returning) {
+				b.x -= b.vx * STEP;
+				b.y -= b.vy * STEP;
+				recall(b);
+			} else b.life = 0;
+		} else if (b.owner === 'foe' && b.shape !== 'mine' && hitSeal(w, b, 1)) b.life = 0;
 		else land(w, b);
 		if (b.life <= 0 && b.owner === 'foe') burstOpen(w, b);
 	}

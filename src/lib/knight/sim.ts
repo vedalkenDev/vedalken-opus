@@ -7,6 +7,7 @@ import { force, hasRune, wielded, type WeaponId } from './armory.ts';
 import { beamHeat, rideAt } from './atlas.ts';
 import { breakTiles, stepBolts } from './bolts.ts';
 import { harmBoss, stepBoss, wake } from './bosses.ts';
+import { fireGun } from './guns.ts';
 import { UPGRADES } from './keeps.ts';
 import { buried, harmFoe, interruptWindup, stepFoes } from './foes.ts';
 import { attackBox, bounce, boxBlocked, KNIGHT_H, KNIGHT_W, moveX, overlaps, STEP, stepKnight, stroke, T, TILE, type Input, type Rect } from './physics.ts';
@@ -211,10 +212,7 @@ function act(w: World) {
 		}
 	}
 	if (k.fired) {
-		const flux = k.gear.mastery?.flux ?? 0;
-		const heavy = k.fired === 'charged' || (flux === 4 && k.cells === 0);
-		const muzzle = { x: c.x + k.face * 6, y: k.y + 12 };
-		shoot(w, 'knight', heavy ? 'arc' : 'bolt', muzzle, { vx: k.face * 235, vy: 0 }, { damage: (heavy ? 5 : 2) + Number(flux >= 3) });
+		fireGun(w, { x: c.x + k.face * 6, y: k.y + 12 });
 		cue(w, 'shot');
 	}
 	if (k.dash > 0 && w.charms.includes('echo')) {

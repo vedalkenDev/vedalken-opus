@@ -3,11 +3,11 @@
 type Design = { name: string; cost: number; speed: number; rate: number; damage: number; note: string; special: string; does: string };
 
 export const SHIPS = {
-	basic: { name: 'Pathfinder', cost: 0, speed: 1, rate: 1, damage: 1, note: 'Even in everything.', special: 'Flare', does: 'Clears every bolt around you.' },
-	swift: { name: 'Pale Comet', cost: 75, speed: 1.22, rate: 0.84, damage: 1, note: 'Fast, with a slower gun.', special: 'Slipstream', does: 'Streak forward and cut through anything.' },
-	heavy: { name: 'Reliquary', cost: 85, speed: 0.84, rate: 0.82, damage: 1.5, note: 'Slow, with heavy bolts.', special: 'Bulwark', does: 'Raise a wall that turns bolts back.' },
-	dodger: { name: 'Wraith', cost: 95, speed: 1.06, rate: 0.9, damage: 1, note: 'Quick, and hard to pin down.', special: 'Phase', does: 'Nothing can touch you. They aim at your decoy.' },
-	twin: { name: 'Sunder Twins', cost: 100, speed: 0.96, rate: 1, damage: 1, note: 'Two hulls in one.', special: 'Mirror', does: 'Your twin flies and fires on the far side.' }
+	basic: { name: 'Pathfinder', cost: 0, speed: 1, rate: 1, damage: 1, note: 'Steady fire down the centre.', special: 'Flare', does: 'Clears every bolt around you.' },
+	swift: { name: 'Pale Comet', cost: 75, speed: 1.22, rate: 0.84, damage: 1, note: 'Fast, with alternating wing guns.', special: 'Slipstream', does: 'Streak forward and cut through anything.' },
+	heavy: { name: 'Reliquary', cost: 85, speed: 0.84, rate: 0.82, damage: 1.5, note: 'Slow, with piercing slugs.', special: 'Bulwark', does: 'Raise a wall that turns bolts back.' },
+	dodger: { name: 'Wraith', cost: 95, speed: 1.06, rate: 0.9, damage: 1, note: 'Fires a bolt and a bouncing tracer.', special: 'Phase', does: 'Nothing can touch you. They aim at your decoy.' },
+	twin: { name: 'Sunder Twins', cost: 100, speed: 0.96, rate: 1, damage: 1, note: 'Two hulls fire side by side.', special: 'Mirror', does: 'Your twin flies and fires on the far side.' }
 } satisfies Record<string, Design>;
 
 export type ShipId = keyof typeof SHIPS;

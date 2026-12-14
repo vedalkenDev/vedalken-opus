@@ -89,6 +89,7 @@ export type Bolt = {
 };
 
 export type Shot = {
+	power?: 'alt' | 'charged' | 'evolved';
 	x: number;
 	y: number;
 	vx: number;
@@ -120,6 +121,9 @@ export type Ship = {
 	shield: number;
 	cool: number;
 	volley: number;
+	/** Secondary fire held, from zero to one. */
+	focus?: number;
+	altCool?: number;
 	charge: number;
 	/** Seconds the special has left. */
 	special: number;
@@ -159,7 +163,7 @@ export type Stage =
 	| { kind: 'ended'; t: number; outcome: Outcome };
 
 export type Event =
-	| { kind: 'shot' }
+	| { kind: 'shot' | 'focus' | 'focused' | 'alt' | 'chargedShot' }
 	| { kind: 'hit' | 'blocked' | 'graze'; x: number; y: number }
 	| { kind: 'kill'; foe: FoeKind; x: number; y: number; r: number }
 	| { kind: 'blast'; x: number; y: number; r: number; hue: 'amber' | 'blue' | 'rose' | 'violet' }

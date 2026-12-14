@@ -81,6 +81,12 @@ test('falling returns to the last activated beacon with the equipment recovered 
 	w.hp = 1;
 	w.knight.y = w.level.h * 16 + 32;
 	advance(w, 1);
+	assert.equal(w.mode, 'play');
+	assert.equal(w.hp, 1);
+	advance(w, 155);
+	assert.equal(w.immune, 0);
+	w.knight.y = w.level.h * 16 + 32;
+	advance(w, 1);
 	assert.equal(w.mode, 'fallen');
 	const retry = newWorld(keepOf(0), outfitFor(bank(beginning(), w), keepOf(0)));
 	assert.equal(retry.knight.x, p.x - 5);
@@ -269,5 +275,47 @@ test('any two difficult missions can be skipped on the way to each keep', () => 
 				assert.ok(isOpen(save, keep), `${keep.id} without ${first.id} or ${second.id}`);
 			}
 		}
+	}
+});
+
+test('Grave Lamps opens the first door with three ordinary jumps and no attack', () => {
+	const mission = MISSIONS.find(m => m.id === 'grave-lamps')!;
+	for (const hold of [31, 34, 37]) {
+		const w = newWorld(mission, outfitFor({ ...beginning(), stage: mission.sector }, mission));
+		advance(w, 4);
+		const door = w.level.doors[0].tiles;
+		assert.ok(door.length && door.every(tile => !w.terrain.gone[tile]));
+		for (let jump = 0; jump < 3; jump++) {
+			advance(w, hold, { x: 1, jump: true });
+			advance(w, 20);
+			assert.ok(w.knight.ground);
+		}
+		// A shorter jump lands at the edge of the platform. Walk up to the switch.
+		advance(w, 10, { x: 1 });
+		assert.ok(door.every(tile => w.terrain.gone[tile]));
+		assert.equal(w.tally.hurts, 0);
+	}
+});
+
+test('a jump on the first lit Grave Lamps switch gives a second lift and settles safely', () => {
+	const mission = MISSIONS.find(m => m.id === 'grave-lamps')!;
+	for (const hold of [35, 37, 39]) {
+		const w = newWorld(mission, outfitFor({ ...beginning(), stage: mission.sector }, mission));
+		advance(w, 5);
+		for (let i = 0; i < 3; i++) {
+			advance(w, hold, { x: 1, jump: true });
+			advance(w, 20);
+		}
+		assert.ok(w.task.kind === 'relays' && w.task.lit.length === 1);
+		const floor = w.knight.y;
+		advance(w, 30, { jump: true });
+		assert.ok(w.knight.vy > 0);
+		advance(w, 15);
+		assert.ok(w.knight.vy < 0);
+		advance(w, 40);
+		assert.ok(w.knight.ground);
+		assert.equal(w.knight.y, floor);
+		assert.equal(w.tally.hurts, 0);
+		assert.deepEqual(w.task.lit, [0]);
 	}
 });

@@ -50,7 +50,7 @@ export const keepOf = (sector: number) => MISSIONS[sector * (SORTIES + 1) + SORT
 
 export const GOALS: Record<GoalKind, { name: string; line: string }> = {
 	reach: { name: 'Crossing', line: 'Reach the star arch.' },
-	relays: { name: 'Relays', line: 'Strike every relay, then leave by the arch.' },
+	relays: { name: 'Relays', line: 'Reach every gold switch, then leave by the arch.' },
 	purge: { name: 'Purge', line: 'Defeat every foe.' },
 	hold: { name: 'Last stand', line: 'Stay alive until the clock runs out.' },
 	guard: { name: 'Guard', line: 'Keep the core lit through every wave.' },

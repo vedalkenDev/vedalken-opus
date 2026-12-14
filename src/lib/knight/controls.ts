@@ -26,6 +26,7 @@ const DOUBLE_TAP_MS = 240;
 
 export function controls() {
 	const held = new Map<string, Control>();
+	const suppressed = new Set<string>();
 	// Keep even a tap that begins and ends between two simulation ticks.
 	const taps = new Map<string, Control>();
 
@@ -34,6 +35,7 @@ export function controls() {
 
 	function set(source: string, control?: Control, keyTime?: number) {
 		if (held.get(source) === control) return;
+		suppressed.delete(source);
 		held.delete(source);
 		if (control) {
 			if (keyTime !== undefined && (control === 'left' || control === 'right')) {
@@ -73,7 +75,7 @@ export function controls() {
 		}
 		for (const control of taps.values()) apply(control, true);
 		// Map insertion order lets the newest direction win until that finger or key lifts.
-		for (const control of held.values()) apply(control, false);
+		for (const [source, control] of held) if (!suppressed.has(source)) apply(control, false);
 		taps.clear();
 
 		// Keep a single follow-up through hit stop, recovery, or the end of a dash.
@@ -122,9 +124,20 @@ export function controls() {
 	}
 
 	function clear(k?: Knight) {
+		held.clear();
+		suppressed.clear();
+		resetBuffers(k);
+	}
+
+	// Keep track of physical holds so polling a gamepad cannot recreate a press.
+	function recover(k: Knight) {
+		for (const source of held.keys()) suppressed.add(source);
+		resetBuffers(k);
+	}
+
+	function resetBuffers(k?: Knight) {
 		lastTap = null;
 		dashDirection = 0;
-		held.clear();
 		taps.clear();
 		queuedAim = null;
 		queuedJump = false;
@@ -142,6 +155,7 @@ export function controls() {
 			queuedAim = null;
 			if (k) k.meleeCharge = 0;
 		}
+		suppressed.delete(source);
 		taps.delete(source);
 		held.delete(source);
 	}
@@ -157,7 +171,7 @@ export function controls() {
 		set('padB', pressed(1) || pressed(5) ? 'dash' : undefined);
 	}
 
-	return { held, set, cancel, sample, clear, gamepad };
+	return { held, set, cancel, sample, clear, recover, gamepad };
 }
 
 // Keep a held direction through small thumb movements near a diagonal or centre.

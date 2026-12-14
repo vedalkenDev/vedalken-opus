@@ -113,7 +113,7 @@ export const throne: Sector = {
 		{
 			id: 'the-royal-seal',
 			name: 'The Royal Seal',
-			brief: 'Break the reactor locks with charged shots. Strike the relays to free the last door.',
+			brief: 'Break the reactor locks with charged shots. Reach the gold switches to free the last door.',
 			goal: { kind: 'relays' },
 			feat: 'unhurt',
 			map: `

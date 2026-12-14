@@ -99,7 +99,7 @@ export const citadel: Sector = {
 		{
 			id: 'three-eclipses',
 			name: 'Three Eclipses',
-			brief: 'Each tower holds a relay. Strike all three to release the seals and reach the arch.',
+			brief: 'Each tower holds a gold switch. Reach all three to release the seals and reach the arch.',
 			goal: { kind: 'relays' },
 			feat: 'unhurt',
 			map: `

@@ -1,6 +1,6 @@
 /** The twelve objectives: what each remembers, how it fails, and when it is met. */
 import type { Point } from './atlas.ts';
-import { blocks, KNIGHT_H, KNIGHT_W, overlaps, STEP, TILE, type Rect } from './physics.ts';
+import { attackBox, bounce, blocks, T, KNIGHT_H, KNIGHT_W, overlaps, STEP, TILE, type Rect } from './physics.ts';
 import {
 	burst,
 	CORE_HP,
@@ -32,6 +32,36 @@ export function ringOrder(w: World): Point[] {
 	return goal.kind === 'race' && goal.climb ? [...w.level.rings].sort((a, b) => b.y - a.y) : w.level.rings;
 }
 
+/** A landing springs once. A deliberate plunge can chain bounces on the same switch. */
+export function stepRelayBounce(w: World, previousFeet: number) {
+	const task = w.task;
+	if (task.kind !== 'relays') return;
+	const k = w.knight;
+	if (k.ground) task.bouncedAt = undefined;
+	if (k.ground || k.vy <= 0 || k.dash > 0 || k.hazard) return;
+	const plunge = k.attack?.kind === 'plunge' ? attackBox(k) : null;
+	const lands = (x: number, y: number) => previousFeet <= y && k.y + k.h >= y &&
+		k.x < x + 7 && k.x + k.w > x - 7 &&
+		(task.bouncedAt?.x !== x || task.bouncedAt.y !== y);
+	for (const p of w.level.relays) {
+		const box = relayBox(p);
+		if (!lands(p.x, box.y) && !(plunge && overlaps(plunge, box))) continue;
+		strikeFixtures(w, box);
+		task.bouncedAt = { x: p.x, y: box.y };
+		bounce(k);
+		return;
+	}
+	// Cyan bulbs draw their spring surface six pixels below the tile edge.
+	const row = Math.floor((k.y + k.h - 6) / TILE);
+	for (let col = Math.floor((k.x - 7) / TILE); col <= Math.floor((k.x + k.w + 7) / TILE); col++) {
+		const x = col * TILE + TILE / 2, y = row * TILE + 6;
+		if (w.terrain.tiles[row * w.terrain.w + col] !== T.BULB || !lands(x, y)) continue;
+		task.bouncedAt = { x, y };
+		bounce(k);
+		return;
+	}
+}
+
 /** Lights relays and blinds eyes the blow passes through. Returns whether it touched one. */
 export function strikeFixtures(w: World, box: Rect): boolean {
 	const t = w.task;
@@ -46,7 +76,7 @@ export function strikeFixtures(w: World, box: Rect): boolean {
 			burst(w, { x: (tile % w.level.w) * TILE + 8, y: Math.floor(tile / w.level.w) * TILE + 8 }, 'ice', 5);
 		}
 		const left = w.level.relays.length - t.lit.length;
-		cue(w, 'switch', left ? `Relay lit. ${left} left.` : 'Every relay is lit.');
+		cue(w, 'switch', left ? `Door opened. ${left} left.` : 'All switches lit. Find the exit.');
 		return true;
 	}
 	if (t.kind === 'stealth') {
@@ -89,7 +119,12 @@ export function stepTask(w: World, wounded: boolean) {
 	const t = w.task;
 	const goal = w.mission.goal;
 	const hero = middle(w.knight);
-	if (t.kind === 'hold' && goal.kind === 'hold') {
+	if (t.kind === 'relays') {
+		// Allow a landing one tile beside the switch, even when facing away.
+		const k = w.knight;
+		const reach = k.ground ? 5 : 0;
+		strikeFixtures(w, { x: k.x - reach, y: k.y, w: k.w + 2 * reach, h: k.h });
+	} else if (t.kind === 'hold' && goal.kind === 'hold') {
 		const pace = goal.seconds / goal.waves.length;
 		if (t.wave < goal.waves.length && goal.seconds - t.left >= t.wave * pace * 0.92) {
 			muster(w, goal.waves[t.wave], w.level.entries, t.wave);
@@ -223,7 +258,7 @@ export function readout(w: World): { label: string; value: string; gauge: number
 	if (t.kind !== 'stealth' && t.kind !== 'flee' && goalMet(w) && w.level.exit) return { label: 'Reach the star arch', value: '', gauge: null };
 	switch (t.kind) {
 		case 'relays':
-			return { label: 'Strike the relays', value: `${t.lit.length}/${w.level.relays.length}`, gauge: null };
+			return { label: 'Reach gold switches', value: `${t.lit.length}/${w.level.relays.length}`, gauge: null };
 		case 'purge':
 			return { label: 'Clear every foe', value: `${w.foes.length} left`, gauge: null };
 		case 'hold':

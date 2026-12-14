@@ -3,7 +3,7 @@ import test from 'node:test';
 import { stepBolts } from '../src/lib/knight/bolts.ts';
 import { harmFoe } from '../src/lib/knight/foes.ts';
 import { MISSIONS } from '../src/lib/knight/missions.ts';
-import { NO_INPUT, TILE } from '../src/lib/knight/physics.ts';
+import { boxBlocked, NO_INPUT, T, TILE } from '../src/lib/knight/physics.ts';
 import { beginning, outfitFor } from '../src/lib/knight/progress.ts';
 import { stepWorld } from '../src/lib/knight/sim.ts';
 import { hurt, middle, newWorld, shoot } from '../src/lib/knight/world.ts';
@@ -89,6 +89,7 @@ test('Bone Stair allows a range of jump-dash timings from one tile back, but a g
 	for (const delay of [0, 9, 12, 15, 18]) {
 		const w = newWorld(mission, outfitFor({ ...beginning(), stage: mission.sector }, mission));
 		const k = w.knight;
+		w.immune = 0; // Test the crossing after spawn protection expires.
 		k.x = 19.5 * TILE - k.w / 2;
 		k.y = 9 * TILE - k.h;
 		stepWorld(w, NO_INPUT);
@@ -129,5 +130,58 @@ test('low Catacomb tunnels and Ring Drill have reachable landings with room for 
 			assert.equal(w.tally.hurts, 0, `${id} at ${x}, dash ${dash}`);
 			assert.ok(k.landed && Math.floor(k.groundTile / w.level.w) === landing, `${id} at ${x}, dash ${dash}`);
 		}
+	}
+});
+
+test('every relay lights automatically on an adjacent foothold', () => {
+	for (const m of MISSIONS.filter(m => m.goal.kind === 'relays')) {
+		const level = m.level();
+		for (const [index, relay] of level.relays.entries()) {
+			const reachable = [-1, 1].some(side => {
+				const w = newWorld(m, outfitFor({ ...beginning(), stage: m.sector }, m));
+				const k = w.knight;
+				k.x = relay.x + side * TILE - k.w / 2;
+				k.y = relay.y - k.h;
+				k.face = side < 0 ? 1 : -1;
+				if (boxBlocked(w.terrain, k) || w.task.kind !== 'relays') return false;
+				for (let frame = 0; frame < 20; frame++) {
+					stepWorld(w, NO_INPUT);
+					if (!k.ground || w.tally.hurts) return false;
+					if (w.task.lit.includes(index)) return w.level.doors[0].tiles.every(tile => w.terrain.gone[tile]);
+				}
+				return false;
+			});
+			assert.ok(reachable, `${m.name}, relay ${index + 1}`);
+		}
+	}
+});
+
+test('Grave Lamps bounces on gold, lit and cyan targets without trapping a stationary player', () => {
+	const m = MISSIONS.find(m => m.id === 'grave-lamps')!;
+	for (const target of ['gold', 'lit', 'cyan', 'plunge']) {
+		const w = newWorld(m, outfitFor({ ...beginning(), stage: m.sector }, m));
+		const k = w.knight;
+		assert.ok(w.task.kind === 'relays');
+		const relay = w.level.relays[0];
+		const bulb = w.terrain.tiles.indexOf(T.BULB);
+		assert.ok(bulb >= 0);
+		const cyan = target === 'cyan';
+		const top = cyan ? Math.floor(bulb / w.terrain.w) * TILE + 6 : relay.y - 22;
+		k.x = (cyan ? bulb % w.terrain.w * TILE + 8 : relay.x) - k.w / 2;
+		k.y = top - k.h - 12;
+		k.vy = 65;
+		if (target === 'lit') w.task.lit.push(0);
+		let count = 0;
+		for (let frame = 0; frame < 75; frame++) {
+			stepWorld(w, target === 'plunge' && !frame ? { ...NO_INPUT, attack: true, y: 1 } : NO_INPUT);
+			if (!k.bounced) continue;
+			count++;
+			assert.ok(k.vy < 0 && !k.ground);
+			assert.ok(w.events.some(e => e.cue === 'bounce'));
+			if (target === 'plunge') assert.ok(k.y + k.h < top);
+		}
+		assert.equal(count, 1, target);
+		assert.deepEqual(w.task.lit, cyan ? [] : [0]);
+		if (!cyan) assert.ok(k.ground);
 	}
 });

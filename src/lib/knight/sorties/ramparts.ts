@@ -53,7 +53,7 @@ export const ramparts: Sector = {
 		{
 			id: 'signal-fires',
 			name: 'Signal Fires',
-			brief: 'Three relays keep the bulkheads shut. Strike each one and the next door rises.',
+			brief: 'Reach each gold switch to raise the next door.',
 			goal: { kind: 'relays' },
 			feat: 'unhurt',
 			map: `

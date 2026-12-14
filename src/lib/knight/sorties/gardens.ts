@@ -69,7 +69,7 @@ export const gardens: Sector = {
 		{
 			id: 'sun-catchers',
 			name: 'Sun Catchers',
-			brief: 'Grow lights have gone cold. Strike the relays on both sides of the greenhouse.',
+			brief: 'Grow lights have gone cold. Reach the gold switches on both sides of the greenhouse.',
 			goal: { kind: 'relays' },
 			feat: 'bladeless',
 			map: `

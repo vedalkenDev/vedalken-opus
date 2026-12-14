@@ -242,6 +242,10 @@ export function createScene(canvas: HTMLCanvasElement, w: World) {
 		for (const f of w.foes) if (visible(f.x, f.y)) {
 			foeArt(c, f, t);
 			affliction(c, f, t);
+			if (f.id === w.astral?.elite) {
+				diamond(c, f.x + f.w / 2, f.y - 13, 5, '#451448');
+				diamond(c, f.x + f.w / 2, f.y - 13, 3, '#ffb34d');
+			}
 			if (f.warded) ward(c, f, t);
 			if (f.kind === 'prism' && (f.phase === 'tell' || f.phase === 'strike')) {
 				const ray = sightline(f);
@@ -304,6 +308,20 @@ export function createScene(canvas: HTMLCanvasElement, w: World) {
 			c.restore();
 		}
 		knightArt(c, k, t, motion, w.immune > 0, reduced);
+		if (w.astral) {
+			const { shots, affix, clock } = w.astral;
+			const reach = affix === 'hunter' ? 160 : affix === 'shower' ? 70 : 32;
+			for (const { x, y, vx, vy } of shots) {
+				const length = Math.hypot(vx, vy);
+				for (let d = 6; length && d < reach; d += 5)
+					rect(c, '#ff8b72', x + vx * d / length, y + vy * d / length, 2, 2);
+			}
+			for (const { x, y } of affix === 'nova' ? shots.slice(0, 1) : shots) {
+				diamond(c, x, y, 4 + 7 * clock, '#ff5a71');
+				diamond(c, x, y, 3 + 7 * clock, '#311436');
+				diamond(c, x, y, 2, '#ffda7d');
+			}
+		}
 		if (!reduced) for (const { from, to, life } of arcs) {
 			let last = from;
 			for (let i = 1; i <= 8; i++) {

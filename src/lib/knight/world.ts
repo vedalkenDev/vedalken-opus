@@ -1,3 +1,4 @@
+import type { Astral } from './rift-combat.ts';
 import type { Cast } from './finales.ts';
 /** The state of one mission in play, and the small verbs every rule module shares. */
 import {
@@ -34,6 +35,7 @@ export type Status = { burn?: number; chill?: number };
 
 export type Foe = Body & Status & {
 	id: number;
+	max?: number;
 	kind: EnemyKind;
 	hp: number;
 	face: -1 | 1;
@@ -161,6 +163,7 @@ export type Outfit = { gear: Gear; charms: readonly CharmId[]; keep: KeepProgres
 export type Room = { x0: number; x1: number; floor: number };
 
 export type World = {
+	astral?: Astral;
 	mission: Mission;
 	level: Level;
 	terrain: Terrain;
@@ -404,17 +407,24 @@ export function fade(s: Status) {
 export const CHAIN_WINDOW = 2;
 export const CHAIN_REWARD = 5;
 
-/** Count damage that got through a guard. Passive burn ticks never extend the chain. */
-export function connect(w: World) {
+/** Record a hit and return its bonus damage. Passive burn ticks never extend the chain. */
+export function connect(w: World, target?: Status) {
 	const { chain, knight } = w;
 	chain.hits++;
 	chain.best = Math.max(chain.best, chain.hits);
 	chain.until = w.time + CHAIN_WINDOW;
-	if (chain.hits % CHAIN_REWARD === 0 && knight.cells < knight.gear.cells) {
+	const reward = chain.hits % CHAIN_REWARD === 0;
+	if (reward && knight.cells < knight.gear.cells) {
 		knight.cells++;
 		burst(w, middle(knight), 'teal', 10, 'ring');
 		cue(w, 'recharge');
 	}
+	const powers = w.astral?.powers;
+	if (!powers || !target) return 0;
+	const shock = powers.has('frost') && target.burn && target.chill;
+	const surge = powers.has('surge') && reward;
+	if (surge) burst(w, middle(w.knight), 'gold', 12, 'ring');
+	return (shock ? 2 : 0) + (surge ? 5 : 0);
 }
 
 /** One heart, unless the knight is dashing or still reeling. Returns whether it landed. */
@@ -477,12 +487,17 @@ export function sealArena(w: World, shut: boolean) {
 	for (const i of gateTiles(w.level, w.level.arena)) w.terrain.gone[i] = shut ? 0 : 1;
 }
 
+export function scaleFoe(f: Foe, scale: number) {
+	f.max = f.hp = Math.ceil(f.hp * scale);
+}
+
 /** Brings a company of foes in at the marked entrances. */
 export function muster(w: World, kinds: readonly EnemyKind[], at: readonly Point[], turn = 0) {
 	kinds.forEach((kind, i) => {
 		const p = at[(i + turn) % at.length];
 		const nudge = i >= at.length ? 23 : 0;
 		const f = newFoe({ kind, x: p.x + nudge, y: p.y - (flies(kind) ? 34 : 0), face: -1, vertical: false }, w.nextId++);
+		if (w.astral) scaleFoe(f, w.astral.scale);
 		f.clock = 1.1;
 		w.foes.push(f);
 		burst(w, middle(f), 'violet', 10, 'ring');

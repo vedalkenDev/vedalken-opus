@@ -17,11 +17,11 @@ const RIFT_HALF = 26;
 /** Leaves burning and chill on something a rune's blow got through to. */
 export function brand(w: World, target: Status, at: Point) {
 	const { gear } = w.knight;
-	if (hasRune(gear, 'ember')) {
+	if (hasRune(gear, 'ember') || w.astral?.powers.has('ember')) {
 		target.burn = BURN;
 		burst(w, at, 'ember', 5);
 	}
-	if (hasRune(gear, 'frost')) {
+	if (hasRune(gear, 'frost') || w.astral?.powers.has('frost')) {
 		if (!target.chill) cue(w, 'frost');
 		target.chill = CHILL;
 		burst(w, at, 'ice', 5);

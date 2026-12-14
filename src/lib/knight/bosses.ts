@@ -252,6 +252,7 @@ export const ATTACKS: Record<Pattern, Attack> = {
 
 export function wake(w: World, id: BossId, room: Room) {
 	const d = BOSSES[id];
+	const hp = Math.ceil(d.hp * (w.astral?.scale ?? 1));
 	const offset = w.knight.x < (room.x0 + room.x1) / 2 ? 0.78 : 0.22;
 	const x = room.x0 + (room.x1 - room.x0) * offset - d.w / 2;
 	w.boss = {
@@ -261,8 +262,8 @@ export function wake(w: World, id: BossId, room: Room) {
 		y: room.floor - d.h,
 		w: d.w,
 		h: d.h,
-		hp: d.hp,
-		max: d.hp,
+		hp,
+		max: hp,
 		face: -1,
 		turn: 0,
 		pattern: d.patterns[0],
@@ -351,7 +352,7 @@ export function harmBoss(w: World, damage: number, pierces = false, source: Hit 
 		pressure(w, b, close ? (source === 'finisher' ? 27 : 13) : 0);
 		return false;
 	}
-	if (source !== 'burn') connect(w);
+	if (source !== 'burn') damage += connect(w, b);
 	const wasFinal = finalForm(b);
 	const execute = executable(b) && source === 'finisher';
 	b.hp = execute ? 0 : Math.max(0, b.hp - damage);

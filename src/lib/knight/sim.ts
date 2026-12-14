@@ -10,6 +10,7 @@ import { harmBoss, stepBoss, wake } from './bosses.ts';
 import { UPGRADES } from './keeps.ts';
 import { buried, harmFoe, interruptWindup, stepFoes } from './foes.ts';
 import { attackBox, bounce, boxBlocked, KNIGHT_H, KNIGHT_W, moveX, overlaps, STEP, stepKnight, stroke, T, TILE, type Input, type Rect } from './physics.ts';
+import { astralAct, stepAffix } from './rift-combat.ts';
 import { arc, brand, openRift, stepRift } from './runes.ts';
 import { goalMet, openArena, stepTask, strikeFixtures } from './tasks.ts';
 import { BESTIARY, burst, cue, hurt, middle, muster, near, sealArena, shoot, type Cue, type World } from './world.ts';
@@ -114,7 +115,7 @@ function swing(w: World) {
 			cue(w, 'quake');
 			for (const x of [box.x + 8, box.x + box.w / 2, box.x + box.w - 8]) burst(w, { x, y: k.y + k.h }, 'stone', 7, 'dust');
 		}
-		if (hasRune(k.gear, 'void') && weapon === 'sword') openRift(w, { x: k.face > 0 ? box.x + box.w : box.x, y: k.y + k.h / 2 });
+		if (hasRune(k.gear, 'void') || w.astral?.powers.has('void')) openRift(w, { x: k.face > 0 ? box.x + box.w : box.x, y: k.y + k.h / 2 });
 	}
 	if (move.again && crossed(move.again)) {
 		attack.hits = [];
@@ -131,9 +132,9 @@ function swing(w: World) {
 		refund();
 		if (weapon === 'twins') k.dashCool = Math.max(0, k.dashCool - 0.06);
 		if (weapon === 'scythe' && target.hp <= 0) k.cells = Math.min(k.gear.cells, k.cells + 1);
-		if (weapon !== 'sword') return;
+		if (weapon !== 'sword' && !w.astral) return;
 		brand(w, target, middle(target));
-		if (!final || attack.arced || !hasRune(k.gear, 'storm')) return;
+		if (!final || attack.arced || (!hasRune(k.gear, 'storm') && !w.astral?.powers.has('storm'))) return;
 		attack.arced = true;
 		arc(w, middle(target), id);
 	};
@@ -149,7 +150,7 @@ function swing(w: World) {
 	for (const f of [...w.foes]) {
 		if (f.hp <= 0 || attack.hits.includes(f.id) || !overlaps(box, f) || (buried(f) && f.phase === 'patrol')) continue;
 		attack.hits.push(f.id);
-		const through = harmFoe(w, f, damage(f, f.hp <= BESTIARY[f.kind].hp / 2), attack.kind === 'plunge' ? { x: from.x, y: f.y - 12 } : from, pierces);
+		const through = harmFoe(w, f, damage(f, f.hp <= (f.max ?? BESTIARY[f.kind].hp) / 2), attack.kind === 'plunge' ? { x: from.x, y: f.y - 12 } : from, pierces);
 		if (through) land(f, f.id);
 		if (through && f.hp <= 0 && edge >= 3) k.dashCool = 0;
 		if (weapon === 'hammer' ? f.warded <= 0 : through && final) interruptWindup(w, f, from, weapon === 'hammer');
@@ -162,7 +163,7 @@ function swing(w: World) {
 		if (harmBoss(w, damage(boss, boss.hp <= boss.max / 2) + Number(final && weapon !== 'twins'), pierces, final ? 'finisher' : 'melee')) land(boss, -1);
 		if (attack.kind === 'plunge') bounce(k);
 	}
-	if (w.charms.includes('mirror')) {
+	if (w.charms.includes('mirror') || w.astral?.powers.has('mirror')) {
 		for (const b of w.bolts) {
 			if (b.owner !== 'foe' || b.shape === 'mine' || !overlaps(box, b)) continue;
 			Object.assign(b, { owner: 'knight', shape: 'blade', reflected: true, vx: k.face * 220, vy: 0, weight: 0, spin: 0, damage: 4, life: 1.2 });
@@ -332,6 +333,7 @@ export function stepWorld(w: World, input: Input) {
 	else {
 		markSafe(w);
 		act(w);
+		if (w.astral) astralAct(w, w.astral);
 		stepCrumbles(w);
 		swing(w);
 	}
@@ -339,6 +341,7 @@ export function stepWorld(w: World, input: Input) {
 	if (w.mode === 'play') stepBolts(w);
 	if (w.mode === 'play') stepFoes(w);
 	if (w.mode === 'play') stepBoss(w);
+	if (w.mode === 'play' && w.astral) stepAffix(w, w.astral);
 	if (w.mode === 'play') burn(w);
 	const wounded = w.tally.hurts > hurts;
 	if (wounded && w.charms.includes('thorns') && w.mode === 'play') {

@@ -1,3 +1,4 @@
+import { drawGuardianEffects, guardianPose } from './guardian-effects.ts';
 import { BOSS_ART } from './boss-art.ts';
 import { chorusLinks, chorusLive, gapOf, HAND_REACH, HAND_WARN, laneHot, LANE_W, RING_R, vigor, type Boss } from './bosses.ts';
 import { shut, solid, wire, wires } from './foes.ts';
@@ -293,7 +294,7 @@ function fleet(c: Ctx, g: Game, clock: number) {
 			for (const side of [-1, 1]) box(c, x + side * 3, y - r - 4, 2, 7, '#ff955a99');
 		}
 		sprite(c, frames[frame], x, y);
-		if ((f as typeof f & { elite?: boolean }).elite) {
+		if (f.elite) {
 			for (const side of [-1, 1]) {
 				box(c, x + side * 4 - 1, y - r - 3, 3, 3, gold);
 				box(c, x + side * 2 - 1, y - r - 2, 3, 3, '#d98838');
@@ -326,6 +327,13 @@ function pilot(c: Ctx, g: Game, clock: number, lastShot: number) {
 	const hull = SHIP_ART[id];
 	if (!banks.has(hull)) banks.set(hull, [banked(hull, -1), hull, banked(hull, 1)]);
 	if (s.special > 0) {
+		if (id === 'rook' || id === 'moth') {
+			const r = id === 'rook' ? 35 : 19;
+			for (let i = 0; i < 6; i++) {
+				const a = i * TAU / 6 + clock * 2;
+				arc(c, x, y, r, id === 'rook' ? green : '#ffaaff', 2, a, a + .75);
+			}
+		}
 		if (id === 'basic') arc(c, x, y, clock ? FLARE_R * (1 - s.special * 2) : FLARE_R, blue, 2);
 		if (id === 'heavy') line(c, x - WALL_REACH, y - WALL_Y, x + WALL_REACH, y - WALL_Y, green, 4);
 		if (id === 'twin') sprite(c, hull, W - x, y);
@@ -342,7 +350,7 @@ function pilot(c: Ctx, g: Game, clock: number, lastShot: number) {
 	c.globalAlpha = s.decoy ? 0.6 : 1;
 	sprite(c, banks.get(hull)![bank + 1], x, hullY);
 	const { hue, mount, pod } = RIGS[id];
-	const focus = (s as typeof s & { focus?: number }).focus ?? 0;
+	const focus = s.focus ?? 0;
 	if (focus || g.mods.twin || g.mods.spread || id === 'twin') {
 		for (const side of [-1, 1]) {
 			const dx = side * (mount + (g.mods.spread ? 2 : 0) - Math.round(focus * 2));
@@ -375,7 +383,7 @@ function shots(c: Ctx, g: Game, clock: number) {
 		if (p.needed) arc(c, p.x, p.y, 10, green);
 	}
 	for (const s of g.shots) {
-		const power = (s as typeof s & { power?: 'alt' | 'charged' | 'evolved' }).power;
+		const power = s.power;
 		const hue = power === 'charged' ? 'amber' : power === 'alt' ? 'violet' : power === 'evolved' ? 'teal' :
 			s.look === 'seeker' ? 'green' : s.look === 'side' ? 'blue' : RIGS[g.ship.id].hue;
 		const colors = RAMPS[hue];
@@ -480,7 +488,9 @@ export function createView(canvas: HTMLCanvasElement, reduced: boolean) {
 			if (clock && g.shake) c.translate(Math.round(Math.sin(clock * 91) * 1.6), Math.round(Math.cos(clock * 80)));
 			environment(c, g, clock);
 			fleet(c, g, clock);
-			if (g.boss) guardian(c, g.boss);
+			const pose = g.boss && guardianPose(g.boss, clock);
+			if (pose) guardian(c, pose);
+			drawGuardianEffects(c, g, clock, pose);
 			const dark = g.terrain.find((t) => t.k === 'dark');
 			if (dark) {
 				shade.globalCompositeOperation = 'source-over';

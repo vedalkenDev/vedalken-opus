@@ -4,6 +4,8 @@ import { SHIP_IDS, type ShipId } from './ships.ts';
 
 export const RANKS = [2, 6, 12] as const;
 export const TREES: Record<ShipId, readonly [ModuleId, ModuleId][]> = {
+	rook: [['pierce','shield'], ['boost','spreadcache'], ['static','ricochet']],
+	moth: [['magnet','thrusters'], ['wing','rapidcache'], ['seeker','arc']],
 	basic: [['shield','thrusters'], ['twin','boost'], ['arc','wing']],
 	swift: [['magnet','rapidcache'], ['shield','spreadcache'], ['ricochet','pierce']],
 	heavy: [['shield','boost'], ['pierce','thrusters'], ['static','arc']],

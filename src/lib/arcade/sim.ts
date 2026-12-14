@@ -3,7 +3,7 @@
  * seed and the pilot's inputs decide everything, so any run can be flown again exactly.
  */
 
-import { courses, redirect, vaultWave } from './routes.ts';
+import { courses, redirect, remix, vaultWave } from './routes.ts';
 import { campaign, tierOf, type Wave } from './campaigns.ts';
 import { stepBoss, summon } from './bosses.ts';
 import { sendSquad, sendStreamer, stepFoes, strike } from './foes.ts';
@@ -92,7 +92,8 @@ export function takeCourse(g: Game, choice: number) {
 function startLeg(g: Game, leg: number) {
 	const at = g.legs[leg];
 	g.leg = leg;
-	g.wave = g.inVault ? vaultWave(g.seed, leg) : waveOf(at);
+	const wave = waveOf(at);
+	g.wave = g.inVault ? vaultWave(g.seed, leg) : g.mission.kind === 'deep' ? remix(wave, g.seed, leg) : wave;
 	g.tier = tierOf(at.campaign);
 	Object.assign(g, { foes: [], bolts: [], shots: [], pickups: [], marks: [], arcs: [], boss: null, tally: blankTally() });
 	g.terrain = raise(g, [...(g.wave.env ?? []), ...TWIST_ENV.flatMap(([twist, spec]) => (hasTwist(g, twist) && !g.wave.env?.some((e) => e.k === spec.k) ? [spec] : []))]);
@@ -218,6 +219,7 @@ function settle(g: Game) {
 		if (g.inVault) g.dust += 35;
 		else g.medals[g.leg] = medals;
 		if (g.course?.kind === 'cache' || g.course?.kind === 'vault') fitModule(g, g.course.mod);
+		if (g.course?.kind === 'pact') g.dust += 25;
 		g.course = undefined;
 		award(g, 500 + medalCount(medals) * 250);
 		if (g.legs[g.leg].wave === 'boss') g.lives = Math.min(MAX_SHIPS, g.lives + 1);

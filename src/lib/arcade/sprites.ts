@@ -11,6 +11,47 @@ const frames = (ramps: readonly Ramp[], rows: readonly string[], ...changes: Rea
 	[rows, ...changes.map((change) => patch(rows, change))].map((r) => half(ramps, r));
 
 export const SHIP_ART: Record<ShipId, Pix> = {
+	rook: half(['silver', 'amber', 'teal'], [
+		'..........5',
+		'.........54',
+		'....5....43',
+		'....4...4ed',
+		'....3...4cb',
+		'...543.44b1',
+		'...4d3243AC',
+		'...3c434BDE',
+		'..42b343BCD',
+		'..43a232ABC',
+		'.54d542331A',
+		'443c3444ded',
+		'332b223cbab',
+		'3d1a1143211',
+		'2b14323de43',
+		'21.2dc2bb32',
+		'...121.1211',
+		'...DED..EDC',
+		'....B....CB'
+	]),
+	moth: half(['violet', 'teal', 'rose'], [
+		'..e.......d',
+		'..dc.....ce',
+		'e..b....4de',
+		'dd.1...43bc',
+		'dec...34ADE',
+		'cde54332ACD',
+		'b34ed5421AB',
+		'a2DEdc3431B',
+		'.2CB3ba4cec',
+		'..3232a3ded',
+		'...2ba132bc',
+		'..4cd43113a',
+		'.4dedb4acec',
+		'.3CAcb321a1',
+		'..3ba21.ded',
+		'..2a1...cdc',
+		'..11.....bc',
+		'..1.......a'
+	]),
 	/** Pathfinder: a survey interceptor with swept wings and one long glass canopy. */
 	basic: half(['silver', 'blue', 'amber'], [
 		'..........5',

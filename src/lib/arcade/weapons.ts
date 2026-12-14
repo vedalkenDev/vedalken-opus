@@ -12,6 +12,14 @@ type Weapon = {
 };
 
 export const WEAPONS: Record<ShipId, Weapon> = {
+	rook: {
+		primary: 'Ballista', alt: 'Drawbridge', line: 'Bounce a pair of shots off the walls. Charge for three pairs.',
+		pair: ['shield','pierce'], evolution: 'Portcullis', bonus: 'Darts rebound from both sides.'
+	},
+	moth: {
+		primary: 'Moon ray', alt: 'Crescent', line: 'Launch a curling arc of needles. Charge for both wings.',
+		pair: ['magnet','wing'], evolution: 'Firefly', bonus: 'A second seeker marks the opposite flank.'
+	},
 	basic: {
 		primary: 'Pulse gun', alt: 'Sunburst', line: 'Release a fan of bolts. Charge for a wider spread.',
 		pair: ['twin', 'rapidcache'], evolution: 'Trident', bonus: 'A third bolt fires between the twin guns.'

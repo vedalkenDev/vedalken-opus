@@ -1,3 +1,4 @@
+import { fire as hostile } from '../src/lib/arcade/world.ts';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { modsOf, type ModuleId } from '../src/lib/arcade/modules.ts';
@@ -23,7 +24,7 @@ test('each hull fires a distinct primary pattern', () => {
 		stepShip(g, fire);
 		return g.shots.map(s => s.look);
 	});
-	assert.deepEqual(patterns, [['bolt'], ['needle'], ['slug'], ['bolt', 'side'], ['bolt', 'bolt']]);
+	assert.deepEqual(patterns, [['bolt'], ['needle'], ['slug'], ['bolt', 'side'], ['bolt', 'bolt'], ['slug','needle','needle'], ['seeker']]);
 });
 
 for (const id of SHIP_IDS) {
@@ -79,4 +80,26 @@ test('losing a hull cancels focus and an unarmed wave disables both guns', () =>
 	stepShip(g, { ...hold, fire: true });
 	stepShip(g, IDLE);
 	assert.equal(g.shots.length, 0);
+});
+
+test('Sanctuary continuously clears nearby fire and leaves distant bolts alone', () => {
+	const g = game('rook');
+	const { x, y } = g.ship;
+	g.ship.charge = 1;
+	stepShip(g, { ...IDLE, special: true });
+	const far = hostile(g, x + 50, y, 0, 1);
+	for (let i = 0; i < 60; i++) {
+		hostile(g, x + 10, y, 0, 1);
+		stepShip(g, IDLE);
+		assert.deepEqual(g.bolts, [far]);
+	}
+});
+
+test('Night bloom releases twelve four-shot flights and then stops', () => {
+	const g = game('moth');
+	g.ship.charge = 1;
+	stepShip(g, { ...IDLE, special: true });
+	for (let i = 0; i < 300; i++) stepShip(g, IDLE);
+	assert.equal(g.shots.length, 48);
+	assert.equal(g.ship.special, 0);
 });

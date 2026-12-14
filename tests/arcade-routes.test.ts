@@ -1,10 +1,11 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createGame, stepGame, takeCourse } from '../src/lib/arcade/sim.ts';
-import { courses, redirect, vaultWave } from '../src/lib/arcade/routes.ts';
+import { courses, redirect, remix, vaultWave } from '../src/lib/arcade/routes.ts';
 import { IDLE } from '../src/lib/arcade/pilot.ts';
-import { parseProgress, recordClear, type Progress } from '../src/lib/arcade/progress.ts';
+import { parseProgress, purchaseShip, selectShip, recordClear, type Progress } from '../src/lib/arcade/progress.ts';
 import { outfitted, train } from '../src/lib/arcade/mastery.ts';
+import { CAMPAIGNS } from '../src/lib/arcade/campaigns.ts';
 import { createBot } from './arcade-bot.ts';
 
 const fresh = (seed = 4) => createGame({ mission: { kind: 'deep', seed }, seed, ship: 'basic', assist: true, pool: ['shield'] });
@@ -82,4 +83,35 @@ test('mastery follows the pilot hull, survives reload and stays out of daily run
 	const day = createGame({ mission: { kind: 'daily', day: '2026-12-14' }, ship: 'basic', seed: 2, starter, pool: [] });
 	assert.equal(day.mods.speed, 1);
 	assert.equal(parseProgress({logbook:{basic:{clears:2,choices:['arc','boost','wing']}}}).logbook?.basic?.choices.every(m => !m), true);
+});
+
+test('remixing flights keeps objective slots and squad composition intact across the chart', () => {
+	let varied = false;
+	for (const sector of CAMPAIGNS) for (const wave of sector.waves) {
+		const original = structuredClone(wave);
+		const mix = remix(wave, 11, 2);
+		assert.deepEqual(mix, remix(wave, 11, 2));
+		if (wave.goal.k !== 'clear') assert.equal(mix, wave);
+		if (JSON.stringify(mix) !== JSON.stringify(remix(wave, 23, 2))) varied = true;
+		for (const [i, squad] of (mix.squads ?? []).entries()) {
+			const map = original.squads![i].map;
+			assert.deepEqual([...squad.map].sort(), [...map].sort());
+			assert.equal(squad.map.replace(/[dsglbpe]/g, '*'), map.replace(/[dsglbpe]/g, '*'));
+		}
+		assert.deepEqual(wave, original);
+	}
+	assert.ok(varied);
+});
+
+test('earned hulls require their own discovery and can be claimed and flown after reload', () => {
+	for (const id of ['rook', 'moth'] as const) {
+		assert.equal(purchaseShip(empty, id), empty);
+		assert.equal(selectShip(empty, id), empty);
+		const records = { salvage: { cleared: true, medals: [], from: 0 } };
+		const save = { ...empty, ...parseProgress(id === 'rook' ? { records } : { plans: true }) };
+		assert.equal(purchaseShip(save, id === 'rook' ? 'moth' : 'rook'), save);
+		const claimed = purchaseShip(save, id);
+		assert.equal(purchaseShip(claimed, id), claimed);
+		assert.equal(parseProgress(selectShip(claimed, id)).fleet?.selected, id);
+	}
 });

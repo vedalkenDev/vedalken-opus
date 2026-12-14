@@ -36,7 +36,7 @@ export const FLARE_R = 104;
 export const WALL_REACH = 30;
 export const WALL_Y = 20;
 /** Seconds each special lasts. */
-export const SPECIAL_LIFE: Record<ShipId, number> = { basic: 0.5, swift: 0.5, heavy: 3.4, dodger: 2.8, twin: 6 };
+export const SPECIAL_LIFE: Record<ShipId, number> = { basic: 0.5, swift: 0.5, heavy: 3.4, dodger: 2.8, twin: 6, rook: 2, moth: 4 };
 
 export const hitRadius = (g: Game) => (g.assist ? 2.4 : 3.1);
 export const flying = (g: Game) => g.ship.gone <= 0;
@@ -108,6 +108,17 @@ function volley(g: Game, x: number, y: number) {
 		for (const at of twin ? [-4, 4] : [0]) shoot(g, x + at, y - 9, 0, damage * (twin ? 0.7 : 1), 'bolt');
 	}
 	switch (id) {
+		case 'rook':
+			for (const dx of twin ? [-4,4] : [0]) shoot(g, x + dx, y - 8, 0, damage * (twin ? .7 : 1), 'slug');
+			for (const sign of [-1,1]) {
+				const dart = shoot(g, x + 8 * sign, y, sign * .34, .6, 'needle', upgraded ? 'evolved' : undefined);
+				if (upgraded) dart.bounce += 2;
+			}
+			break;
+		case 'moth':
+			shoot(g, x + 7 * side, y, side * .24, damage, 'seeker');
+			if (twin || upgraded) shoot(g, x - 7 * side, y, -side * .24, .65, 'seeker', upgraded ? 'evolved' : undefined);
+			break;
 		case 'dodger':
 			shoot(g, x + side * 6, y - 4, side * 0.48, 0.55, 'side').bounce++;
 			if (upgraded && count % 2) shoot(g, x - side * 6, y - 4, -side * 0.48, 1, 'seeker', 'evolved');
@@ -153,6 +164,16 @@ function secondary(g: Game, held: boolean) {
 	const damage = 0.65 + focus * 1.35;
 	const y = s.y - 8;
 	switch (s.id) {
+		case 'rook':
+			for (const sign of [-1,1]) for (const angle of full ? [.43,.75,1.05] : [.75]) {
+				shoot(g, s.x, y, angle * sign, damage, 'side', power).bounce += 2;
+			}
+			break;
+		case 'moth':
+			for (const sign of full ? [-1,1] : [s.lean < 0 ? -1 : 1]) {
+				for (let i = 0; i < 5; i++) shoot(g, s.x + sign * i * 3, y + i * i * .5, sign * i * .1, damage * .7, 'needle', power);
+			}
+			break;
 		case 'basic': {
 			const width = full ? 4 : 1;
 			for (let i = -width; i <= width; i++) shoot(g, s.x, y, i * 0.14, damage, 'side', power);
@@ -233,7 +254,12 @@ function unleash(g: Game, input: Input) {
 function sustain(g: Game) {
 	const s = g.ship;
 	if (s.special <= 0) return;
+	const previous = s.special;
 	s.special = Math.max(0, s.special - STEP);
+	if (s.id === 'rook') clearBolts(g, s.x, s.y, 35);
+	if (s.id === 'moth' && Math.ceil(previous * 3) !== Math.ceil(s.special * 3)) {
+		for (const angle of [-1.1,-.5,.5,1.1]) shoot(g, s.x, s.y, angle, .8, 'seeker');
+	}
 	if (s.id === 'swift') {
 		clearBolts(g, s.x, s.y, 18);
 		slam(g, s.x, s.y, 9, 30 * STEP);

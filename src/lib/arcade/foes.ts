@@ -38,17 +38,16 @@ export const FOE_LETTERS: Readonly<Record<string, FoeKind>> = {
 };
 
 const MAX_FRY = 10;
-type Fighter = Foe & { elite?: boolean };
 const veteranFlight = (g: Game) => g.mission.kind === 'deep' || (g.mission.kind === 'campaign' && g.mission.overdrive);
 const canLead = (kind: FoeKind) => kind === 'drone' || kind === 'skimmer' || kind === 'gunner' || kind === 'aegis';
 
 /** A campaign hands out a module every second wave. Hulls thicken to match, so late waves are not shorter waves. */
 export const hardness = (g: Game) => { const at = g.legs[g.leg].wave; return 1 + (at === 'boss' ? 9 : at) * 0.11; };
 
-export function hatch(g: Game, kind: FoeKind, at: Vec, mode: Mode, rest: Partial<Fighter> = {}): Fighter {
+export function hatch(g: Game, kind: FoeKind, at: Vec, mode: Mode, rest: Partial<Foe> = {}): Foe {
 	const s = FOES[kind];
 	const hp = (s.hp + (rest.elite ? 2 : 0)) * (hasTwist(g, 'plated') && s.hp > 1 ? 1.5 : 1) * (kind === 'fry' || kind === 'shard' ? 1 : hardness(g));
-	const foe: Fighter = {
+	const foe: Foe = {
 		id: g.nextId++, kind, x: at.x, y: at.y, hp, max: hp, r: s.r, t: 0, mode, slot: { ...at }, home: { ...at }, drill: 'hover',
 		born: g.t, order: 0, flash: 0, cool: between(g, 1.2, 3), gauge: 0, mate: 0, quarry: false, cargo: null, heading: 0, ...rest
 	};
@@ -119,7 +118,7 @@ export function link(g: Game, by = 1) {
 /** Fry never run out and neither do reinforcements, so neither may be farmed. */
 const worthless = (g: Game, f: Foe) => f.kind === 'fry' || g.tally.time > g.wave.par * 2.5;
 
-export function kill(g: Game, f: Fighter) {
+export function kill(g: Game, f: Foe) {
 	f.hp = 0;
 	const s = FOES[f.kind];
 	const farmed = worthless(g, f);
@@ -188,7 +187,7 @@ export function strike(g: Game) {
 const nearestAlly = (g: Game, f: Vec) => g.goal.allies.filter((a) => a.hull > 0).sort((a, b) => Math.hypot(a.x - f.x, a.y - f.y) - Math.hypot(b.x - f.x, b.y - f.y))[0];
 
 /** What a foe does besides fly. Runs while it holds a place or rides a stream. */
-const BRAINS: Partial<Record<FoeKind, (g: Game, f: Fighter) => void>> = {
+const BRAINS: Partial<Record<FoeKind, (g: Game, f: Foe) => void>> = {
 	drone(g, f) {
 		if (f.cool > 0) return;
 		f.cool = rest(g, 3.4, 7);

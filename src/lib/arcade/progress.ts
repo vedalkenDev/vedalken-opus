@@ -46,8 +46,13 @@ export function recordClear(p: Progress, g: Game): Progress {
 export const earned = (g: Game) => g.dust + Math.floor(g.score / 100) + (g.stage.kind === 'ended' && g.stage.outcome === 'victory' ? 50 : 0);
 export const deposit = (p: Progress, dust: number): Progress => ({ ...p, dust: Math.min(MAX_DUST, p.dust + Math.max(0, Math.floor(dust))) });
 
+export function requirement(p: Progress, id: ShipId) {
+	if (id === 'rook' && !Object.values(p.records ?? {}).some(r => r.cleared)) return 'Clear a campaign guardian';
+	if (id === 'moth' && !p.plans) return 'Recover the plans in a Deep Run vault';
+}
+
 export function purchaseShip(p: Progress, id: ShipId): Progress {
-	if (id === 'basic' || p.fleet?.unlocked.includes(id) || p.dust < SHIPS[id].cost) return p;
+	if (id === 'basic' || requirement(p, id) || p.fleet?.unlocked.includes(id) || p.dust < SHIPS[id].cost) return p;
 	return { ...p, dust: p.dust - SHIPS[id].cost, fleet: { unlocked: [...(p.fleet?.unlocked ?? []), id], selected: p.fleet?.selected ?? 'basic' } };
 }
 

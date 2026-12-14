@@ -43,6 +43,7 @@ export type Mode =
 	| { k: 'return'; from: Vec };
 
 export type Foe = {
+	elite?: boolean;
 	id: number;
 	kind: FoeKind;
 	x: number;

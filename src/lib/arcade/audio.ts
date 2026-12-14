@@ -5,7 +5,7 @@
 
 import type { ShipId } from './ships.ts';
 
-const PITCH: Record<ShipId, number> = { basic: 880, swift: 1320, heavy: 330, dodger: 740, twin: 660 };
+const PITCH: Record<ShipId, number> = { basic: 880, swift: 1320, heavy: 330, dodger: 740, twin: 660, rook: 247, moth: 1175 };
 
 export type Sound =
 	| 'focus'

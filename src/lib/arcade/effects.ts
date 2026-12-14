@@ -17,6 +17,8 @@ function rig(hue: Ramp, engines: number[], nozzle: number, mount: number, length
 }
 
 export const RIGS: Record<ShipId, Rig> = {
+	rook: rig('teal', [-6, -1, 1, 6], 8, 8, 6),
+	moth: rig('rose', [-2, 2], 7, 6, 9),
 	basic: rig('blue', [-3, 3], 9, 7, 7),
 	heavy: rig('amber', [-6, -1, 1, 6], 8, 6, 6),
 	swift: rig('teal', [0], 8, 4, 10),

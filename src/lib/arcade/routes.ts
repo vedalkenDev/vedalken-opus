@@ -16,11 +16,9 @@ export function courses(g: Game, at: number): Course[] {
 	const result: Course[] = [{ kind: 'dock', index: at }];
 	const room = SHOP.filter(id => g.fitted.filter(m => m === id).length < MODULES[id].limit);
 	const twists = (Object.keys(TWISTS) as Twist[]).filter(t => !g.legs[at].twists.includes(t));
-	if (room.length) {
-		const mod = pick(dice, room);
-		result.push({ kind: 'pact', index: at + 1, mod, twist: pick(dice, twists) });
-		room.splice(room.indexOf(mod), 1);
-	}
+	const mod = room.length ? pick(dice, room) : 'reserve';
+	result.push({ kind: 'pact', index: at + 1, mod, twist: pick(dice, twists) });
+	if (mod !== 'reserve') room.splice(room.indexOf(mod), 1);
 	const vault = at > 0 && (at % 10 === 0 || !!(g.medals[at - 1] & 2));
 	result.push({ kind: vault ? 'vault' : 'cache', index: at + 2, mod: room.length ? pick(dice, room) : 'reserve' });
 	return result;
@@ -49,4 +47,22 @@ export function vaultWave(seed: number, at: number): Wave {
 			drill: pick(dice, ['sway','breathe','ripple'] as const), when: 1
 		}))
 	};
+}
+
+// Change the approach and the order of the fighters without moving the slots
+// that a mission needs for its cargo, links or objectives.
+export function remix(wave: Wave, seed: number, at: number): Wave {
+	if (wave.goal.k !== 'clear' || !wave.squads) return wave;
+	const dice = { dice: seed ^ Math.imul(at + 1, 0x45d9f3b) };
+	const squads = wave.squads.map(squad => {
+		const flights = [...squad.map].filter(letter => 'dsglbpe'.includes(letter));
+		const map = squad.map.replace(/[dsglbpe]/g, () => {
+			const letter = pick(dice, flights);
+			flights.splice(flights.indexOf(letter), 1);
+			return letter;
+		});
+		const enter = pick(dice, [squad.enter, 'rain', 'pincer', 'scissor', 'loop'] as const);
+		return { ...squad, map, enter };
+	});
+	return { ...wave, squads };
 }

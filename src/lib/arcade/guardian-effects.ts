@@ -105,7 +105,7 @@ function shatter(c: Brush, id: BossId, at: Vec, t: number) {
 	}
 }
 
-export function drawGuardianEffects(c: Brush, g: Game, clock: number): void {
+export function drawGuardianEffects(c: Brush, g: Game, clock: number, b = g.boss): void {
 	c.save();
 	c.lineWidth = 1;
 	for (const f of g.foes) {
@@ -117,7 +117,6 @@ export function drawGuardianEffects(c: Brush, g: Game, clock: number): void {
 			c.fillRect(Math.round(p.x), Math.round(p.y), 2, 2);
 		}
 	}
-	const b = g.boss;
 	const down = fallen.get(g);
 	if (!b && clock && down && g.t - down.start < 1) shatter(c, down.id, down.at, g.t - down.start);
 	if (b && (b.t < 0 || b.change || b.phase > 1)) {

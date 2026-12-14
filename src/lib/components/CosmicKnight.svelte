@@ -18,10 +18,13 @@
 	import { createScene } from '#lib/knight/render.ts';
 	import { knightAudio } from '#lib/knight/audio.ts';
 	import KnightArmory from './KnightArmory.svelte';
+	import RiftMenu from './RiftMenu.svelte';
+	import { RIFT_KEY, biome, blankLegacy, ended, enter, parseLegacy, recordScore, resolve, type Run } from '#lib/knight/rift.ts';
+	import { AFFIXES, MUTATIONS } from '#lib/knight/rift-combat.ts';
 	import MasteryTree from './MasteryTree.svelte';
 
 	let { onback }: { onback: () => void } = $props();
-	type Panel = 'title' | 'chart' | 'forge' | 'armory' | 'play' | 'pause' | 'fallen' | 'clear';
+	type Panel = 'rift' | 'title' | 'chart' | 'forge' | 'armory' | 'play' | 'pause' | 'fallen' | 'clear';
 	const arrows: { id: Direction; label: string; mark: string }[] = [
 		{ id: 'up', label: 'Aim up', mark: '▲' },
 		{ id: 'left', label: 'Move left', mark: '◀' },
@@ -36,7 +39,12 @@
 		twins: { label: 'Twins', path: 'M3 3l4 1 13 16M21 3l-4 1L4 20M3 14l7 7M21 14l-7 7' },
 		scythe: { label: 'Scythe', path: 'M4 22 16 2M8 4q12 0 13 16Q17 10 8 8Z' }
 	};
-	const attack = $derived(melee[save.loadout.weapon]);
+	let run = $state.raw<Run|null>(null);
+	let legacy = $state.raw(blankLegacy());
+	let riftStorage = $state(true);
+	let abandoning = $state(false);
+	const affix = $derived(run?.stage.kind === 'combat' && run.stage.room.affix ? AFFIXES[run.stage.room.affix] : undefined);
+	const attack = $derived(melee[run?.weapon ?? save.loadout.weapon]);
 	const actions = $derived<{ id: Action; label: string; path: string }[]>([
 		{ id: 'dash', label: 'Dash', path: 'M3 6h6l6 6-6 6H3l6-6z M15 6l6 6-6 6' },
 		{ id: 'fire', label: 'Blaster', path: 'M12 2v5m0 10v5M2 12h5m10 0h5M20 12a8 8 0 1 1-16 0 8 8 0 1 1 16 0M11 12h2' },
@@ -167,7 +175,7 @@
 		bossHp = world.boss ? world.boss.hp / world.boss.max : 0;
 		task = readout(world);
 		const col = world.knight.x / 16;
-		hint = mission === MISSIONS[0] ? (
+		hint = run ? (affix ? affix.name + ' · ' + affix.line : '') : mission === MISSIONS[0] ? (
 			col < 9 ? (visibleTouch ? 'Hold ▶ to move' : 'Move with ← → or A D') :
 			col < 27 ? (visibleTouch ? 'Hold Jump to leap higher' : 'Hold Space to jump higher') :
 			col < 38 ? (visibleTouch ? 'Jump, then tap Dash' : 'Jump, then Shift to dash') :
@@ -188,6 +196,7 @@
 		if (next === 'armory' && (panel === 'title' || panel === 'forge' || panel === 'chart' || panel === 'fallen')) {
 			armoryReturn = panel;
 		}
+		abandoning = false;
 		panel = next;
 		pad.clear(world?.knight);
 		down = [];
@@ -207,12 +216,34 @@
 		if (!isOpen(save, m)) return;
 		mission = m;
 		previousBest = save.log[m.id]?.best ?? null;
+		playWorld(newWorld(m, outfitFor(save, m)));
+	}
+	function storeLegacy(value: typeof legacy) {
+		legacy = value;
+		try {
+			localStorage.setItem(RIFT_KEY, JSON.stringify(value));
+			riftStorage = true;
+		} catch {
+			riftStorage = false;
+		}
+	}
+	function changeRun(next: Run | null) {
+		if (next && run && next.score > run.score) storeLegacy(recordScore(legacy, next));
+		run = next;
+		if (next?.stage.kind === 'combat') playWorld(enter(next));
+		else {
+			soundboard.play('chime');
+			void show('rift');
+		}
+	}
+	function playWorld(next: World) {
 		feedback = '';
 		feedbackUntil = 0;
 		cut = undefined;
-		world = newWorld(m, outfitFor(save, m));
+		world = next;
+		const m = world.mission;
 		scene = createScene(canvas, world);
-		tip = m === MISSIONS[0] ? '' : m.brief;
+		tip = run ? (affix ? affix.name + ' · ' + affix.line : 'Shards are worth 3 gold. Health carries over.') : m === MISSIONS[0] ? '' : m.brief;
 		tipUntil = 5;
 		sync();
 		void show('play');
@@ -232,7 +263,7 @@
 			if (!reduced && cut.elapsed < cut.duration) return;
 			cut = undefined;
 			if (world.mode === 'clear') {
-				void show('clear');
+				void show(run ? 'rift' : 'clear');
 				return;
 			}
 		}
@@ -252,7 +283,7 @@
 			}
 		}
 		scene?.effects(reduced);
-		soundboard.score(sector, world.time, Boolean(world.boss));
+		soundboard.score(world.mission.sector, world.time, Boolean(world.boss));
 		for (const e of world.events) {
 			soundboard.play(e.cue, world.chain.hits);
 			if (e.cue === 'counter' || e.cue === 'recharge') {
@@ -271,6 +302,15 @@
 		}
 		if (world.time > tipUntil || (world.boss && world.boss.phase === 'recover')) tip = '';
 		sync();
+		if (run) {
+			if (world.mode !== 'play') {
+				const outcome = resolve(run, world, legacy);
+				run = outcome.run;
+				storeLegacy(outcome.legacy);
+				if (!cut) void show('rift');
+			}
+			return;
+		}
 		if (world.mode === 'clear') {
 			result = settle(save, world);
 			persist(result.save);
@@ -315,6 +355,10 @@
 			else if (panel === 'pause') void show('play');
 			else if (e.key === 'Escape') {
 				if (panel === 'title') onback();
+				else if (panel === 'rift') {
+					if (!run) void show('title');
+					else if (ended(run)) changeRun(null);
+				}
 				else if (panel === 'armory') void show(armoryReturn);
 				else void show(panel === 'chart' ? 'title' : 'chart');
 			}
@@ -350,6 +394,11 @@
 			large = layout?.large === true;
 		} catch {
 			// Ignore an unreadable layout independently of the campaign.
+		}
+		try {
+			legacy = parseLegacy(localStorage.getItem(RIFT_KEY));
+		} catch {
+			riftStorage = false;
 		}
 		save = loadCampaign();
 		mission = nextIn(save.stage);
@@ -428,7 +477,10 @@
 					{#if streak >= 2}<i style:transform={'scaleX(' + streakLeft + ')'}></i>{/if}
 				</div>
 			{/if}
-			<span class="telemetry" class:compact={streak >= 2 || !!feedback}>{#if world.level.shards.length}◆ {shards}/{mission.level().shards.length}　{/if}{seconds}s</span>
+			<span class="telemetry" class:compact={streak >= 2 || !!feedback}>{#if run}R{run.depth} · {run.gold + shards*3}g{:else}{#if world.level.shards.length}◆ {shards}/{world.level.shards.length}　{/if}{seconds}s{/if}</span>
+		{:else if panel === 'rift' || run}
+			<span class="rift-title">Astral Rift</span>
+			<span class="telemetry">{legacy.echoes} {legacy.echoes === 1 ? 'echo' : 'echoes'}</span>
 		{:else}
 			<button aria-label="Back to arcade" onclick={onback}>← <span>Back to arcade</span></button>
 			<span class="telemetry">★ {marksOf(save)} / {MARKS}</span>
@@ -486,7 +538,7 @@
 		{/if}
 	{:else}
 		<div class="screen" class:title={panel === 'title'} class:overlay={panel === 'pause' || panel === 'clear' || panel === 'fallen'}
-			style:--sky={'url(/arcade/' + (panel === 'title' ? 'knight' : mission.theme) + '.webp)'}>
+			style:--sky={'url(/arcade/' + (panel === 'title' ? 'knight' : run ? KEEPS[biome(run)].theme : panel === 'rift' ? 'citadel' : mission.theme) + '.webp)'}>
 			{#if panel === 'title'}
 				<div class="intro">
 					<div class="eyebrow">THE ASTRAL CAMPAIGN</div>
@@ -497,12 +549,20 @@
 						<button class="primary" data-first onclick={() => launch(mission)}>
 							{fresh && mission === MISSIONS[0] ? 'Enter the ramparts' : 'Launch ' + mission.name}
 						</button>
+						<button class="rift-link" onclick={() => show('rift')}>
+							<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="none" stroke="currentColor"/><path d="M12 0L14 10L24 12L14 14L12 24L10 14L0 12L10 10Z" fill="currentColor"/></svg>
+							The Astral Rift
+						</button>
 						<button onclick={() => show('chart')}><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M12 1L15 9L23 12L15 15L12 23L9 15L1 12L9 9Z M12 8L9 12L12 16L15 12Z"/></svg>Star chart</button>
 						<button onclick={() => show('armory')}><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M22 2L20 9L10 17L13 20L11 22L7 18L3 22L1 20L5 16L1 12L3 10L6 13L15 3Z M8 14L9 15L19 5Z"/></svg>Armory</button>
 						<button onclick={() => show('forge')}><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M1 6H9V4H22V9L17 12V15L21 19V21H5V19L10 15V13Q2 12 1 6Z M4 8L10 11V8Z"/></svg>Forge</button>
 					</div>
 					<div class="keys">{visibleTouch ? 'Hold ▶ to move　·　Hold Jump to leap' : 'Arrows to move　·　Space to jump　·　X to attack'}</div>
 				</div>
+			{:else if panel === 'rift'}
+				{#key run}
+					<RiftMenu {run} {legacy} initial={save.loadout.weapon} onrun={changeRun} onback={() => show('title')} />
+				{/key}
 			{:else if panel === 'chart'}
 				<div class="chart">
 					<div class="stripe"><button onclick={() => show('title')}>← Title</button>
@@ -595,7 +655,7 @@
 						{@render wings()}
 						{@render seal(panel === 'clear' ? sectorCrests[keep.theme] : knight)}
 					</div>
-					<div class="eyebrow">{number(sector + 1)}　/　{mission.name}</div>
+					<div class="eyebrow">{run ? 'Rift ' + run.depth + ' · ' + world.mission.name : number(sector + 1) + ' / ' + mission.name}</div>
 					{#if panel === 'pause'}
 						<h2>Paused</h2>
 						{#if visibleTouch}
@@ -604,8 +664,16 @@
 								<button aria-pressed={large} onclick={() => changeLayout('large')}>Large controls {large ? '✓' : ''}</button>
 							</div>
 						{/if}
-						<p>{mission.brief}</p>
-						<p>{notes[sector]}</p>
+						<p>{world.mission.brief}</p>
+						{#if run}
+							<p>{run.gold + shards*3} gold · {run.score} points · {run.mutations.length} mutations</p>
+							{#if affix}<small>{affix.name} · {affix.line}</small>{/if}
+							{#if run.mutations.length}
+								<details><summary>Run build</summary>
+									{#each run.mutations as id}<small>{MUTATIONS[id].name} · {MUTATIONS[id].line}</small>{/each}
+								</details>
+							{/if}
+						{:else}<p>{notes[sector]}</p>{/if}
 						<small>{#if world.boss}Break cover or counter shots to fill the gold bar. Finish a combo on a staggered boss below 20% health to execute.{:else}Dash just before impact to return a shot. Land {CHAIN_REWARD} hits unhurt to refill a cell.{/if}</small>
 						<small>{visibleTouch ? `Slide to aim. Hold ${attack.label} to chain attacks. Dim buttons recharge.` : 'Arrows or WASD move and aim · Space or Z jumps · Hold X or J to chain attacks · C or K fires · Shift or L dashes'}</small>
 						{#if !visibleTouch}<small>Gamepad · Stick or D-pad to move · A jump · X attack · Y fire · B or RB dash</small>{/if}
@@ -656,15 +724,23 @@
 							{@const next = nextIn(result?.opened ?? sector)}
 							<button class="primary" data-first onclick={() => launch(next)}>{next === mission ? 'Replay' : next.name}</button>
 						{/if}
-						<button onclick={() => show('chart')}>{panel === 'pause' ? 'Exit to star chart' : 'Star chart'}</button>
-						{#if panel === 'pause'}<button onclick={() => launch(mission)}>Restart</button>
-						{:else if panel === 'clear' && mission.slot !== SORTIES}<button onclick={() => launch(mission)}>Replay</button>{/if}
+						{#if run}
+							{#if abandoning}
+								<button onclick={() => changeRun(null)}>End run and lose this build</button>
+							{:else}
+								<button onclick={() => abandoning = true}>Abandon run</button>
+							{/if}
+						{:else}
+							<button onclick={() => show('chart')}>{panel === 'pause' ? 'Exit to star chart' : 'Star chart'}</button>
+							{#if panel === 'pause'}<button onclick={() => launch(mission)}>Restart</button>
+							{:else if panel === 'clear' && mission.slot !== SORTIES}<button onclick={() => launch(mission)}>Replay</button>{/if}
+						{/if}
 					</div>
 				</div>
 			{/if}
 		</div>
 	{/if}
-	{#if !persistent}<small class="storage">Storage unavailable. Progress lasts until you close this page.</small>{/if}
+	{#if (panel === 'rift' || run) ? !riftStorage : !persistent}<small class="storage">Storage unavailable. Progress lasts until you close this page.</small>{/if}
 </section>
 
 <style>
@@ -893,6 +969,15 @@
 	.intro .actions { display: grid; grid-template-columns: 1.25fr 1fr 1fr; margin-inline: auto; max-width: 460px; }
 	.intro button { display: flex; justify-content: center; align-items: center; gap: 8px; padding: 10px 3px; }
 	.intro button svg { width: 18px; color: var(--gold); }
+	.rift-title { font: 700 17px var(--display); color: #d4b2ff; }
+	.intro .actions .rift-link {
+		grid-column: 1/-1;
+		background: linear-gradient(110deg,#141830,#392561,#141830);
+		font: 700 17px var(--display);
+		border-color: #ad8be7;
+		color: #f0e6ff;
+	}
+	.intro .actions .rift-link svg { color: #9fffff; }
 	.intro .primary {
 		grid-column: 1/-1;
 		font: 700 clamp(16px,1.65vw,22px)/1.2 var(--display);
@@ -1106,6 +1191,7 @@
 		.sound span, nav small { display: none; }
 		.sound { min-width: 38px; font-size: 16px; }
 		.hp { display: grid; gap: 1px; }
+		.hp span { max-width: 30vw; flex-wrap: wrap; }
 		.brief { grid-template-columns: 1fr; gap: 12px; }
 		.forge { grid-template-columns: 1fr; }
 		.forge button { padding: 9px; }

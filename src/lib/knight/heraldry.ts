@@ -2,7 +2,7 @@
 export type Blazon = { w: number; h: number; inks: { fill: string; d: string }[] };
 
 /** The knight's own steel, plume and gold, with an azure field for the shield. */
-const tinctures = {
+export const tinctures = {
 	o: '#100d29', s: '#302455', v: '#6f659f', l: '#aeb0e2', h: '#e2ebff', w: '#fffefa',
 	t: '#11baeb', a: '#72ffff', y: '#ffce67', g: '#ca6938', r: '#ae204c', f: '#ff4955', p: '#ff9662',
 	n: '#142a66', b: '#2458ae', c: '#3f92e6', d: '#8fd0ff'
@@ -12,9 +12,9 @@ const signals = { o: '#0a1020', d: '#0d1830', m: 'var(--deep)', h: 'var(--hue)',
 /** Light falls from the left, so the far half of a mirrored charge sits one tone lower. */
 const shade: Record<string, string> = { w: 'h', h: 'l', l: 'v', v: 's', y: 'g', p: 'f', f: 'r', d: 'c', c: 'b', b: 'n' };
 
-const mirrored = (rows: string[]) => rows.map((row) => row + [...row].reverse().map((x) => shade[x] ?? x).join(''));
+export const mirrored = (rows: string[]) => rows.map((row) => row + [...row].reverse().map((x) => shade[x] ?? x).join(''));
 
-function blazon(rows: string[], dyes: Record<string, string>): Blazon {
+export function blazon(rows: string[], dyes: Record<string, string>): Blazon {
 	const inks = new Map<string, string>();
 	rows.forEach((row, y) => {
 		for (let x = 0, end; x < row.length; x = end) {

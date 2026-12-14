@@ -241,10 +241,19 @@ const drawn: Record<WeaponId, Pose> = {
 	scythe: [-6,4,-5, -9,-16,-3.24,.68]
 };
 
-function releaseKeys(a: Attack, id: WeaponId): Key[] {
+// Keep the hand clear of the passing knee. The stride supplies the vertical motion.
+const runningDraw: Record<WeaponId, Pose> = {
+	sword: [2,0,-2, -4,-23,-2.85,1],
+	lance: [3,0,-2, -6,-15,-.08,1],
+	hammer: [0,0,-3, -6,-25,-2.64,1],
+	twins: [3,0,-1, -3,-17,-2.5,.85],
+	scythe: [1,0,-2, -8,-17,-3.24,.68]
+};
+
+function releaseKeys(a: Attack, id: WeaponId, held: Pose): Key[] {
 	const { start, end, duration } = stroke(a);
 	const brace = legs([7,-7,9,-2], [-5,-6,-9,-2]);
-	const pull = [...drawn[id], ...brace];
+	const pull = [...held, ...brace];
 	const keys = id === 'sword' && a.kind !== 'up' ? cuts.finish.slice(1) : weaponKeys(a, id);
 	const contact = start + (end - start) * .18;
 	return [
@@ -375,12 +384,14 @@ export function knightArt(c: Ink, k: Knight, time: number, motion: Motion, immun
 			angle += sink * .18;
 		}
 	}
+	const strideDip = dip;
+	const held = run ? runningDraw[id] : drawn[id];
 	const heavy = a?.combo === 2;
 	const draw = dash || k.laden ? 0 : Math.min(1, k.meleeCharge / MOVES[id].charge);
 	const winding = draw > .28 && !a?.heavy;
 	if (winding) {
 		const u = reduced ? 1 : Math.min(1, (draw - .28) / .65);
-		const stance = mix([lean, dip, twist, hx, hy, angle, flat], drawn[id], u);
+		const stance = mix([lean, dip, twist, hx, hy, angle, flat], held, u);
 		[lean, dip, twist, hx, hy, angle, flat] = stance;
 		if (k.ground && !run) {
 			front = [7,-7,9,-2];
@@ -397,7 +408,7 @@ export function knightArt(c: Ink, k: Knight, time: number, motion: Motion, immun
 		billow = .4;
 	} else if (a) {
 		const move = stroke(a), ready: Pose = [lean, dip, twist, hx, hy, angle, flat, ...front, ...back];
-		const keys = a.heavy ? releaseKeys(a, id) : id === 'sword'
+		const keys = a.heavy ? releaseKeys(a, id, held) : id === 'sword'
 			? cuts[a.kind === 'up' || a.kind === 'air' ? a.kind : a.combo === 2 ? 'finish' : a.combo ? 'rise' : 'fall']
 			: weaponKeys(a, id);
 		const pose = (t: number) => strike(a, keys, t, ready, false);
@@ -448,16 +459,21 @@ export function knightArt(c: Ink, k: Knight, time: number, motion: Motion, immun
 	const lower = shooting && !charging && !reduced ? Math.max(0, (age - stance.return) / (SHOT - stance.return)) : 0;
 	if (armed && !a) {
 		// The shot travels up the arm, into the shoulder and down through the back heel.
-		lean = Math.round(lean * .6 - kick * stance.pull - brace + settle);
-		twist = Math.round(-stance.twist * (kick + brace * .12 - settle * .25));
+		const pull = kick * stance.pull + brace - settle;
+		lean = Math.round(run ? lean - pull * .3 : lean * .6 - pull);
+		twist = Math.round(-stance.twist * (kick + brace * .12 - settle * .25) * (run ? .5 : 1));
 		dip += Math.round(stance.dip * (kick + Math.abs(brace) * .2) + settle);
 		billow = kick * 1.3;
 		if (k.ground && !run) {
 			front = [5, -6, 7 + Math.round(brace), -2];
 			back = [-5, -5, -8 - Math.round(kick * 3 + Math.abs(brace)), -2];
 		}
-		if (hx >= 0) { hx = -6; hy = -8; angle = 2.75; }
+		if (run) {
+			hx = -6; hy = -13 + strideDip; angle = -2.8;
+		} else if (hx >= 0) { hx = -6; hy = -8; angle = 2.75; }
 	}
+	// A planted attack can crouch, but running knees and heels follow the stride.
+	if (run && !dash && (winding || a || armed)) dip = strideDip;
 	const neck = -18 + dip;
 	const sword: Edge = { x: hx, y: hy, dx: Math.cos(angle), dy: Math.sin(angle) * flat, length };
 	mantle(c, lean - 3, neck, time, dash ? 1.7 : Math.max(0, (run || a ? .9 : k.ground ? 0 : .5) + billow), !k.ground ? Math.max(-1, Math.min(2.4, k.vy / 105)) : 0);
@@ -512,7 +528,7 @@ export function knightArt(c: Ink, k: Knight, time: number, motion: Motion, immun
 		if (id === 'twins') {
 			const u = a ? reduced ? .6 : Math.min(1, a.t / stroke(a).end, (stroke(a).duration - a.t) / .08) : 0;
 			const x = lean + 4 + 5 * Math.sin(u * Math.PI), y = neck + 11 - u * 8;
-			const turn = a?.combo === 1 ? -.65 + u * 1.45 : .45 - u * 2;
+			const turn = a?.combo === 1 ? -.65 + u * 1.45 : (run ? -.28 : .45) - u * 2;
 			arm(c, lean + 2, neck + 5, x, y, false);
 			weaponArt(c, id, { x, y, dx: Math.cos(turn), dy: Math.sin(turn), length: 13 }, heavy, [], artTime);
 		} else if (id !== 'sword' || heavy || a?.kind === 'plunge') arm(c, lean + 3, neck + 5, hx - sword.dx * 3, hy - sword.dy * 3, false);

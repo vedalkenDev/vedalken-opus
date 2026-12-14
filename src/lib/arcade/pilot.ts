@@ -5,6 +5,7 @@ import { kill, multiplier, shut, solid, wired, wound } from './foes.ts';
 import { coreOpen, unarmed } from './goals.ts';
 import { SHIPS, type ShipId } from './ships.ts';
 import { blocks, drag, harms, prick, reflect } from './terrain.ts';
+import { evolved } from './weapons.ts';
 import { CEILING, FLOOR, H, STEP, W, award, charge, clamp, lerp, near, type Foe, type Game, type Ship, type Shot, type Vec } from './world.ts';
 
 export type Input = {
@@ -12,6 +13,8 @@ export type Input = {
 	x: number;
 	y: number;
 	fire: boolean;
+	/** Hold to focus, release to fire. */
+	alt?: boolean;
 	/** True for the one step on which the special was pressed. */
 	special: boolean;
 	/** Where a finger wants the ship. It wins over the axes. */
@@ -40,7 +43,7 @@ export const flying = (g: Game) => g.ship.gone <= 0;
 const acting = (g: Game, id: ShipId) => g.ship.id === id && g.ship.special > 0;
 
 export const freshShip = (id: ShipId): Ship => ({
-	id, ...HOME, vx: 0, lean: 0, safe: 0, gone: 0, shield: 0, cool: 0, volley: 0, charge: 0, special: 0,
+	id, ...HOME, vx: 0, lean: 0, safe: 0, gone: 0, shield: 0, cool: 0, volley: 0, focus: 0, altCool: 0, charge: 0, special: 0,
 	dash: { x: 0, y: -1 }, decoy: null, trail: [], firing: false
 });
 
@@ -86,20 +89,95 @@ function move(g: Game, input: Input) {
 	s.lean += (clamp(s.vx / 110, -1, 1) - s.lean) * STEP * 11;
 }
 
-function shoot(g: Game, x: number, y: number, angle: number, damage: number, look: Shot['look']) {
-	g.shots.push({
+function shoot(g: Game, x: number, y: number, angle: number, damage: number, look: Shot['look'], power?: Shot['power']) {
+	const shot: Shot = {
 		x, y, vx: Math.sin(angle) * SHOT_SPEED, vy: -Math.cos(angle) * SHOT_SPEED, damage, pierce: look === 'seeker' ? 0 : g.mods.pierce,
-		hits: [], look, bounce: g.mods.ricochet && look !== 'seeker' ? 1 : 0, t: 0
-	});
+		hits: [], look, bounce: g.mods.ricochet && look !== 'seeker' ? 1 : 0, t: 0, power
+	};
+	g.shots.push(shot);
+	return shot;
 }
 
 function volley(g: Game, x: number, y: number) {
-	const { id } = g.ship;
+	const { id, volley: count } = g.ship;
 	const damage = SHIPS[id].damage;
-	const look = id === 'heavy' ? 'slug' : 'bolt';
-	if (id === 'twin') for (const at of g.mods.twin ? [-10, -4, 4, 10] : [-7, 7]) shoot(g, x + at, y - 8, 0, damage * (g.mods.twin ? 0.45 : 0.62), look);
-	else for (const at of g.mods.twin ? [-4, 4] : [0]) shoot(g, x + at, y - 9, 0, damage * (g.mods.twin ? 0.7 : 1), look);
-	for (let i = 1; i <= g.mods.spread; i++) for (const side of [-1, 1]) shoot(g, x + side * 5, y - 5, side * 0.17 * i, damage * 0.5, 'side');
+	const twin = g.mods.twin;
+	const upgraded = evolved(g);
+	const side = count % 2 ? 1 : -1;
+	if (id === 'basic' || id === 'dodger') {
+		for (const at of twin ? [-4, 4] : [0]) shoot(g, x + at, y - 9, 0, damage * (twin ? 0.7 : 1), 'bolt');
+	}
+	switch (id) {
+		case 'dodger':
+			shoot(g, x + side * 6, y - 4, side * 0.48, 0.55, 'side').bounce++;
+			if (upgraded && count % 2) shoot(g, x - side * 6, y - 4, -side * 0.48, 1, 'seeker', 'evolved');
+			break;
+		case 'basic':
+			if (upgraded) shoot(g, x, y - 12, 0, 0.65, 'bolt', 'evolved');
+			break;
+		case 'swift':
+			for (const wing of twin || upgraded ? [-1, 1] : [side]) {
+				shoot(g, x + wing * 7, y - 7, -wing * 0.045, damage * (twin && !upgraded ? 0.7 : 1), 'needle', upgraded ? 'evolved' : undefined);
+			}
+			break;
+		case 'heavy':
+			for (const at of twin ? [-4, 4] : [0]) shoot(g, x + at, y - 9, 0, damage * (twin ? 0.7 : 1), 'slug').pierce++;
+			if (upgraded) for (const wing of [-1, 1]) shoot(g, x + wing * 3, y - 6, wing * 0.08, 0.65, 'slug', 'evolved');
+			break;
+		case 'twin':
+			for (const at of twin ? [-10, -4, 4, 10] : [-7, 7]) shoot(g, x + at, y - 8, 0, damage * (twin ? 0.45 : 0.62), 'bolt');
+			if (upgraded) for (const wing of [-1, 1]) shoot(g, x + wing * 9, y - 6, -wing * 0.1, 0.45, 'needle', 'evolved');
+	}
+	for (let i = 1; i <= g.mods.spread; i++) for (const wing of [-1, 1]) shoot(g, x + wing * 5, y - 5, wing * 0.17 * i, damage * 0.5, 'side');
+}
+
+function secondary(g: Game, held: boolean) {
+	const s = g.ship;
+	s.altCool = Math.max(0, (s.altCool ?? 0) - STEP);
+	const focus = s.focus ?? 0;
+	if (g.stage.kind !== 'play' || unarmed(g)) {
+		s.focus = 0;
+		return;
+	}
+	if (held) {
+		s.focus = Math.min(1, focus + STEP / 0.8);
+		if (focus < 0.25 && s.focus >= 0.25) g.events.push({ kind: 'focus' });
+		if (focus < 1 && s.focus === 1) g.events.push({ kind: 'focused' });
+		return;
+	}
+	s.focus = 0;
+	if (!focus || s.altCool > 0) return;
+	s.altCool = 0.32;
+	const full = focus === 1;
+	const power = full ? 'charged' : 'alt';
+	const damage = 0.65 + focus * 1.35;
+	const y = s.y - 8;
+	switch (s.id) {
+		case 'basic': {
+			const width = full ? 4 : 1;
+			for (let i = -width; i <= width; i++) shoot(g, s.x, y, i * 0.14, damage, 'side', power);
+			break;
+		}
+		case 'swift':
+			for (let i = 0; i < (full ? 6 : 2); i++) shoot(g, s.x, y + i * 4, 0, damage, 'needle', power).pierce++;
+			break;
+		case 'heavy': {
+			const width = full ? 2 : 0;
+			for (let i = -width; i <= width; i++) shoot(g, s.x + i * 13, y, 0, damage * 2, 'slug', power).pierce += 4;
+			break;
+		}
+		case 'dodger':
+			for (const angle of full ? [-0.9, -0.45, 0, 0.45, 0.9] : [0]) shoot(g, s.x, y, angle, damage * 1.3, 'seeker', power);
+			break;
+		case 'twin': {
+			const left = Math.min(s.x, W - s.x, W / 2 - 8);
+			for (const x of [left, W - left]) {
+				const aim = Math.atan2(W / 2 - x, 140);
+				for (const offset of full ? [-0.18, -0.06, 0.06, 0.18] : [0]) shoot(g, x, y, aim + offset, damage, 'bolt', power);
+			}
+		}
+	}
+	g.events.push({ kind: full ? 'chargedShot' : 'alt' });
 }
 
 function trigger(g: Game, input: Input) {
@@ -190,6 +268,8 @@ export function struck(g: Game) {
 	s.special = 0;
 	s.decoy = null;
 	s.firing = false;
+	s.focus = 0;
+	s.altCool = 0;
 	clearBolts(g, s.x, s.y, 110);
 	g.events.push({ kind: 'blast', x: s.x, y: s.y, r: 22, hue: 'blue' }, { kind: 'down', left: g.lives });
 	g.shake = Math.max(g.shake, 0.4);
@@ -211,6 +291,7 @@ export function stepShip(g: Game, input: Input) {
 	move(g, input);
 	sustain(g);
 	trigger(g, input);
+	secondary(g, Boolean(input.alt));
 	s.trail.push(s.x);
 	if (s.trail.length > TRAIL) s.trail.shift();
 	if (g.stage.kind !== 'play') return;

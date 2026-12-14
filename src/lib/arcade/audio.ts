@@ -3,7 +3,17 @@
  * which is also the user gesture that lets the AudioContext start.
  */
 
+import type { ShipId } from './ships.ts';
+
+const PITCH: Record<ShipId, number> = { basic: 880, swift: 1320, heavy: 330, dodger: 740, twin: 660 };
+
 export type Sound =
+	| 'focus'
+	| 'focused'
+	| 'alt'
+	| 'chargedShot'
+	| 'graze'
+	| 'special'
 	| 'shot'
 	| 'hit'
 	| 'blocked'
@@ -47,6 +57,7 @@ export function createAudio() {
 	let timer: ReturnType<typeof setInterval> | null = null;
 	let nextAt = 0;
 	let stepIndex = 0;
+	const last = new Map<Sound, number>();
 
 	function ensure(): AudioContext | null {
 		if (ctx) return ctx;
@@ -111,23 +122,54 @@ export function createAudio() {
 		src.start(at, Math.random() * 0.2, dur + 0.05);
 	}
 
-	function play(sound: Sound) {
+	function play(sound: Sound, ship: ShipId = 'basic') {
 		if (settings.muted || !settings.effects || !ctx || !fxBus || ctx.state !== 'running') return;
 		const t = ctx.currentTime;
 		const fx = fxBus;
+		const pitch = PITCH[ship];
+		// One impact per cluster, even when several frames catch up at once.
+		if (sound === 'hit' || sound === 'blocked' || sound === 'kill' || sound === 'graze' || sound === 'down') {
+			if (t - (last.get(sound) ?? -1) < 0.045) return;
+			last.set(sound, t);
+		}
 		switch (sound) {
 			case 'shot':
-				return tone(fx, 'square', 1320, 520, t, 0.07, 0.08);
+				tone(fx, 'triangle', pitch, pitch * 0.38, t, 0.1, 0.14);
+				return tone(fx, 'square', pitch * 1.5, pitch * 0.8, t + (ship === 'twin' ? 0.028 : 0), 0.055, 0.045);
+			case 'focus':
+				tone(fx, 'sine', 220, 880, t, 0.48, 0.11);
+				return tone(fx, 'triangle', 330, 1320, t + 0.08, 0.48, 0.08);
+			case 'focused':
+				tone(fx, 'sine', 880, 880, t, 0.2, 0.15);
+				return tone(fx, 'sine', 1320, 1320, t + 0.055, 0.22, 0.13);
+			case 'alt':
+				hiss(t, 0.09, 0.12, 5500);
+				return tone(fx, 'sawtooth', pitch, pitch / 4, t, 0.17, 0.085);
+			case 'chargedShot':
+				hiss(t, 0.26, 0.24, 6400);
+				tone(fx, 'sawtooth', pitch * 1.5, 80, t, 0.36, 0.12);
+				return tone(fx, 'sine', 190, 42, t, 0.42, 0.32);
+			case 'graze':
+				tone(fx, 'sine', 1240, 1860, t, 0.09, 0.09);
+				return tone(fx, 'sine', 1860, 2480, t + 0.035, 0.09, 0.055);
+			case 'special':
+				hiss(t, 0.38, 0.22, 3800);
+				tone(fx, 'triangle', pitch / 4, pitch, t, 0.48, 0.24);
+				for (const [i, ratio] of [1, 1.5, 2].entries()) tone(fx, 'sine', pitch * ratio, pitch * ratio, t + i * 0.07, 0.42, 0.12);
+				return;
 			case 'hit':
+				hiss(t, 0.045, 0.15, 4600);
 				return tone(fx, 'triangle', 300, 180, t, 0.05, 0.15);
 			case 'blocked':
 				// A glassy tink: a shut prism turned the shot away.
 				tone(fx, 'sine', 2400, 2200, t, 0.09, 0.07);
 				return tone(fx, 'triangle', 3600, 3400, t + 0.015, 0.06, 0.04);
 			case 'kill':
+				tone(fx, 'sine', 155, 43, t, 0.3, 0.24);
 				hiss(t, 0.22, 0.35, 3200);
 				return tone(fx, 'square', 420, 90, t, 0.18, 0.08);
 			case 'down':
+				tone(fx, 'triangle', 135, 32, t, 0.7, 0.32);
 				hiss(t, 0.9, 0.5, 2000);
 				return tone(fx, 'sawtooth', 260, 40, t, 0.9, 0.18);
 			case 'banner':
@@ -140,6 +182,10 @@ export function createAudio() {
 				hiss(t, 1.2, 0.4, 900);
 				return tone(fx, 'sawtooth', 70, 35, t, 1.4, 0.3);
 			case 'bossDown':
+				for (const d of [0.24, 0.52, 0.92]) {
+					hiss(t + d, 0.32, 0.35, 2300);
+					tone(fx, 'sine', 135, 30, t + d, 0.6, 0.3);
+				}
 				hiss(t, 2.2, 0.6, 4000);
 				return tone(fx, 'sawtooth', 120, 25, t, 2.2, 0.3);
 			case 'victory':
@@ -207,6 +253,7 @@ export function createAudio() {
 			timer = null;
 			track = 'none';
 			void ctx?.close().catch(() => {});
+			last.clear();
 			ctx = null;
 		}
 	};

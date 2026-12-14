@@ -2,7 +2,7 @@
 	import { tick } from 'svelte';
 	import { views } from './views';
 
-	let { slug, opening = true }: { slug: string; opening?: boolean } = $props();
+	let { slug }: { slug: string } = $props();
 	let dialog = $state<HTMLDialogElement>();
 	let viewport = $state<HTMLDivElement>();
 	let view = $state(0);
@@ -14,6 +14,11 @@
 	const options = $derived(views[slug]);
 	const shot = $derived(options?.[view] ?? options?.[0]);
 	const note = $derived(shot?.notes[selected]);
+
+	// Every view shares one stage, shaped by the tallest landscape shot. Portrait shots are fitted inside it.
+	const ratios = $derived(options?.map(item => item.width / item.height) ?? []);
+	const frame = $derived(Math.min(...ratios.filter(ratio => ratio >= 1)));
+	const mixed = $derived(ratios.some(ratio => ratio < 1));
 
 	const typeNotes: Record<string, string> = {
 		plancheck: 'Type hierarchy · Bright task names sit above quieter references. The longer instruction gets its own line.',
@@ -56,9 +61,12 @@
 
 {#snippet picture(expanded: boolean)}
 	<div class="picture" style:aspect-ratio={shot.width + ' / ' + shot.height}
-		style:width={expanded ? `min(${zoom * 100}%, ${zoom * 58 * shot.width / shot.height}dvh)` : undefined}
+		style:--ratio={shot.width / shot.height} style:--zoom={expanded ? zoom : 1}
 		class:portrait={shot.height > shot.width && !expanded}>
-		<img src="/work/{slug}/{shot.file}" alt={shot.alt} width={shot.width} height={shot.height} loading="lazy" />
+		<!-- A fresh image per view, so the old one is never stretched to the new shape while the next loads. -->
+		{#key shot.file}
+			<img src="/work/{slug}/{shot.file}" alt={shot.alt} width={shot.width} height={shot.height} loading="lazy" />
+		{/key}
 		{#if expanded && grid}
 			{#each shot.columns as x}
 				<i class="column" style:left="{x}%"></i>
@@ -79,11 +87,23 @@
 	</div>
 {/snippet}
 
+{#snippet words(title: string, text: string, index: number, count: number)}
+	<div class="title"><span>0{index + 1} / 0{count}</span> {title}</div>
+	<div class="copy">{text}</div>
+{/snippet}
+
 {#snippet caption()}
 	<div class="caption">
-		<div aria-live="polite" aria-atomic="true">
-			<div class="title"><span>0{selected + 1} / 0{shot.notes.length}</span> {note[2]}</div>
-			<div class="copy">{note[3]}</div>
+		<div class="words">
+			<div aria-live="polite" aria-atomic="true">
+				{@render words(note[2], note[3], selected, shot.notes.length)}
+			</div>
+			<!-- Hidden copies of every note hold the height of the longest one. -->
+			{#each options as item}
+				{#each item.notes as [, , title, text], index}
+					<div class="reserve" aria-hidden="true">{@render words(title, text, index, item.notes.length)}</div>
+				{/each}
+			{/each}
 		</div>
 		<div class="arrows">
 			<button type="button" aria-label="Previous note" onclick={() => choose(selected - 1)}>←</button>
@@ -93,7 +113,7 @@
 {/snippet}
 
 {#if shot}
-	<section class="inspector {slug}" aria-label="Design inspection">
+	<section class="inspector {slug}" class:mixed aria-label="Design inspection">
 		<div class="bar">
 			<strong>Design notes</strong>
 			{@render switcher()}
@@ -109,8 +129,8 @@
 				Expand
 			</button>
 		</div>
-		<div class="stage board" data-art={opening ? slug : undefined}>
-			{@render picture(false)}
+		<div class="stage board">
+			<div class="frame" style:aspect-ratio={frame}>{@render picture(false)}</div>
 		</div>
 		{#if slug === 'plancheck'}
 			<div class="source">{view === 0 ? 'Product demo · 00:15 · Checklist detail' : 'Product demo · Drawing blurred for privacy'}</div>
@@ -198,8 +218,11 @@
 	.ai-training .board { background: #b7a9ed; }
 	.ascii-image-generator .board { background: repeating-linear-gradient(45deg,#16282d 0 1px,#0c1616 1px 5px); }
 	.stage { background: #101116; overflow: hidden; }
-	.picture { position: relative; margin-inline: auto; }
-	.portrait { max-width: 180px; }
+	.frame, .viewport { container-type: size; display: grid; grid-template: 100% / 100%; }
+	.frame { width: 100%; }
+	/* Keeps a tall phone screenshot readable when the landscape stage gets short. */
+	.mixed .frame { min-height: 22rem; }
+	.picture { position: relative; margin: auto; width: calc(min(100cqw, 100cqh * var(--ratio)) * var(--zoom)); }
 	img { display: block; width: 100%; height: 100%; }
 	.pin {
 		position: absolute;
@@ -258,6 +281,9 @@
 		gap: .8rem;
 		padding: 1.2rem 0;
 	}
+	.words { display: grid; grid-template-columns: minmax(0, 1fr); }
+	.words > div { grid-area: 1 / 1; }
+	.reserve { visibility: hidden; }
 	.title { font: 600 1.15rem/1.4 var(--display); }
 	.title span { color: var(--highlight); font: .78rem var(--mono); margin-right: .55rem; white-space: nowrap; }
 	.copy { margin-top: .4rem; color: var(--muted); font-size: .96rem; line-height: 1.6; max-width: 68ch; }
@@ -280,7 +306,7 @@
 	:global(html:has(dialog[open])) { overflow: hidden; }
 	.controls { border-top: 1px solid var(--line); }
 	.zoom button { font-size: 1.25rem; }
-	.viewport { overflow: auto; max-height: 58dvh; }
+	.viewport { overflow: auto; height: 58dvh; }
 	.viewport:focus-visible { outline-offset: -2px; }
 	.source { padding-block: .6rem; font-size: .72rem; }
 	dialog .caption { border-top: 1px solid var(--line); }
@@ -292,7 +318,6 @@
 		.bar .switcher { order: 3; width: 100%; }
 		.switcher button { flex: 1; padding-inline: .25rem; border: 1px solid var(--line); }
 		.board { margin-inline: calc(-100% / 18); padding: .5rem; }
-		.board:has(.portrait) { padding-block: 1.5rem; }
 		.board .picture { box-shadow: none; }
 		/* The whole screenshot fits here, so notes sit on the artwork as small dots inside 44px targets. */
 		.board .picture:not(.portrait) .pin { left: clamp(22px, var(--position), 100% - 22px); }
@@ -317,6 +342,10 @@
 		.caption > div { grid-area: 1 / 1; }
 		.caption .arrows { justify-self: end; }
 		.title span { display: block; margin: 0 0 .5rem; line-height: 44px; }
+	}
+	@media (max-width: 700px) and (orientation: portrait) {
+		/* Landscape-only sets are width-bound on phones, so leave room for the note below. */
+		.inspector:not(.mixed) .viewport { height: 40dvh; }
 	}
 	@media (max-width: 540px) {
 		dialog .pin span { width: 23px; height: 23px; top: 0; left: 0; font-size: .75rem; }

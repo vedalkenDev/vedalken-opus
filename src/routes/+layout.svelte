@@ -10,8 +10,8 @@
 	import type { LayoutProps } from './$types';
 
 	let { children }: LayoutProps = $props();
-	let turn = 0;
 	const edition = (path = '') => path.startsWith('/work/') ? path.slice(6) : '';
+	const project = $derived(page.route.id === '/work/[slug]' || page.route.id === '/work/ai-training' || page.route.id?.startsWith('/work/more/'));
 	const metadata = $derived(metadataFor(page.url.pathname));
 
 	onNavigate((navigation) => {
@@ -21,23 +21,11 @@
 			window.matchMedia('(prefers-reduced-motion: reduce)').matches
 		) return;
 
-		const current = ++turn;
-		const from = navigation.from?.url.pathname;
-		const to = navigation.to?.url.pathname;
-		const slug = from === '/' ? edition(to) : to === '/' ? edition(from) : '';
-		const art = Object.hasOwn(accents, slug) && document.querySelector<HTMLElement>(`[data-art="${slug}"]`);
-		const bounds = art && art.getBoundingClientRect();
-		const root = document.documentElement;
-		if (bounds && bounds.top < innerHeight && bounds.bottom > 0) root.dataset.turn = slug;
-		else delete root.dataset.turn;
 		return new Promise<void>((resolve) => {
 			const transition = document.startViewTransition(async () => {
 				resolve();
 				await navigation.complete;
 			});
-			transition.finished.finally(() => {
-				if (turn === current) delete root.dataset.turn;
-			}).catch(() => {});
 			// If the browser cannot start a transition, navigation must still continue.
 			transition.ready.catch(() => resolve());
 		});
@@ -122,7 +110,13 @@
 			<GameMenu />
 		</div>
 	</header>
-	<main style:--accent={accents[edition(page.url.pathname)] ?? 'var(--ice)'} id="main" tabindex="-1" class:reading={!['/', '/work', '/studio', '/shelf', '/work/earlier'].includes(page.url.pathname)}>
+	<main
+		style:--accent={accents[edition(page.url.pathname)] ?? 'var(--ice)'}
+		id="main"
+		tabindex="-1"
+		class:project
+		class:reading={!['/', '/work', '/studio', '/shelf', '/work/earlier'].includes(page.url.pathname)}
+	>
 		{@render children()}
 	</main>
 	<footer>
@@ -134,32 +128,12 @@
 </div>
 
 <style>
-	:global(html[data-turn="plancheck"] [data-art="plancheck"]),
-	:global(html[data-turn="toolmac"] [data-art="toolmac"]),
-	:global(html[data-turn="ai-training"] [data-art="ai-training"]),
-	:global(html[data-turn="ascii-image-generator"] [data-art="ascii-image-generator"]) {
-		view-transition-name: project-art;
-	}
-	:global(::view-transition-group(project-art)) {
-		animation-duration: 480ms;
-		animation-timing-function: cubic-bezier(.22,.76,.15,1);
-		z-index: 2;
-	}
-	:global(::view-transition-old(project-art)), :global(::view-transition-new(project-art)) {
-		height: 100%;
-		object-fit: cover;
-		animation-duration: 360ms;
-	}
-	:global(html[data-turn]::view-transition-new(archive-page)) { animation-delay: 160ms; }
-	:global(main) { view-transition-name: archive-page; }
-	:global(::view-transition-old(root)),
-	:global(::view-transition-new(root)) { animation: none; }
-	:global(::view-transition-old(archive-page)) { animation: archive-leave 105ms ease-out both; }
-	:global(::view-transition-new(archive-page)) { animation: archive-enter 205ms 65ms cubic-bezier(.22, 1, .36, 1) both; }
+	:global(::view-transition-old(root)) { animation: archive-leave 180ms ease-out both; }
+	:global(::view-transition-new(root)) { animation: archive-enter 180ms ease-out both; }
 	@keyframes archive-leave { to { opacity: 0; } }
-	@keyframes archive-enter { from { opacity: 0; transform: translateY(9px); } to { opacity: 1; transform: translateY(0); } }
+	@keyframes archive-enter { from { opacity: 0; } to { opacity: 1; } }
 	@media (prefers-reduced-motion: reduce) {
-		:global(::view-transition-old(archive-page)), :global(::view-transition-new(archive-page)) { animation: none; }
+		:global(::view-transition-old(root)), :global(::view-transition-new(root)) { animation: none; }
 	}
 
 	:global(:root) {
@@ -311,12 +285,16 @@
 	footer span { margin-right: auto; }
 	main:focus { outline: none; }
 	main.reading { max-width: 52rem; margin-inline: auto; }
+	main.project { max-width: 60rem; padding-top: clamp(1.5rem, 3vw, 3rem); }
+	main.project :global(h1) { font: 600 clamp(2rem, 5vw, 4rem)/1.08 var(--display); letter-spacing: -.055em; margin: 0; }
+	main.project :global(.back) { margin: 0 0 .75rem; font: clamp(.74rem,1.2vw,.88rem) var(--mono); }
+	main.project :global(.back a) { display: inline-flex; align-items: center; min-height: 44px; }
 	main { min-width: 0; }
 	 :global(:where(main) h1:where(:not(dialog *))),  :global(:where(main) h2:where(:not(dialog *))),  :global(:where(main) h3:where(:not(dialog *))) { font-family: var(--display); line-height: 1.1; letter-spacing: -.04em; text-wrap: balance; }
 	 :global(:where(main) h1:where(:not(dialog *))) { font-size: clamp(2.8rem, 6.5vw, 5.8rem); margin: 0 0 1.5rem; }
 	 :global(:where(main) h2:where(:not(dialog *))) { font-size: clamp(1.6rem, 3vw, 2.35rem); margin: 2.7rem 0 1rem; }
 	 :global(:where(main) h3:where(:not(dialog *))) { font-size: 1.35rem; }
-	main.reading, main:has(> :global(.archive-page)) { padding-top: clamp(2rem, 5vw, 4.5rem); }
+	main.reading:not(.project), main:has(> :global(.archive-page)) { padding-top: clamp(2rem, 5vw, 4.5rem); }
 	main.reading :global(p), main.reading :global(li) { line-height: 1.75; }
 	main.reading :global(a) { color: var(--accent); }
 	main.reading :global(a:hover) { color: white; }

@@ -61,6 +61,15 @@
 	.toolmac :is(img, video) { mask-image: radial-gradient(circle closest-side, black 92%, transparent); }
 	.plancheck { background: #163b9a; }
 	.ai-training { background: #b7a9ed; }
+	/* Keep the fade on the square media edges even in wide project cards. */
+	.ai-training :is(img, video) {
+		width: auto;
+		aspect-ratio: 1;
+		mask-image:
+			linear-gradient(to right, transparent, black 6% 94%, transparent),
+			linear-gradient(to bottom, transparent, black 6% 94%, transparent);
+		mask-composite: intersect;
+	}
 	.ascii-image-generator { background: #000; }
 	.ascii-image-generator.featured { aspect-ratio: 5 / 3; }
 	.bargain-xpress { background: #f35e4d; }

@@ -38,7 +38,7 @@
 		{@const chosen = active[item.slug] || 'Cover'}
 		<article use:follow={item.slug} class="entry {item.slug}" id="feature-{item.slug}" style:--accent={accents[item.slug]}>
 			<figure>
-				<div class="frame" data-art={item.slug}>
+				<div class="frame">
 					<a class="art" href="/work/{item.slug}" aria-label="View {item.title}" tabindex="-1">
 						<Cover slug={item.slug} />
 						{#if item.alternate && chosen !== 'Cover'}

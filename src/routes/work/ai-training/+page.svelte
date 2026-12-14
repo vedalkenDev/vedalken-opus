@@ -6,7 +6,7 @@
 </script>
 
 <Frontispiece slug="ai-training">
-	<div class="opening" data-art="ai-training">
+	<div class="opening">
 		<div>
 			<div class="meta">From the second workshop</div>
 			<strong>10 minutes</strong>
@@ -28,7 +28,7 @@
 
 	<section class="chapter" aria-labelledby="sessions">
 		<h2 id="sessions">What we did in the room</h2>
-		<div class="wide sessions">
+		<div class="sessions">
 			<section aria-labelledby="session-one">
 				<img loading="lazy" decoding="async" src="/work/ai-training/chatbot-to-coworker.webp" width="1920" height="1080" alt="Chatbot to Co-worker, the first workshop’s opening slide." />
 				<div class="meta">Session 01　/　27 slides</div>
@@ -46,13 +46,13 @@
 		</div>
 	</section>
 
-	<div class="chapter wide"><AgentWorkshop /></div>
+	<div class="chapter"><AgentWorkshop /></div>
 
 	<section class="chapter" aria-labelledby="job-folder">
 		<h2 id="job-folder">A starter kit for the next brief</h2>
 		<p>I made a folder the team can copy for each job. A short file at the top tells the agent where to look for instructions as the work moves along.</p>
 		<p>Try the winter campaign. Check the offer worksheet against the brief, then see which files made it through review.</p>
-		<div class="wide kit"><StarterKitInspector /></div>
+		<div class="kit"><StarterKitInspector /></div>
 		<small>The folder structure draws on Jake Van Clief’s Interpretable Context Methodology.</small>
 	</section>
 
@@ -65,7 +65,7 @@
 			<li><h3>Review each pass</h3><p>A script took a screenshot of every slide and flagged problems with the text and layout. I checked the screenshots, asked for changes and ran the script again.</p></li>
 		</ol>
 		<p>Open the kit or the first slide of either workshop. Pick a numbered note to see why I laid it out that way.</p>
-		<div class="wide inspection"><Inspector slug="ai-training" opening={false} /></div>
+		<div class="inspection"><Inspector slug="ai-training" /></div>
 	</section>
 
 	<section class="chapter follow" aria-labelledby="studio-next">
@@ -84,6 +84,7 @@
 <style>
 	.opening { display: grid; grid-template-columns: 1.55fr 1fr; align-items: center; background: #b7a9ed; color: #211c39; overflow: hidden; }
 	.opening > div { padding: clamp(1.5rem,4.3vw,4rem) 0 clamp(1.5rem,4.3vw,4rem) clamp(1.5rem,4.3vw,4rem); }
+	.opening img { mask-image: radial-gradient(ellipse closest-side, black 90%, transparent); }
 	.opening .meta { color: inherit; margin: 0; }
 	.opening strong { display: block; font: 600 clamp(3rem,7.8vw,6.75rem)/1.05 var(--display); letter-spacing: -.08em; margin-block: .8rem; }
 	.opening p { color: inherit; max-width: 43ch; font-size: clamp(1rem,1.5vw,1.24rem); line-height: 1.5; margin: 0; }
@@ -96,7 +97,6 @@
 	.chapters a::before { content: '↓'; margin-right: .45rem; }
 	.chapter { margin-block-start: clamp(3.5rem,7vw,6rem); }
 	h2 { margin: 0 0 1rem; }
-	.wide { width: min(1180px,88vw); margin-inline: calc((100% - min(1180px,88vw)) / 2); }
 	.sessions { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: clamp(2rem,4vw,4rem); margin-top: 1.8rem; }
 	.sessions section { display: flex; flex-direction: column; align-items: flex-start; }
 	.sessions a { margin-top: auto; }
@@ -111,7 +111,6 @@
 	.follow a { margin-right: 1.5rem; }
 	.continue { padding-top: 1rem; margin-top: 3rem; }
 	@media(max-width: 840px) {
-		.wide { width: 100%; margin-inline: 0; }
 		.chapters { display: grid; grid-template-columns: 1fr 1fr; }
 	}
 	@media(max-width: 700px) {

@@ -1,6 +1,6 @@
 <script lang="ts">
-	import { onDestroy, tick } from 'svelte';
-	import type Arcade from '#lib/components/Arcade.svelte';
+	import { onDestroy } from 'svelte';
+	import Arcade from '#lib/components/Arcade.svelte';
 	import Contact from '#lib/components/Contact.svelte';
 	import Helmet from '#lib/components/Helmet.svelte';
 	import Gallery from '#lib/components/Gallery.svelte';
@@ -8,21 +8,18 @@
 	import { selectedWork } from '#lib/projects.ts';
 
 	let project = $state('');
-	let arcade: Arcade | undefined = $state();
+	let arcade: Arcade;
 	let arcadeOpen = $state(false);
-	let ArcadeComponent: typeof import('#lib/components/Arcade.svelte').default | undefined = $state();
-	let loadingArcade = false;
-	let alive = true;
 	let hits = $state(0);
 	let resetSignal: ReturnType<typeof setTimeout>;
 	let lastHit = 0;
 	let pulse: HTMLDivElement | undefined;
 	let arcadeMessage = $state('');
 
-	onDestroy(() => { alive = false; clearTimeout(resetSignal); });
+	onDestroy(() => clearTimeout(resetSignal));
 
-	async function activateHelmet(canvas: HTMLCanvasElement) {
-		if (loadingArcade || arcadeOpen) return;
+	function activateHelmet(canvas: HTMLCanvasElement) {
+		if (arcadeOpen) return;
 		const now = performance.now();
 		hits = now - lastHit < 5000 ? hits + 1 : 1;
 		lastHit = now;
@@ -46,23 +43,8 @@
 			return;
 		}
 		hits = 0;
-		loadingArcade = true;
-		arcadeMessage = 'Loading arcade.';
-		try {
-			if (!ArcadeComponent) {
-				ArcadeComponent = (await import('#lib/components/Arcade.svelte')).default;
-				await tick();
-			}
-			if (alive && arcade) {
-				arcadeMessage = '';
-				loadingArcade = false;
-				await arcade.launch(canvas);
-			}
-		} catch {
-			if (alive) arcadeMessage = 'Load failed. Tap 4 times to retry.';
-		} finally {
-			loadingArcade = false;
-		}
+		arcadeMessage = '';
+		void arcade.launch(canvas);
 	}
 </script>
 
@@ -117,9 +99,7 @@
 
 <div class="arcade-pulse" bind:this={pulse} aria-hidden="true"></div>
 <p class="arcade-status" aria-live="polite">{arcadeMessage}</p>
-{#if ArcadeComponent}
-	<ArcadeComponent bind:this={arcade} bind:open={arcadeOpen} />
-{/if}
+<Arcade bind:this={arcade} bind:open={arcadeOpen} />
 
 <style>
 	.arcade-pulse {

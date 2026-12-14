@@ -3,7 +3,7 @@ import test from 'node:test';
 import { stepBolts } from '../src/lib/knight/bolts.ts';
 import { harmFoe } from '../src/lib/knight/foes.ts';
 import { MISSIONS } from '../src/lib/knight/missions.ts';
-import { NO_INPUT } from '../src/lib/knight/physics.ts';
+import { NO_INPUT, TILE } from '../src/lib/knight/physics.ts';
 import { beginning, outfitFor } from '../src/lib/knight/progress.ts';
 import { stepWorld } from '../src/lib/knight/sim.ts';
 import { hurt, middle, newWorld, shoot } from '../src/lib/knight/world.ts';
@@ -82,4 +82,25 @@ test('a streak rewards connected hits, ignores burn ticks and ends on damage or 
 	for (let i = 0; i < 150; i++) stepWorld(w, NO_INPUT);
 	assert.equal(w.chain.hits, 0);
 	assert.equal(w.chain.best, 5);
+});
+
+test('Bone Stair allows a range of jump-dash timings from one tile back, but a ground dash hits the spikes', () => {
+	const mission = MISSIONS.find(m => m.id === 'bone-stair')!;
+	for (const delay of [0, 9, 12, 15, 18]) {
+		const w = newWorld(mission, outfitFor({ ...beginning(), stage: mission.sector }, mission));
+		const k = w.knight;
+		k.x = 19.5 * TILE - k.w / 2;
+		k.y = 9 * TILE - k.h;
+		stepWorld(w, NO_INPUT);
+		const hp = w.hp;
+		for (let frame = 0; frame < 60; frame++) {
+			stepWorld(w, { ...NO_INPUT, x: -1, jump: delay > 0 && frame < 16, dash: frame === delay });
+			if (k.landed || w.hp < hp) break;
+		}
+		if (delay === 0) assert.equal(w.hp, hp - 1);
+		else {
+			assert.equal(w.hp, hp, `dash after ${delay} frames`);
+			assert.ok(k.landed && k.y + k.h === 8 * TILE);
+		}
+	}
 });

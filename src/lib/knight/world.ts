@@ -206,7 +206,7 @@ export type World = {
 	chain: { hits: number; best: number; until: number };
 	tally: { hurts: number; kills: number; strokes: number; dashes: number };
 	revived: boolean;
-	/** Began at a beacon, so its time is not a full run. */
+	/** A beacon start or a previously defeated warden skips part of the timed route. */
 	resumed: boolean;
 	events: Event[];
 	fx: Fx[];
@@ -323,9 +323,10 @@ function newTask(goal: Goal, level: Level): Task {
 
 const gateTiles = (level: Level, a: Arena) => [a.left, a.right].flatMap((g) => g.rows.map((y) => y * level.w + g.col));
 
-export function newWorld(mission: Mission, outfit: Outfit): World {
+export function newWorld(mission: Mission, outfit: Outfit, route: 'resume' | 'entrance' = 'resume'): World {
 	const level = mission.level();
-	const spawn = level.beacons[outfit.keep.beacon] ?? level.start;
+	const checkpoint = route === 'resume' ? level.beacons[outfit.keep.beacon] : undefined;
+	const spawn = checkpoint ?? level.start;
 	const tiles = level.tiles.slice();
 	const gone = new Uint8Array(tiles.length);
 	if (level.arena) {
@@ -377,7 +378,7 @@ export function newWorld(mission: Mission, outfit: Outfit): World {
 		chain: { hits: 0, best: 0, until: 0 },
 		tally: { hurts: 0, kills: 0, strokes: 0, dashes: 0 },
 		revived: false,
-		resumed: outfit.keep.beacon >= 0,
+		resumed: !!checkpoint || outfit.keep.ward,
 		events: [],
 		fx: []
 	};

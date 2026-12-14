@@ -253,3 +253,21 @@ test('every beacon has a safe retry and an entrance route without losing saved e
 		}
 	}
 });
+
+test('any two difficult missions can be skipped on the way to each keep', () => {
+	for (const stage of KEEPS.keys()) {
+		const keep = keepOf(stage);
+		const missions = missionsIn(stage).filter(m => m.id !== keep.id);
+		for (const [index, first] of missions.entries()) {
+			for (const second of missions.slice(index + 1)) {
+				const save = { ...beginning(), stage };
+				for (const m of missions) {
+					if (m === first || m === second || !isOpen(save, m)) continue;
+					save.log[m.id] = { best: null, par: false, feat: false };
+					if (isOpen(save, keep)) break;
+				}
+				assert.ok(isOpen(save, keep), `${keep.id} without ${first.id} or ${second.id}`);
+			}
+		}
+	}
+});

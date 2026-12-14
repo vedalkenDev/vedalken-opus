@@ -64,6 +64,7 @@
 	];
 	let panel = $state<Panel>('title');
 	let mission = $state.raw<Mission>(MISSIONS[0]);
+	const hasBeacon = $derived(outfitFor(save, mission).keep.beacon >= 0);
 	let result = $state.raw<Debrief>();
 	let previousBest = $state<number | null>(null);
 	let streak = $state(0), streakLeft = $state(0), opening = $state(false);
@@ -217,11 +218,11 @@
 			section.querySelector<HTMLButtonElement>('[data-first]')?.focus({ preventScroll: true });
 		}
 	}
-	function launch(m: Mission) {
+	function launch(m: Mission, route: 'resume' | 'entrance' = 'resume') {
 		if (!isOpen(save, m)) return;
 		mission = m;
 		previousBest = save.log[m.id]?.best ?? null;
-		playWorld(newWorld(m, outfitFor(save, m)));
+		playWorld(newWorld(m, outfitFor(save, m), route));
 	}
 	function storeLegacy(value: typeof legacy) {
 		legacy = value;
@@ -614,8 +615,11 @@
 							</div>
 							{#if entry?.best}<p>Best {entry.best.toFixed(2)}s</p>{/if}
 							<button class="primary" data-first onclick={() => launch(mission)}>
-								{outfitFor(save, mission).keep.beacon >= 0 ? 'From beacon' : 'Launch mission'}
+								{hasBeacon ? 'From beacon' : 'Launch mission'}
 							</button>
+							{#if hasBeacon}
+								<button onclick={() => launch(mission, 'entrance')}>Start at entrance</button>
+							{/if}
 							<button onclick={() => show('armory')}>Armory · {attack.label}</button>
 						</div>
 					</div>
@@ -741,8 +745,14 @@
 							{/if}
 						{:else}
 							<button onclick={() => show('chart')}>{panel === 'pause' ? 'Exit to star chart' : 'Star chart'}</button>
-							{#if panel === 'pause'}<button onclick={() => launch(mission)}>Restart</button>
-							{:else if panel === 'clear' && mission.slot !== SORTIES}<button onclick={() => launch(mission)}>Replay</button>{/if}
+							{#if panel === 'pause'}
+								<button onclick={() => launch(mission)}>{hasBeacon ? 'Restart from beacon' : 'Restart'}</button>
+							{:else if panel === 'clear' && mission.slot !== SORTIES}
+								<button onclick={() => launch(mission)}>Replay</button>
+							{/if}
+							{#if panel !== 'clear' && hasBeacon}
+								<button onclick={() => launch(mission, 'entrance')}>Start at entrance</button>
+							{/if}
 						{/if}
 					</div>
 				</div>

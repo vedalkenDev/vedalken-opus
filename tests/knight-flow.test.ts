@@ -106,10 +106,14 @@ test('Bone Stair allows a range of jump-dash timings from one tile back, but a g
 });
 
 test('low Catacomb tunnels and Ring Drill have reachable landings with room for dash timing', () => {
-	for (const [id, x, y, landing, delay] of [
-		['keep-catacombs', 61, 21, 20, 9],
-		['keep-catacombs', 83, 45, 44, 14],
-		['ring-drill', 24, 6, 8, 16]
+	for (const [id, x, y, landing, delay, direction] of [
+		['keep-catacombs', 61, 21, 20, 9, 1],
+		['keep-catacombs', 67, 20, 21, 4, 1],
+		['keep-catacombs', 67, 20, 21, 4, -1],
+		['keep-catacombs', 83, 45, 44, 14, 1],
+		['keep-catacombs', 90, 44, 45, 10, 1],
+		['keep-catacombs', 90, 44, 45, 10, -1],
+		['ring-drill', 24, 6, 8, 16, 1]
 	] as const) {
 		const m = MISSIONS.find(m => m.id === id)!;
 		for (let dash = delay; dash <= delay + 5; dash++) {
@@ -119,11 +123,11 @@ test('low Catacomb tunnels and Ring Drill have reachable landings with room for 
 			k.y = y * TILE - k.h;
 			stepWorld(w, NO_INPUT);
 			for (let frame = 0; frame < 60; frame++) {
-				stepWorld(w, { ...NO_INPUT, x: 1, jump: frame < 16, dash: frame === dash });
+				stepWorld(w, { ...NO_INPUT, x: direction, jump: frame < 16, dash: frame === dash });
 				if (k.landed || w.tally.hurts) break;
 			}
 			assert.equal(w.tally.hurts, 0, `${id} at ${x}, dash ${dash}`);
-			assert.ok(k.landed && k.y + k.h === landing * TILE, `${id} at ${x}, dash ${dash}`);
+			assert.ok(k.landed && Math.floor(k.groundTile / w.level.w) === landing, `${id} at ${x}, dash ${dash}`);
 		}
 	}
 });

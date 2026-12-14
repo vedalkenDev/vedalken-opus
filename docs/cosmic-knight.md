@@ -74,6 +74,8 @@ The Rift starts with your Armory selection. Changing it at the Rift entrance onl
 
 ## Counters and hit streaks
 
+If a keep checkpoint leaves you stuck, choose **Start at entrance** on pause, after falling or on the star chart. You keep your upgrades and can still resume at your saved beacon until you light a different one.
+
 Double-tap **←**, **→**, **A** or **D** to dash in that direction. You can also press **Shift** or **L**. Dash toward an incoming shot just before contact. The first shot you meet in the opening four simulation ticks flies back without spending a cell. Bombs and mines do not reflect. The double chevron beside your hearts lights up when you can dash.
 
 Land another hit within two seconds of game time to extend your streak. Every fifth hit restores one missing blaster cell. Burn ticks do not count. Taking damage breaks the streak. Watch for **Guard down** when a shielded boss recovers.

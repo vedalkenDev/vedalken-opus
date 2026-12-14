@@ -1,10 +1,10 @@
 import type { GunId } from './armory.ts';
 import type { Point } from './atlas.ts';
-import { buried } from './foes.ts';
+import { buried, harmFoe } from './foes.ts';
 import { STEP, type Rect } from './physics.ts';
-import { brand } from './runes.ts';
+import { applyElement, brand, nearestFoes, shock } from './runes.ts';
 import { relayBox } from './tasks.ts';
-import { middle, shoot, type Bolt, type Status, type World } from './world.ts';
+import { burst, cue, middle, shoot, type Bolt, type Status, type World } from './world.ts';
 
 const FLIGHT: Record<GunId, { speed: number; life: number }> = {
 	bolter: { speed: 235, life: 2.8 },
@@ -23,9 +23,11 @@ export function fireGun(w: World, muzzle: Point) {
 	const heavy = k.fired === 'charged' || (flux === 4 && k.cells === 0);
 	const damage = (heavy ? 5 : 2) + Number(flux >= 3);
 	const { speed, life } = FLIGHT[gun];
-	function launch(vy: number, power: number, pace = 1) {
-		shoot(w, 'knight', heavy ? 'arc' : 'bolt', muzzle, { vx: k.face * speed * pace, vy }, {
-			gun: arsenal?.gun, mods, damage: power, life: heavy && gun === 'scatter' && !vy ? 2.8 : life
+	function launch(vy: number, power: number, echo = false) {
+		shoot(w, 'knight', heavy ? 'arc' : 'bolt', muzzle, { vx: k.face * speed * (echo ? .75 : 1), vy }, {
+			gun, mods, damage: power,
+			pairReady: mods?.length === 2 && !vy && mods.includes('echo') === echo,
+			life: heavy && gun === 'scatter' && !vy ? 2.8 : life
 		});
 	}
 	launch(0, damage);
@@ -34,7 +36,7 @@ export function fireGun(w: World, muzzle: Point) {
 		launch(-76, weak);
 		launch(76, weak);
 	}
-	if (mods?.includes('echo')) launch(0, weak, .75);
+	if (mods?.includes('echo')) launch(0, weak, true);
 }
 
 export function recall(b: Bolt) {
@@ -83,6 +85,31 @@ export function steer(w: World, b: Bolt) {
 	b.spin = Math.max(-limit, Math.min(limit, turn / STEP));
 }
 
-export function onHit(w: World, b: Bolt, target: Rect & Status) {
-	if (w.astral || b.mods?.length) brand(w, target, middle(target), b.mods ?? []);
+export function shotDamage(b: Bolt, target: Status) {
+	if (b.pairReady && b.mods?.includes('ember') && b.mods.includes('frost') && shock(target)) return b.damage + 1;
+	return b.damage;
+}
+
+export function onHit(w: World, b: Bolt, target: Rect & Status & { id: string | number }) {
+	const at = middle(target);
+	if (b.gun) burst(w, at, 'gold', 4, 'spark', b.gun);
+	const mods = b.mods ?? [];
+	const thermal = shotDamage(b, target) > b.damage;
+	const echo = b.pairReady && mods.includes('echo') ? mods.find(id => id === 'ember' || id === 'frost') : undefined;
+	if (w.astral || mods.length) brand(w, target, at, mods, echo);
+	if (!b.pairReady) return;
+	b.pairReady = false;
+	if (thermal) burst(w, at, 'ice', 12, 'ring');
+	if (!mods.includes('seek')) return;
+	const source = typeof target.id === 'number' ? target.id : -1;
+	const nearby = nearestFoes(w, at, source, 64, mods.includes('frost') ? 2 : 1);
+	for (const f of nearby) {
+		if (f.warded > 0) continue;
+		const to = middle(f);
+		w.fx.push({ style: 'arc', from: at, to });
+		if (mods.includes('echo')) {
+			cue(w, 'storm');
+			if (harmFoe(w, f, 1, at)) burst(w, to, 'gold', 4, 'spark', b.gun);
+		} else applyElement(w, f, to, mods.includes('ember') ? 'ember' : 'frost');
+	}
 }

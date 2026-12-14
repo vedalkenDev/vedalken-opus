@@ -1,13 +1,14 @@
+import type { GunId, WeaponId } from './armory.ts';
 import { hitSeal } from './finales.ts';
 import { harmBoss } from './bosses.ts';
 import { harmFoe } from './foes.ts';
 import { blocks, DASH_TIME, overlaps, STEP, T, TILE, type Rect } from './physics.ts';
-import { onHit, recall, steer } from './guns.ts';
+import { onHit, recall, shotDamage, steer } from './guns.ts';
 import { strikeFixtures } from './tasks.ts';
 import { burst, charge, cue, harmCharge, hurt, middle, near, shoot, type Bolt, type World } from './world.ts';
 
 /** Opens every tile of one breakable kind inside the box. A reactor plate takes its whole column with it. */
-export function breakTiles(w: World, box: Rect, code: number) {
+export function breakTiles(w: World, box: Rect, code: number, weapon?: WeaponId | GunId) {
 	const t = w.terrain;
 	const x1 = Math.min(t.w - 1, Math.floor((box.x + box.w - 0.01) / TILE));
 	const y1 = Math.min(t.h - 1, Math.floor((box.y + box.h - 0.01) / TILE));
@@ -19,7 +20,7 @@ export function breakTiles(w: World, box: Rect, code: number) {
 			if (code === T.PLATE) {
 				for (const step of [-t.w, t.w]) for (let j = i + step; t.tiles[j] === T.PLATE; j += step) t.gone[j] = 1;
 			}
-			burst(w, { x: x * TILE + 8, y: y * TILE + 8 }, 'stone', 7);
+			burst(w, { x: x * TILE + 8, y: y * TILE + 8 }, 'stone', 7, 'spark', weapon);
 			cue(w, 'blast');
 		}
 	}
@@ -73,7 +74,7 @@ function land(w: World, b: Bolt) {
 	for (const f of w.foes) {
 		if (f.hp <= 0 || b.hits.includes(f.id) || !overlaps(b, f) || (f.kind === 'burrower' && f.phase === 'patrol')) continue;
 		b.hits.push(f.id);
-		if (harmFoe(w, f, b.damage, { x: b.x - b.vx * STEP * 2, y: b.y }, pierces)) onHit(w, b, f);
+		if (harmFoe(w, f, shotDamage(b, f), { x: b.x - b.vx * STEP * 2, y: b.y }, pierces)) onHit(w, b, f);
 		if (!pierces && b.gun !== 'disc') {
 			b.life = 0;
 			return;
@@ -82,7 +83,7 @@ function land(w: World, b: Bolt) {
 	if (w.boss && b.life > 0 && !b.hits.includes(-1) && overlaps(b, w.boss)) {
 		const counter = !!b.reflected;
 		const boss = w.boss;
-		if (harmBoss(w, b.damage, pierces || counter, counter ? 'counter' : 'shot')) onHit(w, b, boss);
+		if (harmBoss(w, shotDamage(b, boss), pierces || counter, counter ? 'counter' : 'shot')) onHit(w, b, boss);
 		if (b.gun === 'disc') b.hits.push(-1);
 		else b.life = 0;
 	}
@@ -105,9 +106,10 @@ export function stepBolts(w: World) {
 		b.x += b.vx * STEP;
 		b.y += b.vy * STEP;
 		b.life -= STEP;
-		if (b.shape === 'arc') breakTiles(w, b, T.PLATE);
+		if (b.shape === 'arc') breakTiles(w, b, T.PLATE, b.gun);
 		const c = middle(b);
 		if (blocks(w.terrain, Math.floor(c.x / TILE), Math.floor(c.y / TILE))) {
+			if (b.gun) burst(w, c, 'stone', 6, 'spark', b.gun);
 			if (b.gun === 'disc' && !b.returning) {
 				b.x -= b.vx * STEP;
 				b.y -= b.vy * STEP;

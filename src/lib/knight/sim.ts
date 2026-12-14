@@ -12,9 +12,9 @@ import { UPGRADES } from './keeps.ts';
 import { buried, harmFoe, interruptWindup, stepFoes } from './foes.ts';
 import { attackBox, bounce, boxBlocked, KNIGHT_H, KNIGHT_W, moveX, overlaps, STEP, stepKnight, stroke, T, TILE, type Input, type Rect } from './physics.ts';
 import { astralAct, stepAffix } from './rift-combat.ts';
-import { arc, brand, openRift, stepRift } from './runes.ts';
+import { arc, brand, openRift, shock, stepRift } from './runes.ts';
 import { goalMet, openArena, stepTask, strikeFixtures } from './tasks.ts';
-import { BESTIARY, burst, cue, hurt, middle, muster, near, sealArena, shoot, type Cue, type World } from './world.ts';
+import { BESTIARY, burst, cue, hurt, middle, muster, near, sealArena, shoot, type Cue, type Status, type World } from './world.ts';
 
 const CRUMBLE_HOLD = 0.42;
 const CRUMBLE_AWAY = 2.8;
@@ -122,14 +122,17 @@ function swing(w: World) {
 		attack.hits = [];
 		cue(w, 'flurry');
 	}
-	const damage = (target: Rect, wounded: boolean) => {
+	const thermal = (target: Status) => weapon === 'sword' && hasRune(k.gear, 'ember') && hasRune(k.gear, 'frost') && shock(target);
+	const damage = (target: Rect & Status, wounded: boolean) => {
 		const ahead = k.face > 0 ? target.x - k.x - k.w : k.x - target.x - target.w;
 		const tip = weapon === 'lance' && side && ahead >= TIP;
-		return force(weapon, k.gear.blade) + bonus + move.heft + Number(tip) + Number(weapon === 'scythe' && wounded);
+		return force(weapon, k.gear.blade) + Number(thermal(target)) + bonus + move.heft + Number(tip) + Number(weapon === 'scythe' && wounded);
 	};
 	const pierces = weapon === 'lance' && final;
 	/** What the weapon or its runes add to a blow that got through. */
 	const land = (target: World['foes'][number] | NonNullable<World['boss']>, id: number) => {
+		burst(w, middle(target), 'gold', 4, 'spark', weapon);
+		if (thermal(target)) burst(w, middle(target), 'ice', 12, 'ring');
 		refund();
 		if (weapon === 'twins') k.dashCool = Math.max(0, k.dashCool - 0.06);
 		if (weapon === 'scythe' && target.hp <= 0) k.cells = Math.min(k.gear.cells, k.cells + 1);
@@ -145,7 +148,7 @@ function swing(w: World) {
 		k.cells = Math.min(k.gear.cells, k.cells + 1);
 	};
 	if (!attack.hits.includes(-2) && hitSeal(w, box, final || weapon === 'hammer' ? 3 : 2)) attack.hits.push(-2);
-	breakTiles(w, box, T.BREAK);
+	breakTiles(w, box, T.BREAK, weapon);
 	strikeFixtures(w, box);
 	const from = middle(k);
 	for (const f of [...w.foes]) {

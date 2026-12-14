@@ -6,7 +6,7 @@
  * wide wall-jump reach. The mission replays use the same physics as the browser.
  */
 
-import { MOVES, wielded, type Loadout, type Move, type WeaponId } from './armory.ts';
+import { GUNS, MOVES, wielded, type Loadout, type Move, type WeaponId } from './armory.ts';
 
 export const TILE = 16;
 export const STEP = 1 / 60;
@@ -107,7 +107,6 @@ export const KNIGHT_H = 22;
 
 const COMBO_WINDOW = 0.38;
 export const CHARGE_TIME = 0.6;
-const RECHARGE_DELAY = 0.45;
 const RECHARGE = 0.9;
 
 export type Action = 'jump' | 'attack' | 'dash' | 'fire';
@@ -709,7 +708,6 @@ export function stepKnight(t: Terrain, k: Knight, input: Input, dt: number): voi
 			k.cells--;
 			if (!k.attack && input.attackFacing && k.wallLock <= 0) k.face = input.attackFacing;
 			k.fired = 'shot';
-			k.recharge = RECHARGE_DELAY + RECHARGE;
 		}
 		k.charge = 0;
 	} else if (input.fire && k.gear.arc && k.dash <= 0 && !k.laden) {
@@ -718,10 +716,10 @@ export function stepKnight(t: Terrain, k: Knight, input: Input, dt: number): voi
 		if (k.gear.arc && k.charge >= CHARGE_TIME && k.cells >= 1) {
 			k.cells--;
 			k.fired = 'charged';
-			k.recharge = RECHARGE_DELAY + RECHARGE;
 		}
 		k.charge = 0;
 	}
+	if (k.fired) k.recharge = GUNS[k.gear.loadout?.arsenal?.gun ?? 'bolter'].delay + RECHARGE;
 	if (k.cells < k.gear.cells && !input.fire) {
 		k.recharge -= dt * k.gear.rapid;
 		if (k.recharge <= 0) {

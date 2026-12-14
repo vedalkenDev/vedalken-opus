@@ -9,7 +9,7 @@
 	import { airborne, BOSSES, executable, finalForm } from '#lib/knight/bosses.ts';
 	import { PARS } from '#lib/knight/pars.ts';
 	import { controls, canDash, steerThumb, slideAction, keys as bindings, type Control, type Direction } from '#lib/knight/controls.ts';
-	import { MOVES, wielded } from '#lib/knight/armory.ts';
+	import { GUNS, MOVES, wielded } from '#lib/knight/armory.ts';
 	import { STEP, type Action } from '#lib/knight/physics.ts';
 	import { beginning, bank, loadCampaign, storeCampaign, outfitFor, isOpen, settle, marksOf, MARKS,
 		rankOf, thresholds, unspent, train, charmSlots, forge, wear, purse, sortiesNeeded, type Campaign, type Debrief } from '#lib/knight/progress.ts';
@@ -46,9 +46,11 @@
 	let abandoning = $state(false);
 	const affix = $derived(run?.stage.kind === 'combat' && run.stage.room.affix ? AFFIXES[run.stage.room.affix] : undefined);
 	const attack = $derived(melee[run?.weapon ?? save.loadout.weapon]);
+	const gun = $derived(run?.arsenal.gun ?? save.loadout.arsenal?.gun ?? 'bolter');
+	const fireLabel = $derived(({ bolter: 'Blaster', scatter: 'Fan', rail: 'Rail', disc: 'Disc', wisp: 'Wisp' })[gun]);
 	const actions = $derived<{ id: Action; label: string; path: string }[]>([
 		{ id: 'dash', label: 'Dash', path: 'M3 6h6l6 6-6 6H3l6-6z M15 6l6 6-6 6' },
-		{ id: 'fire', label: 'Blaster', path: 'M12 2v5m0 10v5M2 12h5m10 0h5M20 12a8 8 0 1 1-16 0 8 8 0 1 1 16 0M11 12h2' },
+		{ id: 'fire', label: fireLabel, path: 'M12 2v5m0 10v5M2 12h5m10 0h5M20 12a8 8 0 1 1-16 0 8 8 0 1 1 16 0M11 12h2' },
 		{ id: 'attack', ...attack },
 		{ id: 'jump', label: 'Jump', path: 'M4 12l8-8 8 8M12 5v13M5 21h14' }
 	]);
@@ -293,7 +295,8 @@
 		scene?.effects(reduced);
 		soundboard.score(world.mission.sector, world.time, Boolean(world.boss));
 		for (const e of world.events) {
-			soundboard.play(e.cue, world.chain.hits);
+			if (e.cue === 'shot' && k.fired) soundboard.fire(gun, k.fired === 'charged');
+			else soundboard.play(e.cue, world.chain.hits);
 			if (e.cue === 'counter' || e.cue === 'recharge') {
 				feedback = e.cue === 'counter' ? 'Counter!' : '+1 cell';
 				feedbackUntil = world.time + .85;
@@ -544,7 +547,7 @@
 				</div>
 			</div>
 		{:else}
-			<footer>← → Move　 Space Jump　 X Tap / Hold　 C Blaster　 Shift Dash　 Esc Pause</footer>
+			<footer>← → Move　 Space Jump　 X Tap / Hold　 C {fireLabel}　 Shift Dash　 Esc Pause</footer>
 		{/if}
 	{:else}
 		<div class="screen" class:title={panel === 'title'} class:overlay={panel === 'pause' || panel === 'clear' || panel === 'fallen'}
@@ -571,7 +574,7 @@
 				</div>
 			{:else if panel === 'rift'}
 				{#key run}
-					<RiftMenu {run} {legacy} initial={save.loadout.weapon} onrun={changeRun} onback={() => show('title')} />
+					<RiftMenu {run} {legacy} initial={save.loadout} onrun={changeRun} onback={() => show('title')} />
 				{/key}
 			{:else if panel === 'chart'}
 				<div class="chart">
@@ -675,6 +678,7 @@
 							</div>
 						{/if}
 						<p>{world.mission.brief}</p>
+						<small>{GUNS[gun].name} · {GUNS[gun].line}</small>
 						{#if run}
 							<p>{run.gold + shards*3} gold · {run.score} points · {run.mutations.length} mutations</p>
 							{#if affix}<small>{affix.name} · {affix.line}</small>{/if}

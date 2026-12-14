@@ -1,6 +1,6 @@
-/** What the sword's socketed runes do to whatever a cut, an arc or a rift strikes. */
+/** Elemental effects from sword runes, gun sigils and Rift mutations. */
 import type { Point } from './atlas.ts';
-import { hasRune } from './armory.ts';
+import { hasRune, type ModId } from './armory.ts';
 import { harmBoss } from './bosses.ts';
 import { buried, harmFoe } from './foes.ts';
 import { moveX, overlaps, STEP } from './physics.ts';
@@ -15,13 +15,14 @@ const PULL_SPEED = 84;
 const RIFT_HALF = 26;
 
 /** Leaves burning and chill on something a rune's blow got through to. */
-export function brand(w: World, target: Status, at: Point) {
-	const { gear } = w.knight;
-	if (hasRune(gear, 'ember') || w.astral?.powers.has('ember')) {
+export function brand(w: World, target: Status, at: Point, sigils?: readonly ModId[]) {
+	const active = (id: 'ember' | 'frost') =>
+		w.astral?.powers.has(id) || (sigils ? sigils.includes(id) : hasRune(w.knight.gear, id));
+	if (active('ember')) {
 		target.burn = BURN;
 		burst(w, at, 'ember', 5);
 	}
-	if (hasRune(gear, 'frost') || w.astral?.powers.has('frost')) {
+	if (active('frost')) {
 		if (!target.chill) cue(w, 'frost');
 		target.chill = CHILL;
 		burst(w, at, 'ice', 5);

@@ -36,7 +36,7 @@ export function line(c: Ink, color: string, x: number, y: number, ex: number, ey
 	for (let i = 0; i <= steps; i++) rect(c, color, x + ((ex - x) * i) / steps, y + ((ey - y) * i) / steps, size, size);
 }
 
-export function sprite(c: Ink, palette: Record<string, string>, rows: string[], x: number, y: number) {
+export function sprite(c: Ink, palette: Record<string, string>, rows: readonly string[], x: number, y: number) {
 	rows.forEach((row, i) => {
 		for (let col = 0; col < row.length;) {
 			const key = row[col];

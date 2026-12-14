@@ -148,3 +148,28 @@ test('every gun can light a relay even with a seeker and an off-axis foe', () =>
 		assert.deepEqual(w.task.lit, [0], gun);
 	}
 });
+
+test('the bolter recovers a spent cell before each specialty gun', () => {
+	const ticks = GUN_IDS.map(gun => {
+		const w = arena(gun);
+		stepWorld(w, fire);
+		let elapsed = 0;
+		while (w.knight.cells < w.knight.gear.cells && elapsed < 150) {
+			stepWorld(w, NO_INPUT);
+			elapsed++;
+		}
+		assert.equal(w.knight.cells, w.knight.gear.cells);
+		return elapsed;
+	});
+	assert.ok(ticks.slice(1).every(time => time > ticks[0]));
+});
+
+test('a gun never inherits the sword’s elemental runes', () => {
+	const w = arena('rail', 'echo');
+	w.knight.gear.loadout!.runes = ['ember', 'frost'];
+	const f = target(w, 40);
+	stepWorld(w, fire);
+	fly(w, 20);
+	assert.ok(f.hp < 60);
+	assert.ok(!f.burn && !f.chill);
+});

@@ -1,5 +1,6 @@
 <script lang="ts">
-	import { WEAPONS, WEAPON_IDS, type WeaponId } from '#lib/knight/armory.ts';
+	import KnightArmory from './KnightArmory.svelte';
+	import { GUNS, MODS, WEAPONS, WEAPON_IDS, type Arsenal, type Loadout, type WeaponId } from '#lib/knight/armory.ts';
 	import { THEMES } from '#lib/knight/atlas.ts';
 	import { KEEPS } from '#lib/knight/keeps.ts';
 	import { charmCrests, sectorCrests } from '#lib/knight/menu-art.ts';
@@ -8,14 +9,16 @@
 	import { begin, biome, choices, cycle, dailySeed, ended, legacies, seedCode, today, type Legacy, type Run } from '#lib/knight/rift.ts';
 
 	let {run, legacy, initial, onrun, onback}:{
-		run:Run|null; legacy:Legacy; initial:WeaponId; onrun:(run:Run|null)=>void; onback:()=>void;
+		run:Run|null; legacy:Legacy; initial:Loadout; onrun:(run:Run|null)=>void; onback:()=>void;
 	}=$props();
 	let weapon=$state<WeaponId>('sword');
+	let arsenal=$state.raw<Arsenal>({ gun: 'bolter', mods: {} });
 	let day=$state(today());
 	let confirm=$state(false);
 	let custom=$state('');
 	$effect(()=>{
-		weapon=initial;
+		weapon=initial.weapon;
+		arsenal=initial.arsenal ?? { gun: 'bolter', mods: {} };
 		const tick=setInterval(()=>day=today(),15000);
 		return ()=>clearInterval(tick);
 	});
@@ -52,21 +55,27 @@
 				<button aria-pressed={weapon===id} onclick={()=>weapon=id}>{WEAPONS[id].name}</button>
 			{/each}
 		</fieldset>
+		<details class="ranged">
+			<summary>Gun · {GUNS[arsenal.gun].name} · Change</summary>
+			<KnightArmory gunsOnly loadout={{ weapon, runes: [], arsenal }} onchange={next => {
+				if (next.arsenal) arsenal = next.arsenal;
+			}} />
+		</details>
 		<div class="paths">
-			<button class="bright" data-first onclick={()=>onrun(begin(legacy,weapon,crypto.getRandomValues(new Uint32Array(1))[0]))}>
+			<button class="bright" data-first onclick={()=>onrun(begin(legacy,weapon,crypto.getRandomValues(new Uint32Array(1))[0], '', arsenal))}>
 				<strong>Start run</strong>
 				<span>{WEAPONS[weapon].name} · {legacies.filter(l=>l.at<=legacy.echoes).length} legacy bonuses</span>
 			</button>
 			<button onclick={()=>onrun(begin(legacy,weapon,0,today()))}>
 				<strong>Daily Rift</strong>
-				<span>{daily.day} UTC · {WEAPONS[daily.weapon].name} · No bonuses</span>
+				<span>{daily.day} UTC · {WEAPONS[daily.weapon].name} · {GUNS[daily.arsenal.gun].name} · No bonuses</span>
 				<small>Today's best {legacy.day===day?legacy.dailyBest:0}</small>
 			</button>
 		</div>
 		<details class="seed">
 			<summary>Have a run code? (optional)</summary>
 			<label>Run code <input bind:value={custom} maxlength="8" autocomplete="off" spellcheck="false" placeholder="A17E0001"/></label>
-			<button disabled={!/^[0-9a-f]{8}$/i.test(custom)} onclick={()=>onrun(begin(legacy,weapon,parseInt(custom,16)))}>Play shared run</button>
+			<button disabled={!/^[0-9a-f]{8}$/i.test(custom)} onclick={()=>onrun(begin(legacy,weapon,parseInt(custom,16), '', arsenal))}>Play shared run</button>
 		</details>
 		<div class="ledger">
 			<h3>Legacy · {legacy.echoes} echoes</h3>
@@ -96,11 +105,11 @@
 		{:else if stage.kind==='crown'}<p>You can leave with the crown or carry your powers into a harder cycle.</p>
 		{:else if stage.kind==='route' && run.depth===1}<p>Health carries over. Death ends the run. Echoes stay with you.</p>
 		{/if}
-		<div class="stats"><b>{Math.max(0,run.hp)}/{run.hearts} hearts</b><b>{run.gold} gold</b><span>{WEAPONS[run.weapon].name}</span></div>
+		<div class="stats"><b>{Math.max(0,run.hp)}/{run.hearts} hearts</b><b>{run.gold} gold</b><span>{WEAPONS[run.weapon].name} · {GUNS[run.arsenal.gun].name}</span></div>
 		{#if ended(run)}
 			<p>{run.cleared} fights won · {run.kills} defeated · {Math.floor(run.seconds)}s</p>
 			<div class="paths">
-				<button class="bright" data-first onclick={()=>onrun(begin(legacy,run.weapon,run.seed,run.day))}><strong>{run.day ? 'Retry daily Rift' : 'Replay same map'}</strong></button>
+				<button class="bright" data-first onclick={()=>onrun(begin(legacy,run.weapon,run.seed,run.day,run.arsenal))}><strong>{run.day ? 'Retry daily Rift' : 'Replay same map'}</strong></button>
 				<button onclick={()=>onrun(null)}><strong>Rift entrance</strong></button>
 			</div>
 		{:else}
@@ -118,6 +127,9 @@
 		<details>
 			<summary>Run build · {run.mutations.length} mutations</summary>
 			{#if !run.day}<p>Share this run · {seedCode(run.seed)}</p>{/if}
+			{#each run.arsenal.mods[run.arsenal.gun] ?? [] as id}
+				<p><b>{MODS[id].name}</b> · {MODS[id].line}</p>
+			{/each}
 			<p>+{run.blade} damage · +{run.reach} reach · +{run.cells} cells</p>
 			{#each run.mutations as id}<p><b>{MUTATIONS[id].name}</b> · {MUTATIONS[id].line}</p>{/each}
 		</details>
@@ -173,6 +185,9 @@
 	.perks { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; }
 	.perks span { display:block; font-size:12px; }
 	.perks div:not(.lit) b { color:#bfc1da; }
+	.ranged { color: #d3edff; padding: 0; margin-bottom: 12px; }
+	.ranged[open] { padding: 0 8px 16px; text-align: left; }
+	.ranged summary { text-align: center; }
 	.seed input { width:10ch; box-sizing:content-box; padding:10px; min-height:22px; font:inherit; background:#090c1b; color:#d2f7ff; border:1px solid #84669b; text-transform:uppercase; }
 	.seed button { margin:5px; }
 	.leave { border:0; background:none; box-shadow:none; color:#c6c8dd; font-size:12px; }

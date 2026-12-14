@@ -42,7 +42,7 @@ export function createScene(canvas: HTMLCanvasElement, w: World) {
 		const k = w.knight;
 		if (k.ground) motion.stride += Math.abs(k.vx) * STEP;
 		motion.shot = k.fired ? SHOT : Math.max(0, motion.shot - 1);
-		if (k.fired) motion.heavy = w.bolts.findLast((b) => b.owner === 'knight')?.shape === 'arc';
+		if (k.fired) motion.heavy = k.fired === 'charged' || (k.gear.mastery?.flux === 4 && k.cells === 0);
 		if (reduced) {
 			motion.landing = motion.recoil = kick = arcs.length = impacts.length = echoes.length = particles.length = 0;
 			return;

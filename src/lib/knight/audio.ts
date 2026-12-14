@@ -1,5 +1,5 @@
 import type { Attack } from './physics.ts';
-import { MOVES } from './armory.ts';
+import { MOVES, type GunId } from './armory.ts';
 import type { Cue } from './world.ts';
 
 type Voice = [OscillatorType, number, number, number];
@@ -97,6 +97,28 @@ export function knightAudio() {
 	return {
 		set,
 		score,
+		fire(id: GunId, charged: boolean) {
+			if (charged) voice(['sine', 310, 49, .26], .09);
+			switch (id) {
+				case 'bolter':
+					voice(effects.shot, .06);
+					break;
+				case 'scatter':
+					for (const pitch of [380, 510, 690]) voice(['sawtooth', pitch, 64, .13], .029);
+					break;
+				case 'rail':
+					voice(['triangle', 2240, 142, .18], .09);
+					voice(['square', 770, 330, .09], .027, .03);
+					break;
+				case 'wisp':
+					voice(['sine', 530, 960, .13], .09);
+					voice(['sine', 780, 1440, .17], .062, .054);
+					break;
+				case 'disc':
+					voice(['triangle', 1050, 185, .17], .082);
+					voice(['triangle', 185, 820, .21], .058, .14);
+			}
+		},
 		ready() {
 			voice(['sine', 880, 880, .16], .065);
 			voice(['triangle', 1320, 1320, .22], .05, .045);

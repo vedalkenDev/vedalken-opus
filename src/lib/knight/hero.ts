@@ -1,5 +1,6 @@
 import { glints, restLength, weaponArt, type Edge } from './weapon-art.ts';
-import { MOVES, RUNES, type WeaponId } from './armory.ts';
+import { drawGun, gunArt } from './gun-art.ts';
+import { MOVES, RUNES, type GunId, type WeaponId } from './armory.ts';
 import { line, oval, poly, rect, sprite, star, type Ink } from './art.ts';
 import { CHARGE_TIME, stroke, type Attack, type Knight } from './physics.ts';
 
@@ -266,32 +267,13 @@ function strike(a: Attack, keys: Key[], t: number, ready: Pose, hold: boolean): 
 /** Frames the bolter stays up after a shot. */
 export const SHOT = 22;
 
-/** The barrel slides back into the receiver on its own, separately from the arm that absorbs the rest. */
-function bolter(c: Ink, x: number, y: number, angle: number, slide: number, heat: number) {
-	const dx = Math.cos(angle), dy = Math.sin(angle);
-	const at = (d: number, w: number) => [x + dx * d - dy * w, y + dy * d + dx * w];
-	const bar = (color: string, d0: number, d1: number, w0: number, w1: number) => poly(c, color, [...at(d0, w0), ...at(d1, w0), ...at(d1, w1), ...at(d0, w1)]);
-	const tip = 11 - slide;
-	bar(steel.o, 1, tip + 1, -3, 3);
-	bar(heat > .3 ? steel.y : steel.v, 2, tip, -2, 0);
-	bar(steel.b, 2, tip, 0, 2);
-	bar(heat > .5 ? steel.w : steel.h, 3, tip, -2, -1);
-	bar(steel.o, tip - 2, tip + 2, -4, 3);
-	bar(heat > .3 ? steel.p : steel.l, tip - 1, tip + 1, -3, 2);
-	bar(steel.o, -4, 5, -4, 4);
-	bar(steel.s, -3, 4, 0, 3);
-	bar(steel.l, -3, 4, -3, 0);
-	bar(steel.w, -2, 4, -3, -2);
-	bar(steel.a, 0, 3, -1, 1);
-	bar(steel.y, -3, -1, -3, 3);
-	return at(tip + 2, -.5);
-}
-
 /** Petals of flame on the first frames, then sparks and a curl of smoke. */
-function burst(c: Ink, x: number, y: number, age: number, heavy: boolean) {
-	const hot = heavy ? steel.y : steel.a, deep = heavy ? '#2167e8' : '#1787e0', size = heavy ? 1.5 : 1;
+function burst(c: Ink, x: number, y: number, age: number, heavy: boolean, id: GunId) {
+	const [, deep, light] = gunArt[id].colors;
+	const hot = heavy ? steel.y : light, size = heavy ? 1.5 : 1;
 	if (age < 4) {
-		const long = [17, 20, 13, 7][age] * size, wide = [6, 5, 3, 2][age] * size;
+		const long = [17, 20, 13, 7][age] * size * (id === 'rail' ? 1.6 : id === 'wisp' ? .5 : 1);
+		const wide = [6, 5, 3, 2][age] * size * (id === 'scatter' ? 1.55 : id === 'rail' ? .45 : 1);
 		poly(c, deep, [x - 2, y - wide, x + long * .45, y - wide * .7, x + long, y, x + long * .45, y + wide * .7, x - 2, y + wide]);
 		for (const d of [-1, 1]) poly(c, deep, [x - 1, y, x + long * .3, y + d * wide * 2, x + long * .42, y + d * wide * .4]);
 		poly(c, hot, [x - 1, y - wide * .6, x + long * .7, y, x - 1, y + wide * .6]);
@@ -432,11 +414,13 @@ export function knightArt(c: Ink, k: Knight, time: number, motion: Motion, immun
 		hx = 7; hy = -13; fist = 7; lift = 1;
 		if (k.ground) { front = [5, -9, 8, -4]; back = [-5, -5, -8, -2]; }
 	}
+	const arsenal = k.gear.loadout?.arsenal;
+	const gun = arsenal?.gun ?? 'bolter';
 	const age = SHOT - motion.shot, shooting = motion.shot > 0, charging = k.charge > .2;
 	const armed = !k.laden && !dash && !winding && !a?.heavy && (shooting || charging);
 	const power = Math.min(1, k.charge / CHARGE_TIME);
 	// Level on the frame the bolt leaves, then the muzzle climbs and settles.
-	const kick = shooting && !reduced ? (age < 2 ? .25 + age * .5 : Math.exp((2 - age) * (motion.heavy ? .24 : .34))) : 0;
+	const kick = shooting && !reduced ? gunArt[gun].kick * (age < 2 ? .25 + age * .5 : Math.exp((2 - age) * (motion.heavy ? .24 : .34))) : 0;
 	const lower = shooting && !charging && !reduced ? Math.max(0, (age - 13) / (SHOT - 13)) : 0;
 	if (armed && !a) {
 		// The shot travels up the arm, into the shoulder and down through the back heel.
@@ -518,11 +502,11 @@ export function knightArt(c: Ink, k: Knight, time: number, motion: Motion, immun
 		const gx = 10 - kick * 5 - lower * 4, gy = -10 - kick * 2 + lower * 4;
 		const aim = -kick * (motion.heavy ? .75 : .5) + lower * .9;
 		arm(c, lean + 2, neck + 5, gx - 1, gy + 1, false);
-		const [mx, my] = bolter(c, gx, gy, aim, kick * 4, shooting ? 1 - age / 12 : power);
+		const [mx, my] = drawGun(c, gun, arsenal?.mods[gun] ?? [], gx, gy, aim, kick * 3, shooting ? 1 - age / 12 : power);
 		rect(c, steel.o, gx - 3, gy, 5, 5);
 		rect(c, steel.l, gx - 2, gy + 1, 3, 3);
 		if (shooting) {
-			if (!reduced) burst(c, mx, my, age, motion.heavy);
+			if (!reduced) burst(c, mx, my, age, motion.heavy, gun);
 			else if (age < 5) star(c, motion.heavy ? steel.y : steel.a, mx + 2, my, 4);
 		}
 		if (charging) {

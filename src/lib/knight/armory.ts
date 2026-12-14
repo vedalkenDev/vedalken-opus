@@ -11,12 +11,12 @@ export type ModId = (typeof MOD_IDS)[number];
 export type Arsenal = { gun: GunId; mods: Partial<Record<GunId, ModId[]>> };
 export type Loadout = { weapon: WeaponId; runes: RuneId[]; arsenal?: Arsenal };
 
-export const GUNS: Record<GunId, { name: string; line: string }> = {
-	bolter: { name: 'Star Bolter', line: 'A steady bolt that flies straight and far.' },
-	scatter: { name: 'Nova Fan', line: 'Three short rays overlap at close range.' },
-	rail: { name: 'Prism Rail', line: 'A swift beam pierces a line of foes and shields.' },
-	wisp: { name: 'Wisp Choir', line: 'A slow wisp bends toward nearby foes.' },
-	disc: { name: 'Moon Disc', line: 'A returning disc can hit again on its way back.' }
+export const GUNS: Record<GunId, { name: string; line: string; delay: number }> = {
+	bolter: { name: 'Star Bolter', delay: .45, line: 'Straight shots with the quickest cell recharge.' },
+	scatter: { name: 'Nova Fan', delay: .6, line: 'Three short rays overlap at close range.' },
+	rail: { name: 'Prism Rail', delay: .8, line: 'Pierces a line of foes and shields. Slowest recharge.' },
+	wisp: { name: 'Wisp Choir', delay: .55, line: 'A slow wisp bends toward nearby foes.' },
+	disc: { name: 'Moon Disc', delay: .7, line: 'A returning disc can hit again on its way back.' }
 };
 export const MODS: Record<ModId, { name: string; line: string }> = {
 	ember: { name: 'Ember', line: 'Hits set foes alight.' },

@@ -185,3 +185,18 @@ test('a fresh sword run earns a crown and carries its build into a harder ninete
 	assert.equal(legacy.echoes, 25);
 	assert.deepEqual(parseLegacy(JSON.stringify(legacy)), legacy);
 });
+
+test('Rift rooms keep fitted gun sigils while the daily challenge fixes its own gun', () => {
+	const legacy = blankLegacy();
+	const run = begin(legacy, 'twins', 42, '', { gun: 'disc', mods: { disc: ['frost', 'echo'] } });
+	const first = enter(choices(run)[0].next);
+	assert.deepEqual(first.knight.gear.loadout?.arsenal, run.arsenal);
+	const shop = choices({ ...run, depth: 2, gold: 50, stage: { kind: 'merchant' } });
+	const swapped = shop[1].next;
+	assert.notEqual(swapped.weapon, run.weapon);
+	assert.deepEqual(enter(choices(swapped)[0].next).knight.gear.loadout?.arsenal, run.arsenal);
+	const date = '2026-12-15';
+	const daily = begin(legacy, run.weapon, run.seed, date, run.arsenal);
+	assert.deepEqual(daily, begin(legacy, 'sword', 7, date));
+	assert.deepEqual(daily.arsenal.mods, {});
+});

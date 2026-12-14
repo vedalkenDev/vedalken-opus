@@ -38,6 +38,20 @@ Tap **X** or **J** three times for a ground combo. The second hit rises or sweep
 
 Select up to two runes to enhance the sword. Select a fitted rune again to free its socket. If you switch weapons, the sword keeps its runes. Their effects resume when you equip the sword again.
 
+## Guns and sigils
+
+Open **Armory → Guns**. Tap **C**, **K**, gamepad **Y** or the fire button to spend one cell per volley. With the Arc Cell, hold and release to spend another cell on a charged shot.
+
+- **Star Bolter** recovers its first spent cell fastest.
+- **Nova Fan** spreads three short rays that overlap up close.
+- **Prism Rail** pierces guards and enemies in a line.
+- **Wisp Choir** curves toward targets above or below you.
+- **Moon Disc** can hit again on its return flight.
+
+Each gun remembers two sigils. Ember burns, Frost chills, Seeker steers and Echo adds a weaker trailing shot. Try Seeker and Echo on the disc, or Ember and Frost on the fan.
+
+The Rift starts with your Armory selection. Changing it at the Rift entrance only affects that run. The daily challenge assigns everyone the same gun without sigils.
+
 ## Counters and hit streaks
 
 Double-tap **←**, **→**, **A** or **D** to dash in that direction. You can also press **Shift** or **L**. Dash toward an incoming shot just before contact. The first shot you meet in the opening four simulation ticks flies back without spending a cell. Bombs and mines do not reflect. The double chevron beside your hearts lights up when you can dash.

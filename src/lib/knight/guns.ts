@@ -4,7 +4,7 @@ import { buried } from './foes.ts';
 import { STEP, type Rect } from './physics.ts';
 import { brand } from './runes.ts';
 import { relayBox } from './tasks.ts';
-import { burst, cue, middle, shoot, type Bolt, type Status, type World } from './world.ts';
+import { middle, shoot, type Bolt, type Status, type World } from './world.ts';
 
 const FLIGHT: Record<GunId, { speed: number; life: number }> = {
 	bolter: { speed: 235, life: 2.8 },
@@ -84,14 +84,5 @@ export function steer(w: World, b: Bolt) {
 }
 
 export function onHit(w: World, b: Bolt, target: Rect & Status) {
-	if (w.astral) brand(w, target, middle(target));
-	if (b.mods?.includes('ember') && !w.astral?.powers.has('ember')) {
-		target.burn = 1.3;
-		burst(w, middle(target), 'ember', 5);
-	}
-	if (b.mods?.includes('frost') && !w.astral?.powers.has('frost')) {
-		if (!target.chill) cue(w, 'frost');
-		target.chill = 1.5;
-		burst(w, middle(target), 'ice', 5);
-	}
+	if (w.astral || b.mods?.length) brand(w, target, middle(target), b.mods ?? []);
 }

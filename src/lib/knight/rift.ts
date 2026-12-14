@@ -1,4 +1,4 @@
-import { WEAPONS, WEAPON_IDS, type WeaponId } from './armory.ts';
+import { GUN_IDS, WEAPONS, WEAPON_IDS, type Arsenal, type WeaponId } from './armory.ts';
 import type { BossId } from './atlas.ts';
 import { BOSSES } from './bosses.ts';
 import type { CharmId } from './charms.ts';
@@ -63,6 +63,7 @@ export type Run = {
 	seed: number;
 	day: string;
 	weapon: WeaponId;
+	arsenal: Arsenal;
 	rank: number;
 	depth: number;
 	stage: Stage;
@@ -82,17 +83,19 @@ export const cycle = (r: Run) => Math.floor((r.depth - 1) / 18);
 export const biome = (r: Run) => Math.floor((r.depth - 1) / 3) % 6;
 export const ended = (r: Run) => r.stage.kind === 'lost' || r.stage.kind === 'retired';
 
-export function begin(legacy: Legacy, weapon: WeaponId, seed: number, day = ''): Run {
+export function begin(legacy: Legacy, weapon: WeaponId, seed: number, day = '', arsenal: Arsenal = { gun: 'bolter', mods: {} }): Run {
 	const rank = day ? 0 : legacies.filter((l) => legacy.echoes >= l.at).length;
 	if (day) {
 		seed = dailySeed(day);
 		weapon = WEAPON_IDS[seed % WEAPON_IDS.length];
+		arsenal = { gun: GUN_IDS[hash(day + ':gun') % GUN_IDS.length], mods: {} };
 	}
 	const hearts = 6 + Number(rank >= 2);
 	return {
 		seed,
 		day,
 		weapon,
+		arsenal,
 		rank,
 		depth: 1,
 		stage: { kind: 'route' },
@@ -133,7 +136,7 @@ export function enter(r: Run): World {
 	gear.cells += r.cells;
 	gear.reach += r.reach;
 	gear.dashes += Number(r.rank >= 4);
-	gear.loadout = { weapon: r.weapon, runes: [] };
+	gear.loadout = { weapon: r.weapon, runes: [], arsenal: r.arsenal };
 	const w = newWorld(mission, { gear, keep: { ward: false, upgrades: [], beacon: -1 }, charms: [] });
 	w.hp = r.hp;
 	empower(w, { depth: r.depth, mutations: r.mutations, affix, elite: kind === 'elite' || kind === 'curse' });

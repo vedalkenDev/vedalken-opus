@@ -1,4 +1,5 @@
 import { line, oval, poly, rect, star, type Ink } from './art.ts';
+import { gunArt, modColors } from './gun-art.ts';
 import type { Rect } from './physics.ts';
 import type { Bolt, Shape, Status } from './world.ts';
 
@@ -17,7 +18,8 @@ const heats: Partial<Record<Shape, Heat>> = {
 const wakes: Partial<Record<Shape, number>> = { bolt: .1, arc: .12, blade: .1, ember: .16, star: .13, seed: .1, bone: .07, spore: .08 };
 
 export function boltArt(c: Ink, b: Bolt, reduced: boolean) {
-	const [deep, body, light, core] = b.owner === 'knight' ? (b.shape === 'arc' ? charged : cold) : heats[b.shape] ?? warm;
+	const colors = b.gun && gunArt[b.gun].colors;
+	const [deep, body, light, core] = colors ? [colors[0], colors[1], b.shape === 'arc' ? charged[2] : colors[2], cold[3]] : b.owner === 'knight' ? (b.shape === 'arc' ? charged : cold) : heats[b.shape] ?? warm;
 	// Remaining life is the only clock a shot needs, and reduced motion simply stops it.
 	const t = reduced ? 0 : b.life, speed = Math.hypot(b.vx, b.vy);
 	const ux = speed ? b.vx / speed : 1, uy = speed ? b.vy / speed : 0, half = b.h / 2;
@@ -37,8 +39,37 @@ export function boltArt(c: Ink, b: Bolt, reduced: boolean) {
 			rect(c, i ? body : light, x, y, 1, 1);
 		}
 	}
+	if (b.mods) {
+		for (const [i, mod] of b.mods.entries()) {
+			const [x, y] = along(-5 - i * 4, (i ? 1 : -1) * (2 + Math.sin(t * 22)));
+			rect(c, modColors[mod], x, y, 2, 2);
+		}
+	}
 	const turn = t * 11;
-	switch (b.shape) {
+	const radius = b.shape === 'arc' ? 7 : 4;
+	if (b.gun === 'disc') {
+		oval(c, deep, 0, 0, radius, radius);
+		oval(c, body, 0, 0, radius - 1, radius - 1);
+		oval(c, deep, 0, 0, radius - 2, radius - 2);
+		for (let i = 0; i < 3; i++) {
+			const a = turn * 2 + i * Math.PI * 2 / 3;
+			line(c, light, Math.cos(a) * radius, Math.sin(a) * radius, Math.cos(a + .72) * (radius + 1), Math.sin(a + .72) * (radius + 1));
+		}
+		star(c, core, 0, 0, 2);
+	} else if (b.gun === 'wisp') {
+		oval(c, deep, 0, 0, radius, radius);
+		star(c, body, 0, 0, radius + 2);
+		star(c, light, 0, 0, radius);
+		star(c, core, 0, 0, radius - 2);
+	} else if (b.gun === 'rail') {
+		poly(c, body, along(9,0, -4,-radius*.7, -22,0, -4,radius*.7));
+		poly(c, core, along(8,0, -3,-1, -19,0, -3,1));
+		for (const d of [-1,1]) poly(c, light, along(0,0, -6,d*radius, -4,0));
+	} else if (b.gun === 'scatter') {
+		poly(c, body, along(radius,0, -1,-radius, -radius*1.5,0, -1,radius));
+		poly(c, light, along(radius,0, 0,-2, -3,0, 0,2));
+		rect(c, core, 0, -1, 2, 2);
+	} else switch (b.shape) {
 		case 'bolt':
 			poly(c, deep, along(8, 0, 2, -3, -5, -2, -5, 2, 2, 3));
 			poly(c, body, along(7, 0, 1, -2, -4, -1, -4, 1, 1, 2));

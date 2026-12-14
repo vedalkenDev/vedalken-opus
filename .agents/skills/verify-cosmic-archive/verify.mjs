@@ -445,8 +445,15 @@ async function arcade(p, shot) {
 	for (let i = 0; i < 3; i++) await activate();
 	assert.equal(await dialog(p).count(), 0);
 	await shot('three-signals');
-	await activate();
-	await p.getByRole('dialog', { name: 'Cosmic Archive games' }).waitFor();
+	const chunks = '**/_app/immutable/**';
+	await p.route(chunks, route => ['script', 'stylesheet'].includes(route.request().resourceType())
+		? route.abort() : route.fallback());
+	try {
+		await activate();
+		await p.getByRole('dialog', { name: 'Cosmic Archive games' }).waitFor();
+	} finally {
+		await p.unroute(chunks);
+	}
 	await shot('selector');
 	for (const game of ['Cosmic Arcade', 'Cosmic Knight']) {
 		await button(p, 'Play ' + game).click();

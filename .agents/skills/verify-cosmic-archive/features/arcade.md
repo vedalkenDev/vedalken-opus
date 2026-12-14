@@ -4,7 +4,7 @@ Visitors can discover two games, start, pause and resume both games and get back
 
 ## Sub-features
 
-- `arcade.reveal` Press Enter on the helmet or tap it three times, then once more.
+- `arcade.reveal` Press Enter on the helmet or tap it three times, then once more while new script and stylesheet requests are blocked.
 - `arcade.shooter` Choose Play Cosmic Arcade, Start, Pause, Resume, Pause, Leave run and Back to arcade.
 - `arcade.knight` Start Cosmic Knight, pause and resume, visit the star chart and forge, relaunch First Watch and return to the selector.
 - `arcade.leave` Choose Return to site.
@@ -18,7 +18,7 @@ Activate the helmet four times by keyboard or touch. Use the game selector to op
 Preconditions: Use a fresh browser profile at the homepage with the helmet visible. Follow the parent skill’s Launch instructions.
 
 - **Run.** `"$verify" arcade 1280` and `"$verify" arcade 390` perform these actions in order. Inspect `arcade.zip` and the matching screenshots.
-- **Reveal.** Press Enter on the helmet or tap it three times, then once more. No dialog opens on the third signal. The fourth opens Cosmic Archive games.
+- **Reveal.** Press Enter on the helmet or tap it three times, then once more while new script and stylesheet requests are blocked. No dialog opens on the third signal. The fourth opens Cosmic Archive games.
 - **Shooter.** Choose Play Cosmic Arcade, Start, Pause, Resume, Pause, Leave run and Back to arcade. A live canvas appears. The pause menu shows Resume. After resuming, the pause control returns. Leaving the run restores the shooter selection.
 - **Knight.** Choose Next game, Play Cosmic Knight and Enter the ramparts. Jump on touch or move right on desktop. Pause, resume and pause again. Choose Exit to star chart. Check for six sectors and First Watch. Open Forge, return via Star chart, select First Watch and launch the mission. Pause and choose Back to arcade. Check the playing, paused, resumed, chart and forge screenshots.
 - **Leave.** Choose Return to site. The dialog closes and the home page is visible again.

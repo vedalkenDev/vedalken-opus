@@ -77,13 +77,13 @@
 
 <button
 	type="button"
-	class="shortcut" aria-label="Open navigation index"
+	class="shortcut"
 	aria-keyshortcuts="Control+K Meta+K"
 	aria-haspopup="dialog"
 	aria-controls="game-menu"
 	onclick={open}
 >
-	<span>Index</span> {shortcut}
+	Index <span aria-hidden="true">{shortcut}</span>
 </button>
 
 <dialog

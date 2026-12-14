@@ -75,7 +75,8 @@
 			"@type": "Person",
 			"name": "Luqmaan Sayed",
 			"url": "https://vedalken.dev/",
-			"description": "Web Designer & Developer",
+			"jobTitle": "Web Designer & Developer",
+			"description": "Luqmaan Sayed designs and builds online stores and AI tools for designers in Durban, South Africa.",
 			"sameAs": [
 				"https://www.linkedin.com/in/ml-sayed",
 				"https://github.com/vedalkenDev"
@@ -88,7 +89,7 @@
 	<div class="intro">
 		<h1 id="identity">Luqmaan<br />Sayed</h1>
 		<p class="role">Web Designer &amp; Developer</p>
-		<p class="bio">I led <a href="/studio">web design and development</a> at Cerebro Creative. I also built <a href="/ai">AI tools</a> for the design team.</p>
+		<p class="bio">I led <a href="/studio">web design and development</a> at Cerebro Creative. I built Toolmac’s 500+ product store and <a href="/ai">AI tools</a> for designers.</p>
 		<nav class="featured" aria-label="Featured work">
 			{#each selectedWork as item}
 				<a href="/work/{item.slug}" style:--accent={accents[item.slug]}>{item.title}<span>{item.discipline}</span></a>

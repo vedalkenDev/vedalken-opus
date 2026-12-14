@@ -39,7 +39,7 @@
 		<article use:follow={item.slug} class="entry {item.slug}" id="feature-{item.slug}" style:--accent={accents[item.slug]}>
 			<figure>
 				<div class="frame">
-					<a class="art" href="/work/{item.slug}" aria-label="View {item.title}" tabindex="-1">
+					<a class="art" href="/work/{item.slug}" tabindex="-1">
 						<Cover slug={item.slug} />
 						{#if item.alternate && chosen !== 'Cover'}
 							{@const src = chosen === item.plate ? item.preview : item.alternate.src}
@@ -47,7 +47,7 @@
 								{#if src && unavailable[src]}
 									<span class="offline">Preview unavailable · Read {item.title} →</span>
 								{:else}
-									<img class="second" {src} alt="" onerror={() => { if (src) unavailable[src] = true; }} />
+									<img class="second" {src} alt="{item.title} · {chosen}" onerror={() => { if (src) unavailable[src] = true; }} />
 								{/if}
 							{/key}
 						{/if}
@@ -69,7 +69,7 @@
 					{:else if chosen === 'demo'}
 						<button onclick={() => { demo?.pause(); active.plancheck = 'Cover'; }}>Close demo ×</button>
 					{:else}
-						<a href="/work/plancheck/demo.mp4" onclick={play} aria-label="Play PlanCheck demo">▶ Play demo · 0:24</a>
+						<a href="/work/plancheck/demo.mp4" onclick={play} aria-label="Play demo · 0:24 for PlanCheck"><span aria-hidden="true">▶</span> Play demo · 0:24</a>
 					{/if}
 				</figcaption>
 			</figure>

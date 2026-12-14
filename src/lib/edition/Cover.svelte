@@ -5,7 +5,7 @@
 	let { slug }: { slug: string } = $props();
 </script>
 
-<div class="plate {slug}" aria-hidden="true">
+<div class="plate {slug}">
 	{#if slug === 'plancheck'}
 		<div class="plan"><Blueprint /></div>
 		<div class="stamp">Drawing review　 /　 South Africa</div>

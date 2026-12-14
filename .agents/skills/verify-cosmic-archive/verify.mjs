@@ -110,7 +110,7 @@ try {
 }
 
 async function navigation(p, shot) {
-	const sound = button(p, 'Interface sounds');
+	const sound = p.getByRole('button', { name: /^Interface sounds (on|off)$/i });
 	assert.equal(await sound.getAttribute('aria-pressed'), 'false');
 	await sound.click();
 	assert.equal(await sound.getAttribute('aria-pressed'), 'true');
@@ -124,7 +124,7 @@ async function navigation(p, shot) {
 	await p.getByRole('link', { name: 'Cosmic Archive home' }).click();
 	await p.waitForURL(url => url.pathname === '/');
 	for (const entry of ['button', 'keyboard']) {
-		if (entry === 'button') await button(p, 'Open navigation index').click();
+		if (entry === 'button') await button(p, 'Index').click();
 		else await p.keyboard.press('Control+k');
 		await dialog(p).waitFor();
 		await shot(entry + '-index');
@@ -255,7 +255,7 @@ async function work(p, shot) {
 	assert.match(await card.innerText(), /^Toolmac/);
 	await card.scrollIntoViewIfNeeded();
 	await shot('selected');
-	await p.getByRole('link', { name: 'Play PlanCheck demo' }).click();
+	await p.getByRole('link', { name: /Play demo .*PlanCheck/ }).click();
 	await p.waitForFunction(() => document.querySelector('#feature-plancheck video[controls]')?.currentTime > 0);
 	await p.locator('#feature-plancheck video[controls]').evaluate(player => player.pause());
 	for (const name of ['Catalogue', 'Workshop 01', 'Proofs']) {
@@ -318,7 +318,9 @@ async function inspection(p, shot) {
 		await p.waitForURL('**/work/' + slug);
 		const inline = p.getByRole('region', { name: 'Design inspection' });
 		await inline.waitFor();
-		await inline.locator('.board img').evaluate(img => img.decode());
+		const image = inline.locator('.board img');
+		await image.scrollIntoViewIfNeeded();
+		await image.evaluate(img => img.decode(), undefined, { timeout: 10000 });
 		await shot(slug + '-entry');
 		const title = inline.locator('.title').first();
 		const before = await title.innerText();

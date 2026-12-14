@@ -68,7 +68,7 @@ test('migration keeps paid current upgrades and refunds retired purchases once p
 	const oldCosts = [40, 90, 135, 35, 75, 115, 40, 70, 120, 45, 85, 125, 30, 60, 100, 30, 65, 110, 35, 70, 110, 50, 90, 135];
 	const fleet = { unlocked: ['heavy', 'twin'], selected: 'twin' };
 	const migrated = parseProgress({ dust: 73, unlocked: [...paid, ...paid, 'bogus', '__proto__', 'graze'], fleet });
-	assert.deepEqual(migrated, { dust: 73 + oldCosts.reduce((a, b) => a + b) - 140, unlocked: ['boost', 'pierce'], records: {}, fleet });
+	assert.deepEqual(migrated, { dust: 73 + oldCosts.reduce((a, b) => a + b) - 140, unlocked: ['boost', 'pierce'], records: {}, logbook: {}, plans: false, fleet });
 	assert.deepEqual(parseProgress(migrated), migrated);
 	assert.equal(parseProgress({ dust: 1e12, unlocked: ['lucky'] }).dust, 1e7);
 });
@@ -88,9 +88,9 @@ test('progress survives a reload and falls back to memory when storage breaks', 
 	try {
 		assert.deepEqual(loadProgress(), { dust: 0, unlocked: [], persistent: true });
 		saveProgress(unlock({ dust: 135, unlocked: ['boost'], persistent: true }, 'magnet'));
-		assert.deepEqual(loadProgress(), { dust: 75, records: {}, unlocked: ['boost', 'magnet'], persistent: true });
+		assert.deepEqual(loadProgress(), { dust: 75, records: {}, logbook: {}, plans: false, unlocked: ['boost', 'magnet'], persistent: true });
 		fail = true;
-		assert.deepEqual(loadProgress(), { dust: 75, records: {}, unlocked: ['boost', 'magnet'], persistent: false });
+		assert.deepEqual(loadProgress(), { dust: 75, records: {}, logbook: {}, plans: false, unlocked: ['boost', 'magnet'], persistent: false });
 	} finally {
 		if (had) Object.defineProperty(globalThis, 'localStorage', had);
 		else delete (globalThis as { localStorage?: unknown }).localStorage;

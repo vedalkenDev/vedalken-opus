@@ -24,7 +24,7 @@
 			<a href="/work/plancheck/demo.mp4" download>Download video</a>
 		</div>
 	{:else if !started}
-		<a href="/work/plancheck/demo.mp4" onclick={play} aria-label="Play PlanCheck demo">
+		<a href="/work/plancheck/demo.mp4" onclick={play} aria-label="Play demo · 0:24 for PlanCheck">
 			<span><svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path fill="currentColor" d="M2 0 12 6 2 12Z"/></svg> Play demo · 0:24</span>
 		</a>
 	{/if}

@@ -101,7 +101,7 @@
 			{/each}
 		</nav>
 		<div class="tools">
-			<button class="audio" aria-label="Interface sounds" aria-pressed={sound} onclick={toggleSound} title={sound ? 'Mute interface sounds' : 'Enable interface sounds'}>
+			<button class="audio" aria-label="Interface sounds {sound ? 'on' : 'off'}" aria-pressed={sound} onclick={toggleSound} title={sound ? 'Mute interface sounds' : 'Enable interface sounds'}>
 				<svg width="20" height="20" viewBox="0 0 20 20" stroke="currentColor" stroke-width="1.6" aria-hidden="true">{#each [4,10,16,10,4] as height, i}
 					<path d="M{i*4+2} {10-height/2}v{height}" style:--beat="{i*42}ms" />
 				{/each}</svg>

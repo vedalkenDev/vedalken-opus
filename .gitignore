@@ -24,3 +24,7 @@ vite.config.ts.timestamp-*
 
 # Local browser evidence
 /media/verification/
+
+# Local arcade captures and decision logs
+/.audit/
+/.impeccable/review/mobile-control-spacing/*/

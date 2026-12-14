@@ -107,8 +107,8 @@
 				{#each findings as finding (finding.id)}{#if finding.pin}{@render pin(finding.id)}{/if}{/each}
 			</div>
 			<dl>
-				<div><dt>Occupancy</dt><dd class:corrected={resolved.includes('occupancy')}>{resolved.includes('occupancy') ? 'House' : 'Not stated'}</dd>{@render pin('occupancy')}</div>
-				<div><dt>Application</dt><dd class:corrected={resolved.includes('address')}>{resolved.includes('address') ? '12' : '21'} Sample Road</dd>{@render pin('address')}</div>
+				<div><dt>Occupancy</dt><dd class:corrected={resolved.includes('occupancy')}>{resolved.includes('occupancy') ? 'House' : 'Not stated'}</dd><dd>{@render pin('occupancy')}</dd></div>
+				<div><dt>Application</dt><dd class:corrected={resolved.includes('address')}>{resolved.includes('address') ? '12' : '21'} Sample Road</dd><dd>{@render pin('address')}</dd></div>
 			</dl>
 		</div>
 		<div class="report">

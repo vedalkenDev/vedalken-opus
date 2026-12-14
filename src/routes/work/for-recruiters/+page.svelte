@@ -16,12 +16,12 @@
 		<div>
 			<h2>Web Designer &amp; Developer</h2>
 			<a href="/work/toolmac">Toolmac · From Figma to WooCommerce →</a>
-			<div class="formats"><a href="/cv/web">Read web CV</a><a href="/luqmaan-sayed-cv.pdf" download aria-label="Download CV · Web design (PDF)">PDF ↓</a></div>
+			<div class="formats"><a href="/cv/web">Read web CV</a><a href="/luqmaan-sayed-cv.pdf" download aria-label="Download CV · Web design PDF">PDF</a></div>
 		</div>
 		<div>
 			<h2>Forward Deployed Engineer</h2>
 			<a href="/ai#catalogue">MIP Brands · Reviewing an AI build →</a>
-			<div class="formats"><a href="/cv/fde">Read engineering CV</a><a href="/luqmaan-sayed-cv-fde.pdf" download aria-label="Download engineering CV (PDF)">PDF ↓</a></div>
+			<div class="formats"><a href="/cv/fde">Read engineering CV</a><a href="/luqmaan-sayed-cv-fde.pdf" download aria-label="Download engineering CV PDF">PDF</a></div>
 		</div>
 	</div>
 	<nav class="jump-links" aria-label="On this page"><a href="#forward-deployed-engineering">Design automation</a><a href="#figma-heading">Figma</a><a href="#wordpress-heading">WordPress</a><a href="#ai-heading">Applied AI</a><a href="#creative-heading">Products & concepts</a></nav>

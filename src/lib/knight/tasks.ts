@@ -249,6 +249,7 @@ export function readout(w: World): { label: string; value: string; gauge: number
 		case 'stealth':
 			return { label: 'Stay out of the light', value: t.alarm > 0 ? 'ALARM' : '', gauge: t.alarm };
 		default:
+			if (w.keep.ward || w.arena === 'open') return { label: w.arena === 'sealed' ? 'Defeat the guards' : 'Reach the exit', value: '', gauge: null };
 			return { label: w.boss ? 'Defeat the guardian' : 'Reach the guardian', value: '', gauge: null };
 	}
 }

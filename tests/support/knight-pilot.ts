@@ -14,6 +14,8 @@ export function cloneWorld(w: World): World {
 	const k = w.knight;
 	return {
 		...w,
+		chain: { ...w.chain },
+		rift: w.rift && { ...w.rift },
 		terrain: {
 			...w.terrain,
 			gone: w.terrain.gone.slice(),

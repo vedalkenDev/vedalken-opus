@@ -2,6 +2,10 @@ import type { Cue } from './world.ts';
 
 type Voice = [OscillatorType, number, number, number];
 const effects: Record<Cue, Voice> = {
+	arrival: ['triangle', 48, 122, .55],
+	ascend: ['sawtooth', 78, 316, .48],
+	shatter: ['square', 420, 60, .18],
+	execute: ['sawtooth', 190, 28, .45],
 	land: ['triangle', 120, 60, 0.06],
 	clang: ['square', 720, 180, 0.08],
 	shard: ['sine', 970, 1680, 0.16],
@@ -97,6 +101,10 @@ export function knightAudio() {
 					const pitch = hz(note);
 					voice(['triangle', pitch, pitch, .42], .075, i * .085);
 				}
+			}
+			if (cue === 'ascend' || cue === 'arrival' || cue === 'execute') {
+				const notes = cue === 'execute' ? [71, 64, 52, 40] : cue === 'ascend' ? [45, 52, 58, 69] : [38, 45, 50];
+				notes.forEach((note, i) => voice(['triangle', hz(note), hz(note), .34], .09, i * .08));
 			}
 			if (cue === 'counter') voice(['square', 1780, 420, .08], .045);
 			if ((cue === 'hit' || cue === 'finish') && streak >= 2) {

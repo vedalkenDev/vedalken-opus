@@ -1,3 +1,4 @@
+import { hitSeal } from './finales.ts';
 /**
  * One mission, one step at a time. Pure and deterministic: the same inputs always give the same run,
  * which is what lets the tests prove every mission can be won by replaying a recorded tape.
@@ -141,6 +142,7 @@ function swing(w: World) {
 		attack.refunded = true;
 		k.cells = Math.min(k.gear.cells, k.cells + 1);
 	};
+	if (!attack.hits.includes(-2) && hitSeal(w, box, final || weapon === 'hammer' ? 3 : 2)) attack.hits.push(-2);
 	breakTiles(w, box, T.BREAK);
 	strikeFixtures(w, box);
 	const from = middle(k);
@@ -157,13 +159,13 @@ function swing(w: World) {
 	if (w.boss && !attack.hits.includes(-1) && overlaps(w.boss, box)) {
 		attack.hits.push(-1);
 		const boss = w.boss;
-		if (harmBoss(w, damage(boss, boss.hp <= boss.max / 2) + Number(final && weapon !== 'twins'), pierces)) land(boss, -1);
+		if (harmBoss(w, damage(boss, boss.hp <= boss.max / 2) + Number(final && weapon !== 'twins'), pierces, final ? 'finisher' : 'melee')) land(boss, -1);
 		if (attack.kind === 'plunge') bounce(k);
 	}
 	if (w.charms.includes('mirror')) {
 		for (const b of w.bolts) {
 			if (b.owner !== 'foe' || b.shape === 'mine' || !overlaps(box, b)) continue;
-			Object.assign(b, { owner: 'knight', shape: 'blade', vx: k.face * 220, vy: 0, weight: 0, spin: 0, damage: 4, life: 1.2 });
+			Object.assign(b, { owner: 'knight', shape: 'blade', reflected: true, vx: k.face * 220, vy: 0, weight: 0, spin: 0, damage: 4, life: 1.2 });
 			cue(w, 'clang');
 		}
 	}

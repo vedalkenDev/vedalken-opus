@@ -1,3 +1,4 @@
+import { battlefield, portrait, type Cut } from './encounter-art.ts';
 import { foundations } from './foundations.ts';
 import { beacon, belt, bloom, eclipse, lift, magma, portal, spikes } from './relics-art.ts';
 import { knightArt, SHOT, type Motion } from './hero.ts';
@@ -6,7 +7,7 @@ import { bossArt } from './wardens.ts';
 import { affliction, vortex, boltArt, impactArt, IMPACT, type Impact } from './shots.ts';
 import { createBiome, palettes } from './biomes.ts';
 import { beamHeat, type Point } from './atlas.ts';
-import { BOSSES, mineOrigin, wallOrigin } from './bosses.ts';
+import { airborne, mineOrigin, wallOrigin } from './bosses.ts';
 import { sightline } from './foes.ts';
 import { EYE_HALF, EYE_REACH, gaze, goalMet, lead, ringOrder } from './tasks.ts';
 import { ventHeat } from './sim.ts';
@@ -90,7 +91,7 @@ export function createScene(canvas: HTMLCanvasElement, w: World) {
 			}
 		}
 	}
-	function draw(reduced: boolean) {
+	function draw(reduced: boolean, cut?: Cut) {
 		const bounds = canvas.getBoundingClientRect();
 		// The window grows on wide displays and gains vertical look-ahead on portrait phones.
 		const ratio = Math.max(0.65, Math.min(2.4, bounds.width / Math.max(1, bounds.height)));
@@ -254,8 +255,9 @@ export function createScene(canvas: HTMLCanvasElement, w: World) {
 		}
 		const b = w.boss;
 		if (b) {
-			if (!BOSSES[b.id].floats && b.phase !== 'recover') aegis(c, b.x + b.w / 2, b.y + 15, b.face, t);
-			if (b.phase === 'tell') {
+			battlefield(c, b, t);
+			if (!airborne(b) && b.phase !== 'recover') aegis(c, b.x + b.w / 2, b.y + 15, b.face, t);
+			if (b.phase === 'tell' && !b.ultimate) {
 				if (b.pattern === 'mines' || b.pattern === 'wall') {
 					const mines = b.pattern === 'mines';
 					for (let i = 0; i < (mines ? 4 : 8); i++) {
@@ -329,6 +331,7 @@ export function createScene(canvas: HTMLCanvasElement, w: World) {
 		}
 		pointer(c, w, x, y, width, height);
 		c.restore();
+		if (cut && !reduced) portrait(c, cut, width, height);
 	}
 	return { draw, effects };
 }

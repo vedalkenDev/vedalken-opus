@@ -3,7 +3,7 @@
  * Poses follow the phase clocks the simulation already keeps, so nothing here can move a hitbox.
  */
 import type { BossId } from './atlas.ts';
-import { ATTACKS } from './bosses.ts';
+import { ATTACKS, finalForm } from './bosses.ts';
 import type { Boss, Pattern } from './world.ts';
 import { bleached, dye, heated, limb, line, orb, oval, plate, poly, rect, shaft, shard, sprite, star, type Dye, type Ink } from './art.ts';
 
@@ -862,16 +862,17 @@ const brow: Record<BossId, number> = { marshal: -52, vesper: -56, kiln: -58, orc
 
 export function bossArt(c: Ink, b: Boss, time: number) {
 	const tell = b.phase === 'tell', strike = b.phase === 'strike';
-	const span = tell ? (b.furious ? .78 : 1.05) : strike ? ATTACKS[b.pattern].strike : b.furious ? .95 : 1.28;
+	const span = tell ? (b.ultimate ? 1.16 : b.furious ? .78 : 1.05)
+		: strike ? b.ultimate?.duration ?? ATTACKS[b.pattern].strike : b.staggered ? 1.65 : b.furious ? .95 : 1.28;
 	const past = Math.max(0, span - b.clock);
 	const pose: Stance = {
 		t: time,
-		act: acts[b.pattern],
+		act: b.ultimate ? 'raise' : acts[b.pattern],
 		tell,
 		strike,
 		rest: b.phase === 'recover',
 		// A leap holds its wind-up in the air and swings on the way down.
-		since: strike && b.pattern === 'leap' ? past - .58 : past,
+		since: strike && !b.ultimate && b.pattern === 'leap' ? past - .58 : past,
 		left: b.clock,
 		wind: tell ? (time ? clamp((past + .02) / .32) : 1) : 1,
 		air: Math.max(0, b.floor - b.y - b.h),
@@ -894,8 +895,8 @@ export function bossArt(c: Ink, b: Boss, time: number) {
 	c.save();
 	c.scale(b.face, 1);
 	if (b.id === 'king') {
-		const finalForm = b.hp <= b.max * .25;
-		king(c, regal.metal[mood], finalForm ? eclipseDye[mood] : regal.dye[mood], regal.edge[mood], pose, finalForm);
+		const eclipse = finalForm(b);
+		king(c, regal.metal[mood], eclipse ? eclipseDye[mood] : regal.dye[mood], regal.edge[mood], pose, eclipse);
 	}
 	else painters[b.id](c, suits[b.id][mood], pose);
 	c.restore();

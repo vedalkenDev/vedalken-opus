@@ -1,3 +1,4 @@
+import type { Cast } from './finales.ts';
 /** The state of one mission in play, and the small verbs every rule module shares. */
 import {
 	rideAt,
@@ -50,6 +51,7 @@ export type Foe = Body & Status & {
 export type Shape = 'bolt' | 'arc' | 'blade' | 'wave' | 'ember' | 'star' | 'seed' | 'bone' | 'bomb' | 'spore' | 'mine';
 export type Bolt = Body & {
 	owner: 'knight' | 'foe';
+	reflected?: boolean;
 	shape: Shape;
 	damage: number;
 	life: number;
@@ -91,6 +93,13 @@ export type Boss = Rect & Status & {
 	/** Where a leap or a blink began. */
 	from: Point;
 	furious: boolean;
+	ultimate: Cast | null;
+	nextCast: number;
+	pressure: number;
+	staggered: boolean;
+	seals: number[];
+	/** Positive for consecutive close attacks, negative for ranged pressure. */
+	style: number;
 };
 
 export type Cue =
@@ -121,6 +130,10 @@ export type Cue =
 	| 'warp'
 	| 'blast'
 	| 'fall'
+	| 'arrival'
+	| 'ascend'
+	| 'shatter'
+	| 'execute'
 	| 'warning'
 	| 'clear';
 export type Event = { cue: Cue; text?: string };
@@ -436,7 +449,7 @@ export function shoot(
 	shape: Shape,
 	from: Point,
 	v: { vx: number; vy: number },
-	extra: Partial<Pick<Bolt, 'damage' | 'life' | 'weight' | 'spin'>> = {}
+	extra: Partial<Pick<Bolt, 'damage' | 'life' | 'weight' | 'spin' | 'reflected'>> = {}
 ) {
 	const wide = WIDE.has(shape);
 	const size = shape === 'mine' || shape === 'bomb' ? 8 : 5;
@@ -449,6 +462,7 @@ export function shoot(
 		h: wide ? 7 : size,
 		vx: v.vx,
 		vy: v.vy,
+		reflected: extra.reflected,
 		damage: extra.damage ?? 1,
 		life: extra.life ?? 2.8,
 		weight: extra.weight ?? 0,

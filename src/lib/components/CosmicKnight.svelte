@@ -5,7 +5,8 @@
 	import { KEEPS, LAST_KEEP, RELICS, UPGRADES, wardenOf } from '#lib/knight/keeps.ts';
 	import { CHARM_IDS, CHARMS, type CharmId } from '#lib/knight/charms.ts';
 	import { MISSIONS, missionsIn, GOALS, FEATS, SORTIES, keepOf } from '#lib/knight/missions.ts';
-	import { BOSSES } from '#lib/knight/bosses.ts';
+	import type { Cut } from '#lib/knight/encounter-art.ts';
+	import { airborne, BOSSES, executable, finalForm } from '#lib/knight/bosses.ts';
 	import { PARS } from '#lib/knight/pars.ts';
 	import { controls, canDash, steerThumb, slideAction, keys as bindings, type Control, type Direction } from '#lib/knight/controls.ts';
 	import { STEP, type Action } from '#lib/knight/physics.ts';
@@ -62,6 +63,8 @@
 	let section: HTMLElement;
 	let scene: ReturnType<typeof createScene> | undefined;
 	let visibleTouch = $state(false), sound = $state(false), reduced = false, persistent = $state(true);
+	let cut = $state.raw<Cut>();
+	let pressure = $state(0), bossAction = $state(''), warning = $state('');
 	let tip = $state(''), bossName = $state(''), bossHp = $state(0);
 	let maxHp = $state(5), maxCells = $state(3);
 	let hp = $state(5), cells = $state(3), shards = $state(0), seconds = $state(0);
@@ -146,7 +149,13 @@
 		dashReady = canDash(world.knight);
 		streak = world.chain.hits;
 		streakLeft = streak >= 2 ? Math.max(0, (world.chain.until - world.time) / CHAIN_WINDOW) : 0;
-		opening = !!world.boss && world.boss.phase === 'recover' && !BOSSES[world.boss.id].floats;
+		const boss = world.boss;
+		opening = !!boss && boss.phase === 'recover';
+		pressure = boss?.pressure ?? 0;
+		bossAction = !boss ? '' : executable(boss) ? 'Execute' : boss.staggered ? 'Staggered' :
+			boss.ultimate?.name ?? (opening && !airborne(boss) ? 'Guard down' : '');
+		warning = boss?.staggered ? (executable(boss) ? 'Finish a three-hit combo to execute' : 'Staggered · attack now')
+			: boss?.ultimate?.dodge ?? '';
 		if (world.time >= feedbackUntil) feedback = '';
 		maxHp = world.knight.gear.hearts;
 		maxCells = world.knight.gear.cells;
@@ -154,7 +163,7 @@
 		cells = world.knight.cells;
 		shards = world.taken.length;
 		seconds = Math.floor(world.time);
-		bossName = world.boss ? BOSSES[world.boss.id].name + (world.boss.furious ? ' · II' : '') : '';
+		bossName = boss ? finalForm(boss) ? 'The Unbound Sun · III' : BOSSES[boss.id].name + (boss.furious ? ' · II' : '') : '';
 		bossHp = world.boss ? world.boss.hp / world.boss.max : 0;
 		task = readout(world);
 		const col = world.knight.x / 16;
@@ -188,7 +197,7 @@
 		await tick();
 		if (next === 'play') {
 			section.focus({ preventScroll: true });
-			scene?.draw(reduced);
+			scene?.draw(reduced, cut);
 		} else {
 			section.querySelector('.screen')?.scrollTo(0, 0);
 			section.querySelector<HTMLButtonElement>('[data-first]')?.focus({ preventScroll: true });
@@ -200,6 +209,7 @@
 		previousBest = save.log[m.id]?.best ?? null;
 		feedback = '';
 		feedbackUntil = 0;
+		cut = undefined;
 		world = newWorld(m, outfitFor(save, m));
 		scene = createScene(canvas, world);
 		tip = m === MISSIONS[0] ? '' : m.brief;
@@ -209,7 +219,7 @@
 		soundboard.play('chime');
 	}
 	function pause() {
-		if (panel === 'play') void show('pause');
+		if (panel === 'play' && world.mode === 'play') void show('pause');
 	}
 	function toggle() {
 		sound = soundboard.set(!sound);
@@ -217,11 +227,30 @@
 		if (panel === 'play') section.focus({ preventScroll: true });
 	}
 	function step() {
+		if (cut) {
+			cut.elapsed += STEP;
+			if (!reduced && cut.elapsed < cut.duration) return;
+			cut = undefined;
+			if (world.mode === 'clear') {
+				void show('clear');
+				return;
+			}
+		}
 		if (freeze > 0) {
 			freeze--;
 			return;
 		}
+		const previous = world.boss;
 		stepWorld(world, pad.sample(world.knight));
+		if (!reduced && world.mode !== 'fallen') {
+			const boss = world.boss;
+			if (previous && !boss) {
+				const executed = world.events.some(e => e.cue === 'execute');
+				cut = { boss: previous, kind: executed ? 'execute' : 'fall', elapsed: 0, duration: 1.05 };
+			} else if (boss && (!previous || world.events.some(e => e.cue === 'ascend'))) {
+				cut = { boss, kind: previous ? 'ascend' : 'arrival', elapsed: 0, duration: previous ? .8 : 1.1 };
+			}
+		}
 		scene?.effects(reduced);
 		soundboard.score(sector, world.time, Boolean(world.boss));
 		for (const e of world.events) {
@@ -240,12 +269,12 @@
 				tipUntil = world.time + 2.5;
 			}
 		}
-		if (world.time > tipUntil) tip = '';
+		if (world.time > tipUntil || (world.boss && world.boss.phase === 'recover')) tip = '';
 		sync();
 		if (world.mode === 'clear') {
 			result = settle(save, world);
 			persist(result.save);
-			void show('clear');
+			if (!cut) void show('clear');
 		} else {
 			if (world.saved) persist(bank(save, world));
 			if (world.mode === 'fallen') void show('fallen');
@@ -274,7 +303,7 @@
 			acc -= STEP;
 			step();
 		}
-		scene?.draw(reduced);
+		scene?.draw(reduced, cut);
 	}
 	function keys(e: KeyboardEvent) {
 		if (e.metaKey || e.ctrlKey || e.altKey) return;
@@ -312,7 +341,7 @@
 		const prefs = () => {
 			reduced = motion.matches;
 			visibleTouch = touch.matches || navigator.maxTouchPoints > 0;
-			scene?.draw(reduced);
+			scene?.draw(reduced, cut);
 		};
 		prefs();
 		try {
@@ -409,16 +438,21 @@
 		</button>
 		{#if panel === 'play'}<button class="pause" aria-label="Pause" onclick={pause}><i aria-hidden="true">Ⅱ</i> <span>Pause</span></button>{/if}
 	</header>
-	<div class="field" class:behind={panel !== 'play'}>
+	<div class="field" class:cinematic={!!cut} class:behind={panel !== 'play'}>
 		<canvas bind:this={canvas} aria-label="Side-scrolling knight adventure"></canvas>
 		{#if panel === 'play'}
 			<div class="objective" class:boss={!!bossName} class:opening>
-				<span>{bossName || task.label} <b>{opening ? ' · Guard down' : bossName ? '' : task.value}</b></span>
+				<span>{bossName || task.label} <b>{bossAction ? ' · ' + bossAction : bossName ? '' : task.value}</b></span>
 				{#if bossName || task.gauge !== null}
 					<meter min="0" max="1" value={bossName ? bossHp : task.gauge ?? 0} aria-label={bossName ? 'Boss health' : task.label}></meter>
 				{/if}
+				{#if bossName}
+					<div class="poise" role="meter" aria-label="Stagger" aria-valuenow={pressure} aria-valuemin="0" aria-valuemax="100">
+						<i style:width={pressure + '%'}></i>
+					</div>
+				{/if}
 			</div>
-			{#if tip || hint}<div class="tip" aria-live="polite">{tip || hint}</div>{/if}
+			{#if warning || tip || hint}<div class="tip" aria-live="polite">{warning || tip || hint}</div>{/if}
 		{/if}
 	</div>
 	{#if panel === 'play'}
@@ -572,7 +606,7 @@
 						{/if}
 						<p>{mission.brief}</p>
 						<p>{notes[sector]}</p>
-						<small>Dash just before impact to return a shot. Land {CHAIN_REWARD} hits unhurt to refill a cell.</small>
+						<small>{#if world.boss}Break cover or counter shots to fill the gold bar. Finish a combo on a staggered boss below 20% health to execute.{:else}Dash just before impact to return a shot. Land {CHAIN_REWARD} hits unhurt to refill a cell.{/if}</small>
 						<small>{visibleTouch ? `Slide to aim. Hold ${attack.label} to chain attacks. Dim buttons recharge.` : 'Arrows or WASD move and aim · Space or Z jumps · Hold X or J to chain attacks · C or K fires · Shift or L dashes'}</small>
 						{#if !visibleTouch}<small>Gamepad · Stick or D-pad to move · A jump · X attack · Y fire · B or RB dash</small>{/if}
 					{:else if panel === 'fallen'}
@@ -923,6 +957,7 @@
 		.screen button:active:enabled { translate: 0 2px; }
 	}
 	.field { position: relative; min-height: 0; overflow: hidden; }
+	.cinematic .objective, .cinematic .tip { visibility: hidden; }
 	.field.behind { position: absolute; inset: 0; }
 	canvas { width: 100%; height: 100%; display: block; image-rendering: pixelated; }
 	.objective, .tip {
@@ -945,6 +980,8 @@
 		box-shadow: 0 2px #0c0a20;
 	}
 	.objective.boss { --signal: #ff766f; min-width: min(46%, 22rem); }
+	.poise { height: 3px; background: #443449; }
+	.poise i { display: block; height: 100%; background: #ffc460; }
 	.objective.opening { --signal: #73ffdb; }
 	.objective b { color: var(--signal); }
 	meter::-webkit-meter-bar { background: #332d49; border: 0; border-radius: 0; }
@@ -987,6 +1024,8 @@
 		font-size: 12px;
 	}
 	.touchplay .objective { grid-row: 1; box-shadow: none; }
+	.touchplay .field:has(.boss) { grid-template-rows: 38px minmax(0, 1fr) 36px; }
+	.touchplay .objective.boss { width: 100%; max-width: 30rem; }
 	.touchplay .tip { grid-row: 3; }
 	.touchplay meter { height: 6px; }
 	.pads {

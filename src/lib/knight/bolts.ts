@@ -1,3 +1,4 @@
+import { hitSeal } from './finales.ts';
 import { harmBoss } from './bosses.ts';
 import { harmFoe } from './foes.ts';
 import { blocks, DASH_TIME, overlaps, STEP, T, TILE, type Rect } from './physics.ts';
@@ -51,7 +52,7 @@ function land(w: World, b: Bolt) {
 				w.countered = true;
 				const at = middle(b);
 				b.life = 0;
-				shoot(w, 'knight', 'blade', at, { vx: k.dashDir * 300, vy: -b.vy }, { damage: 4, life: .7 });
+				shoot(w, 'knight', 'blade', at, { vx: k.dashDir * 300, vy: -b.vy }, { damage: 4, life: .7, reflected: true });
 				burst(w, at, 'gold', 12, 'ring');
 				cue(w, 'counter');
 				return;
@@ -78,7 +79,8 @@ function land(w: World, b: Bolt) {
 		}
 	}
 	if (w.boss && b.life > 0 && overlaps(b, w.boss)) {
-		harmBoss(w, b.damage, pierces);
+		const counter = !!b.reflected;
+		harmBoss(w, b.damage, pierces || counter, counter ? 'counter' : 'shot');
 		b.life = 0;
 	}
 }
@@ -101,6 +103,7 @@ export function stepBolts(w: World) {
 		if (b.shape === 'arc') breakTiles(w, b, T.PLATE);
 		const c = middle(b);
 		if (blocks(w.terrain, Math.floor(c.x / TILE), Math.floor(c.y / TILE))) b.life = 0;
+		else if (b.owner === 'foe' && b.shape !== 'mine' && hitSeal(w, b, 1)) b.life = 0;
 		else land(w, b);
 		if (b.life <= 0 && b.owner === 'foe') burstOpen(w, b);
 	}

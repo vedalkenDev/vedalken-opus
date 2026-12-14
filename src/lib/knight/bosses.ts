@@ -1,4 +1,4 @@
-/** Twelve bosses built from twelve attacks. Each attack names the dodge it wants. */
+import { castStep, eclipse, signatures, wallOrigin } from './finales.ts';
 import type { BossId } from './atlas.ts';
 import { overlaps, STEP } from './physics.ts';
 import {
@@ -12,7 +12,6 @@ import {
 	muster,
 	shoot,
 	type Boss,
-	type Cue,
 	type Pattern,
 	type Room,
 	type World
@@ -33,14 +32,14 @@ type BossDesign = {
 };
 
 export const BOSSES: Record<BossId, BossDesign> = {
-	marshal: { name: 'The Banner Marshal', hp: 36, w: 22, h: 28, finishTurn: true, patterns: ['lance', 'rally', 'lance'], fury: ['lance', 'quake', 'rally'] },
-	vesper: { name: 'Vesper Bell', hp: 40, w: 22, h: 28, finishTurn: true, patterns: ['crown', 'comet'], fury: ['crown', 'comet', 'halo'] },
-	kiln: { name: 'The Kiln Warden', hp: 52, w: 24, h: 28, finishTurn: true, patterns: ['quake', 'comet', 'quake'], fury: ['quake', 'mines', 'comet'] },
-	orchid: { name: 'The Orchid Regent', hp: 48, w: 22, h: 28, finishTurn: true, patterns: ['bloom', 'rally', 'bloom'], fury: ['bloom', 'rally', 'wall'] },
-	castellan: { name: 'Mirror Castellan', hp: 56, w: 20, h: 28, finishTurn: true, patterns: ['lance', 'comet', 'crown'], fury: ['lance', 'comet', 'crown', 'blink'] },
+	marshal: { name: 'The Banner Marshal', hp: 60, w: 22, h: 28, finishTurn: true, patterns: ['lance', 'rally', 'lance'], fury: ['lance', 'quake', 'rally'] },
+	vesper: { name: 'Vesper Bell', hp: 68, w: 22, h: 28, finishTurn: true, patterns: ['crown', 'comet'], fury: ['crown', 'comet', 'halo'] },
+	kiln: { name: 'The Kiln Warden', hp: 88, w: 24, h: 28, finishTurn: true, patterns: ['quake', 'comet', 'quake'], fury: ['quake', 'mines', 'comet'] },
+	orchid: { name: 'The Orchid Regent', hp: 82, w: 22, h: 28, finishTurn: true, patterns: ['bloom', 'rally', 'bloom'], fury: ['bloom', 'rally', 'wall'] },
+	castellan: { name: 'Mirror Castellan', hp: 96, w: 20, h: 28, finishTurn: true, patterns: ['lance', 'comet', 'crown'], fury: ['lance', 'comet', 'crown', 'blink'] },
 	king: {
 		name: 'The Astral King',
-		hp: 100,
+		hp: 180,
 		w: 24,
 		h: 38,
 		patterns: ['lance', 'crown', 'comet'],
@@ -48,7 +47,7 @@ export const BOSSES: Record<BossId, BossDesign> = {
 	},
 	halberd: {
 		name: 'Sir Halberd, Gatebreaker',
-		hp: 34,
+		hp: 56,
 		w: 22,
 		h: 30,
 		patterns: ['sweep', 'lance', 'leap'],
@@ -56,7 +55,7 @@ export const BOSSES: Record<BossId, BossDesign> = {
 	},
 	choir: {
 		name: 'The Choir of Bones',
-		hp: 40,
+		hp: 68,
 		w: 30,
 		h: 24,
 		patterns: ['halo', 'wall', 'comet'],
@@ -65,7 +64,7 @@ export const BOSSES: Record<BossId, BossDesign> = {
 	},
 	piston: {
 		name: 'The Piston Abbot',
-		hp: 52,
+		hp: 86,
 		w: 28,
 		h: 32,
 		patterns: ['leap', 'quake', 'mines'],
@@ -73,7 +72,7 @@ export const BOSSES: Record<BossId, BossDesign> = {
 	},
 	thorn: {
 		name: 'Thornmother',
-		hp: 54,
+		hp: 92,
 		w: 30,
 		h: 30,
 		patterns: ['bloom', 'wall', 'sweep'],
@@ -81,7 +80,7 @@ export const BOSSES: Record<BossId, BossDesign> = {
 	},
 	magister: {
 		name: 'The Prism Magister',
-		hp: 56,
+		hp: 96,
 		w: 20,
 		h: 30,
 		patterns: ['blink', 'halo', 'mines'],
@@ -90,7 +89,7 @@ export const BOSSES: Record<BossId, BossDesign> = {
 	},
 	shade: {
 		name: "The King's Shadow",
-		hp: 72,
+		hp: 124,
 		w: 22,
 		h: 34,
 		patterns: ['blink', 'sweep', 'lance', 'wall'],
@@ -121,11 +120,7 @@ const waves = (w: World, b: Boss, speed: number) => {
 /** Whether this step crossed a moment in the strike. */
 const at = (t: number, when: number) => t >= when && t - STEP < when;
 
-export function wallOrigin(b: Boss, heroX: number, row: number) {
-	const left = heroX > (b.x0 + b.x1) / 2;
-	if (b.turn % 2 === 0 ? row >= 2 && row <= 4 : row <= 1) return null;
-	return { x: left ? b.x0 + 8 : b.x1 - 8, y: b.floor - 6 - row * 13, vx: left ? 84 : -84 };
-}
+export { wallOrigin };
 
 export function mineOrigin(b: Boss, i: number) {
 	const x = b.x0 + ((i + .5 + (b.turn % 2) * .25) * (b.x1 - b.x0)) / 4.3;
@@ -276,22 +271,48 @@ export function wake(w: World, id: BossId, room: Room) {
 		targets: [],
 		flash: 0,
 		from: { x, y: room.floor - d.h },
+		ultimate: null,
+		nextCast: 3,
+		pressure: 0,
+		staggered: false,
+		style: 0,
+		seals: [3, 3],
 		furious: false
 	};
 	w.foes = w.foes.filter((f) => f.x < room.x0 || f.x > room.x1 || Math.abs(f.y - room.floor) > 95);
 	w.bolts = [];
+	cue(w, 'arrival');
 	warn(w, w.boss);
 }
+
+export const finalForm = (b: Boss) => b.id === 'king' && b.hp <= b.max / 4;
+export const airborne = (b: Boss) => BOSSES[b.id].floats || finalForm(b);
+export const executable = (b: Boss) => b.staggered && b.hp <= b.max * .2;
 
 function warn(w: World, b: Boss) {
 	const hero = middle(w.knight);
 	const d = BOSSES[b.id];
-	const order = b.furious && d.fury ? d.fury : d.patterns;
-	b.pattern = order[b.turn % order.length];
+	const order: readonly Pattern[] = finalForm(b) ? ['blink', 'halo', 'wall'] : b.furious && d.fury ? d.fury : d.patterns;
+	const range = Math.abs(hero.x - middle(b).x);
+	const answer = b.style >= 2 && range < 50 ? ['sweep', 'quake', 'bloom', 'halo', 'blink']
+		: b.style <= -2 || range > 125 ? ['leap', 'comet', 'lance', 'wall', 'blink'] : [];
+	const reply = order.find(p => p !== b.pattern && answer.includes(p));
+	b.pattern = b.turn && reply ? reply : order[b.turn % order.length];
+	b.staggered = false;
+	b.style = 0;
+	b.ultimate = null;
 	b.face = hero.x >= middle(b).x ? 1 : -1;
 	b.phase = 'tell';
 	b.clock = b.furious ? 0.78 : 1.05;
 	b.from = { x: b.x, y: b.y };
+	if (b.turn >= b.nextCast) {
+		b.ultimate = (finalForm(b) ? eclipse : signatures[b.id])(b, hero.x);
+		b.nextCast = b.turn + (finalForm(b) ? 2 : 3);
+		b.targets = [];
+		b.clock = 1.16;
+		cue(w, 'warning', b.ultimate.name + ' · ' + b.ultimate.dodge);
+		return;
+	}
 	const behind = w.knight.face > 0 ? -40 : 40;
 	if (b.pattern === 'blink') b.targets = [clampX(b, hero.x + behind)];
 	else if (b.pattern === 'leap') b.targets = [clampX(b, hero.x)];
@@ -300,32 +321,58 @@ function warn(w: World, b: Boss) {
 	cue(w, 'warning', ATTACKS[b.pattern].tell);
 }
 
+type Hit = 'hit' | 'burn' | 'melee' | 'finisher' | 'counter' | 'shot';
+
+function pressure(w: World, b: Boss, amount: number) {
+	if (b.staggered || !amount) return;
+	b.pressure = Math.min(100, b.pressure + amount);
+	if (b.pressure < 100 || b.ultimate) return;
+	b.staggered = true;
+	b.phase = 'recover';
+	b.clock = 1.65;
+	b.y = b.floor - b.h;
+	b.pressure = 0;
+	burst(w, middle(b), 'ice', 18, 'ring');
+	cue(w, 'shatter', 'Staggered · land a third strike');
+}
+
 /** Returns whether the blow got through. */
-export function harmBoss(w: World, damage: number, pierces = false, sound: Cue = 'hit'): boolean {
+export function harmBoss(w: World, damage: number, pierces = false, source: Hit = 'hit'): boolean {
 	const b = w.boss;
 	if (!b) return false;
 	const d = BOSSES[b.id];
 	const front = (middle(w.knight).x - middle(b).x) * b.face >= 0;
-	if (front && !d.floats && b.phase !== 'recover' && !pierces) {
+	const close = source === 'melee' || source === 'finisher';
+	if (close) b.style = Math.min(3, Math.max(b.style, 0) + 1);
+	if (source === 'shot') b.style = Math.max(-3, Math.min(b.style, 0) - 1);
+	if (front && !airborne(b) && b.phase !== 'recover' && !pierces) {
 		burst(w, { x: middle(b).x + b.face * 12, y: b.y + 12 }, 'ice', 5);
 		cue(w, 'clang');
+		pressure(w, b, close ? (source === 'finisher' ? 27 : 13) : 0);
 		return false;
 	}
-	if (sound !== 'burn') connect(w);
-	b.hp = Math.max(0, b.hp - damage);
-	b.flash = 0.15;
-	burst(w, middle(b), 'gold', 8);
-	cue(w, sound);
-	if (!b.furious && b.hp <= b.max / 2) {
+	if (source !== 'burn') connect(w);
+	const wasFinal = finalForm(b);
+	const execute = executable(b) && source === 'finisher';
+	b.hp = execute ? 0 : Math.max(0, b.hp - damage);
+	b.flash = .15;
+	burst(w, middle(b), 'gold', 5);
+	if (execute) cue(w, 'execute', 'Execution');
+	else cue(w, source === 'burn' ? 'burn' : 'hit');
+	if (b.hp && ((!b.furious && b.hp <= b.max / 2) || (!wasFinal && finalForm(b)))) {
 		b.furious = true;
-		if (b.hp > 0) {
-			burst(w, middle(b), 'ember', 18, 'ring');
-			cue(w, 'blast', d.name + ' · Phase II');
-		}
-		if (d.fury && b.hp > 0 && !d.finishTurn) {
+		b.staggered = false;
+		b.pressure = 0;
+		burst(w, middle(b), 'ember', 18, 'ring');
+		cue(w, 'ascend', finalForm(b) ? 'The Unbound Sun' : d.name + ' · Phase II');
+		if (!d.finishTurn) {
+			b.y = b.floor - b.h;
 			b.turn = 0;
+			b.nextCast = 0;
 			warn(w, b);
-		}
+		} else b.nextCast = b.turn + 1;
+	} else if (b.hp) {
+		pressure(w, b, source === 'counter' ? 52 : source === 'finisher' ? 32 : close ? 16 : 0);
 	}
 	if (b.hp > 0) return true;
 	for (const n of [0, 1, 2]) burst(w, { x: b.x + (b.w * n) / 2, y: b.y + (n * b.h) / 3 }, n === 1 ? 'gold' : 'violet', 20, n === 1 ? 'ring' : 'spark');
@@ -353,17 +400,21 @@ export function stepBoss(w: World) {
 	const d = BOSSES[b.id];
 	const attack = ATTACKS[b.pattern];
 	// Chill only holds a boss in its opening. Its attacks keep their rhythm.
+	const before = b.clock;
 	b.clock -= b.phase === 'recover' && b.chill ? STEP * 0.6 : STEP;
 	b.flash = Math.max(0, b.flash - STEP);
 	if (b.phase === 'tell' && b.clock <= 0) {
 		b.phase = 'strike';
-		b.clock = attack.strike;
+		b.clock = b.ultimate?.duration ?? attack.strike;
 		b.from = { x: b.x, y: b.y };
-		attack.start?.(w, b);
+		if (b.ultimate) castStep(w, b.ultimate, -1, 0);
+		else attack.start?.(w, b);
 	} else if (b.phase === 'strike') {
-		attack.during?.(w, b, attack.strike - b.clock);
+		if (b.ultimate) castStep(w, b.ultimate, b.ultimate.duration - before, b.ultimate.duration - b.clock);
+		else attack.during?.(w, b, attack.strike - b.clock);
 		if (b.clock <= 0) {
-			attack.end?.(w, b);
+			if (!b.ultimate) attack.end?.(w, b);
+			b.ultimate = null;
 			b.phase = 'recover';
 			b.clock = b.furious ? 0.95 : 1.28;
 		}
@@ -371,9 +422,9 @@ export function stepBoss(w: World) {
 		b.turn++;
 		warn(w, b);
 	}
-	if (d.floats && !(b.phase === 'strike' && b.pattern === 'blink')) {
+	if (airborne(b) && !(b.phase === 'strike' && b.pattern === 'blink')) {
 		const lift = b.phase === 'recover' ? 0 : 34 + Math.sin(w.time * 2.2) * 6;
 		b.y += (b.floor - b.h - lift - b.y) * 0.12;
 	}
-	if (overlaps(w.knight, b)) hurt(w, `${d.name} caught you. Dash past and strike during recovery.`);
+	if (!b.staggered && overlaps(w.knight, b)) hurt(w, `${d.name} caught you. Dash past and strike during recovery.`);
 }

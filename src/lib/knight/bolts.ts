@@ -2,6 +2,7 @@ import { hitSeal } from './finales.ts';
 import { harmBoss } from './bosses.ts';
 import { harmFoe } from './foes.ts';
 import { blocks, DASH_TIME, overlaps, STEP, T, TILE, type Rect } from './physics.ts';
+import { brand } from './runes.ts';
 import { strikeFixtures } from './tasks.ts';
 import { burst, charge, cue, harmCharge, hurt, middle, near, shoot, type Bolt, type World } from './world.ts';
 
@@ -67,12 +68,12 @@ function land(w: World, b: Bolt) {
 		}
 		return;
 	}
-	const pierces = b.shape === 'arc';
+	const pierces = b.shape === 'arc' || w.astral?.powers.has('prism');
 	if (strikeFixtures(w, b)) b.life = 0;
 	for (const f of w.foes) {
 		if (f.hp <= 0 || b.hits.includes(f.id) || !overlaps(b, f) || (f.kind === 'burrower' && f.phase === 'patrol')) continue;
 		b.hits.push(f.id);
-		harmFoe(w, f, b.damage, { x: b.x - b.vx * STEP * 2, y: b.y }, pierces);
+		if (harmFoe(w, f, b.damage, { x: b.x - b.vx * STEP * 2, y: b.y }, pierces) && w.astral) brand(w, f, middle(f));
 		if (!pierces) {
 			b.life = 0;
 			return;
@@ -80,7 +81,8 @@ function land(w: World, b: Bolt) {
 	}
 	if (w.boss && b.life > 0 && overlaps(b, w.boss)) {
 		const counter = !!b.reflected;
-		harmBoss(w, b.damage, pierces || counter, counter ? 'counter' : 'shot');
+		const boss = w.boss;
+		if (harmBoss(w, b.damage, pierces || counter, counter ? 'counter' : 'shot') && w.astral) brand(w, boss, middle(boss));
 		b.life = 0;
 	}
 }

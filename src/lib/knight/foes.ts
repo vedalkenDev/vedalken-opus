@@ -15,6 +15,7 @@ import {
 	hurt,
 	middle,
 	newFoe,
+	scaleFoe,
 	shoot,
 	type Cue,
 	type Foe,
@@ -233,7 +234,7 @@ export function harmFoe(w: World, f: Foe, damage: number, from: Point, pierces =
 		cue(w, 'clang');
 		return false;
 	}
-	if (sound !== 'burn') connect(w);
+	if (sound !== 'burn') damage += connect(w, f);
 	f.hp -= damage;
 	f.flash = 0.15;
 	burst(w, middle(f), f.hp <= 0 ? 'gold' : 'teal', f.hp <= 0 ? 14 : 5);
@@ -248,6 +249,7 @@ export function harmFoe(w: World, f: Foe, damage: number, from: Point, pierces =
 	if (shard) {
 		for (const side of [-1, 1] as const) {
 			const piece = newFoe({ kind: shard, x: middle(f).x + side * 7, y: f.y + f.h - 1, face: side, vertical: false }, w.nextId++);
+			if (w.astral) scaleFoe(piece, w.astral.scale);
 			piece.vy = -120;
 			piece.vx = side * 60;
 			w.foes.push(piece);

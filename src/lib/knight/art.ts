@@ -816,7 +816,7 @@ export function foeArt(c: Ink, f: Foe, time: number) {
 	painters[f.kind](c, f.flash > 0 ? hurt : tell || pose.strike ? hot : calm, pose);
 	c.restore();
 	// Leave the space above a threat clear for its warning.
-	const max = BESTIARY[f.kind].hp;
+	const max = f.max ?? BESTIARY[f.kind].hp;
 	if (!tell && !stun && f.hp < max && f.hp > 0 && !f.warded) {
 		const width = Math.max(1, Math.round(14 * f.hp / max));
 		rect(c, '#100c24', -8, top + 1, 16, 4);

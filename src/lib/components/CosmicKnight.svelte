@@ -179,6 +179,10 @@
 		bossName = boss ? finalForm(boss) ? 'The Unbound Sun · III' : BOSSES[boss.id].name + (boss.furious ? ' · II' : '') : '';
 		bossHp = world.boss ? world.boss.hp / world.boss.max : 0;
 		task = readout(world);
+		if (world.task.kind === 'relays' && world.task.lit.length === 0) {
+			hint = `Stand beside a gold relay and tap ${visibleTouch ? attack.label : 'X'}.`;
+			return;
+		}
 		const col = world.knight.x / 16;
 		hint = run ? (affix ? affix.name + ' · ' + affix.line : '') : mission === MISSIONS[0] ? (
 			col < 9 ? (visibleTouch ? 'Hold ▶ to move' : 'Move with ← → or A D') :

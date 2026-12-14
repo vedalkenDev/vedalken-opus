@@ -3,8 +3,9 @@ import { chorusLinks, chorusLive, gapOf, HAND_REACH, HAND_WARN, laneHot, LANE_W,
 import { shut, solid, wire, wires } from './foes.ts';
 import { coreOpen } from './goals.ts';
 import { FLARE_R, flying, WALL_REACH, WALL_Y, wingmen } from './pilot.ts';
-import { banked, INK, PALETTE, RAMPS, type Pix } from './pixel.ts';
-import { sky } from './skies.ts';
+import { banked, INK, PALETTE, RAMPS, type Ramp, type Pix } from './pixel.ts';
+import { fireball, RIGS } from './effects.ts';
+import { debris, relic, sky } from './skies.ts';
 import { ALLY_ART, FOE_ART, PICKUP_ART, SHIP_ART, WRECK_ART } from './sprites.ts';
 import { POD_LIFE, STRIKE_W, STRIKE_WARN, VENT_W, ventState, voidState, WALL_H } from './terrain.ts';
 import { clamp, H, W, type Event, type Game, type Vec } from './world.ts';
@@ -101,6 +102,37 @@ function danger(c: Ctx, x: number, y: number, w: number, h: number, live: boolea
 	if (live) {
 		if (w > h) box(c, x, y + h / 2 - 1, w, 3, '#ffe896');
 		else box(c, x + w / 2 - 1, y, 3, h, '#ffe896');
+	}
+}
+
+function backdrop(c: Ctx, id: CampaignId, clock: number, playing: boolean) {
+	c.drawImage(bitmap(sky(id)), 0, 0);
+	c.globalAlpha = 0.75;
+	const frame = Math.floor(clock * 3) % 4;
+	const ruin = relic(id, frame);
+	sprite(c, ruin, 36, (clock * 4 + 191) % (H + 80) - 40);
+	sprite(c, relic(id, (frame + 2) % 4), W - 24, (clock * 6 + 287) % (H + 80) - 40, 0.75);
+	for (let i = 0; i < 12; i++) {
+		const near = i % 3 === 0;
+		const x = (i * 131 + 17 + Math.sin(clock * 0.3 + i) * 12) % W;
+		const y = (i * 89 + clock * (near ? 23 : 11)) % (H + 24) - 12;
+		sprite(c, debris[i % debris.length], x, y, near ? 1 : 0.5);
+	}
+	c.globalAlpha = 1;
+	if (playing) box(c, 0, 0, W, H, '#0306149e');
+	for (let i = 0; i < 60; i++) {
+		const y = (i * 43 + clock * (6 + i % 9)) % H;
+		box(c, i * 197 % W, y, 1, i % 9 ? 1 : 2, playing ? '#bedfff55' : '#c7eaffad');
+	}
+}
+
+function exhaust(c: Ctx, id: ShipId, x: number, y: number, clock: number, bank: number, scale: number) {
+	const { engines, nozzle, plumes } = RIGS[id];
+	for (const dx of engines) {
+		const p = plumes[(Math.floor(clock * 18) + Math.abs(dx)) % plumes.length];
+		const offset = dx * bank > 0 ? Math.round(dx * 0.7) : dx;
+		const top = nozzle + Math.round(offset * bank * 0.18);
+		c.drawImage(bitmap(p), Math.round(x + (offset - 2) * scale), Math.round(y + top * scale), p.w * scale, p.h * scale);
 	}
 }
 
@@ -253,15 +285,30 @@ function fleet(c: Ctx, g: Game, clock: number) {
 		if (f.mode.k === 'wait') continue;
 		const { x, y, kind, r } = f;
 		const frames = FOE_ART[kind];
-		const frame = clock ? Math.floor(clock * 5 + f.id * 0.7) % frames.length : 0;
+		const closed = shut(g, f);
+		const frame = kind === 'aegis' || kind === 'node' ? Number(!closed) : clock ? Math.floor(clock * 5 + f.id * 0.7) % frames.length : 0;
 		if (f.mode.k === 'warp') arc(c, x, y, r + 6, '#b195fd');
 		c.globalAlpha = solid(f) ? 1 : 0.32;
+		if (clock && f.mode.k === 'dive') {
+			for (const side of [-1, 1]) box(c, x + side * 3, y - r - 4, 2, 7, '#ff955a99');
+		}
 		sprite(c, frames[frame], x, y);
+		if ((f as typeof f & { elite?: boolean }).elite) {
+			for (const side of [-1, 1]) {
+				box(c, x + side * 4 - 1, y - r - 3, 3, 3, gold);
+				box(c, x + side * 2 - 1, y - r - 2, 3, 3, '#d98838');
+			}
+			box(c, x - 1, y - r - 5, 3, 6, gold);
+		}
+		if (f.hp * 2 <= f.max && kind !== 'node') {
+			box(c, x - 3, y - 2, 3, 2, INK);
+			box(c, x - 2, y - 2, 1, 1, clock && Math.floor(clock * 8) % 2 ? gold : hot);
+		}
 		c.globalAlpha = 1;
 		if (f.flash > 0) arc(c, x, y, r, white, 2);
-		if (shut(g, f)) arc(c, x, y, r + 2, blue, 2);
+		if (closed) arc(c, x, y, r + 2, blue, 2);
 		else if (kind === 'node' || f.quarry || f.cargo) arc(c, x, y, r + 3, gold);
-		if (kind === 'node' && g.wave.goal.k === 'sequence') label(c, x, y - 11, String(f.order + 1), shut(g, f) ? blue : gold);
+		if (kind === 'node' && g.wave.goal.k === 'sequence') label(c, x, y - 11, String(f.order + 1), closed ? blue : gold);
 		if (kind === 'turret') line(c, x, y, x + Math.cos(f.heading) * 10, y + Math.sin(f.heading) * 10, hot, 2);
 		if (kind === 'gunner' && f.gauge > 0) arc(c, x, y + 5, 1 + f.gauge * 3, gold, 2);
 		if (kind === 'mender' && f.gauge > 0) {
@@ -272,7 +319,7 @@ function fleet(c: Ctx, g: Game, clock: number) {
 	}
 }
 
-function pilot(c: Ctx, g: Game, clock: number) {
+function pilot(c: Ctx, g: Game, clock: number, lastShot: number) {
 	if (!flying(g)) return;
 	const s = g.ship;
 	const { x, y, id } = s;
@@ -288,9 +335,35 @@ function pilot(c: Ctx, g: Game, clock: number) {
 	for (const p of wingmen(g)) sprite(c, SHIP_ART.basic, p.x, p.y, 0.5);
 	if (g.mods.static) arc(c, x, y, 34, '#62bff344');
 	if (s.shield || s.safe > 0) arc(c, x, y, 14, s.safe ? white : blue);
-	box(c, x - 1, y + 9, 3, 4 + Math.sin(clock * 36) * 2, blue);
+	const bank = clock ? Math.round(s.lean) : 0;
+	const recoil = clock && clock >= lastShot && clock - lastShot < 0.055 ? 2 : 0;
+	const hullY = y + recoil / 2;
+	exhaust(c, id, x, hullY, clock, bank, 1);
 	c.globalAlpha = s.decoy ? 0.6 : 1;
-	sprite(c, banks.get(hull)![clock ? Math.round(s.lean) + 1 : 1], x, y);
+	sprite(c, banks.get(hull)![bank + 1], x, hullY);
+	const { hue, mount, pod } = RIGS[id];
+	const focus = (s as typeof s & { focus?: number }).focus ?? 0;
+	if (focus || g.mods.twin || g.mods.spread || id === 'twin') {
+		for (const side of [-1, 1]) {
+			const dx = side * (mount + (g.mods.spread ? 2 : 0) - Math.round(focus * 2));
+			const px = x + (bank === side ? Math.round(dx * 0.7) : dx);
+			const py = hullY + recoil - Math.round(focus * 5) + Math.round(dx * bank * 0.18);
+			sprite(c, pod, px, py);
+			if (focus) box(c, px, py - 1, 1, -Math.ceil(focus * 4), RAMPS[hue][4]);
+			if (recoil) box(c, px - 1, py - 6, 3, 2, RAMPS[hue][3]);
+		}
+	} else if (recoil) {
+		box(c, x - 1, y - 10, 3, 4, RAMPS[hue][2]);
+		box(c, x, y - 12, 1, 5, white);
+	}
+	if (g.lives === 1 && !s.shield) {
+		box(c, x - 4, y + 4, 3, 2, INK);
+		box(c, x - 4, y + 5, 1, 1, gold);
+		if (clock) for (let i = 0; i < 3; i++) {
+			const age = (clock * 27 + i * 6) % 18;
+			box(c, x - 5 + Math.sin(age), y + 6 + age, 2, 2, age < 6 ? '#ff9945' : '#74768da8');
+		}
+	}
 	c.globalAlpha = 1;
 	box(c, x - 1, y - 1, 3, 3, white);
 }
@@ -302,13 +375,30 @@ function shots(c: Ctx, g: Game, clock: number) {
 		if (p.needed) arc(c, p.x, p.y, 10, green);
 	}
 	for (const s of g.shots) {
-		const w = s.look === 'slug' ? 4 : 2;
-		box(c, s.x - w / 2 - 1, s.y - 4, w + 2, 9, '#1168ad');
-		box(c, s.x - w / 2, s.y - 4, w, 6, s.look === 'seeker' ? green : white);
+		const power = (s as typeof s & { power?: 'alt' | 'charged' | 'evolved' }).power;
+		const hue = power === 'charged' ? 'amber' : power === 'alt' ? 'violet' : power === 'evolved' ? 'teal' :
+			s.look === 'seeker' ? 'green' : s.look === 'side' ? 'blue' : RIGS[g.ship.id].hue;
+		const colors = RAMPS[hue];
+		const w = power === 'charged' ? 5 : s.look === 'slug' ? 4 : s.look === 'needle' ? 1 : 2;
+		const tail = s.look === 'side' ? 0.012 : 0.025;
+		const x = s.x - Math.floor(w / 2);
+		box(c, x - s.vx * tail, s.y - s.vy * tail, w, 2, colors[1]);
+		box(c, x - s.vx * tail / 2 - 1, s.y - s.vy * tail / 2, w + 2, 3, colors[2]);
+		box(c, x - 1, s.y - 3, w + 2, 6, colors[3]);
+		box(c, x, s.y - 4, w, 6, white);
+		if (power === 'evolved' || s.look === 'seeker') {
+			for (const side of [-1, 1]) box(c, s.x + side * 3, s.y + 1, 1, 4, colors[3]);
+		}
+		if (power === 'charged') box(c, s.x - 5, s.y - 1, 11, 2, colors[4]);
+		if (power === 'alt') box(c, s.x - 3, s.y, 7, 1, colors[4]);
 	}
 	for (const a of g.arcs) line(c, a.from.x, a.from.y, a.to.x, a.to.y, blue, 2);
 	for (const b of g.bolts) {
 		const { x, y, r, look } = b;
+		if (look === 'ember') {
+			box(c, x - b.vx * 0.06, y - b.vy * 0.06, 2, 2, '#ff6c4177');
+			box(c, x - b.vx * 0.03 - 1, y - b.vy * 0.03 - 1, 3, 3, hot);
+		}
 		if (look === 'needle') line(c, x, y, x - b.vx * 0.05, y - b.vy * 0.05, hot, 3);
 		if (look === 'mine') {
 			line(c, x - 5, y - 5, x + 5, y + 5, gold, 2);
@@ -321,7 +411,44 @@ function shots(c: Ctx, g: Game, clock: number) {
 	}
 }
 
-type Burst = Vec & { start: number; size: number; color: string };
+type Burst = Vec & {
+	start: number;
+	size: number;
+	hue: Ramp;
+	kind: 'hit' | 'blocked' | 'graze' | 'kill' | 'blast' | 'bossDown';
+};
+
+function impact(c: Ctx, b: Burst, age: number, reduced: boolean) {
+	const { kind, x, y, size, hue } = b;
+	const color = RAMPS[hue][3];
+	c.globalAlpha = 1 - age;
+	if (reduced) {
+		arc(c, x, y, size * 0.7, color);
+		return;
+	}
+	const r = size * (0.35 + age);
+	if (kind === 'blocked') {
+		arc(c, x, y, r, blue, 2, 0.25, Math.PI - 0.25);
+	} else if (kind === 'graze') {
+		box(c, x - r, y, r * 2, 1, blue);
+		box(c, x, y - r, 1, r * 2, white);
+	} else if (kind === 'hit') {
+		for (const sign of [-1, 1]) {
+			box(c, x + sign * r, y - r, 2, 2, white);
+			box(c, x + sign * r * 1.4, y, 2, 1, color);
+		}
+	} else {
+		const frame = Math.floor(age * 7);
+		const diameter = Math.round(size * 2.3);
+		c.drawImage(bitmap(fireball(hue, frame)), Math.round(x - diameter / 2), Math.round(y - diameter / 2), diameter, diameter);
+		arc(c, x, y, r, color);
+		for (let i = 0; i < 9; i++) {
+			const d = r * (1.1 + 0.35 * (i % 3));
+			box(c, x + Math.cos(i * 4) * d, y + Math.sin(i * 4) * d + age * age * 6, 2, i % 2 + 1, i % 3 ? color : white);
+		}
+	}
+}
+
 export function createView(canvas: HTMLCanvasElement, reduced: boolean) {
 	const c = canvas.getContext('2d')!;
 	c.imageSmoothingEnabled = false;
@@ -330,6 +457,7 @@ export function createView(canvas: HTMLCanvasElement, reduced: boolean) {
 	mask.height = H;
 	const shade = mask.getContext('2d')!;
 	let bursts: Burst[] = [];
+	let lastShot = -Infinity;
 	function light(p: Vec, r: number) {
 		const fade = shade.createRadialGradient(p.x, p.y, r * 0.6, p.x, p.y, r * 1.4);
 		fade.addColorStop(0, '#000');
@@ -339,18 +467,17 @@ export function createView(canvas: HTMLCanvasElement, reduced: boolean) {
 	}
 	return {
 		event(e: Event, t: number) {
-			if (e.kind === 'kill' || e.kind === 'blast' || e.kind === 'bossDown' || e.kind === 'graze' || e.kind === 'blocked') {
-				const color = e.kind === 'blast' ? RAMPS[e.hue][3] : e.kind === 'kill' ? gold : blue;
-				bursts.push({ x: e.x, y: e.y, start: t, size: 'r' in e ? e.r : e.kind === 'bossDown' ? 46 : 4, color });
+			if (e.kind === 'shot') lastShot = t;
+			if (e.kind === 'kill' || e.kind === 'blast' || e.kind === 'bossDown' || e.kind === 'graze' || e.kind === 'blocked' || e.kind === 'hit') {
+				const hue = e.kind === 'blast' ? e.hue : e.kind === 'kill' || e.kind === 'hit' ? 'amber' : e.kind === 'bossDown' ? 'rose' : 'blue';
+				bursts.push({ kind: e.kind, x: e.x, y: e.y, start: t, size: 'r' in e ? e.r : e.kind === 'bossDown' ? 46 : 4, hue });
 			}
 		},
 		draw(g: Game) {
 			const clock = reduced ? 0 : g.t;
 			c.save();
-			c.drawImage(bitmap(sky(g.legs[g.leg].campaign)), 0, 0);
-			box(c, 0, 0, W, H, '#0306149e');
+			backdrop(c, g.legs[g.leg].campaign, clock, true);
 			if (clock && g.shake) c.translate(Math.round(Math.sin(clock * 91) * 1.6), Math.round(Math.cos(clock * 80)));
-			for (let i = 0; i < 60; i++) box(c, (i * 197) % W, (i * 43 + clock * (6 + i % 9)) % H, 1, 1, '#bedfff77');
 			environment(c, g, clock);
 			fleet(c, g, clock);
 			if (g.boss) guardian(c, g.boss);
@@ -366,20 +493,16 @@ export function createView(canvas: HTMLCanvasElement, reduced: boolean) {
 				c.drawImage(mask, 0, 0);
 			}
 			objectives(c, g);
-			shots(c, g, clock);
-			pilot(c, g, clock);
-			bursts = bursts.filter((b) => g.t - b.start < 0.35);
-			for (const b of bursts) {
-				const u = (g.t - b.start) / 0.35;
-				c.globalAlpha = 1 - u;
-				const r = b.size * (reduced ? 0.7 : 0.3 + u);
-				arc(c, b.x, b.y, r, b.color, 2);
-				if (!reduced) for (let i = 0; i < 11; i++) {
-					const d = r * (1.1 + 0.3 * (i % 3));
-					box(c, b.x + Math.cos(i * 4) * d, b.y + Math.sin(i * 4) * d, 2, 2, white);
-				}
-			}
+			bursts = bursts.filter((b) => {
+				const duration = b.kind === 'hit' || b.kind === 'graze' || b.kind === 'blocked' ? 0.15 : 0.35;
+				const age = (g.t - b.start) / duration;
+				if (age < 0 || age >= 1) return false;
+				impact(c, b, age, reduced);
+				return true;
+			});
 			c.globalAlpha = 1;
+			shots(c, g, clock);
+			pilot(c, g, clock, lastShot);
 			for (const f of g.floats) label(c, f.x, f.y, f.text, f.warm ? gold : white);
 			c.restore();
 		}
@@ -390,16 +513,9 @@ export function createView(canvas: HTMLCanvasElement, reduced: boolean) {
 export function attract(canvas: HTMLCanvasElement, sector: CampaignId, ship: ShipId, t: number) {
 	const c = canvas.getContext('2d')!;
 	c.imageSmoothingEnabled = false;
-	c.drawImage(bitmap(sky(sector)), 0, 0);
+	backdrop(c, sector, t, false);
 	const y = 200 + Math.sin(t * 1.6) * 3;
-	for (let i = 0; i < 70; i++) {
-		const x = (i * 113) % W;
-		box(c, x, (i * 57 + t * (13 + i % 24)) % H, 1, i % 9 === 0 ? 4 : 1, '#c7eaffad');
-	}
-	for (let i = 0; i < 3; i++) {
-		const w = 9 - i * 3;
-		box(c, 120 - w / 2, y + 22, w, 45 + i * 10 + 3 * Math.sin(t * 17), ['#366fe4', blue, white][i]);
-	}
+	exhaust(c, ship, 120, y, t, 0, 3);
 	wordmark(c);
 	sprite(c, SHIP_ART[ship], 120, y, 3);
 	for (let i = 0; i < 2; i++) sprite(c, SHIP_ART.basic, i ? 183 : 57, y + 37 + Math.cos(t * 1.7 + i) * 3, 1.5);

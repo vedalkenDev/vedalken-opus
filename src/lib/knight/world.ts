@@ -1,4 +1,4 @@
-import type { GunId, ModId } from './armory.ts';
+import type { GunId, ModId, WeaponId } from './armory.ts';
 import type { Astral } from './rift-combat.ts';
 import type { Cast } from './finales.ts';
 /** The state of one mission in play, and the small verbs every rule module shares. */
@@ -57,6 +57,8 @@ export type Bolt = Body & {
 	reflected?: boolean;
 	gun?: GunId;
 	mods?: readonly ModId[];
+	/** Only the central shot or the echo can trigger the pair, once. */
+	pairReady?: boolean;
 	returning?: boolean;
 	shape: Shape;
 	damage: number;
@@ -145,7 +147,7 @@ export type Cue =
 export type Event = { cue: Cue; text?: string };
 export type Tint = 'teal' | 'gold' | 'ember' | 'violet' | 'ice' | 'stone' | 'green';
 /** A visual burst the renderer turns into particles. The simulation never reads it back. */
-type Burst = Point & { style: 'spark' | 'ring' | 'dust' | 'ghost'; tint: Tint; n: number };
+type Burst = Point & { style: 'spark' | 'ring' | 'dust' | 'ghost'; tint: Tint; n: number; weapon?: WeaponId | GunId };
 
 export type Fx = Burst | { style: 'arc'; from: Point; to: Point };
 
@@ -391,8 +393,8 @@ export function aim(a: Point, b: Point, speed: number) {
 }
 
 export const cue = (w: World, sound: Cue, text?: string) => void w.events.push({ cue: sound, text });
-export const burst = (w: World, p: Point, tint: Tint, n = 8, style: Burst['style'] = 'spark') =>
-	void w.fx.push({ x: p.x, y: p.y, tint, n, style });
+export const burst = (w: World, p: Point, tint: Tint, n = 8, style: Burst['style'] = 'spark', weapon?: WeaponId | GunId) =>
+	void w.fx.push({ x: p.x, y: p.y, tint, n, style, weapon });
 
 export function lose(w: World, cause: string) {
 	if (w.mode !== 'play') return;
@@ -463,7 +465,7 @@ export function shoot(
 	shape: Shape,
 	from: Point,
 	v: { vx: number; vy: number },
-	extra: Partial<Pick<Bolt, 'damage' | 'life' | 'weight' | 'spin' | 'reflected' | 'gun' | 'mods'>> = {}
+	extra: Partial<Pick<Bolt, 'damage' | 'life' | 'weight' | 'spin' | 'reflected' | 'gun' | 'mods' | 'pairReady'>> = {}
 ) {
 	const wide = WIDE.has(shape);
 	const size = shape === 'mine' || shape === 'bomb' ? 8 : 5;
@@ -477,7 +479,7 @@ export function shoot(
 		vx: v.vx,
 		vy: v.vy,
 		reflected: extra.reflected,
-		...(extra.gun && { gun: extra.gun, mods: extra.mods }),
+		...(extra.gun && { gun: extra.gun, mods: extra.mods, pairReady: extra.pairReady }),
 		damage: extra.damage ?? 1,
 		life: extra.life ?? 2.8,
 		weight: extra.weight ?? 0,

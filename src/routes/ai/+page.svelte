@@ -35,9 +35,14 @@
 		<div><h3>Catalogue updates</h3><p class="meta">3 studio agents</p></div>
 		<div>
 			<p>I built and maintained three agents for the design team. This one helped them keep supermarket product listings up to date.</p>
-			<p><strong>Try a fictional example.</strong> The buyer’s signed sheet lists a 2 kg bag of oranges for R34.99 at North Beach. The agent copies the price into last week’s template and produces “R34.99 per kg” for all stores.</p>
-			<p>At that rate, a shopper would expect to pay R69.98 for the bag. The corrected offer reads <strong>“R34.99 per 2 kg bag · North Beach only”.</strong></p>
-			<a href="/studio#workbench">Check the source and correct the draft →</a>
+			<a href="/studio#workbench">Try a fictional catalogue job →</a>
+		</div>
+	</article>
+	<article>
+		<div><h3>Teaching an agent to design</h3><p class="meta">Typography and image compositing</p></div>
+		<div>
+			<p>The agent kept making type and layout choices that felt wrong to me. I realised I needed to explain how I made those decisions.</p>
+			<p>I walked it through my design process, including how I choose type and work through an image composite using separate images.</p>
 		</div>
 	</article>
 	<article>

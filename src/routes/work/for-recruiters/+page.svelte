@@ -5,6 +5,29 @@
 	const wordpressSites = additionalWork.filter((item) => item.slug && item.slug !== 'bargain-xpress' && item.url && item.image && item.summary.includes('WordPress'));
 	const featuredSites = wordpressSites.filter((item) => ['mip-brands', 'bargain-group'].includes(item.slug!)).sort((a, b) => Number(b.slug === 'mip-brands') - Number(a.slug === 'mip-brands'));
 	const otherSites = wordpressSites.filter((item) => !['mip-brands', 'bargain-group'].includes(item.slug!));
+
+	const designs = [
+		{
+			title: 'Marburg Import Prepackers', credit: 'The client supplied this design. I led the website build and launch.',
+			thumbnail: '/work/figma/mip.webp',
+			url: 'https://www.figma.com/design/O0OvaXt0R4xw5OAWDUt5wu/Marburg-Import-Prepackers?node-id=0-1&t=XzOCPKwpGFZA7Q5x-0',
+			embed: 'https://embed.figma.com/design/O0OvaXt0R4xw5OAWDUt5wu?node-id=0-1&embed-host=vedalken.dev'
+		},
+		{
+			title: 'MACUA', credit: 'Interface design.',
+			thumbnail: '/work/figma/macua.webp',
+			url: 'https://www.figma.com/design/Omed7bHInMhoZI0SJzLlKa/MACUA?node-id=0-1&t=Vp2K6oNfyLZrVnqx-0',
+			embed: 'https://embed.figma.com/design/Omed7bHInMhoZI0SJzLlKa?node-id=0-1&embed-host=vedalken.dev'
+		},
+		{
+			title: 'Fathima’s Studio', credit: 'Studio brand and interface design.',
+			thumbnail: '/work/figma/fathima.webp',
+			url: 'https://www.figma.com/design/3zHZCH3tOk91UwBA8G04TS/Fathima-s-Studio?node-id=3-3&t=8ykXYtN3HaJRwkw4-0',
+			embed: 'https://embed.figma.com/design/3zHZCH3tOk91UwBA8G04TS?node-id=3-3&embed-host=vedalken.dev'
+		},
+	];
+	let selected = $state<(typeof designs)[number]>();
+	let viewer: HTMLDialogElement;
 </script>
 
 <section class="intro">
@@ -46,11 +69,32 @@
 <section aria-labelledby="figma-heading">
 	<div class="section-heading"><h2 id="figma-heading">Figma files</h2><p class="muted">UI and brand design files</p></div>
 	<ul class="figma-list">
-		<li><div><h3>Marburg Import Prepackers</h3><p>The client supplied this design. I led the website build and launch.</p></div><a href="https://www.figma.com/design/O0OvaXt0R4xw5OAWDUt5wu/Marburg-Import-Prepackers?node-id=0-1&p=f&t=XzOCPKwpGFZA7Q5x-0" target="_blank" rel="noopener">Open Figma ↗</a></li>
-		<li><div><h3>MACUA</h3><p>Interface design.</p></div><a href="https://www.figma.com/design/Omed7bHInMhoZI0SJzLlKa/MACUA?node-id=0-1&p=f&t=Vp2K6oNfyLZrVnqx-0" target="_blank" rel="noopener">Open Figma ↗</a></li>
-		<li><div><h3>Fathima’s Studio</h3><p>Studio brand and interface design.</p></div><a href="https://www.figma.com/design/3zHZCH3tOk91UwBA8G04TS/Fathima-s-Studio?node-id=3-3&t=8ykXYtN3HaJRwkw4-0" target="_blank" rel="noopener">Open Figma ↗</a></li>
+		{#each designs as design}
+			<li>
+				<button class="preview" onclick={() => { selected = design; viewer.showModal(); }}>
+					<img loading="lazy" src={design.thumbnail} alt="" width="544" height="340" />
+					<span>Preview<span class="sr-only"> {design.title}</span> <span aria-hidden="true">⤢</span></span>
+				</button>
+				<h3>{design.title}</h3>
+				<p>{design.credit}</p>
+				<a href={design.url} target="_blank" rel="noopener">Open in Figma<span class="sr-only"> · {design.title}</span> ↗</a>
+			</li>
+		{/each}
 	</ul>
 </section>
+
+<dialog class="design-viewer" bind:this={viewer} aria-labelledby="design-title" onclose={() => selected = undefined}>
+	<div class="viewer-bar">
+		<strong id="design-title">{selected?.title}</strong>
+		{#if selected}
+			<a href={selected.url} target="_blank" rel="noopener">Open in Figma ↗</a>
+		{/if}
+		<button onclick={() => viewer.close()}>Close ×</button>
+	</div>
+	{#if selected}
+		<iframe title="{selected.title} design" src={selected.embed} allowfullscreen></iframe>
+	{/if}
+</dialog>
 
 <section aria-labelledby="wordpress-heading">
 	<div class="section-heading"><h2 id="wordpress-heading">More WordPress work</h2><p class="muted">Visit the sites</p></div>
@@ -152,10 +196,28 @@
 	.site-item p { margin: 0 0 .7rem; color: var(--muted); font-size: .8rem; line-height: 1.6; }
 	.site-item .work-links { font-size: .75rem; }
 	@media (max-width: 450px) { .site-grid { grid-template-columns: 1fr; } }
-	.figma-list { list-style: none; margin: 0; padding: 0; border-top: 1px solid color-mix(in srgb, var(--cream) 22%, transparent); }
-	.figma-list li { display: grid; grid-template-columns: 1fr auto; gap: 1.2rem; align-items: start; padding: 1.2rem 0; border-bottom: 1px solid color-mix(in srgb, var(--cream) 22%, transparent); }
-	.figma-list h3 { margin: 0 0 .3rem; font-size: .9rem; }
-	.figma-list p { margin: 0; color: var(--muted); font-size: .8rem; }
-	.figma-list a { white-space: nowrap; font-size: .8rem; }
-	@media (max-width: 420px) { .figma-list li { grid-template-columns: 1fr; gap: .6rem; } }
+	.figma-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.25rem; }
+	.figma-list li { display: flex; flex-direction: column; align-items: start; }
+	.figma-list h3 { margin: .85rem 0 .35rem; font-size: 1rem; }
+	.figma-list p { margin: 0 0 .4rem; color: var(--muted); font-size: .85rem; }
+	.figma-list a, .viewer-bar a { display: inline-flex; align-items: center; min-height: 44px; font-size: .85rem; }
+	.figma-list a { margin-top: auto; }
+	.preview { position: relative; width: 100%; border: 1px solid var(--line); padding: 0; background: var(--charcoal); }
+	.preview img { display: block; width: 100%; height: auto; aspect-ratio: 8 / 5; object-fit: cover; }
+	.preview > span { position: absolute; bottom: .5rem; right: .5rem; background: var(--ground); color: var(--cream); padding: .4rem .65rem; font: .8rem var(--mono); }
+	.preview:is(:hover, :focus-visible) > span, .viewer-bar button:hover { color: var(--ground); background: var(--ice); }
+	.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+	:global(html:has(dialog.design-viewer[open])) { overflow: hidden; }
+	dialog { inset: 0; width: 100%; height: 100dvh; max-width: none; max-height: none; padding: 0; margin: 0; border: 0; background: var(--ground); color: var(--cream); }
+	dialog[open] { display: flex; flex-direction: column; }
+	.viewer-bar { display: flex; align-items: center; gap: 1rem; padding: .5rem 1rem; }
+	.viewer-bar strong { margin-right: auto; }
+	.viewer-bar button { min-height: 44px; padding-inline: .8rem; border: 1px solid var(--line); color: inherit; background: transparent; }
+	iframe { width: 100%; flex: 1; min-height: 0; border: 0; }
+	@media (max-width: 680px) {
+		.figma-list { grid-template-columns: 1fr; }
+		.viewer-bar { flex-wrap: wrap; gap: 0 .5rem; }
+		.viewer-bar strong { width: 100%; }
+		.viewer-bar button { margin-left: auto; }
+	}
 </style>

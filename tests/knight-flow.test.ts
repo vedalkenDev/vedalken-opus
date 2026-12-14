@@ -3,7 +3,7 @@ import test from 'node:test';
 import { stepBolts } from '../src/lib/knight/bolts.ts';
 import { harmFoe } from '../src/lib/knight/foes.ts';
 import { MISSIONS } from '../src/lib/knight/missions.ts';
-import { NO_INPUT, TILE } from '../src/lib/knight/physics.ts';
+import { boxBlocked, NO_INPUT, TILE } from '../src/lib/knight/physics.ts';
 import { beginning, outfitFor } from '../src/lib/knight/progress.ts';
 import { stepWorld } from '../src/lib/knight/sim.ts';
 import { hurt, middle, newWorld, shoot } from '../src/lib/knight/world.ts';
@@ -128,6 +128,29 @@ test('low Catacomb tunnels and Ring Drill have reachable landings with room for 
 			}
 			assert.equal(w.tally.hurts, 0, `${id} at ${x}, dash ${dash}`);
 			assert.ok(k.landed && Math.floor(k.groundTile / w.level.w) === landing, `${id} at ${x}, dash ${dash}`);
+		}
+	}
+});
+
+test('every relay can be lit from an adjacent foothold with a single standing attack', () => {
+	for (const m of MISSIONS.filter(m => m.goal.kind === 'relays')) {
+		const level = m.level();
+		for (const [index, relay] of level.relays.entries()) {
+			const reachable = [-1, 1].some(side => {
+				const w = newWorld(m, outfitFor({ ...beginning(), stage: m.sector }, m));
+				const k = w.knight;
+				k.x = relay.x + side * TILE - k.w / 2;
+				k.y = relay.y - k.h;
+				k.face = side < 0 ? 1 : -1;
+				if (boxBlocked(w.terrain, k) || w.task.kind !== 'relays') return false;
+				for (let frame = 0; frame < 20; frame++) {
+					stepWorld(w, { ...NO_INPUT, attack: frame === 3 });
+					if (!k.ground || w.tally.hurts) return false;
+					if (w.task.lit.includes(index)) return w.level.doors[0].tiles.every(tile => w.terrain.gone[tile]);
+				}
+				return false;
+			});
+			assert.ok(reachable, `${m.name}, relay ${index + 1}`);
 		}
 	}
 });

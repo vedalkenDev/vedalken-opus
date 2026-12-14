@@ -1,6 +1,6 @@
 /** Every enemy: what it is worth, how it arrives, and the one idea it brings to a fight. */
 
-import { DRILLS, ENTRIES, STREAMS, along } from './formations.ts';
+import { DRILLS, ENTRIES, STREAMS, along, wingDive } from './formations.ts';
 import { blocks, burn } from './terrain.ts';
 import {
 	DOWN, H, STEP, W, aim, award, between, charge, clamp, drop, ease, fan, fire, hasTwist, lerp, mark, near, pace, pick, quarry, rand, ring, say, toSegment,
@@ -38,14 +38,17 @@ export const FOE_LETTERS: Readonly<Record<string, FoeKind>> = {
 };
 
 const MAX_FRY = 10;
+type Fighter = Foe & { elite?: boolean };
+const veteranFlight = (g: Game) => g.mission.kind === 'deep' || (g.mission.kind === 'campaign' && g.mission.overdrive);
+const canLead = (kind: FoeKind) => kind === 'drone' || kind === 'skimmer' || kind === 'gunner' || kind === 'aegis';
 
 /** A campaign hands out a module every second wave. Hulls thicken to match, so late waves are not shorter waves. */
 export const hardness = (g: Game) => { const at = g.legs[g.leg].wave; return 1 + (at === 'boss' ? 9 : at) * 0.11; };
 
-export function hatch(g: Game, kind: FoeKind, at: Vec, mode: Mode, rest: Partial<Foe> = {}): Foe {
+export function hatch(g: Game, kind: FoeKind, at: Vec, mode: Mode, rest: Partial<Fighter> = {}): Fighter {
 	const s = FOES[kind];
-	const hp = s.hp * (hasTwist(g, 'plated') && s.hp > 1 ? 1.5 : 1) * (kind === 'fry' || kind === 'shard' ? 1 : hardness(g));
-	const foe: Foe = {
+	const hp = (s.hp + (rest.elite ? 2 : 0)) * (hasTwist(g, 'plated') && s.hp > 1 ? 1.5 : 1) * (kind === 'fry' || kind === 'shard' ? 1 : hardness(g));
+	const foe: Fighter = {
 		id: g.nextId++, kind, x: at.x, y: at.y, hp, max: hp, r: s.r, t: 0, mode, slot: { ...at }, home: { ...at }, drill: 'hover',
 		born: g.t, order: 0, flash: 0, cool: between(g, 1.2, 3), gauge: 0, mate: 0, quarry: false, cargo: null, heading: 0, ...rest
 	};
@@ -64,11 +67,14 @@ export function places(squad: Squad): { kind: FoeKind; slot: Vec }[] {
 export function sendSquad(g: Game, squad: Squad, cargo = false) {
 	const line = places(squad);
 	const home = { x: W / 2, y: line.reduce((sum, f) => sum + f.slot.y, 0) / line.length };
+	const leader = veteranFlight(g) ? line.findIndex(f => canLead(f.kind)) : -1;
 	let wire: Foe | null = null;
 	line.forEach(({ kind, slot }, i) => {
 		const { path, time, delay } = ENTRIES[squad.enter](slot, i, line.length);
 		const next: Mode = squad.enter === 'warp' ? { k: 'warp', time } : { k: 'enter', path, time };
-		const foe = hatch(g, kind, path[0], { k: 'wait', left: delay, next }, { slot, home, drill: squad.drill, order: i, cargo: cargo && i % 3 === 1 ? 'crate' : null });
+		const foe = hatch(g, kind, path[0], { k: 'wait', left: delay, next }, { slot, home, drill: squad.drill, order: i, elite: i === leader, cargo: cargo && i % 3 === 1 ? 'crate' : null });
+		// Stagger the opening volley even if every cooldown expired on the way in.
+		if (leader >= 0) foe.cool = Math.max(foe.cool, delay + time + 0.35 + (i % 4) * 0.16);
 		if (kind !== 'snare') return;
 		if (wire) { wire.mate = foe.id; foe.mate = wire.id; wire = null; }
 		else wire = foe;
@@ -78,7 +84,7 @@ export function sendSquad(g: Game, squad: Squad, cargo = false) {
 export function sendStreamer(g: Game, s: Stream, n: number, repeat: number, cargo = false) {
 	const flip = Boolean(s.flip) !== Boolean(s.swap && repeat % 2);
 	const path = STREAMS[s.path](n).map((p) => (flip ? { x: W - p.x, y: p.y } : p));
-	hatch(g, s.foe, path[0], { k: 'stream', path, time: s.time ?? 6.5 }, { order: n, cool: between(g, 0.8, 2.4), cargo: cargo && n % 3 === 1 ? 'crate' : null });
+	hatch(g, s.foe, path[0], { k: 'stream', path, time: s.time ?? 6.5 }, { order: n, elite: n === 0 && veteranFlight(g) && canLead(s.foe), cool: between(g, 0.8, 2.4), cargo: cargo && n % 3 === 1 ? 'crate' : null });
 }
 
 export const solid = (f: Foe) => f.mode.k !== 'wait' && f.mode.k !== 'warp' && !(f.kind === 'phantom' && f.gauge > 0.5);
@@ -113,16 +119,16 @@ export function link(g: Game, by = 1) {
 /** Fry never run out and neither do reinforcements, so neither may be farmed. */
 const worthless = (g: Game, f: Foe) => f.kind === 'fry' || g.tally.time > g.wave.par * 2.5;
 
-export function kill(g: Game, f: Foe) {
+export function kill(g: Game, f: Fighter) {
 	f.hp = 0;
 	const s = FOES[f.kind];
 	const farmed = worthless(g, f);
 	if (!farmed) link(g);
-	const worth = farmed ? 0 : award(g, s.score * multiplier(g));
+	const worth = farmed ? 0 : award(g, s.score * multiplier(g) * (f.elite ? 2 : 1));
 	g.tally.kills += 1;
 	charge(g, f.kind === 'fry' || f.kind === 'shard' ? 0.02 : 0.055);
 	g.events.push({ kind: 'kill', foe: f.kind, x: f.x, y: f.y, r: f.r });
-	if (worth && s.score >= 140) say(g, f.x, f.y, String(worth));
+	if (worth && (f.elite || s.score >= 140)) say(g, f.x, f.y, String(worth));
 	if (f.kind === 'prism') {
 		for (const side of [-1, 0, 1]) hatch(g, 'shard', f, { k: 'free', vx: side * 58, vy: 46 + (side ? 0 : 30) }, { cool: 0.9 });
 	}
@@ -157,7 +163,7 @@ function regroup(g: Game) {
 	}
 }
 
-/** Sends one settled foe at the ship. Called on the wave's own beat. */
+/** Sends a diver and, in large flights, a wingman at the ship. Called on the wave's own beat. */
 export function strike(g: Game) {
 	const ready = g.foes.filter(canDive);
 	if (!ready.length) { if (g.foes.length <= STRAGGLERS) regroup(g); return; }
@@ -165,6 +171,13 @@ export function strike(g: Game) {
 	if (f.kind === 'leech') { f.mode = { k: 'free', vx: 0, vy: 40 }; f.t = 0; return; }
 	const side = f.x < W / 2 ? -1 : 1;
 	const t = f.kind === 'raider' ? nearestAlly(g, f) ?? quarry(g) : quarry(g);
+	if (f.kind === 'drone' && ready.length >= 6 && f.order % 2 === 0 && !g.foes.some(o => o.mode.k === 'dive')) {
+		const wing = ready.find(o => o.kind === 'drone' && (o.x - W / 2) * side < 0);
+		if (wing) {
+			const path = wingDive(wing, t);
+			if (path) enter(wing, { k: 'dive', path, time: 2.7 / pace(g) });
+		}
+	}
 	const path: Vec[] = f.kind === 'skimmer'
 		? [f, { x: W / 2 + side * 92, y: f.y + 50 }, { x: W / 2, y: 154 }, { x: W / 2 - side * 92, y: 112 }, { x: W / 2 - side * 150, y: 60 }]
 		: [f, { x: f.x + side * 22, y: f.y - 14 }, { x: f.x + side * 34, y: f.y + 46 }, { x: lerp(f.x, t.x, 0.7), y: lerp(f.y, t.y, 0.62) }, { x: t.x, y: t.y }, { x: t.x - side * 12, y: H + 24 }];
@@ -175,16 +188,20 @@ export function strike(g: Game) {
 const nearestAlly = (g: Game, f: Vec) => g.goal.allies.filter((a) => a.hull > 0).sort((a, b) => Math.hypot(a.x - f.x, a.y - f.y) - Math.hypot(b.x - f.x, b.y - f.y))[0];
 
 /** What a foe does besides fly. Runs while it holds a place or rides a stream. */
-const BRAINS: Partial<Record<FoeKind, (g: Game, f: Foe) => void>> = {
+const BRAINS: Partial<Record<FoeKind, (g: Game, f: Fighter) => void>> = {
 	drone(g, f) {
 		if (f.cool > 0) return;
 		f.cool = rest(g, 3.4, 7);
-		fire(g, f.x, f.y + 6, DOWN + between(g, -0.16, 0.16), 78);
+		if (f.elite) fan(g, f.x, f.y + 6, bearing(g, f), 2, 0.42, 78, 'needle');
+		else fire(g, f.x, f.y + 6, DOWN + between(g, -0.16, 0.16), 78);
 	},
 	skimmer(g, f) {
 		if (f.cool > 0) return;
 		f.cool = rest(g, 1.9, 3.2);
-		for (const side of [-5, 5]) fire(g, f.x + side, f.y + 6, DOWN, 92, 'needle');
+		for (const side of [-1, 1]) {
+			fire(g, f.x + side * 5, f.y + 6, DOWN, 92, 'needle');
+			if (f.elite) fire(g, f.x + side * 5, f.y + 6, DOWN - side * 0.32, 78);
+		}
 	},
 	gunner(g, f) {
 		if (f.gauge > 0) {
@@ -192,7 +209,7 @@ const BRAINS: Partial<Record<FoeKind, (g: Game, f: Foe) => void>> = {
 			if (f.gauge < 1) return;
 			f.gauge = 0;
 			f.cool = rest(g, 2.2, 3.6);
-			fan(g, f.x, f.y + 6, bearing(g, f), 3, 0.42, 88);
+			fan(g, f.x, f.y + 6, bearing(g, f), f.elite ? 5 : 3, f.elite ? 0.92 : 0.42, 88);
 		} else if (f.cool <= 0) f.gauge = 0.01;
 	},
 	aegis(g, f) {
@@ -200,7 +217,7 @@ const BRAINS: Partial<Record<FoeKind, (g: Game, f: Foe) => void>> = {
 		if (f.cool > 0) return;
 		f.gauge = 1.7;
 		f.cool = 1.7 + rest(g, 1.3, 2);
-		fan(g, f.x, f.y + 4, DOWN, 5, 1.5, 70);
+		fan(g, f.x, f.y + 4, DOWN, f.elite ? 7 : 5, 1.5, 70);
 	},
 	lancer(g, f) {
 		if (f.cool > 0 || f.mode.k !== 'hold') return;

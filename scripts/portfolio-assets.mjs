@@ -10,7 +10,7 @@ const url = file => pathToFileURL(resolve(file)).href;
 const projects = [
 	...selectedWork.filter(item => item.slug !== 'ai-training' && item.slug !== 'ascii-image-generator'),
 	...additionalWork.filter(item => item.slug).map(item => ({
-		...item, preview: item.image, discipline: item.slug === 'mrbuild-landing' ? 'Design concept' : 'Web design'
+		...item, preview: item.image, discipline: item.contribution ?? (item.slug === 'mrbuild-landing' ? 'Design concept' : 'Web design')
 	}))
 ];
 

@@ -8,7 +8,12 @@
 <p class="back"><a href="/work">← Work</a></p>
 <h1>{project.title}</h1>
 <p class="intro">{project.summary}</p>
-{#if project.slug === 'mrbuild-landing'}
+{#if project.contribution}
+	<dl>
+		<div><dt>My contribution</dt><dd>{project.contribution}</dd></div>
+		<div><dt>Platform</dt><dd>WordPress</dd></div>
+	</dl>
+{:else if project.slug === 'mrbuild-landing'}
 	<dl><div><dt>Project</dt><dd>Landing page design concept</dd></div></dl>
 {:else if project.slug === 'ffs-refiners'}
 	<dl><div><dt>Project</dt><dd>WordPress site build</dd></div></dl>
@@ -21,7 +26,7 @@
 {/if}
 <figure>
 	<img src={project.image} srcset={thumbnailSet(project.image, 2560)} sizes="min(90vw, 960px)" alt="{project.title} website homepage" width="1280" height="800" />
-	<figcaption>{project.slug === 'mrbuild-landing' ? 'Landing page concept, captured November 2026.' : 'The live homepage, captured November 2026.'}</figcaption>
+	<figcaption>{project.caption ?? (project.slug === 'mrbuild-landing' ? 'Landing page concept, captured November 2026.' : 'The live homepage, captured November 2026.')}</figcaption>
 </figure>
 <p><a href={project.url}>{project.slug === 'mrbuild-landing' ? 'View the concept' : 'Visit the live site'} ↗</a></p>
 <p><a href="/work">← More projects</a></p>

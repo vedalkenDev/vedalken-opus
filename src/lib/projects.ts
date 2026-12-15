@@ -76,8 +76,25 @@ export function getProject(slug: string) {
 	return projects.find((project) => project.slug === slug);
 }
 
-// Additional work from Luqmaan's CV.
 export const additionalWork = [
+	{
+		slug: 'neomedic',
+		title: 'Neomedic',
+		url: 'https://neomedic.net/',
+		image: '/work/additional/neomedic.webp',
+		summary: 'I designed the look and feel of the entire Neomedic site. I also set up an agent to automate product packshot updates, saving me 12 hours a week.',
+		contribution: 'Website design and packshot automation',
+		caption: 'Neomedic’s homepage and medical product categories.'
+	},
+	{
+		slug: 'ah-grocers',
+		title: 'AH Grocers',
+		url: 'https://ahgrocers.co.za/',
+		image: '/work/additional/ah-grocers.webp',
+		summary: 'I used to update product photos by hand for AH Grocers. I set up an agent to automate those packshot updates, saving me 20 hours a week.',
+		contribution: 'Packshot automation',
+		caption: 'The AH Grocers homepage with a featured rice packshot.'
+	},
 	{
 		slug: 'bargain-xpress',
 		title: 'Bargain Xpress',

@@ -73,6 +73,13 @@
 	.ascii-image-generator { background: #000; }
 	.ascii-image-generator.featured { aspect-ratio: 5 / 3; }
 	.bargain-xpress { background: #f35e4d; }
+	.neomedic { background: #86c5d5; }
+	.ah-grocers { background: #ffba52; }
+	:is(.neomedic, .ah-grocers) :is(img, video) {
+		width: auto;
+		aspect-ratio: 1;
+		mask-image: linear-gradient(to right, transparent, black 8% 92%, transparent);
+	}
 	.bargain-wholesalers { background: #a8c1f5; }
 	.bargain-group { background: #789cef; }
 	.mip-brands { background: #ef7f5c; }

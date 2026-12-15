@@ -27,7 +27,7 @@ export const indexableUrls = Object.keys(pages).filter((path) => path !== '/404'
 
 export function metadataFor(pathname: string) {
 	const path = pathname === '/' ? '/' : pathname.replace(/\/+$/, '');
-	const page = pages[path] ?? pages['/'];
+	const page = pages[path] ?? pages['/404'];
 	const descriptions: Record<string, string> = {
 		'/about': 'About Luqmaan, a web designer and developer in Durban. A star reflects in a space helmet.',
 		'/shelf': 'Bookshelf with the covers of Dune, Dune Messiah and Children of Dune.',

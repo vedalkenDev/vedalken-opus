@@ -13,6 +13,8 @@ export default defineConfig({
 					filename.split(/[/\\]/).includes('node_modules') ? undefined : true
 			},
 			inlineStyleThreshold: 24000,
+			// The error document can be served at any depth.
+			paths: { relative: false },
 			adapter: adapter()
 		})
 	]

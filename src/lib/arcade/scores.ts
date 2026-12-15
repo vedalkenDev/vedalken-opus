@@ -3,6 +3,7 @@
  * falls back to memory for the rest of the page session.
  */
 
+import { decodeSave } from './storage.ts';
 import { campaign, isCampaign, type CampaignId } from './campaigns.ts';
 
 const RUN = [1, 2, 3, 'sentinel', 4, 5, 6, 'manta', 7, 8, 9, 'the unwritten'] as const;
@@ -115,11 +116,9 @@ export function loadBoard(): Board {
 	const s = storage();
 	if (!s) return { entries: memory, persistent: false };
 	try {
-		const text = s.getItem(SCORES_KEY);
-		memory = text === null ? [] : parseScores(JSON.parse(text));
+		memory = parseScores(decodeSave(s.getItem(SCORES_KEY)));
 		return { entries: memory, persistent: true };
 	} catch {
-		// Corrupt JSON or a store that throws on read. Keep what memory already has.
 		broken = true;
 		return { entries: memory, persistent: false };
 	}

@@ -1,3 +1,4 @@
+import { decodeSave } from './storage.ts';
 import { RANKS, parseLogbook, type Logbook } from './mastery.ts';
 import { CAMPAIGNS, type CampaignId } from './campaigns.ts';
 import { CHECKPOINTS, type Checkpoint } from './missions.ts';
@@ -123,10 +124,11 @@ export function loadProgress(): Progress {
 	if (!s) return { ...memory, persistent: false };
 	try {
 		const text = s.getItem(PROGRESS_KEY);
-		memory = text === null ? { dust: 0, unlocked: [] } : parseProgress(JSON.parse(text));
+		const raw = decodeSave(text);
+		memory = parseProgress(raw);
 		// Writes back at once, so stardust for retired nodes is returned only once.
 		const clean = JSON.stringify(memory);
-		if (text !== null && text !== clean) s.setItem(PROGRESS_KEY, clean);
+		if (raw !== undefined && text !== clean) s.setItem(PROGRESS_KEY, clean);
 		return { ...memory, persistent: true };
 	} catch {
 		broken = true;

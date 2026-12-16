@@ -62,7 +62,7 @@
 	.plancheck { background: #163b9a; }
 	.ai-training { background: #b7a9ed; }
 	/* Keep the fade on the square media edges even in wide project cards. */
-	.ai-training :is(img, video) {
+	:is(.ai-training, .leaflet-to-feed) :is(img, video) {
 		width: auto;
 		aspect-ratio: 1;
 		mask-image:
@@ -70,6 +70,7 @@
 			linear-gradient(to bottom, transparent, black 6% 94%, transparent);
 		mask-composite: intersect;
 	}
+	.leaflet-to-feed { background: #c4202e; }
 	.ascii-image-generator { background: #000; }
 	.ascii-image-generator.featured { aspect-ratio: 5 / 3; }
 	.bargain-xpress { background: #f35e4d; }

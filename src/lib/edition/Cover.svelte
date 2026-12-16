@@ -17,6 +17,9 @@
 	{:else if slug === 'ai-training'}
 		<div class="stamp">Design team　 /　 Workshop 02</div>
 		<div class="word">AI agents</div>
+	{:else if slug === 'leaflet-to-feed'}
+		<div class="stamp">Grocery offers　 /　 Social posts</div>
+		<div class="word">Leaflet<br />to feed</div>
 	{:else}
 		<div class="word">Cosmic Archive<br /><span>ASCII</span></div>
 		<div class="stamp">Print studio　 /　 Transit</div>
@@ -40,6 +43,8 @@
 	.strip { position: absolute; left: 5%; bottom: 6%; width: 14%; height: 4%; background: repeating-linear-gradient(-60deg,#171411 0 .75cqw, transparent .75cqw 1.45cqw); }
 	.ai-training { background: #b7a9ed; color: #221c32; aspect-ratio: 1.18; }
 	.ai-training .part { width: 87%; right: 6.5%; bottom: -12%; }
+	.leaflet-to-feed { background: #c4202e; aspect-ratio: 1; }
+	.leaflet-to-feed .part { width: 72%; right: 0; bottom: -3%; }
 	.ascii-image-generator { aspect-ratio: 2.32; background: #000; }
 	.ascii-image-generator .part { width: 61%; top: 50%; right: 0; transform: translateY(-50%); }
 	.ascii-image-generator .word { top: 29%; left: 5%; font: 5.2cqw/1 var(--mono); letter-spacing: -.085em; }
@@ -50,6 +55,10 @@
 		.toolmac .stamp, .ascii-image-generator .stamp { top: 10%; font-size: clamp(10px,1.09cqw,15px); }
 		.toolmac .part { width: 39%; right: 5%; bottom: 50%; transform: translateY(50%); }
 		.strip { bottom: 10%; }
+		.leaflet-to-feed { aspect-ratio: 2.32; }
+		.leaflet-to-feed .stamp { top: 10%; font-size: clamp(10px,1.09cqw,15px); }
+		.leaflet-to-feed .word { top: 50%; transform: translateY(-50%); font-size: 10cqw; }
+		.leaflet-to-feed .part { width: 43%; right: 4%; bottom: 50%; transform: translateY(50%); }
 	}
 	@media(max-width:760px) {
 		.ascii-image-generator { aspect-ratio: 1; }

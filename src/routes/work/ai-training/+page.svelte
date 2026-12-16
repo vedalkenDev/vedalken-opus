@@ -78,7 +78,7 @@
 
 <nav class="continue" aria-label="Continue exploring">
 	<a href="/work">← All work</a>
-	<a href="/work/ascii-image-generator">Next · Cosmic Archive ASCII →</a>
+	<a href="/work/leaflet-to-feed">Next · Leaflet to feed →</a>
 </nav>
 
 <style>

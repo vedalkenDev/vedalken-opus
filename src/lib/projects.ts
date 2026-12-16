@@ -154,5 +154,11 @@ export const selectedWork = [
 		result: 'One designer made a video in 10 minutes. The manual estimate was three working days.',
 		preview: '/work/ai-training/show-and-tell.webp'
 	},
+	{
+		slug: 'leaflet-to-feed', title: 'Leaflet to feed', discipline: 'AI design workflow', plate: 'Posts', width: 1920, height: 1080, alternate: { label: 'Sizes', src: '/work/leaflet-to-feed/sizes.webp' },
+		summary: 'I set up an AI agent to turn grocery leaflet offers into social posts. Designers get an editable draft with the photo, price and pack size already in place.',
+		result: 'The last five rounds took the agent about 10 minutes each and left four to seven editable layouts.',
+		preview: '/work/leaflet-to-feed/posts.webp'
+	},
 	{ ...getProject('ascii-image-generator')!, result: 'In the original editor, caching cut render time on hover from 19.4 ms to 2 ms per frame.', discipline: 'Creative coding', plate: 'Riso', width: 1440, height: 960, alternate: { label: 'Proofs', src: '/work/ascii-image-generator/proofs.webp' } }
 ];

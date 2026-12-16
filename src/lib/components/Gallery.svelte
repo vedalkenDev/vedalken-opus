@@ -61,7 +61,7 @@
 					{/if}
 				</div>
 				<figcaption>
-					<span>0{i+1} / 04</span>
+					<span>0{i+1} / 0{selectedWork.length}</span>
 					{#if item.alternate}
 						{#each ['Cover', item.plate, item.alternate.label] as label}
 							<button aria-pressed={chosen === label} onclick={() => active[item.slug] = label}>{label}</button>
@@ -88,7 +88,7 @@
 
 <style>
 	.collection { display: grid; grid-template-columns: minmax(0,1.14fr) minmax(0,1fr); gap: clamp(3rem,6vw,6rem) 6%; }
-	.entry:first-child, .entry:last-child { grid-column: 1/-1; }
+	.entry:is(:first-child,.leaflet-to-feed,:last-child) { grid-column: 1/-1; }
 	.ai-training { margin-top: clamp(4rem,9vw,9rem); }
 	figure { margin: 0; }
 	.frame, .art { position: relative; display: block; }
@@ -108,9 +108,9 @@
 	b { display: inline-block; margin-left: .4rem; }
 	.description:hover { color: var(--accent); }
 	@media(min-width: 761px) {
-		.entry:is(:first-child,:last-child) .description { display: grid; grid-template-columns: 48% 46%; gap: .6rem 6%; align-items: start; }
-		.entry:is(:first-child,:last-child) p { grid-area: 1 / 2; margin: 0; }
-		.entry:is(:first-child,:last-child) .discipline { margin: 0; }
+		.entry:is(:first-child,.leaflet-to-feed,:last-child) .description { display: grid; grid-template-columns: 48% 46%; gap: .6rem 6%; align-items: start; }
+		.entry:is(:first-child,.leaflet-to-feed,:last-child) p { grid-area: 1 / 2; margin: 0; }
+		.entry:is(:first-child,.leaflet-to-feed,:last-child) .discipline { margin: 0; }
 	}
 	@media(prefers-reduced-motion:no-preference) {
 		b { transition: transform .2s ease; }

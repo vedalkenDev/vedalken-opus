@@ -39,7 +39,8 @@ export function metadataFor(pathname: string) {
 		'/cv/fde': 'Luqmaan Sayed’s Forward Deployed Engineer CV with a terminal prompt on a stack of servers.',
 		'/work/for-recruiters': 'Two floppy disks labelled Web CV and FDE CV for recruiters viewing Luqmaan Sayed’s work.',
 		'/work/ascii-image-generator': 'Cosmic Archive ASCII Image Studio with a gold ringed planet rendered in characters.',
-		'/work/ai-training': 'AI agents for designers. Two workshop decks, Chatbot to Co-worker and Show & Tell, by Luqmaan Sayed.'
+		'/work/ai-training': 'AI agents for designers. Two workshop decks, Chatbot to Co-worker and Show & Tell, by Luqmaan Sayed.',
+		'/work/leaflet-to-feed': 'Leaflet to feed by Luqmaan Sayed. Jeyes, Yum Yum and lotion offers redesigned as social posts.'
 	};
 	const image = page.image ?? '/social-preview.png';
 	const alt = descriptions[path] ?? (page.image ? page.title : 'Luqmaan Sayed, web designer and developer, with a pixel-art space helmet.');

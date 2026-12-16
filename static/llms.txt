@@ -25,6 +25,10 @@ AI agents for designers (AI systems & training)
 I taught two sessions on AI agents. One participant built his own system and made a video in 10 minutes. The same video would have taken an estimated three working days by hand.
 https://vedalken.dev/work/ai-training
 
+Leaflet to feed (AI design workflow)
+I set up an AI agent to turn grocery leaflet offers into editable social posts. The agent finds the pack photo, types up the offer and lays out each size. The last five rounds took about 10 minutes each and left four to seven editable layouts. I have not yet measured the saving against making the posts by hand.
+https://vedalken.dev/work/leaflet-to-feed
+
 Cosmic Archive ASCII (Creative coding)
 I built a print studio around my ASCII generator. Try eight treatments on one image, save a print or turn it into a short loop.
 https://vedalken.dev/work/ascii-image-generator

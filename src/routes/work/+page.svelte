@@ -9,7 +9,7 @@
 		<a href="/work/for-recruiters">My CV and design files</a>
 	</div>
 	{#each workGroups as group}
-		<h2 id={group.id}>{group.title}</h2>
+		<h2 id={group.id}>{#if group.id === 'ai'}<a href="/work/ai">AI</a>{:else}{group.title}{/if}</h2>
 		{#each group.items as item, i}
 			<a class="record" href={item.href}>
 				<span aria-hidden="true">0{i+1}</span>

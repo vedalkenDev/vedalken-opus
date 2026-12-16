@@ -16,7 +16,7 @@ The prerendered site includes a homepage, project case studies, an about page, a
 - The contact form supports direct delivery through `/api/contact` when configured, with a mail-app fallback. See [contact delivery](docs/contact-form.md).
 - The shelf has category, author, and series filters and reveals ASCII versions of the book covers.
 
-Routes include `/`, `/work`, `/work/[slug]`, `/work/earlier`, `/work/for-recruiters`, `/work/ai-training`, `/shelf`, and `/about`. The command palette opens with Ctrl/⌘K. Stars are hidden below 960px.
+Routes include `/`, `/work`, `/work/[slug]`, `/work/ai`, `/work/earlier`, `/work/for-recruiters`, `/work/ai-training`, `/shelf`, and `/about`. The command palette opens with Ctrl/⌘K. Stars are hidden below 960px.
 
 Local checkout on Luqmaan’s machine is often `~/Documents/projects/vedalken.dev`. Same GitHub repo: [vedalkenDev/vedalken-opus](https://github.com/vedalkenDev/vedalken-opus).
 

@@ -115,7 +115,7 @@
 		id="main"
 		tabindex="-1"
 		class:project
-		class:reading={!['/', '/work', '/studio', '/shelf', '/work/earlier'].includes(page.url.pathname)}
+		class:reading={!['/', '/work', '/studio', '/shelf', '/work/earlier', '/work/ai'].includes(page.url.pathname)}
 	>
 		{@render children()}
 	</main>

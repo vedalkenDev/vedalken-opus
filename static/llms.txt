@@ -27,7 +27,7 @@ https://vedalken.dev/work/ascii-image-generator
 
 ## AI work
 
-https://vedalken.dev/#ai
+https://vedalken.dev/work/ai
 
 AI agents for designers (AI systems & training)
 I taught two sessions on AI agents. One participant built his own system and made a video in 10 minutes. The same video would have taken an estimated three working days by hand.

@@ -3,7 +3,9 @@
 	import Cover from '#lib/edition/Cover.svelte';
 	import { accents } from '#lib/edition/accent.ts';
 
-	let { onproject }: { onproject: (slug: string) => void } = $props();
+	let { groups = workGroups, onproject = () => {} }: { groups?: typeof workGroups; onproject?: (slug: string) => void } = $props();
+	// A page about one group already names it in the h1.
+	const single = $derived(groups.length === 1);
 	let active = $state<Record<string, string>>({});
 	let unavailable = $state<Record<string, boolean>>({});
 	let demo = $state<HTMLVideoElement>();
@@ -33,9 +35,9 @@
 	}
 </script>
 
-{#each workGroups as group}
-	<section class="group" id={group.id} aria-labelledby="{group.id}-heading">
-		<h3 id="{group.id}-heading">{group.title}</h3>
+{#each groups as group}
+	<section class="group" id={group.id} aria-label={group.title}>
+		{#if !single}<h3>{group.title}</h3>{/if}
 		<div class="collection">
 			{#each group.items as item, i}
 				{@const chosen = active[item.slug] || 'Cover'}
@@ -77,7 +79,7 @@
 						</figcaption>
 					</figure>
 					<a class="description" href={item.href}>
-						<h4>{item.title}</h4>
+						<svelte:element this={single ? 'h2' : 'h4'} class="title">{item.title}</svelte:element>
 						<div class="discipline">{item.discipline}</div>
 						<p>
 							{item.summary}
@@ -107,7 +109,7 @@
 	figcaption a, button { color: var(--muted); padding: 0; font: inherit; min-height: 48px; display: inline-flex; align-items: center; background: none; border: none; }
 	button[aria-pressed=true], button:hover { color: var(--cream); text-decoration: underline; text-underline-offset: .4rem; }
 	.description { display: block; margin-top: 1.25rem; text-decoration: none; }
-	h4 { font: 550 clamp(2.2rem,4.3vw,4.2rem)/1.02 var(--display); letter-spacing: -.063em; margin: 0; }
+	.title { color: inherit; font: 550 clamp(2.2rem,4.3vw,4.2rem)/1.02 var(--display); letter-spacing: -.063em; margin: 0; }
 	.discipline { font: .83rem/1.5 var(--mono); color: var(--accent); margin-top: .65rem; }
 	p { max-width: 46ch; color: var(--muted); margin: 1.15rem 0; font-size: clamp(1rem,1.25vw,1.15rem); }
 	strong { display: block; margin-top: .75rem; color: var(--cream); font-weight: 550; line-height: 1.45; text-wrap: pretty; }

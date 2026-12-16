@@ -42,7 +42,7 @@
 	<figcaption>{project.caption ?? (project.slug === 'mrbuild-landing' ? 'Landing page concept, captured November 2026.' : 'The live homepage, captured November 2026.')}</figcaption>
 </figure>
 <p><a href={project.url}>{project.slug === 'mrbuild-landing' ? 'View the concept' : 'Visit the live site'} ↗</a></p>
-<p><a href={project.agent ? '/work#ai' : '/work'}>← More {project.agent ? 'AI work' : 'projects'}</a></p>
+<p><a href={project.agent ? '/work/ai' : '/work'}>← More {project.agent ? 'AI work' : 'projects'}</a></p>
 
 <style>
 	.intro { max-width: 55ch; line-height: 1.6; }

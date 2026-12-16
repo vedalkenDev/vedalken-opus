@@ -87,7 +87,10 @@
 	:is(.neomedic, .ah-grocers) :is(img, video) {
 		width: auto;
 		aspect-ratio: 1;
-		mask-image: linear-gradient(to right, transparent, black 8% 92%, transparent);
+		mask-image:
+			linear-gradient(to right, transparent, black 8% 92%, transparent),
+			linear-gradient(to bottom, transparent, black 8% 92%, transparent);
+		mask-composite: intersect;
 	}
 	.bargain-wholesalers { background: #a8c1f5; }
 	.bargain-group { background: #789cef; }

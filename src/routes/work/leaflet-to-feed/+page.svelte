@@ -108,7 +108,7 @@
 
 <nav class="continue" aria-label="Continue exploring">
 	<a href="/work">← All work</a>
-	<a href="/work/ascii-image-generator">Next · Cosmic Archive ASCII →</a>
+	<a href="/work/more/neomedic">Next · Neomedic →</a>
 </nav>
 
 <style>

@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { selectedWork } from '#lib/projects.ts';
+	import { workGroups } from '#lib/projects.ts';
 	import Cover from '#lib/edition/Cover.svelte';
 	import { accents } from '#lib/edition/accent.ts';
 
@@ -33,74 +33,81 @@
 	}
 </script>
 
-<div class="collection">
-	{#each selectedWork as item, i}
-		{@const chosen = active[item.slug] || 'Cover'}
-		<article use:follow={item.slug} class="entry {item.slug}" id="feature-{item.slug}" style:--accent={accents[item.slug]}>
-			<figure>
-				<div class="frame">
-					<a class="art" href="/work/{item.slug}" tabindex="-1">
-						<Cover slug={item.slug} />
-						{#if item.alternate && chosen !== 'Cover'}
-							{@const src = chosen === item.plate ? item.preview : item.alternate.src}
-							{#key src}
-								{#if src && unavailable[src]}
-									<span class="offline">Preview unavailable · Read {item.title} →</span>
-								{:else}
-									<img class="second" {src} alt="{item.title} · {chosen}" onerror={() => { if (src) unavailable[src] = true; }} />
+{#each workGroups as group}
+	<section class="group" id={group.id} aria-labelledby="{group.id}-heading">
+		<h3 id="{group.id}-heading">{group.title}</h3>
+		<div class="collection">
+			{#each group.items as item, i}
+				{@const chosen = active[item.slug] || 'Cover'}
+				<article use:follow={item.slug} class="entry {item.slug}" id="feature-{item.slug}" style:--accent={accents[item.slug]}>
+					<figure>
+						<div class="frame">
+							<a class="art" href={item.href} tabindex="-1">
+								<Cover slug={item.slug} />
+								{#if item.alternate && chosen !== 'Cover'}
+									{@const src = chosen === item.plate ? item.preview : item.alternate.src}
+									{#key src}
+										{#if src && unavailable[src]}
+											<span class="offline">Preview unavailable · Read {item.title} →</span>
+										{:else}
+											<img class="second" {src} alt="{item.title} · {chosen}" onerror={() => { if (src) unavailable[src] = true; }} />
+										{/if}
+									{/key}
 								{/if}
-							{/key}
-						{/if}
+							</a>
+							{#if item.slug === 'plancheck'}
+								<video hidden={chosen !== 'demo'} bind:this={demo} controls playsinline muted preload="none"
+									src="/work/plancheck/demo.mp4" aria-label="PlanCheck product demo" onerror={() => unavailable.demo = true}></video>
+								{#if chosen === 'demo' && unavailable.demo}
+									<div class="offline">The demo couldn’t play. <a href="/work/plancheck/demo.mp4" onclick={play}>Try again</a></div>
+								{/if}
+							{/if}
+						</div>
+						<figcaption>
+							<span>0{i+1} / 0{group.items.length}</span>
+							{#if item.alternate}
+								{#each ['Cover', item.plate, item.alternate.label] as label}
+									<button aria-pressed={chosen === label} onclick={() => active[item.slug] = label}>{label}</button>
+								{/each}
+							{:else if chosen === 'demo'}
+								<button onclick={() => { demo?.pause(); active.plancheck = 'Cover'; }}>Close demo ×</button>
+							{:else if item.slug === 'plancheck'}
+								<a href="/work/plancheck/demo.mp4" onclick={play} aria-label="Play demo · 0:24 for PlanCheck"><span aria-hidden="true">▶</span> Play demo · 0:24</a>
+							{/if}
+						</figcaption>
+					</figure>
+					<a class="description" href={item.href}>
+						<h4>{item.title}</h4>
+						<div class="discipline">{item.discipline}</div>
+						<p>
+							{item.summary}
+							{#if item.result}<strong>{item.result}</strong>{/if}
+						</p>
+						<span>{item.href.startsWith('/work/more') ? 'See the numbers' : 'Read case study'} <b aria-hidden="true">→</b></span>
 					</a>
-					{#if item.slug === 'plancheck'}
-						<video hidden={chosen !== 'demo'} bind:this={demo} controls playsinline muted preload="none"
-							src="/work/plancheck/demo.mp4" aria-label="PlanCheck product demo" onerror={() => unavailable.demo = true}></video>
-						{#if chosen === 'demo' && unavailable.demo}
-							<div class="offline">The demo couldn’t play. <a href="/work/plancheck/demo.mp4" onclick={play}>Try again</a></div>
-						{/if}
-					{/if}
-				</div>
-				<figcaption>
-					<span>0{i+1} / 0{selectedWork.length}</span>
-					{#if item.alternate}
-						{#each ['Cover', item.plate, item.alternate.label] as label}
-							<button aria-pressed={chosen === label} onclick={() => active[item.slug] = label}>{label}</button>
-						{/each}
-					{:else if chosen === 'demo'}
-						<button onclick={() => { demo?.pause(); active.plancheck = 'Cover'; }}>Close demo ×</button>
-					{:else}
-						<a href="/work/plancheck/demo.mp4" onclick={play} aria-label="Play demo · 0:24 for PlanCheck"><span aria-hidden="true">▶</span> Play demo · 0:24</a>
-					{/if}
-				</figcaption>
-			</figure>
-			<a class="description" href="/work/{item.slug}">
-				<h3>{item.title}</h3>
-				<div class="discipline">{item.discipline}</div>
-				<p>
-					{item.summary}
-					{#if item.result}<strong>{item.result}</strong>{/if}
-				</p>
-				<span>Read case study <b aria-hidden="true">→</b></span>
-			</a>
-		</article>
-	{/each}
-</div>
+				</article>
+			{/each}
+		</div>
+	</section>
+{/each}
 
 <style>
+	.group { scroll-margin-top: 1rem; }
+	.group + .group { margin-top: clamp(4rem,8vw,8rem); border-top: 1px solid var(--line); }
+	.group > h3 { margin: 0; padding: 1.5rem 0; font: 550 clamp(1.4rem,2.2vw,2rem)/1.1 var(--display); letter-spacing: -.045em; color: var(--ice); }
 	.collection { display: grid; grid-template-columns: minmax(0,1.14fr) minmax(0,1fr); gap: clamp(3rem,6vw,6rem) 6%; }
-	.entry:is(:first-child,.leaflet-to-feed,:last-child) { grid-column: 1/-1; }
-	.ai-training { margin-top: clamp(4rem,9vw,9rem); }
+	.toolmac { grid-column: 1/-1; }
 	figure { margin: 0; }
 	.frame, .art { position: relative; display: block; }
 	.art { overflow: hidden; }
 	.offline, .second, video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; background: #101116; }
 	.offline { display: grid; place-content: center; text-align: center; color: var(--ice); }
-	figcaption { display: flex; align-items: center; gap: clamp(.55rem,1.45vw,1.5rem); font: clamp(.69rem,1.04vw,.84rem) var(--mono); border-bottom: 1px solid var(--line); }
+	figcaption { min-height: 48px; display: flex; align-items: center; gap: clamp(.55rem,1.45vw,1.5rem); font: clamp(.69rem,1.04vw,.84rem) var(--mono); border-bottom: 1px solid var(--line); }
 	figcaption span { color: var(--accent); margin-right: auto; }
 	figcaption a, button { color: var(--muted); padding: 0; font: inherit; min-height: 48px; display: inline-flex; align-items: center; background: none; border: none; }
 	button[aria-pressed=true], button:hover { color: var(--cream); text-decoration: underline; text-underline-offset: .4rem; }
 	.description { display: block; margin-top: 1.25rem; text-decoration: none; }
-	h3 { font: 550 clamp(2.2rem,4.3vw,4.2rem)/1.02 var(--display); letter-spacing: -.063em; margin: 0; }
+	h4 { font: 550 clamp(2.2rem,4.3vw,4.2rem)/1.02 var(--display); letter-spacing: -.063em; margin: 0; }
 	.discipline { font: .83rem/1.5 var(--mono); color: var(--accent); margin-top: .65rem; }
 	p { max-width: 46ch; color: var(--muted); margin: 1.15rem 0; font-size: clamp(1rem,1.25vw,1.15rem); }
 	strong { display: block; margin-top: .75rem; color: var(--cream); font-weight: 550; line-height: 1.45; text-wrap: pretty; }
@@ -108,9 +115,9 @@
 	b { display: inline-block; margin-left: .4rem; }
 	.description:hover { color: var(--accent); }
 	@media(min-width: 761px) {
-		.entry:is(:first-child,.leaflet-to-feed,:last-child) .description { display: grid; grid-template-columns: 48% 46%; gap: .6rem 6%; align-items: start; }
-		.entry:is(:first-child,.leaflet-to-feed,:last-child) p { grid-area: 1 / 2; margin: 0; }
-		.entry:is(:first-child,.leaflet-to-feed,:last-child) .discipline { margin: 0; }
+		.toolmac .description { display: grid; grid-template-columns: 48% 46%; gap: .6rem 6%; align-items: start; }
+		.toolmac p { grid-area: 1 / 2; margin: 0; }
+		.toolmac .discipline { margin: 0; }
 	}
 	@media(prefers-reduced-motion:no-preference) {
 		b { transition: transform .2s ease; }
@@ -120,7 +127,6 @@
 	}
 	@media(max-width: 760px) {
 		.collection { grid-template-columns: minmax(0,1fr); }
-		.ai-training { margin-top: 0; }
 		.frame { margin-inline: -5vw; }
 		figcaption { font-size: clamp(.66rem,2.92vw,.82rem); }
 	}

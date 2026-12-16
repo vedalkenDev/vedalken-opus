@@ -84,7 +84,15 @@ export const additionalWork = [
 		image: '/work/additional/neomedic.webp',
 		summary: 'I designed the look and feel of the entire Neomedic site. I also set up an agent to automate product packshot updates, saving me 12 hours a week.',
 		contribution: 'Website design and packshot automation',
-		caption: 'Neomedic’s homepage and medical product categories.'
+		caption: 'Neomedic’s homepage and medical product categories.',
+		agent: {
+			summary: 'I give the agent a folder of product photos. It matches each one to a product, prepares the packshot, uploads it and checks the live page.',
+			result: 'It saves me 12 hours a week. In November it put 38 packshots live in one 49-minute run.',
+			figures: [
+				{ label: 'One batch, 10 November', value: '38 packshots in 49 minutes', detail: 'That covers preparing, uploading and checking each one on the live site. It held back one more photo because the pack size wasn’t visible.' },
+				{ label: 'First rollout, 19 October', value: '422 images replaced', detail: 'Afterwards all 378 published products had an image.' }
+			]
+		}
 	},
 	{
 		slug: 'ah-grocers',
@@ -93,7 +101,15 @@ export const additionalWork = [
 		image: '/work/additional/ah-grocers.webp',
 		summary: 'I used to update product photos by hand for AH Grocers. I set up an agent to automate those packshot updates, saving me 20 hours a week.',
 		contribution: 'Packshot automation',
-		caption: 'The AH Grocers homepage with a featured rice packshot.'
+		caption: 'The AH Grocers homepage with a featured rice packshot.',
+		agent: {
+			summary: 'The agent matches each supplied photo to a product code, converts it and uploads it. If it can’t confirm the match, it leaves the photo for me.',
+			result: 'It saves me 20 hours a week. In November it worked through 16 photos in 12 minutes.',
+			figures: [
+				{ label: 'One batch, 11 November', value: '16 photos in 12 minutes', detail: 'It uploaded 13 and checked them on the shop. I answered one question along the way, about a pack size that was wrong in the file names.' },
+				{ label: 'Left for me', value: '3 photos held', detail: 'It couldn’t find an exact match in the shop, so it left them in a review list for me.' }
+			]
+		}
 	},
 	{
 		slug: 'bargain-xpress',
@@ -145,9 +161,13 @@ export const additionalWork = [
 	}
 ];
 
-export const selectedWork = [
+const webWork = [
 	{ ...getProject('toolmac')!, discipline: 'E-commerce', plate: 'Storefront', width: 1440, height: 980, alternate: { label: 'Catalogue', src: '/work/toolmac/catalogue.webp' } },
 	{ ...getProject('plancheck')!, discipline: 'Product design', plate: 'Plan review · Beta', width: 1920, height: 1080, alternate: null },
+	{ ...getProject('ascii-image-generator')!, result: 'In the original editor, caching cut render time on hover from 19.4 ms to 2 ms per frame.', discipline: 'Creative coding', plate: 'Riso', width: 1440, height: 960, alternate: { label: 'Proofs', src: '/work/ascii-image-generator/proofs.webp' } }
+];
+
+const aiWork = [
 	{
 		slug: 'ai-training', title: 'AI agents for designers', discipline: 'AI systems & training', plate: 'Workshop 02', width: 1920, height: 1080, alternate: { label: 'Workshop 01', src: '/work/ai-training/chatbot-to-coworker.webp' },
 		summary: 'I asked our designers to bring back what they’d made with an AI agent. We spent the second workshop figuring out where it went wrong.',
@@ -159,6 +179,19 @@ export const selectedWork = [
 		summary: 'I set up an AI agent to turn grocery leaflet offers into social posts. Designers get an editable draft with the photo, price and pack size already in place.',
 		result: 'The last five rounds took the agent about 10 minutes each and left four to seven editable layouts.',
 		preview: '/work/leaflet-to-feed/posts.webp'
-	},
-	{ ...getProject('ascii-image-generator')!, result: 'In the original editor, caching cut render time on hover from 19.4 ms to 2 ms per frame.', discipline: 'Creative coding', plate: 'Riso', width: 1440, height: 960, alternate: { label: 'Proofs', src: '/work/ascii-image-generator/proofs.webp' } }
+	}
+];
+
+const agentWork = additionalWork.flatMap(({ slug, title, agent }) => slug && agent
+	? [{ slug, title, summary: agent.summary, result: agent.result, discipline: 'Packshot agent', href: `/work/more/${slug}` }]
+	: []);
+
+export const selectedWork = [...webWork, ...aiWork];
+
+const caseStudy = <T extends { slug: string }>(item: T) => ({ ...item, href: `/work/${item.slug}` });
+
+/** The ids are public anchors: /#ai and /work#ai. */
+export const workGroups = [
+	{ id: 'web', title: 'Web', items: webWork.map(caseStudy) },
+	{ id: 'ai', title: 'AI', items: [...aiWork.map(caseStudy), ...agentWork.map((item) => ({ ...item, preview: undefined, plate: '', alternate: null }))] }
 ];

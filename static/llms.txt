@@ -11,23 +11,39 @@ Durban, ZA. Open to remote work in EMEA.
 I built AI agents, reviewed their work and taught designers how to brief them. My document templates and editing controls cut the time spent gathering packshots and adjusting documents from 4+ hours to 15 minutes a day per designer.
 https://vedalken.dev/ai
 
-## Selected work
-
-PlanCheck (Product design)
-I built PlanCheck to catch missing details in building plans. Architects can upload the same PDF they send to council.
-https://vedalken.dev/work/plancheck
+## Web work
 
 Toolmac (E-commerce)
 I designed and built Toolmac’s entire WooCommerce store from the ground up with more than 500 products. It drew about 10,000 visits a month while we managed it. Caching cut the reported homepage load time from 12 seconds to 0.5 seconds.
 https://vedalken.dev/work/toolmac
 
-AI agents for designers (AI systems & training)
-I taught two sessions on AI agents. One participant built his own system and made a video in 10 minutes. The same video would have taken an estimated three working days by hand.
-https://vedalken.dev/work/ai-training
+PlanCheck (Product design)
+I built PlanCheck to catch missing details in building plans. Architects can upload the same PDF they send to council.
+https://vedalken.dev/work/plancheck
 
 Cosmic Archive ASCII (Creative coding)
 I built a print studio around my ASCII generator. Try eight treatments on one image, save a print or turn it into a short loop.
 https://vedalken.dev/work/ascii-image-generator
+
+## AI work
+
+https://vedalken.dev/#ai
+
+AI agents for designers (AI systems & training)
+I taught two sessions on AI agents. One participant built his own system and made a video in 10 minutes. The same video would have taken an estimated three working days by hand.
+https://vedalken.dev/work/ai-training
+
+Leaflet to feed (AI design workflow)
+I set up an AI agent to turn grocery leaflet offers into editable social posts. The agent finds the pack photo, types up the offer and lays out each size. The last five rounds took about 10 minutes each and left four to seven editable layouts. I have not yet measured the saving against making the posts by hand.
+https://vedalken.dev/work/leaflet-to-feed
+
+Neomedic (Packshot agent)
+I designed the Neomedic site and set up an agent to update its product photos. At its fastest it prepared 27 packshots in PhotoCraft in under 15 minutes, uploaded 28 in about eight and checked 38 live pages in about seven. The whole job of 38 took 49 minutes.
+https://vedalken.dev/work/more/neomedic
+
+AH Grocers (Packshot agent)
+I set up an agent to update AH Grocers' product photos. At its fastest it matched and converted 13 photos in about five minutes, then uploaded and checked 12 in about two. The whole job of 16 took 12 minutes, with 13 uploaded and three held for me to review.
+https://vedalken.dev/work/more/ah-grocers
 
 ## For recruiters
 

@@ -7,6 +7,15 @@ export type ProjectStill = {
 	caption: string;
 };
 
+export type PackshotBatch = {
+	date: string;
+	minutes: number;
+	packs: string[];
+	cutout: boolean;
+	held: number;
+	steps: { label: string; tool: string; count: number; noun: string }[];
+};
+
 export type Project = {
 	slug: string;
 	title: string;
@@ -84,7 +93,31 @@ export const additionalWork = [
 		image: '/work/additional/neomedic.webp',
 		summary: 'I designed the look and feel of the entire Neomedic site. I also set up an agent to automate product packshot updates, saving me 12 hours a week.',
 		contribution: 'Website design and packshot automation',
-		caption: 'Neomedic’s homepage and medical product categories.'
+		caption: 'Neomedic’s homepage and medical product categories.',
+		agent: {
+			summary: 'The agent matched product photos, cut them out in PhotoCraft, uploaded them and checked the live pages.',
+			result: 'It saved me 12 hours a week on photo prep, uploads and live checks. At its fastest it uploaded 28 packshots in about eight minutes.',
+			batch: {
+				date: '10 November',
+				minutes: 49,
+				packs: ['box', 'roll', 'tape', 'tall'],
+				cutout: true,
+				held: 1,
+				steps: [
+					{ label: 'Sort', tool: 'Photo folders', count: 133, noun: 'photos' },
+					{ label: 'Match', tool: 'WooCommerce', count: 38, noun: 'matched' },
+					{ label: 'Prep', tool: 'PhotoCraft', count: 38, noun: 'cut out' },
+					{ label: 'Upload', tool: 'WordPress', count: 38, noun: 'uploaded' },
+					{ label: 'Check', tool: 'Live site', count: 38, noun: 'live' }
+				]
+			},
+			figures: [
+				{ value: '27 packshots', detail: 'prepared in under 15 minutes' },
+				{ value: '28 packshots', detail: 'uploaded in about 8 minutes' },
+				{ value: '38 live pages', detail: 'checked in about 7 minutes' },
+				{ value: '422 images', detail: 'replaced in the first rollout' }
+			]
+		}
 	},
 	{
 		slug: 'ah-grocers',
@@ -93,7 +126,30 @@ export const additionalWork = [
 		image: '/work/additional/ah-grocers.webp',
 		summary: 'I used to update product photos by hand for AH Grocers. I set up an agent to automate those packshot updates, saving me 20 hours a week.',
 		contribution: 'Packshot automation',
-		caption: 'The AH Grocers homepage with a featured rice packshot.'
+		caption: 'The AH Grocers homepage with a featured rice packshot.',
+		agent: {
+			summary: 'The agent matched product photos to product codes, converted them, uploaded them and checked them in the shop.',
+			result: 'It saved me 20 hours a week on matching, converting and uploading. At its fastest it worked through 16 photos in 12 minutes.',
+			batch: {
+				date: '11 November',
+				minutes: 12,
+				packs: ['bottle', 'can', 'bag'],
+				cutout: false,
+				held: 3,
+				steps: [
+					{ label: 'Collect', tool: 'Photo folder', count: 16, noun: 'photos' },
+					{ label: 'Match', tool: 'WooCommerce', count: 13, noun: 'matched' },
+					{ label: 'Convert', tool: 'Python script', count: 13, noun: 'converted' },
+					{ label: 'Upload', tool: 'WordPress', count: 13, noun: 'uploaded' },
+					{ label: 'Check', tool: 'WooCommerce', count: 13, noun: 'checked' }
+				]
+			},
+			figures: [
+				{ value: '13 photos', detail: 'matched and converted in about 5 minutes' },
+				{ value: '12 photos', detail: 'uploaded and checked in about 2 minutes' },
+				{ value: '16 photos', detail: 'from first match to review list in 12 minutes' }
+			]
+		}
 	},
 	{
 		slug: 'bargain-xpress',
@@ -145,14 +201,37 @@ export const additionalWork = [
 	}
 ];
 
-export const selectedWork = [
+const webWork = [
 	{ ...getProject('toolmac')!, discipline: 'E-commerce', plate: 'Storefront', width: 1440, height: 980, alternate: { label: 'Catalogue', src: '/work/toolmac/catalogue.webp' } },
 	{ ...getProject('plancheck')!, discipline: 'Product design', plate: 'Plan review · Beta', width: 1920, height: 1080, alternate: null },
+	{ ...getProject('ascii-image-generator')!, result: 'In the original editor, caching cut render time on hover from 19.4 ms to 2 ms per frame.', discipline: 'Creative coding', plate: 'Riso', width: 1440, height: 960, alternate: { label: 'Proofs', src: '/work/ascii-image-generator/proofs.webp' } }
+];
+
+const aiWork = [
 	{
 		slug: 'ai-training', title: 'AI agents for designers', discipline: 'AI systems & training', plate: 'Workshop 02', width: 1920, height: 1080, alternate: { label: 'Workshop 01', src: '/work/ai-training/chatbot-to-coworker.webp' },
 		summary: 'I asked our designers to bring back what they’d made with an AI agent. We spent the second workshop figuring out where it went wrong.',
 		result: 'One designer made a video in 10 minutes. The manual estimate was three working days.',
 		preview: '/work/ai-training/show-and-tell.webp'
 	},
-	{ ...getProject('ascii-image-generator')!, result: 'In the original editor, caching cut render time on hover from 19.4 ms to 2 ms per frame.', discipline: 'Creative coding', plate: 'Riso', width: 1440, height: 960, alternate: { label: 'Proofs', src: '/work/ascii-image-generator/proofs.webp' } }
+	{
+		slug: 'leaflet-to-feed', title: 'Leaflet to feed', discipline: 'AI design workflow', plate: 'Posts', width: 1920, height: 1080, alternate: { label: 'Sizes', src: '/work/leaflet-to-feed/sizes.webp' },
+		summary: 'I set up an AI agent to turn grocery leaflet offers into social posts. Designers get an editable draft with the photo, price and pack size already in place.',
+		result: 'The last five rounds took the agent about 10 minutes each and left four to seven editable layouts.',
+		preview: '/work/leaflet-to-feed/posts.webp'
+	}
+];
+
+const agentWork = additionalWork.flatMap(({ slug, title, agent }) => slug && agent
+	? [{ slug, title, summary: agent.summary, result: agent.result, discipline: 'Packshot agent', href: `/work/more/${slug}` }]
+	: []);
+
+export const selectedWork = [...webWork, ...aiWork];
+
+const caseStudy = <T extends { slug: string }>(item: T) => ({ ...item, href: `/work/${item.slug}` });
+
+/** The ids are public anchors: /#ai and /work#ai. */
+export const workGroups = [
+	{ id: 'web', title: 'Web', items: webWork.map(caseStudy) },
+	{ id: 'ai', title: 'AI', items: [...aiWork.map(caseStudy), ...agentWork.map((item) => ({ ...item, preview: undefined, plate: '', alternate: null }))] }
 ];

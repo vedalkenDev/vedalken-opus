@@ -1,6 +1,6 @@
 <script lang="ts">
 	import ProjectMotion from '#lib/edition/ProjectMotion.svelte';
-	import { additionalWork, selectedWork } from '#lib/projects.ts';
+	import { additionalWork, workGroups } from '#lib/projects.ts';
 </script>
 
 <div class="archive-page">
@@ -8,15 +8,17 @@
 		<h1>Work</h1>
 		<a href="/work/for-recruiters">My CV and design files</a>
 	</div>
-	<h2>How I built these projects</h2>
-	{#each selectedWork as item, i}
-		<a class="record" href="/work/{item.slug}">
-			<span aria-hidden="true">0{i+1}</span>
-			<div class="art"><ProjectMotion slug={item.slug} /></div>
-			<strong>{item.title}</strong>
-			<small>{item.discipline}</small>
-			<span aria-hidden="true">→</span>
-		</a>
+	{#each workGroups as group}
+		<h2 id={group.id}>{group.title}</h2>
+		{#each group.items as item, i}
+			<a class="record" href={item.href}>
+				<span aria-hidden="true">0{i+1}</span>
+				<div class="art"><ProjectMotion slug={item.slug} /></div>
+				<strong>{item.title}</strong>
+				<small>{item.discipline}</small>
+				<span aria-hidden="true">→</span>
+			</a>
+		{/each}
 	{/each}
 	<h2><a href="/work/earlier">Earlier websites</a></h2>
 	<div class="earlier">
@@ -35,7 +37,7 @@
 	.mast { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; flex-wrap: wrap; }
 	h1 { margin: 0; }
 	.mast a, h2 { color: var(--ice); }
-	h2 { margin: 3rem 0 1rem; font: .88rem var(--mono); letter-spacing: .03em; }
+	h2 { scroll-margin-top: 1rem; margin: 3rem 0 1rem; font: .88rem var(--mono); letter-spacing: .03em; }
 	.record, .earlier a { text-decoration: none; display: grid; align-items: center; border-top: 1px solid var(--line); }
 	.record { grid-template-columns: 3ch 16% 1fr 22% auto; gap: 3%; padding-block: 1.1rem; }
 	strong { font: 550 clamp(1.4rem, 3vw, 2.65rem)/1.1 var(--display); letter-spacing: -.045em; }

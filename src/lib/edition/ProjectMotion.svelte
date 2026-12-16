@@ -70,6 +70,15 @@
 			linear-gradient(to bottom, transparent, black 6% 94%, transparent);
 		mask-composite: intersect;
 	}
+	.leaflet-to-feed { background: #c4202e; }
+	/* Fade the still and clip together, or the still shows through the clip's edge. */
+	.leaflet-to-feed.featured {
+		background: none;
+		mask-image:
+			linear-gradient(to right, transparent, black 5% 95%, transparent),
+			linear-gradient(to bottom, transparent, black 5% 95%, transparent);
+		mask-composite: intersect;
+	}
 	.ascii-image-generator { background: #000; }
 	.ascii-image-generator.featured { aspect-ratio: 5 / 3; }
 	.bargain-xpress { background: #f35e4d; }
@@ -78,7 +87,10 @@
 	:is(.neomedic, .ah-grocers) :is(img, video) {
 		width: auto;
 		aspect-ratio: 1;
-		mask-image: linear-gradient(to right, transparent, black 8% 92%, transparent);
+		mask-image:
+			linear-gradient(to right, transparent, black 8% 92%, transparent),
+			linear-gradient(to bottom, transparent, black 8% 92%, transparent);
+		mask-composite: intersect;
 	}
 	.bargain-wholesalers { background: #a8c1f5; }
 	.bargain-group { background: #789cef; }

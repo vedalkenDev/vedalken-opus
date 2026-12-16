@@ -11,7 +11,7 @@
 
 	let { children }: LayoutProps = $props();
 	const edition = (path = '') => path.startsWith('/work/') ? path.slice(6) : '';
-	const project = $derived(page.route.id === '/work/[slug]' || page.route.id === '/work/ai-training' || page.route.id?.startsWith('/work/more/'));
+	const project = $derived(page.route.id === '/work/[slug]' || page.route.id === '/work/ai-training' || page.route.id === '/work/leaflet-to-feed' || page.route.id?.startsWith('/work/more/'));
 	const metadata = $derived(metadataFor(page.url.pathname));
 
 	onNavigate((navigation) => {

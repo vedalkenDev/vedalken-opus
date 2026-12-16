@@ -92,7 +92,7 @@
 	</div>
 </section>
 <section id="work">
-	<div class="heading"><h2>Selected work</h2><a href="/work">Full archive</a></div>
+	<div class="heading"><h2>Selected work</h2><nav aria-label="Selected work"><a href="#web">Web</a><a href="#ai">AI</a><a href="/work">Full archive</a></nav></div>
 	<Gallery onproject={(slug) => project = slug} />
 </section>
 <Contact {project} />
@@ -168,6 +168,7 @@
 	.legend { position: absolute; text-align: center; width: 100%; bottom: -1rem; color: var(--muted); font: 11px var(--mono); text-transform: uppercase; letter-spacing: .13em; }
 	#work { scroll-margin-top: 1rem; border-top: 1px solid var(--line); }
 	.heading { justify-content: space-between; padding: 1.75rem 0; }
+	.heading nav { display: flex; gap: clamp(1rem, 2vw, 1.75rem); }
 	.heading h2 { margin: 0; font-size: clamp(1.7rem, 2.75vw, 2.5rem); font-weight: 550; letter-spacing: -.055em; }
 	.heading a { display: inline-flex; align-items: center; color: var(--ice); }
 	@media(max-width: 760px) {

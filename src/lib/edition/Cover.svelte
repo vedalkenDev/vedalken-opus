@@ -44,7 +44,7 @@
 	.ai-training { background: #b7a9ed; color: #221c32; aspect-ratio: 1.18; }
 	.ai-training .part { width: 87%; right: 6.5%; bottom: -12%; }
 	.leaflet-to-feed { background: #c4202e; aspect-ratio: 1; }
-	.leaflet-to-feed .part { width: 72%; right: 0; bottom: -3%; }
+	.leaflet-to-feed .part { width: 80%; right: -4%; bottom: -7%; }
 	.ascii-image-generator { aspect-ratio: 2.32; background: #000; }
 	.ascii-image-generator .part { width: 61%; top: 50%; right: 0; transform: translateY(-50%); }
 	.ascii-image-generator .word { top: 29%; left: 5%; font: 5.2cqw/1 var(--mono); letter-spacing: -.085em; }
@@ -58,7 +58,7 @@
 		.leaflet-to-feed { aspect-ratio: 2.32; }
 		.leaflet-to-feed .stamp { top: 10%; font-size: clamp(10px,1.09cqw,15px); }
 		.leaflet-to-feed .word { top: 50%; transform: translateY(-50%); font-size: 10cqw; }
-		.leaflet-to-feed .part { width: 43%; right: 4%; bottom: 50%; transform: translateY(50%); }
+		.leaflet-to-feed .part { width: 43%; right: 3%; bottom: 50%; transform: translateY(50%); }
 	}
 	@media(max-width:760px) {
 		.ascii-image-generator { aspect-ratio: 1; }

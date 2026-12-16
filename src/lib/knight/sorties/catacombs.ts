@@ -13,7 +13,7 @@ export const catacombs: Sector = {
 		{
 			id: 'bone-stair',
 			name: 'The Bone Stair',
-			brief: 'The old stair fell in long ago. Drop from landing to landing and find the arch at the bottom.',
+			brief: 'The old stair fell in long ago. Drop to the arch below. Touch cyan pads to bounce.',
 			goal: { kind: 'reach' },
 			feat: 'pacifist',
 			map: `
@@ -53,7 +53,7 @@ export const catacombs: Sector = {
 		{
 			id: 'grave-lamps',
 			name: 'Grave Lamps',
-			brief: 'Land on cyan pads or gold switches to bounce. Walk up to a switch to open a door.',
+			brief: 'Touch cyan pads or land on gold switches to bounce. Walk up to a switch to open a door.',
 			goal: { kind: 'relays' },
 			feat: 'unhurt',
 			roof: true,
@@ -114,7 +114,7 @@ export const catacombs: Sector = {
 		{
 			id: 'pogo-reliquary',
 			name: 'The Spike Reliquary',
-			brief: 'The relic rings hang over a bed of spikes. Strike downward and let the points throw you across.',
+			brief: 'Touch cyan pads to bounce through the rings. Plunge to rebound off bare spikes.',
 			goal: { kind: 'race', gap: 5 },
 			feat: 'grounded',
 			map: `
@@ -318,7 +318,7 @@ export const catacombs: Sector = {
 		{
 			id: 'spike-garden',
 			name: 'Garden of Points',
-			brief: 'No floor, no bridge, a lot of spikes. Keep the blade under you and keep moving.',
+			brief: 'Touch or strike cyan pads to bounce. Only a plunge works on bare spikes.',
 			goal: { kind: 'reach' },
 			feat: 'shards',
 			map: `

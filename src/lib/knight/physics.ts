@@ -26,7 +26,7 @@ export const T = {
 	PLATE: 7,
 	/** Spore pod: a solid top that throws the knight upward. */
 	POD: 8,
-	/** Neon bulb: empty space the plunge can bounce from. */
+	/** Cyan spring pad. Touch it or strike it to rebound. */
 	BULB: 9,
 	/** Exhaust column: steady upward wind. */
 	DRAFT: 10,
@@ -213,6 +213,8 @@ export type Knight = Body & {
 	cells: number;
 	recharge: number;
 	charge: number;
+	/** Ignore the same pad until we move off it. A fresh swing can always retrigger it. */
+	lastBulb: number;
 	/** Cues for this step only. */
 	jumped: 'ground' | 'wall' | 'air' | null;
 	landed: boolean;
@@ -265,6 +267,7 @@ export function newKnight(x: number, y: number, gear: Gear): Knight {
 		dashed: false,
 		struck: null,
 		fired: null,
+		lastBulb: -1,
 		bounced: null,
 		hazard: null,
 		prev: NO_INPUT
@@ -460,19 +463,43 @@ function hazardIn(t: Terrain, k: Knight): Hazard | null {
 	return null;
 }
 
-/** Plunge strikes against spikes and bulbs bounce the knight, the way they bounce off enemies. */
-function pogoTiles(t: Terrain, k: Knight): boolean {
-	const box = attackBox(k);
-	if (!box || k.attack?.kind !== 'plunge' || k.vy < -40) return false;
-	const [x0, x1] = span(box.x, box.w);
-	const [y0, y1] = span(box.y, box.h);
-	for (let ty = y0; ty <= y1; ty++) {
-		for (let tx = x0; tx <= x1; tx++) {
-			const code = tileAt(t, tx, ty);
-			if (code === T.BULB || code === T.SPIKE) return true;
-		}
+/** Cyan pads respond to the knight or a swing. Only a plunge can rebound off spikes. */
+function springTiles(t: Terrain, k: Knight): void {
+	if (k.lastBulb >= 0) {
+		const x = k.lastBulb % t.w * TILE;
+		if (k.x + k.w <= x || k.x >= x + TILE || k.y >= (Math.floor(k.lastBulb / t.w) + 1) * TILE) k.lastBulb = -1;
 	}
-	return false;
+	const strike = attackBox(k);
+	const plunge = k.attack?.kind === 'plunge' && k.vy >= -40;
+	function hit(box: Rect, swinging: boolean) {
+		const [x0, x1] = span(box.x, box.w);
+		const [y0, y1] = span(box.y, box.h);
+		for (let ty = y0; ty <= y1; ty++) {
+			for (let tx = x0; tx <= x1; tx++) {
+				const code = tileAt(t, tx, ty);
+				if (swinging && plunge && code === T.SPIKE) return true;
+				if (code !== T.BULB) continue;
+				// The glowing cap starts six pixels below the tile edge.
+				if (!(swinging && plunge) && !overlaps(box, { x: tx * TILE + 1, y: ty * TILE + 6, w: TILE - 2, h: TILE - 6 })) continue;
+				const index = ty * t.w + tx;
+				if (!swinging && k.lastBulb === index) continue;
+				k.lastBulb = index;
+				return true;
+			}
+		}
+		return false;
+	}
+	if (!(strike && hit(strike, true)) && !hit(k, false)) return;
+	if (k.dash > 0) {
+		// In low tunnels the dash must carry through when there is no room to rise.
+		if (boxBlocked(t, { ...k, y: k.y - TILE })) return;
+		k.dash = 0;
+		k.vx = k.dashDir * RUN;
+	}
+	k.ground = false;
+	k.coyote = 0;
+	k.ride = -1;
+	bounce(k);
 }
 
 /** One fixed step of movement, jumping, dashing, sword timing and the blaster's cells. */
@@ -700,7 +727,7 @@ export function stepKnight(t: Terrain, k: Knight, input: Input, dt: number): voi
 		k.struck = kind;
 		if (kind === 'plunge') k.vy = Math.max(k.vy, 60);
 	}
-	if (pogoTiles(t, k)) bounce(k);
+	springTiles(t, k);
 
 	// Blaster cells. A press fires; with the arc cell, holding charges a heavier bolt for release.
 	if (pFire && k.dash <= 0) {

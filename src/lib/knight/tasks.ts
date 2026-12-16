@@ -1,6 +1,6 @@
 /** The twelve objectives: what each remembers, how it fails, and when it is met. */
 import type { Point } from './atlas.ts';
-import { attackBox, bounce, blocks, T, KNIGHT_H, KNIGHT_W, overlaps, STEP, TILE, type Rect } from './physics.ts';
+import { attackBox, bounce, blocks, KNIGHT_H, KNIGHT_W, overlaps, STEP, TILE, type Rect } from './physics.ts';
 import {
 	burst,
 	CORE_HP,
@@ -48,15 +48,6 @@ export function stepRelayBounce(w: World, previousFeet: number) {
 		if (!lands(p.x, box.y) && !(plunge && overlaps(plunge, box))) continue;
 		strikeFixtures(w, box);
 		task.bouncedAt = { x: p.x, y: box.y };
-		bounce(k);
-		return;
-	}
-	// Cyan bulbs draw their spring surface six pixels below the tile edge.
-	const row = Math.floor((k.y + k.h - 6) / TILE);
-	for (let col = Math.floor((k.x - 7) / TILE); col <= Math.floor((k.x + k.w + 7) / TILE); col++) {
-		const x = col * TILE + TILE / 2, y = row * TILE + 6;
-		if (w.terrain.tiles[row * w.terrain.w + col] !== T.BULB || !lands(x, y)) continue;
-		task.bouncedAt = { x, y };
 		bounce(k);
 		return;
 	}

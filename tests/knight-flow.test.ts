@@ -185,3 +185,33 @@ test('Grave Lamps bounces on gold, lit and cyan targets without trapping a stati
 		if (!cyan) assert.ok(k.ground);
 	}
 });
+
+test('running off the Spike Reliquary ledge catches the first cyan pad without attacking', () => {
+	const m = MISSIONS.find(m => m.id === 'pogo-reliquary')!;
+	const w = newWorld(m, outfitFor({ ...beginning(), stage: m.sector }, m));
+	let launches = 0;
+	for (let frame = 0; frame < 75; frame++) {
+		stepWorld(w, { ...NO_INPUT, x: 1 });
+		if (w.knight.bounced) {
+			launches++;
+			assert.ok(w.knight.vy < 0);
+			assert.ok(w.events.some(e => e.cue === 'bounce'));
+		}
+	}
+	assert.equal(launches, 1);
+	assert.equal(w.tally.hurts, 0);
+});
+
+test('a normal forward swing can spring from the first cyan pad before body contact', () => {
+	const m = MISSIONS.find(m => m.id === 'pogo-reliquary')!;
+	const w = newWorld(m, outfitFor({ ...beginning(), stage: m.sector }, m));
+	for (let frame = 0; frame < 61; frame++) {
+		stepWorld(w, { ...NO_INPUT, x: 1, attack: frame === 52 });
+		if (w.knight.bounced) {
+			assert.ok(w.knight.x + w.knight.w < 8 * TILE);
+			assert.ok(w.knight.vy < 0);
+			return;
+		}
+	}
+	assert.fail('the forward swing passed through the pad');
+});

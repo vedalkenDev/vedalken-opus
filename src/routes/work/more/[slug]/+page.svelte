@@ -1,4 +1,5 @@
 <script lang="ts">
+	import PackshotMotion from '#lib/components/PackshotMotion.svelte';
 	import { thumbnailSet } from '#lib/work-images.ts';
 	import type { PageProps } from './$types';
 	let { data }: PageProps = $props();
@@ -27,10 +28,11 @@
 {#if project.agent}
 	<section class="agent">
 		<h2>The packshot agent</h2>
-		<p>{project.agent.summary}</p>
+		<PackshotMotion batch={project.agent.batch} />
+		<p class="note">One batch, {project.agent.batch.date}, {project.agent.batch.minutes} minutes from start to finish. Each card stands for one photo.</p>
 		<div class="figures">
-			{#each project.agent.figures as { label, value, detail }}
-				<div><small>{label}</small><strong>{value}</strong><p>{detail}</p></div>
+			{#each project.agent.figures as { value, detail }}
+				<p><strong>{value}</strong>{detail}</p>
 			{/each}
 		</div>
 	</section>
@@ -49,11 +51,10 @@
 	dt { color: var(--sage); } dd { margin: 0; }
 	.agent { margin: 2.5rem 0; }
 	.agent h2 { margin: 0 0 .75rem; }
-	.agent p { max-width: 60ch; line-height: 1.6; margin: 0; }
-	.figures { display: grid; grid-template-columns: 1fr 1fr; gap: 2rem clamp(2rem, 4vw, 4rem); margin-top: 1.75rem; }
-	.figures small { color: var(--sage); font: .8rem var(--mono); }
-	.figures strong { display: block; margin: .5rem 0 .6rem; font: 600 clamp(1.6rem, 3vw, 2.5rem)/1.08 var(--display); letter-spacing: -.05em; text-wrap: balance; }
-	@media (max-width: 700px) { .figures { grid-template-columns: 1fr; } }
+	.note { margin: .75rem 0 0; color: var(--sage); font-size: .75rem; }
+	.figures { display: grid; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); gap: 1.75rem 2rem; margin-top: 2.25rem; }
+	.figures p { margin: 0; line-height: 1.5; }
+	.figures strong { display: block; margin-bottom: .4rem; font: 600 clamp(1.6rem, 3vw, 2.1rem)/1.08 var(--display); letter-spacing: -.05em; }
 	figure { margin: 0; }
 	img { display: block; width: 100%; height: auto; border: 1px solid color-mix(in srgb, var(--cream) 24%, transparent); }
 	figcaption { color: var(--sage); font-size: 0.75rem; margin-top: 0.5rem; }

@@ -7,6 +7,15 @@ export type ProjectStill = {
 	caption: string;
 };
 
+export type PackshotBatch = {
+	date: string;
+	minutes: number;
+	packs: string[];
+	cutout: boolean;
+	held: number;
+	steps: { label: string; tool: string; count: number; noun: string }[];
+};
+
 export type Project = {
 	slug: string;
 	title: string;
@@ -86,11 +95,27 @@ export const additionalWork = [
 		contribution: 'Website design and packshot automation',
 		caption: 'Neomedic’s homepage and medical product categories.',
 		agent: {
-			summary: 'I gave the agent a folder of product photos. It matched each one to a product, prepared the packshot, uploaded it and checked the live page.',
-			result: 'It saved me 12 hours a week. At its fastest it uploaded 28 packshots and saved them to their products in about eight minutes.',
+			summary: 'The agent matched product photos, cut them out in PhotoCraft, uploaded them and checked the live pages.',
+			result: 'It saved me 12 hours a week on photo prep, uploads and live checks. At its fastest it uploaded 28 packshots in about eight minutes.',
+			batch: {
+				date: '10 November',
+				minutes: 49,
+				packs: ['box', 'roll', 'tape', 'tall'],
+				cutout: true,
+				held: 1,
+				steps: [
+					{ label: 'Sort', tool: 'Photo folders', count: 133, noun: 'photos' },
+					{ label: 'Match', tool: 'WooCommerce', count: 38, noun: 'matched' },
+					{ label: 'Prep', tool: 'PhotoCraft', count: 38, noun: 'cut out' },
+					{ label: 'Upload', tool: 'WordPress', count: 38, noun: 'uploaded' },
+					{ label: 'Check', tool: 'Live site', count: 38, noun: 'live' }
+				]
+			},
 			figures: [
-				{ label: 'Fastest upload, 10 November', value: '28 packshots in about 8 minutes', detail: 'That covers uploading the prepared images and saving them to their products. The full batch of 38 took 49 minutes, including preparing the photos and checking each one on the live site.' },
-				{ label: 'First rollout, 19 October', value: '422 images replaced', detail: 'Afterwards all 378 published products had an image.' }
+				{ value: '27 packshots', detail: 'prepared in under 15 minutes' },
+				{ value: '28 packshots', detail: 'uploaded in about 8 minutes' },
+				{ value: '38 live pages', detail: 'checked in about 7 minutes' },
+				{ value: '422 images', detail: 'replaced in the first rollout' }
 			]
 		}
 	},
@@ -103,11 +128,26 @@ export const additionalWork = [
 		contribution: 'Packshot automation',
 		caption: 'The AH Grocers homepage with a featured rice packshot.',
 		agent: {
-			summary: 'The agent matched each supplied photo to a product code, converted it and uploaded it. If it couldn’t confirm the match, it left the photo for me.',
-			result: 'It saved me 20 hours a week. At its fastest it uploaded 12 photos and linked them to their products in about two minutes.',
+			summary: 'The agent matched product photos to product codes, converted them, uploaded them and checked them in the shop.',
+			result: 'It saved me 20 hours a week on matching, converting and uploading. At its fastest it worked through 16 photos in 12 minutes.',
+			batch: {
+				date: '11 November',
+				minutes: 12,
+				packs: ['bottle', 'can', 'bag'],
+				cutout: false,
+				held: 3,
+				steps: [
+					{ label: 'Collect', tool: 'Photo folder', count: 16, noun: 'photos' },
+					{ label: 'Match', tool: 'WooCommerce', count: 13, noun: 'matched' },
+					{ label: 'Convert', tool: 'Python script', count: 13, noun: 'converted' },
+					{ label: 'Upload', tool: 'WordPress', count: 13, noun: 'uploaded' },
+					{ label: 'Check', tool: 'WooCommerce', count: 13, noun: 'checked' }
+				]
+			},
 			figures: [
-				{ label: 'Fastest upload, 11 November', value: '12 photos in about 2 minutes', detail: 'That covers uploading the prepared images and linking them to their products. The full batch of 16 took 12 minutes, including matching, converting and checking the 13 it uploaded.' },
-				{ label: 'Left for me', value: '3 photos held', detail: 'It couldn’t find an exact match in the shop, so it left them in a review list for me.' }
+				{ value: '13 photos', detail: 'matched and converted in about 5 minutes' },
+				{ value: '12 photos', detail: 'uploaded and checked in about 2 minutes' },
+				{ value: '16 photos', detail: 'from first match to review list in 12 minutes' }
 			]
 		}
 	},

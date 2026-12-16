@@ -38,11 +38,11 @@ I set up an AI agent to turn grocery leaflet offers into editable social posts. 
 https://vedalken.dev/work/leaflet-to-feed
 
 Neomedic (Packshot agent)
-I designed the Neomedic site and set up an agent to update its product photos. In November it put 38 packshots live in one 49-minute run.
+I designed the Neomedic site and set up an agent to update its product photos. At its fastest it uploaded 28 prepared packshots and saved them to their products in about eight minutes. The full batch of 38 took 49 minutes.
 https://vedalken.dev/work/more/neomedic
 
 AH Grocers (Packshot agent)
-I set up an agent to update AH Grocers' product photos. On its 11 November run it handled 16 photos in 12 minutes, uploading 13 and holding three for me to review.
+I set up an agent to update AH Grocers' product photos. At its fastest it uploaded 12 prepared photos and linked them to their products in about two minutes. The full batch of 16 took 12 minutes, with 13 uploaded and three held for me to review.
 https://vedalken.dev/work/more/ah-grocers
 
 ## For recruiters

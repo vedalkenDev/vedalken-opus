@@ -86,10 +86,10 @@ export const additionalWork = [
 		contribution: 'Website design and packshot automation',
 		caption: 'Neomedic’s homepage and medical product categories.',
 		agent: {
-			summary: 'I give the agent a folder of product photos. It matches each one to a product, prepares the packshot, uploads it and checks the live page.',
-			result: 'It saves me 12 hours a week. In November it put 38 packshots live in one 49-minute run.',
+			summary: 'I gave the agent a folder of product photos. It matched each one to a product, prepared the packshot, uploaded it and checked the live page.',
+			result: 'It saved me 12 hours a week. At its fastest it uploaded 28 packshots and saved them to their products in about eight minutes.',
 			figures: [
-				{ label: 'One batch, 10 November', value: '38 packshots in 49 minutes', detail: 'That covers preparing, uploading and checking each one on the live site. It held back one more photo because the pack size wasn’t visible.' },
+				{ label: 'Fastest upload, 10 November', value: '28 packshots in about 8 minutes', detail: 'That covers uploading the prepared images and saving them to their products. The full batch of 38 took 49 minutes, including preparing the photos and checking each one on the live site.' },
 				{ label: 'First rollout, 19 October', value: '422 images replaced', detail: 'Afterwards all 378 published products had an image.' }
 			]
 		}
@@ -103,10 +103,10 @@ export const additionalWork = [
 		contribution: 'Packshot automation',
 		caption: 'The AH Grocers homepage with a featured rice packshot.',
 		agent: {
-			summary: 'The agent matches each supplied photo to a product code, converts it and uploads it. If it can’t confirm the match, it leaves the photo for me.',
-			result: 'It saves me 20 hours a week. In November it worked through 16 photos in 12 minutes.',
+			summary: 'The agent matched each supplied photo to a product code, converted it and uploaded it. If it couldn’t confirm the match, it left the photo for me.',
+			result: 'It saved me 20 hours a week. At its fastest it uploaded 12 photos and linked them to their products in about two minutes.',
 			figures: [
-				{ label: 'One batch, 11 November', value: '16 photos in 12 minutes', detail: 'It uploaded 13 and checked them on the shop. I answered one question along the way, about a pack size that was wrong in the file names.' },
+				{ label: 'Fastest upload, 11 November', value: '12 photos in about 2 minutes', detail: 'That covers uploading the prepared images and linking them to their products. The full batch of 16 took 12 minutes, including matching, converting and checking the 13 it uploaded.' },
 				{ label: 'Left for me', value: '3 photos held', detail: 'It couldn’t find an exact match in the shop, so it left them in a review list for me.' }
 			]
 		}

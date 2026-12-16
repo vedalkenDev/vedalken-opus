@@ -230,7 +230,7 @@ export const selectedWork = [...webWork, ...aiWork];
 
 const caseStudy = <T extends { slug: string }>(item: T) => ({ ...item, href: `/work/${item.slug}` });
 
-/** The ids are public anchors: /#ai and /work#ai. */
+/** The ids are public anchors: /#ai and /work#ai. The AI group also has its own page at /work/ai. */
 export const workGroups = [
 	{ id: 'web', title: 'Web', items: webWork.map(caseStudy) },
 	{ id: 'ai', title: 'AI', items: [...aiWork.map(caseStudy), ...agentWork.map((item) => ({ ...item, preview: undefined, plate: '', alternate: null }))] }

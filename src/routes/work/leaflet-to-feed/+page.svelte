@@ -107,7 +107,7 @@
 </article>
 
 <nav class="continue" aria-label="Continue exploring">
-	<a href="/work">← All work</a>
+	<a href="/work/ai">← AI work</a>
 	<a href="/work/more/neomedic">Next · Neomedic →</a>
 </nav>
 

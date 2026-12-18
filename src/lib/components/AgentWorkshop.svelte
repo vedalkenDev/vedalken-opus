@@ -256,7 +256,7 @@
 <style>
 	.workshop { --ink: #211c39; --rim: #393749; --lilac: #c8b4ff; }
 	.workshop h2 { margin: 0 0 .75rem; }
-	.workshop p { margin: 0; max-width: 66ch; color: #c7d3e5; line-height: 1.55; }
+	.workshop p { margin: 0; color: #c7d3e5; line-height: 1.55; }
 	.book { margin-top: 1.75rem; background: #101017; border: 1px solid var(--rim); }
 	nav { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); border-bottom: 1px solid var(--rim); }
 	.book a { color: var(--cream); text-decoration: none; display: flex; align-items: center; min-height: 48px; }

@@ -142,7 +142,7 @@
 </section>
 
 <style>
-	.review { margin: 1.5rem 0 2.5rem; border-block: 1px solid var(--line); }
+	.review { --ground: #191918; --cream: #f5f4ef; --accent: #ff8853; background: var(--ground); padding: 0 1rem; margin: 1.5rem 0 2.5rem; border-block: 1px solid var(--line); }
 	.bar { display: flex; flex-wrap: wrap; align-items: center; gap: 0 1rem; font: .78rem/1.5 var(--mono); color: var(--muted); }
 	.bar strong { font: 600 1.1rem var(--display); color: var(--cream); }
 	.bar button { margin-left: auto; }
@@ -150,24 +150,23 @@
 	button:disabled { opacity: .45; cursor: default; }
 	.bar button:enabled { color: var(--cream); text-decoration: underline; text-underline-offset: .3em; }
 	.layout { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 1.5rem; align-items: start; }
-	.sheet { background: linear-gradient(#91c6ff36 1px, transparent 1px), linear-gradient(90deg, #91c6ff36 1px, transparent 1px), #163b9a; background-size: 28px 28px; color: #c7e7ff; }
+	.sheet { background: linear-gradient(#f5f4ef0d 1px, transparent 1px), linear-gradient(90deg, #f5f4ef0d 1px, transparent 1px), #20201f; background-size: 28px 28px; color: #f5f4ef; }
 	.plan { position: relative; margin: 1rem .75rem .5rem; }
 	.plan :global(svg) { display: block; width: 100%; height: auto; }
-	/* The blueprint's own callout circle belongs to the homepage cover. */
 	.plan :global(svg > g:last-child) { display: none; }
-	.plan .fixes { position: absolute; inset: 0; fill: #ffd08f; stroke: none; font: 600 17px var(--mono); }
-	.fixes path { fill: none; stroke: #ffd08f; stroke-width: 3; }
-	.fixes text { paint-order: stroke; stroke: #163b9a; stroke-width: 6px; stroke-linejoin: round; }
-	.sheet dl { margin: 0; border-top: 1px solid #c7e7ff80; background: #163b9a; font: .78rem/1.4 var(--mono); }
+	.plan .fixes { position: absolute; inset: 0; fill: #ff8853; stroke: none; font: 600 17px var(--mono); }
+	.fixes path { fill: none; stroke: #ff8853; stroke-width: 3; }
+	.fixes text { paint-order: stroke; stroke: #20201f; stroke-width: 6px; stroke-linejoin: round; }
+	.sheet dl { margin: 0; border-top: 1px solid #f5f4ef80; background: #20201f; font: .78rem/1.4 var(--mono); }
 	.sheet dl div { display: grid; grid-template-columns: 6.5rem 1fr 44px; align-items: center; padding-left: .75rem; }
-	.sheet dl div + div { border-top: 1px solid #c7e7ff40; }
+	.sheet dl div + div { border-top: 1px solid #f5f4ef40; }
 	.sheet dd { margin: 0; color: #fff; }
-	.sheet dd.corrected { color: #ffd08f; }
+	.sheet dd.corrected { color: #ff8853; }
 	.pin { display: grid; place-items: center; width: 44px; }
 	.pin.placed { position: absolute; transform: translate(-50%, -50%); }
 	.pin span { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; border: 1.5px solid #fff; background: var(--ground); color: #fff; font: 600 .8rem var(--mono); }
-	.pin.fixed span { background: #ffd08f; border-color: var(--ground); color: var(--ground); }
-	.pin.current span { box-shadow: 0 0 0 2px var(--ground), 0 0 0 4px #fff; }
+	.pin.fixed span { background: #ff8853; border-color: var(--ground); color: var(--ground); }
+	.pin.current span { box-shadow: 0 0 0 2px var(--ground), 0 0 0 4px var(--accent); }
 	.count { display: flex; align-items: center; justify-content: space-between; gap: 1rem; min-height: 44px; font: .82rem var(--mono); color: var(--cream); }
 	progress { appearance: none; width: 6rem; height: 4px; border: 0; background: var(--line); }
 	progress::-webkit-progress-bar { background: var(--line); }

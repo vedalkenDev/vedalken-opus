@@ -1,5 +1,5 @@
 export const accents: Record<string, string> = {
-	plancheck: '#96ceff',
+	plancheck: '#ff8853',
 	toolmac: '#ff935b',
 	'ai-training': '#c8b4ff',
 	'leaflet-to-feed': '#ffd75e',

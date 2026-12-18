@@ -1,5 +1,4 @@
 <script lang="ts">
-	import Blueprint from './Blueprint.svelte';
 	import ProjectMotion from './ProjectMotion.svelte';
 
 	let { slug }: { slug: string } = $props();
@@ -7,9 +6,8 @@
 
 <div class="plate {slug}">
 	{#if slug === 'plancheck'}
-		<div class="plan"><Blueprint /></div>
+		<img class="lockup" src="/work/plancheck/lockup-signal.svg" alt="PlanCheck" />
 		<div class="stamp">Drawing review　 /　 South Africa</div>
-		<div class="word">PlanCheck</div>
 	{:else if slug === 'toolmac'}
 		<div class="stamp">Industrial supplies　 /　 Est. 1971</div>
 		<div class="word">Toolmac</div>
@@ -39,10 +37,10 @@
 	.stamp, .word { z-index: 1; }
 	.stamp { left: 5%; top: 6%; font: clamp(9px,2.25cqw,15px)/1.3 var(--mono); letter-spacing: .07em; text-transform: uppercase; }
 	.word { top: 15%; left: 4.3%; font: 600 13cqw/.93 var(--display); letter-spacing: -.075em; }
-	.plancheck { background: #163b9a; }
-	.plan { position: absolute; width: 85%; left: -16%; top: 35%; color: #c7e7ff; transform: rotate(-13deg); opacity: .75; mask-image: linear-gradient(90deg,black 40%,transparent 89%); }
-	.plan :global(svg) { width: 100%; }
-	.plancheck .part { width: 68%; right: -3%; bottom: -4%; mask-image: linear-gradient(90deg, transparent,black 24%); }
+	.plancheck { background: #191918; color: #f5f4ef; }
+	.plancheck .lockup { position: absolute; top: 7%; left: 7%; width: 58%; background: none; }
+	.plancheck .stamp { top: auto; bottom: 5%; left: 7%; width: 86%; padding-top: 2%; border-top: 1px solid #f5f4ef40; }
+	.plancheck .part { width: 76%; left: 12%; top: 22%; }
 	.toolmac { background: #ff6322; color: #171411; aspect-ratio: 1.12; }
 	.toolmac .word { font: 850 14.5cqw/.92 Inter, sans-serif; letter-spacing: -.07em; }
 	.toolmac .part { width: 65%; right: 0; bottom: -1%; }

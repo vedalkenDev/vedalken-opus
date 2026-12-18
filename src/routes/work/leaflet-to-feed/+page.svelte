@@ -120,7 +120,7 @@
 	figcaption { color: var(--muted); font: .8rem/1.5 var(--mono); margin-top: .75rem; }
 	img { display: block; width: 100%; height: auto; }
 	.lead { font-size: clamp(1.25rem,2.1vw,1.65rem); line-height: 1.45; letter-spacing: -.025em; margin: clamp(2rem,4vw,3rem) 0 .8rem; color: var(--cream); }
-	p { margin: .7rem 0; color: #c7d3e5; max-width: 66ch; }
+	p { margin: .7rem 0; color: #c7d3e5; }
 	.chapters, .continue { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 0 1rem; border-top: 1px solid var(--line); margin-top: 2rem; font: .8rem var(--mono); }
 	.chapters { border-bottom: 1px solid var(--line); }
 	nav a { display: inline-flex; align-items: center; min-height: 46px; }

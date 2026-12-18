@@ -11,7 +11,9 @@
 
 	let { children }: LayoutProps = $props();
 	const edition = (path = '') => path.startsWith('/work/') ? path.slice(6) : '';
-	const project = $derived(page.route.id === '/work/[slug]' || page.route.id === '/work/ai-training' || page.route.id === '/work/leaflet-to-feed' || page.route.id?.startsWith('/work/more/'));
+	// New work routes inherit the project layout unless they are collection pages.
+	const collection = $derived(['/work', '/work/earlier', '/work/ai', '/work/for-recruiters'].includes(page.route.id ?? ''));
+	const project = $derived(!collection && page.route.id?.startsWith('/work/'));
 	const metadata = $derived(metadataFor(page.url.pathname));
 
 	onNavigate((navigation) => {
@@ -114,6 +116,7 @@
 		style:--accent={accents[edition(page.url.pathname)] ?? 'var(--ice)'}
 		id="main"
 		tabindex="-1"
+		class:collection
 		class:project
 		class:reading={!['/', '/work', '/studio', '/shelf', '/work/earlier', '/work/ai'].includes(page.url.pathname)}
 	>
@@ -284,8 +287,10 @@
 	footer { margin-top: 6rem; border-top: 1px solid var(--line); font: 12px var(--mono); color: var(--muted); flex-wrap: wrap; }
 	footer span { margin-right: auto; }
 	main:focus { outline: none; }
-	main.reading { max-width: 52rem; margin-inline: auto; }
-	main.project { max-width: 60rem; padding-top: clamp(1.5rem, 3vw, 3rem); }
+	main.reading:not(.project):not(.collection) { max-width: 52rem; margin-inline: auto; }
+	/* The site owns the gutters. Only running text gets a narrower measure. */
+	main.project { --measure: 44rem; padding-top: clamp(1.5rem, 3vw, 3rem); }
+	main.project :global(:where(p, article > ul, article > ol)) { max-inline-size: var(--measure); }
 	main.project :global(h1) { font: 600 clamp(2rem, 5vw, 4rem)/1.08 var(--display); letter-spacing: -.055em; margin: 0; }
 	main.project :global(.back) { margin: 0 0 .75rem; font: clamp(.74rem,1.2vw,.88rem) var(--mono); }
 	main.project :global(.back a) { display: inline-flex; align-items: center; min-height: 44px; }

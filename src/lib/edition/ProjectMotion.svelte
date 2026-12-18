@@ -59,7 +59,8 @@
 	.object { grid-template: minmax(0,1fr) / minmax(0,1fr); }
 	.toolmac { background: #ff6322; }
 	.toolmac :is(img, video) { mask-image: radial-gradient(circle closest-side, black 92%, transparent); }
-	.plancheck { background: #163b9a; }
+	.plancheck { background: #191918; }
+	.plancheck.featured { aspect-ratio: 910 / 658; }
 	.ai-training { background: #b7a9ed; }
 	/* Keep the fade on the square media edges even in wide project cards. */
 	.ai-training :is(img, video) {

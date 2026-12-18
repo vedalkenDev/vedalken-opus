@@ -5,7 +5,7 @@
 
 <article>
 <PlanDemo />
-<p>Watch what happens after an architect uploads a PDF. The report points out what’s missing and where to fix it.</p>
+<p>The film follows a staircase from a section drawing to a three-dimensional view. PlanCheck helps architects review PDF drawings against selected SANS 10400 requirements before council submission.</p>
 <dl>
 <dt>Timeline</dt><dd>2026, ongoing</dd>
 <dt>Tools</dt><dd>Next.js, shadcn/ui, Tailwind CSS, Vercel, Supabase, Cursor cloud agents</dd>
@@ -45,7 +45,7 @@
 <li>On the sign-in page, drag across the drawing or use the arrow keys. A dial shows how far you’ve moved in millimetres.</li>
 </ul>
 <h2 id="outcome">Outcome</h2>
-<p>Six people are testing PlanCheck privately. I don’t have an accuracy figure yet. You can watch the full upload and report in the demo without an account.</p>
+<p>Six people are testing PlanCheck privately. I don’t have an accuracy figure yet. Watch the <a href="/work/plancheck/demo.mp4">earlier upload and report demo (24 seconds)</a> without an account.</p>
 
 <h2>What I’d change about my process</h2>
 <p>I caught myself building features before I’d asked an architect if they’d use them. These days, the next change starts with the people testing the app.</p>

@@ -38,14 +38,14 @@
 	</section>
 {/if}
 <figure>
-	<img src={project.image} srcset={thumbnailSet(project.image, 2560)} sizes="min(90vw, 960px)" alt="{project.title} website homepage" width="1280" height="800" />
+	<img src={project.image} srcset={thumbnailSet(project.image, 2560)} sizes="(max-width: 840px) 90vw, min(88vw, 1180px)" alt="{project.title} website homepage" width="1280" height="800" />
 	<figcaption>{project.caption ?? (project.slug === 'mrbuild-landing' ? 'Landing page concept, captured November 2026.' : 'The live homepage, captured November 2026.')}</figcaption>
 </figure>
 <p><a href={project.url}>{project.slug === 'mrbuild-landing' ? 'View the concept' : 'Visit the live site'} ↗</a></p>
 <p><a href={project.agent ? '/work/ai' : '/work'}>← More {project.agent ? 'AI work' : 'projects'}</a></p>
 
 <style>
-	.intro { max-width: 55ch; line-height: 1.6; }
+	.intro { line-height: 1.6; }
 	dl { display: grid; gap: 0.75rem; margin: 1.5rem 0 2rem; }
 	dl div { display: grid; grid-template-columns: minmax(8rem, 10rem) 1fr; gap: 1rem; }
 	dt { color: var(--sage); } dd { margin: 0; }

@@ -8,7 +8,7 @@
 </header>
 
 <figure class="hero">
-	<img src="/work/mip/live-desktop.webp" srcset="/thumbs/live-desktop-768.webp 768w, /work/mip/live-desktop.webp 2560w" sizes="min(90vw, 960px)" alt="MIP Brands live homepage on desktop" width="1280" height="800" fetchpriority="high" />
+	<img src="/work/mip/live-desktop.webp" srcset="/thumbs/live-desktop-768.webp 768w, /work/mip/live-desktop.webp 2560w" sizes="(max-width: 840px) 90vw, min(88vw, 1180px)" alt="MIP Brands live homepage on desktop" width="1280" height="800" fetchpriority="high" />
 	<figcaption>The live homepage, captured November 2026.</figcaption>
 </figure>
 
@@ -41,8 +41,8 @@
 	<h2 id="design-build">From design to site</h2>
 	<p>Compare the Figma file with the live page. Look at the banner once the client’s photos replace the placeholders.</p>
 	<div class="comparison">
-		<figure><img src="/work/mip/figma-hero.webp" srcset="/thumbs/figma-hero-768.webp 768w, /work/mip/figma-hero.webp 1440w" sizes="min(90vw, 960px)" alt="Supplied Figma homepage concept with placeholder content" width="1440" height="900" loading="lazy" /><figcaption>Supplied Figma concept · placeholder content</figcaption></figure>
-		<figure><img src="/work/mip/live-desktop.webp" srcset="/thumbs/live-desktop-768.webp 768w, /work/mip/live-desktop.webp 2560w" sizes="min(90vw, 960px)" alt="Live MIP Brands homepage on desktop" width="1280" height="800" loading="lazy" /><figcaption>Live website · desktop</figcaption></figure>
+		<figure><img src="/work/mip/figma-hero.webp" srcset="/thumbs/figma-hero-768.webp 768w, /work/mip/figma-hero.webp 1440w" sizes="(max-width: 840px) 90vw, min(88vw, 1180px)" alt="Supplied Figma homepage concept with placeholder content" width="1440" height="900" loading="lazy" /><figcaption>Supplied Figma concept · placeholder content</figcaption></figure>
+		<figure><img src="/work/mip/live-desktop.webp" srcset="/thumbs/live-desktop-768.webp 768w, /work/mip/live-desktop.webp 2560w" sizes="(max-width: 840px) 90vw, min(88vw, 1180px)" alt="Live MIP Brands homepage on desktop" width="1280" height="800" loading="lazy" /><figcaption>Live website · desktop</figcaption></figure>
 	</div>
 	<figure class="phone"><img src="/work/mip/live-mobile.webp" alt="Live MIP Brands homepage on a mobile viewport" width="780" height="1688" loading="lazy" /><figcaption>Live website · mobile</figcaption></figure>
 </section>
@@ -75,14 +75,14 @@
 </section>
 
 <style>
-	.intro { max-width: 54ch; font-size: 1.1rem; line-height: 1.6; }
+	.intro { font-size: 1.1rem; line-height: 1.6; }
 	.meta, figcaption, .caption { color: #c3c6b9; font-size: .75rem; }
 	.at-glance { color: var(--sage); font-size: .78rem; line-height: 1.7; }
 	.at-glance span { color: var(--ice); }
 	a { color: inherit; text-underline-offset: .22em; }
 	a:focus-visible { outline: 2px solid var(--teal); outline-offset: 4px; }
 	section { margin-top: 3.5rem; }
-	p { max-width: 65ch; line-height: 1.7; }
+	p { line-height: 1.7; }
 	figure { margin: 0; }
 	figure img { display: block; width: 100%; height: auto; border: 1px solid color-mix(in srgb, var(--cream) 23%, transparent); }
 	figcaption { margin-top: .5rem; line-height: 1.5; }

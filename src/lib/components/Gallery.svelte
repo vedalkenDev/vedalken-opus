@@ -59,9 +59,9 @@
 							</a>
 							{#if item.slug === 'plancheck'}
 								<video hidden={chosen !== 'demo'} bind:this={demo} controls playsinline muted preload="none"
-									src="/work/plancheck/demo.mp4" aria-label="PlanCheck product demo" onerror={() => unavailable.demo = true}></video>
+									src="/work/plancheck/details.mp4" aria-label="PlanCheck architectural film" onerror={() => unavailable.demo = true}></video>
 								{#if chosen === 'demo' && unavailable.demo}
-									<div class="offline">The demo couldn’t play. <a href="/work/plancheck/demo.mp4" onclick={play}>Try again</a></div>
+									<div class="offline">The film couldn’t play. <a href="/work/plancheck/details.mp4" onclick={play}>Try again</a></div>
 								{/if}
 							{/if}
 						</div>
@@ -72,9 +72,9 @@
 									<button aria-pressed={chosen === label} onclick={() => active[item.slug] = label}>{label}</button>
 								{/each}
 							{:else if chosen === 'demo'}
-								<button onclick={() => { demo?.pause(); active.plancheck = 'Cover'; }}>Close demo ×</button>
+								<button onclick={() => { demo?.pause(); active.plancheck = 'Cover'; }}>Close film ×</button>
 							{:else if item.slug === 'plancheck'}
-								<a href="/work/plancheck/demo.mp4" onclick={play} aria-label="Play demo · 0:24 for PlanCheck"><span aria-hidden="true">▶</span> Play demo · 0:24</a>
+								<a href="/work/plancheck/details.mp4" onclick={play} aria-label="Play film · 0:18 for PlanCheck"><span aria-hidden="true">▶</span> Play film · 0:18</a>
 							{/if}
 						</figcaption>
 					</figure>

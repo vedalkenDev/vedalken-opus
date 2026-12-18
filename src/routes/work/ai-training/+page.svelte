@@ -87,10 +87,10 @@
 	.opening img { mask-image: radial-gradient(ellipse closest-side, black 90%, transparent); }
 	.opening .meta { color: inherit; margin: 0; }
 	.opening strong { display: block; font: 600 clamp(3rem,7.8vw,6.75rem)/1.05 var(--display); letter-spacing: -.08em; margin-block: .8rem; }
-	.opening p { color: inherit; max-width: 43ch; font-size: clamp(1rem,1.5vw,1.24rem); line-height: 1.5; margin: 0; }
+	.opening p { color: inherit; font-size: clamp(1rem,1.5vw,1.24rem); line-height: 1.5; margin: 0; }
 	img { display: block; width: 100%; height: auto; }
 	.lead { font-size: clamp(1.25rem,2.1vw,1.65rem); line-height: 1.45; letter-spacing: -.025em; margin: clamp(2rem,4vw,3rem) 0 .8rem; color: var(--cream); }
-	p { margin: .7rem 0; color: #c7d3e5; max-width: 66ch; }
+	p { margin: .7rem 0; color: #c7d3e5; }
 	.chapters, .continue { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 0 1rem; border-top: 1px solid var(--line); margin-top: 2rem; font: .8rem var(--mono); }
 	.chapters { border-bottom: 1px solid var(--line); }
 	a { display: inline-flex; align-items: center; min-height: 46px; }

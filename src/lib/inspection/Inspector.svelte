@@ -133,7 +133,7 @@
 			<div class="frame" style:aspect-ratio={frame}>{@render picture(false)}</div>
 		</div>
 		{#if slug === 'plancheck'}
-			<div class="source">{view === 0 ? 'Product demo · 00:15 · Checklist detail' : 'Product demo · Drawing blurred for privacy'}</div>
+			<div class="source">{view === 0 ? 'Earlier demo · 00:15 · Checklist detail' : 'Earlier demo · Drawing blurred for privacy'}</div>
 		{/if}
 		{@render caption()}
 
@@ -213,7 +213,7 @@
 	.action { padding-right: .25rem; }
 	.board { padding: clamp(1.2rem,3.2vw,3rem) 11%; }
 	.board .picture { box-shadow: 0 12px 40px #0006; }
-	.plancheck .board { background: linear-gradient(#91c6ff36 1px,transparent 1px),linear-gradient(90deg,#91c6ff36 1px,transparent 1px),#163b9a; background-size: 28px 28px; }
+	.plancheck .board { background: linear-gradient(#f5f4ef0d 1px,transparent 1px),linear-gradient(90deg,#f5f4ef0d 1px,transparent 1px),#20201f; background-size: 28px 28px; }
 	.toolmac .board { background: #ff6425; }
 	.ai-training .board { background: #b7a9ed; }
 	.ascii-image-generator .board { background: repeating-linear-gradient(45deg,#16282d 0 1px,#0c1616 1px 5px); }
@@ -286,7 +286,7 @@
 	.reserve { visibility: hidden; }
 	.title { font: 600 1.15rem/1.4 var(--display); }
 	.title span { color: var(--highlight); font: .78rem var(--mono); margin-right: .55rem; white-space: nowrap; }
-	.copy { margin-top: .4rem; color: var(--muted); font-size: .96rem; line-height: 1.6; max-width: 68ch; }
+	.copy { margin-top: .4rem; color: var(--muted); font-size: .96rem; line-height: 1.6; max-width: var(--measure); }
 	.arrows { align-self: start; gap: .5rem; font-size: 1.2rem; }
 	.arrows button { border: 1px solid var(--line); }
 	.arrows button:hover { background: var(--line); }

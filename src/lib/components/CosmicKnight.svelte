@@ -12,7 +12,7 @@
 	import { GUNS } from '#lib/knight/armory.ts';
 	import { STEP, type Action } from '#lib/knight/physics.ts';
 	import { beginning, bank, loadCampaign, storeCampaign, outfitFor, isOpen, settle, marksOf, MARKS,
-		rankOf, thresholds, unspent, train, charmSlots, forge, wear, purse, sortiesNeeded, type Campaign, type Debrief } from '#lib/knight/progress.ts';
+		rankOf, thresholds, unspent, train, toggleStar, charmSlots, forge, wear, purse, sortiesNeeded, type Campaign, type Debrief } from '#lib/knight/progress.ts';
 	import { CHAIN_WINDOW, CHAIN_REWARD, newWorld, type World, type Mission } from '#lib/knight/world.ts';
 	import { stepWorld } from '#lib/knight/sim.ts';
 	import { readout } from '#lib/knight/tasks.ts';
@@ -658,10 +658,7 @@
 						<h2>Forge</h2>
 						<button onclick={() => show('armory')}>Armory</button></div>
 					<h2>Mastery　{rank} / {thresholds.length}</h2>
-					<p class="mastery-summary" aria-live="polite">{points} {points === 1 ? 'point' : 'points'} available · {marksOf(save)} lifetime marks
-						{#if thresholds[rank]} · Next point at {thresholds[rank]} ★{/if}</p>
-					<small>Earn marks for clears, par times and feats. Refund ranks for free. Spending marks never lowers mastery.</small>
-					<MasteryTree mastery={save.mastery} {rank} {points} ontrain={(id, delta) => persist(train(save, id, delta))} />
+					<MasteryTree {save} ontoggle={(id, tier, node) => persist(toggleStar(save, id, tier, node))} {rank} {points} marks={marksOf(save)} ontrain={(id, delta) => persist(train(save, id, delta))} />
 					<h2>Charm forge</h2>
 					<p>★ {money} available to forge charms. Equipped {save.worn.length}/{slots}.</p>
 					<div class="forge">
@@ -929,7 +926,6 @@
 	.game h2 { font-size: clamp(26px, 3.4vw, 44px); margin: .4em 0 .2em; }
 	.game h3 { font-size: clamp(23px, 2.7vw, 35px); margin: .3em 0; }
 	p { max-width: 55ch; margin: .65em 0; }
-	.mastery-summary { max-width: none; }
 	.intro p { font-size: clamp(14px, 1.4vw, 18px); margin: .6em auto; max-width: 36ch; text-shadow: 1px 1px 3px black; }
 	.keys, small, footer { color: #b5c6de; font-size: 12px; }
 	.actions { flex-wrap: wrap; margin: 26px 0 18px; }

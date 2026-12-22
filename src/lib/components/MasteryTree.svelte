@@ -1,252 +1,163 @@
 <script lang="ts">
-	import { crests, knight, ranks, type Blazon } from '#lib/knight/heraldry.ts';
+	import { crests, ranks, type Blazon } from '#lib/knight/heraldry.ts';
 	import type { Mastery } from '#lib/knight/physics.ts';
-	import { paths, thresholds } from '#lib/knight/progress.ts';
+	import { paths, thresholds, toggleStar, type Campaign } from '#lib/knight/progress.ts';
 
-	let { mastery, rank, points, ontrain }: {
-		mastery: Mastery;
-		/** Points earned so far, spent or not. */
+	import { branches, crown, keyOf, nodeText, skies, starCount, canLight } from '#lib/knight/stars.ts';
+
+	let { save, ontoggle, rank, points, marks, ontrain }: {
+		save: Campaign;
+		ontoggle: (id: keyof Mastery, tier: number, node: number) => void;
 		rank: number;
 		points: number;
+		marks: number;
 		ontrain: (id: keyof Mastery, delta: 1 | -1) => void;
 	} = $props();
 
-	/** Where each rank sits across its 72px rail, so every path traces its own constellation. */
-	const courses: Record<keyof Mastery, number[]> = { edge: [22, 50, 24, 36], aegis: [50, 22, 50, 36], flux: [24, 52, 20, 36] };
-	const crafts: Record<keyof Mastery, string> = {
-		edge: 'Sword reach and third cuts',
-		aegis: 'Hearts, dash and recovery',
-		flux: 'Cells and bolt power'
-	};
-	const CREST = 36;
-	/** The eight training points spread from the helm like wings, in percent of the band. */
-	const wings = [[4, 16], [12.5, 35], [21, 50], [29.5, 60], [70.5, 60], [79, 50], [87.5, 35], [96, 16]];
-	const row = (i: number) => `${(i + .5) * 25}%`;
-	const stateOf = (i: number, level: number) => (i < level ? 'learned' : i === level ? 'next' : 'locked');
-	const pointState = (i: number) => (i < rank - points ? 'spent' : i < rank ? 'ready' : 'locked');
-	const spoken = { spent: 'spent', ready: 'ready to spend', locked: 'not earned yet' };
+	const mastery = $derived(save.mastery);
+	let tier = $state(1);
+	let node = $state(0);
+	let selected = $state(0);
+	const path = $derived(paths[selected]);
+	const level = $derived(mastery[path.id]);
+	const sky = $derived(skies[path.id][tier - 1]);
+	const nodes = $derived(save.stars?.[keyOf(path.id, tier)] ?? []);
+	const free = $derived(marks - starCount(save.stars ?? {}));
+	const learned = $derived(nodes.includes(node));
+	const ready = $derived(toggleStar(save, path.id, tier, node) !== save);
+	const action = $derived(ready ? learned ? 'Refund star' : 'Light star' :
+		tier > level ? 'Train ' + path.name + ' ' + tier :
+		learned ? 'Refund dependents first' :
+		!canLight(nodes, node) ? node === crown ? 'Finish two branches' : 'Light previous star' :
+		'Earn more marks');
 </script>
 
 {#snippet pixels({ w, h, inks }: Blazon)}
-	<svg class="pixels" viewBox="0 0 {w} {h}" style:--w={w} aria-hidden="true">
+	<svg viewBox="0 0 {w} {h}" aria-hidden="true">
 		{#each inks as { fill, d }}<path {fill} {d} />{/each}
 	</svg>
 {/snippet}
 
-<div class="tree">
-	<div class="crown">
-		<svg class="sky" aria-hidden="true">
-			{#each wings.slice(1) as [x, y], i}
-				<line class:lit={i + 1 < rank} x1="{wings[i][0]}%" y1="{wings[i][1]}%" x2="{x}%" y2="{y}%" />
+<div class="workshop">
+	<div class="hearth">
+		<strong>{sky[0]} · {nodes.length}/19</strong>
+		<div>{sky[1]}</div>
+		<div class="sky">
+			{#each branches as branch, i}
+				<div class="branch">
+					<b>{branch[0]}</b>
+					{#each [0,1,2,3,4,5] as step}
+						{@const n = i * 6 + step}
+						<button aria-label={nodeText(n, path.id)} title={nodeText(n, path.id)} aria-pressed={node === n}
+							class:lit={nodes.includes(n)} class:open={tier <= level && canLight(nodes,n)}
+							onclick={() => node = n}>{nodes.includes(n) ? '★' : step === 5 ? '✧' : '◆'}</button>
+					{/each}
+				</div>
 			{/each}
-		</svg>
-		<div class="knight">{@render pixels(knight)}</div>
-		<ol aria-label="Training points, by lifetime marks">
-			{#each thresholds as threshold, i}
-				<li class={pointState(i)} style:left="{wings[i][0]}%" style:top="{wings[i][1]}%">
-					{@render pixels(ranks.learned)}
-					<span>{threshold}★ <span class="spoken">{spoken[pointState(i)]}</span></span>
-				</li>
+		</div>
+		<button class="crown" title="Finish two branches" class:lit={nodes.includes(crown)} aria-pressed={node === crown} onclick={() => node = crown}>✦ Eclipse ✦</button>
+		<div class="detail" aria-live="polite">{nodeText(node, path.id)}</div>
+		<button class="light" disabled={!ready} onclick={() => ontoggle(path.id, tier, node)}>{action} · {free} left</button>
+	</div>
+	<div class="ledger">
+		<div class="paths" role="group" aria-label="Mastery path">
+			{#each paths as craft, i}
+				<button aria-pressed={selected === i} onclick={() => { selected = i; tier = 1; node = 0; }}>
+					{@render pixels(crests[craft.id])}
+					{craft.name} <span>{mastery[craft.id]}/4</span>
+				</button>
+			{/each}
+		</div>
+		<ol aria-label="{path.name} ranks">
+			{#each path.perks as perk, i}
+				{@const state = i < level ? 'learned' : i === level ? 'next' : 'locked'}
+				<li><button class={state} aria-pressed={tier === i + 1} onclick={() => { tier = i + 1; node = 0; }}>
+					{@render pixels(ranks[state])}
+					<div><b>{skies[path.id][i][0]}</b> · {perk}</div>
+					<small>{state === 'learned' ? 'Learned' : state === 'next' ? 'Next' : 'Rank ' + (i + 1)}</small>
+				</button></li>
 			{/each}
 		</ol>
-	</div>
-	<div class="limbs">
-		{#each paths as path}
-			{@const level = mastery[path.id]}
-			{@const course = courses[path.id]}
-			<section class={path.id} aria-labelledby="mastery-{path.id}">
-				<svg class="arm" class:lit={level > 0} aria-hidden="true">
-					{#if path.id === 'edge'}
-						<line x1="122%" y1="0" x2="58%" y2="46%" /><line x1="58%" y1="46%" x2={CREST} y2="100%" />
-						<rect class="joint" x="58%" y="46%" width="4" height="4" />
-					{:else if path.id === 'aegis'}
-						<line x1="50%" y1="0" x2="30%" y2="40%" /><line x1="30%" y1="40%" x2={CREST} y2="100%" />
-						<rect class="joint" x="30%" y="40%" width="4" height="4" />
-					{:else}
-						<line x1="-22%" y1="0" x2="4%" y2="52%" /><line x1="4%" y1="52%" x2={CREST} y2="100%" />
-						<rect class="joint" x="4%" y="52%" width="4" height="4" />
-					{/if}
-				</svg>
-				<header>
-					<div class="crest">{@render pixels(crests[path.id])}</div>
-					<div>
-						<h3 id="mastery-{path.id}">{path.name} <span>{level}/4</span></h3>
-						<p>{crafts[path.id]}</p>
-					</div>
-				</header>
-				<div class="course">
-					<svg class="sky" aria-hidden="true">
-						{#each course as x, i}
-							<line class={stateOf(i, level)} x1={i ? course[i - 1] : CREST} y1={i ? row(i - 1) : 0} x2={x} y2={row(i)} />
-						{/each}
-					</svg>
-					<ol>
-						{#each path.perks as perk, i}
-							{@const state = stateOf(i, level)}
-							<li class={state} class:ready={state === 'next' && points > 0} style:--x="{course[i]}px" style:--i={i}>
-								{#key state}<div class="gem">{@render pixels(ranks[state])}</div>{/key}
-								{#if state === 'next' && points}
-									<button class="perk" onclick={() => ontrain(path.id, 1)}>
-										<strong>{perk}</strong>
-										<small>Rank {i + 1} · Learn for 1 point</small>
-									</button>
-								{:else}
-									<div class="perk">
-										<strong>{perk}</strong>
-										<small>Rank {i + 1} · {state === 'learned' ? 'Learned' : state === 'locked' ? 'Locked' : 'Next, needs a point'}</small>
-									</div>
-								{/if}
-							</li>
-						{/each}
-					</ol>
-				</div>
-				<div class="actions">
-					<button aria-label="Refund {path.name}" disabled={!level} onclick={() => ontrain(path.id, -1)}>Refund</button>
-					<button class="train" aria-label={level === 4 ? `Mastered ${path.name}` : `Train ${path.name}`} disabled={!points || level === 4}
-						onclick={() => ontrain(path.id, 1)}>{level === 4 ? 'Mastered' : 'Train'}</button>
-				</div>
-			</section>
-		{/each}
+		<p aria-live="polite">{points} {points === 1 ? 'point' : 'points'} available · {marks} lifetime marks</p>
+		<p class="hint">{#if thresholds[rank]}Next point at {thresholds[rank]} ★. {/if}Each lifetime mark also grants one star. Select a rank to explore its branches. Refunding a rank returns all its stars.</p>
+		<div class="actions">
+			<button disabled={!level} aria-label="Refund {path.name}" onclick={() => { tier = level; ontrain(path.id,-1); }}>Refund</button>
+			<button disabled={!points || level === 4} onclick={() => { tier = level + 1; node = 0; ontrain(path.id,1); }}>
+				{level === 4 ? 'Mastered' : 'Train'} {path.name}
+			</button>
+		</div>
 	</div>
 </div>
 
 <style>
-	.tree {
-		--dim: #35445f;
-		container-type: inline-size;
-		margin: 18px 0 36px;
-		padding: 16px 12px 18px;
-		overflow: hidden;
-		border: 1px solid #344356;
-		background:
-			radial-gradient(circle, #b9d3ff 0 .8px, transparent 1.2px) 11px 17px / 89px 97px,
-			radial-gradient(circle, #8a7fd8 0 .8px, transparent 1.2px) 47px 61px / 131px 113px,
-			radial-gradient(circle, #ffe2a0 0 .8px, transparent 1.2px) 83px 29px / 211px 179px,
-			linear-gradient(#101a3ce8, #080b18f2 46%, #070912f5);
+	.workshop { display: grid; grid-template-columns: 42% 1fr; --hue: #ffce67; --deep: #ca6938; }
+	.hearth {
+		background: linear-gradient(#100e1d88, #100e1df5), var(--sky) center / cover;
+		text-align: center;
+		padding: 12px;
+		color: #ffe5ac;
 	}
-	.tree, .tree * { box-sizing: border-box; }
-	ol { position: relative; list-style: none; margin: 0; padding: 0; }
-	p { margin: 0; }
-	.pixels { display: block; width: calc(var(--w) * var(--px, 1px)); height: auto; shape-rendering: crispEdges; }
-	.sky, .arm { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
-	line { stroke: var(--dim); stroke-width: 2; stroke-dasharray: 2 5; }
-	.spoken { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-
-	.crown { position: relative; height: 112px; }
-	.crown .lit { stroke: #ffce67; stroke-dasharray: none; }
-	.knight { --px: 3px; position: absolute; left: 50%; top: 0; translate: -50%; }
-	.crown ol { position: absolute; inset: 0; }
-	.crown li {
-		--hue: #ffce67;
-		--deep: #ca6938;
-		position: absolute;
-		translate: -50% -6.5px;
-		display: grid;
-		justify-items: center;
-		gap: 3px;
-		color: #ffe2a0;
-		font-size: 11px;
-		line-height: 1.2;
-		white-space: nowrap;
+	.hearth strong { font: 700 20px var(--display); }
+	.sky { display: grid; grid-template-columns: repeat(3,1fr); margin-top: 10px; }
+	.branch { display: grid; justify-items: center; color: #9cecff; }
+	.branch:first-child { color: #ffa491; }
+	.branch:last-child { color: #d4afff; }
+	.branch button {
+		background: linear-gradient(#75647d,#75647d) center / 2px 100% no-repeat;
+		width: 100%; min-height: 40px; font-size: 20px; color: #93869e; text-shadow: 0 2px 3px black;
 	}
-	.crown .ready { --hue: #72ffff; --deep: #11baeb; color: #c9fbff; }
-	.crown .ready .pixels { filter: drop-shadow(0 0 4px #72ffff); }
-	.crown .locked { --hue: #52638a; --deep: #35445f; color: #9fb0cc; }
-	.crown .locked .pixels { opacity: .6; }
-
-	.edge { --hue: #ffce67; --deep: #ca6938; }
-	.aegis { --hue: #8fd0ff; --deep: #3f7fd6; }
-	.flux { --hue: #7df3e2; --deep: #1f9fa8; }
-	.limbs { display: grid; gap: 22px; }
-	section { position: relative; display: flex; flex-direction: column; min-width: 0; }
-	header { display: grid; grid-template-columns: 72px 1fr; align-items: center; gap: 10px; min-height: 62px; }
-	.crest { --px: 2px; position: relative; justify-self: center; }
-	h3 {
-		margin: 0;
-		font: 700 24px/1 var(--display);
-		letter-spacing: -.045em;
-		color: #f7faff;
-	}
-	h3 span { font: bold 14px/1 ui-monospace, 'SF Mono', Menlo, monospace; letter-spacing: 0; color: var(--hue); margin-left: 4px; }
-	header p { margin-top: 6px; font-size: 12px; line-height: 1.35; color: #b5c6de; }
-
-	/* Stacked: the first limb hangs from the knight and each one runs on into the next crest. */
-	.arm { display: none; }
-	section:not(:last-child)::after {
-		content: '';
-		position: absolute;
-		left: 35px;
-		bottom: -22px;
-		height: 76px;
-		border-left: 2px dotted var(--dim);
-	}
-
-	.course { position: relative; flex: 1; display: grid; }
-	section ol { display: grid; grid-auto-rows: 1fr; }
-	section li { position: relative; display: grid; align-items: center; min-height: 58px; padding: 4px 0 4px 82px; }
-	section line.learned { stroke: var(--hue); stroke-width: 3; stroke-dasharray: none; }
-	section line.next { stroke: var(--deep); stroke-dasharray: 5 4; }
-	.gem { --px: 2px; position: absolute; left: var(--x); top: 50%; translate: -50% -50%; }
-	.learned .gem { filter: drop-shadow(0 0 5px var(--deep)); }
-	.perk { text-align: left; padding: 7px 10px; border: 1px solid transparent; border-left: 2px solid transparent; }
-	strong { display: block; font-size: 14px; line-height: 1.3; color: #a9b8d1; font-weight: 600; text-wrap: pretty; }
-	small { display: block; margin-top: 3px; font-size: 12px; line-height: 1.3; color: #93a4c0; }
-	.learned strong, .next strong { color: #f7faff; }
-	.learned small, .ready small { color: var(--hue); }
-	.next .perk { border-color: #344a6b; border-left-color: var(--hue); background: #0c1731d9; }
-
-	.actions { display: flex; flex-wrap: wrap; gap: 8px; padding: 12px 0 0 82px; }
+	.branch .open { color: inherit; }
+	.hearth .lit { color: #ffda68; text-shadow: 0 0 10px #ff9626; }
+	.hearth button[aria-pressed=true] { background: #513453; box-shadow: inset 0 0 0 2px #ffe5ac; }
+	.crown { width: 100%; border-block: 1px solid #705779; }
+	.detail { min-height: 48px; padding-top: 6px; }
+	.light { width: 100%; background: #84213c; color: #fff2bd; }
+	.light:disabled { background: #21182c; color: #d4c7dc; }
+	svg { display: block; shape-rendering: crispEdges; }
+	.ledger { padding: 26px 0 0 6%; }
+	.paths, .actions { display: flex; gap: 8px; }
 	button {
-		flex: 1 1 auto;
-		min-width: 44px;
-		min-height: 44px;
-		padding: 8px 12px;
-		font: inherit;
-		line-height: 1.25;
-		color: #d8e1f3;
-		background: #0b101bed;
-		border: 1px solid #52647f;
-		border-radius: 2px;
+		flex: 1;
+		font: 700 17px var(--display);
+		background: transparent;
+		color: #cec1ce;
+		border: 0;
+		min-height: 46px;
 		cursor: pointer;
-		touch-action: manipulation;
 	}
-	.train { flex-grow: 1.5; font-weight: bold; color: #07101f; background: var(--hue); border-color: var(--hue); }
-	button:disabled { cursor: default; color: #93a4c0; background: #0b101b; border-color: #2a374b; font-weight: normal; }
-	button:focus-visible { outline: 2px solid #f6d589; outline-offset: 3px; }
-	button:enabled:active { translate: 0 1px; }
-	@media (hover: hover) {
-		button:enabled:hover { color: white; background: #224b71; border-color: #82d6ff; }
-		.train:enabled:hover { color: #07101f; background: #fffefa; border-color: #fffefa; }
+	button:focus-visible { outline: 2px solid #fff; }
+	button:enabled:hover, button[aria-pressed=true] { color: #ffdf94; }
+	button[aria-pressed=true] { box-shadow: inset 0 -3px #ffce67; }
+	.paths button { padding: 0 0 10px; }
+	.paths svg { width: 42px; height: 42px; margin: 0 auto 6px; }
+	span { font: 13px 'Plex Mono',monospace; }
+	ol { padding: 0; margin: 14px 0; }
+	li button {
+		width: 100%; text-align: left; font-size: 15px;
+		display: grid;
+		grid-template-columns: 32px 1fr auto;
+		gap: 10px;
+		align-items: center;
+		min-height: 62px;
+		border-bottom: 1px solid #392d40;
 	}
-
-	@container (min-width: 740px) {
-		.limbs { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0; }
-		section { padding: 48px 10px 0 0; }
-		section + section { padding-left: 0; }
-		section::after { display: none; }
-		.arm { display: block; height: 52px; }
-		.arm.lit line { stroke: var(--hue); stroke-dasharray: none; }
-		.joint { fill: #d8e1f3; translate: -2px -2px; }
+	li svg { width: 26px; }
+	.locked, .hint { color: #b8adbf; }
+	.next small, .learned, p { color: #ffda8b; }
+	p { margin: 6px 0; }
+	.hint { font-size: 13px; }
+	.actions { margin-top: 14px; }
+	.actions button { border: 1px solid #9a795d; }
+	.actions button:last-child:enabled { background: #84213c; color: #fff2bd; }
+	button:disabled { color: #a096a8; border-color: #45374a; cursor: default; }
+	@media(max-width:760px) {
+		.workshop { display: flex; flex-direction: column-reverse; }
+		.branch button { min-height: 44px; }
+		.ledger { padding: 8px 0 0; }
+		.paths svg { display: none; }
+		.paths button { font-size: 15px; padding: 0; }
+		li button { min-height: 46px; grid-template-columns: 24px 1fr auto; }
+		li svg { width: 22px; }
+		ol { margin: 6px 0 12px; }
 	}
-	@container (max-width: 400px) {
-		.knight { --px: 2px; top: 16px; }
-		.crown li { font-size: 10px; }
-	}
-	@container (min-width: 820px) {
-		.crown { height: 180px; }
-		.crown li { --px: 2px; translate: -50% -13px; font-size: 12px; }
-		.knight { --px: 5px; }
-		section { padding-right: 18px; }
-		header { min-height: 88px; }
-		.crest { --px: 3px; }
-		h3 { font-size: 32px; }
-		section li { min-height: 66px; }
-	}
-	@media (prefers-reduced-motion: no-preference) {
-		button { transition: background .12s, border-color .12s, color .12s, translate .08s; }
-		.learned .gem { animation: ignite .34s calc(var(--i) * 55ms) backwards cubic-bezier(.2, .9, .3, 1); }
-		.ready .gem { animation: beckon 1.6s steps(8) infinite; }
-	}
-	@keyframes ignite { from { scale: .2; opacity: 0; } 60% { scale: 1.35; opacity: 1; } }
-	@keyframes beckon { 50% { filter: drop-shadow(0 0 7px var(--hue)); scale: 1.12; } }
 </style>

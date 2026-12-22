@@ -4,7 +4,7 @@ import { createGame, stepGame, takeCourse } from '../src/lib/arcade/sim.ts';
 import { courses, redirect, remix, vaultWave } from '../src/lib/arcade/routes.ts';
 import { IDLE } from '../src/lib/arcade/pilot.ts';
 import { parseProgress, purchaseShip, selectShip, recordClear, type Progress } from '../src/lib/arcade/progress.ts';
-import { outfitted, train } from '../src/lib/arcade/mastery.ts';
+import { outfitted, train, tune } from '../src/lib/arcade/mastery.ts';
 import { CAMPAIGNS } from '../src/lib/arcade/campaigns.ts';
 import { createBot } from './arcade-bot.ts';
 
@@ -114,4 +114,23 @@ test('earned hulls require their own discovery and can be claimed and flown afte
 		assert.equal(purchaseShip(claimed, id), claimed);
 		assert.equal(parseProgress(selectShip(claimed, id)).fleet?.selected, id);
 	}
+});
+
+test('hull circuits enforce links and budgets, survive wave clears and refund on swaps', () => {
+	const g = fresh();
+	takeCourse(g, 0);
+	let p = train(recordClear(recordClear(empty, g), g), 'basic', 0, 'shield');
+	assert.equal(tune(p, 'basic', 'shield', 1), p);
+	assert.equal(tune(p, 'basic', 'shield', 18), p);
+	for (const n of [0,1,6,12]) p = tune(p, 'basic', 'shield', n);
+	assert.equal(tune(p, 'basic', 'shield', 7), p);
+	assert.equal(tune(p, 'basic', 'shield', 0), p);
+	const build = { shield: [0,1,6,12] };
+	assert.deepEqual(parseProgress(recordClear(p, g)).logbook?.basic?.build, build);
+	assert.deepEqual(parseProgress({ logbook: { basic: { clears: 2, choices: ['shield'], build: {
+		shield: [0,0,1,5,6,12,13,18], thrusters: [0]
+	} } } }).logbook?.basic?.build, build);
+	assert.equal(train(p, 'basic', 0, 'thrusters').logbook?.basic?.build, undefined);
+	const day = createGame({ mission: { kind: 'daily', day: '2026-12-14' }, ship: 'basic', seed: 2, build, pool: [] });
+	assert.equal(day.build, undefined);
 });

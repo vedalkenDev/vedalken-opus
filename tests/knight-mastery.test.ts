@@ -5,9 +5,9 @@ import { controls, direction } from '../src/lib/knight/controls.ts';
 import { stepFoes } from '../src/lib/knight/foes.ts';
 import { MISSIONS } from '../src/lib/knight/missions.ts';
 import { NO_INPUT } from '../src/lib/knight/physics.ts';
-import { beginning, forge, outfitFor, parseCampaign, rankOf, train, unspent } from '../src/lib/knight/progress.ts';
+import { beginning, forge, outfitFor, parseCampaign, rankOf, train, toggleStar, unspent } from '../src/lib/knight/progress.ts';
 import { stepWorld } from '../src/lib/knight/sim.ts';
-import { hurt, middle, newFoe, newWorld } from '../src/lib/knight/world.ts';
+import { hurt, shoot, middle, newFoe, newWorld } from '../src/lib/knight/world.ts';
 
 function ranked(count = 30) {
 	const save = beginning();
@@ -111,4 +111,49 @@ test('Edge grants one cell across a multi-target finishing cut and refreshes das
 	assert.equal(k.cells, 2);
 	assert.equal(k.dashCool, 0);
 	assert.ok(w.events.some(e => e.cue === 'finish'));
+});
+
+test('stars require trained roots, branch order and a lifetime mark each', () => {
+	let save = ranked(1);
+	assert.equal(toggleStar(save, 'edge', 1, 0), save);
+	save = train(save, 'edge', 1);
+	assert.equal(toggleStar(save, 'edge', 1, 1), save);
+	for (const n of [0, 1, 6]) save = toggleStar(save, 'edge', 1, n);
+	assert.equal(toggleStar(save, 'edge', 1, 12), save);
+	assert.equal(toggleStar(save, 'edge', 1, 0), save);
+	assert.deepEqual(parseCampaign({ ...save, stars: { edge1: [0,0,1,4,6,12,18], flux2: [0] } }).stars, { edge1: [0,1,6] });
+	assert.deepEqual(train(save, 'edge', -1).stars, {});
+});
+
+test('Eclipse requires two finished branches and fires the equipped Aegis volley on damage', () => {
+	let save = ranked();
+	for (let i = 0; i < 3; i++) save = train(save, 'aegis', 1);
+	for (let i = 0; i < 11; i++) save = toggleStar(save, 'aegis', 3, i);
+	assert.equal(toggleStar(save, 'aegis', 3, 18), save);
+	save = toggleStar(toggleStar(save, 'aegis', 3, 11), 'aegis', 3, 18);
+	assert.equal(toggleStar(save, 'aegis', 3, 11), save);
+	const w = arena(parseCampaign(JSON.parse(JSON.stringify(save))));
+	w.immune = 0;
+	shoot(w, 'foe', 'bolt', middle(w.knight), { vx: 0, vy: 0 });
+	assert.ok(hurt(w));
+	assert.equal(w.bolts[0].life, 0);
+	assert.equal(w.bolts.filter(b => b.shape === 'arc' && b.damage === 2).length, 5);
+	assert.equal(w.bolts.filter(b => b.gun === 'wisp').length, 3);
+});
+
+test('Edge mirrors its fan and Flux turns the same fan into hunting shots', () => {
+	for (const path of ['edge', 'flux'] as const) {
+		let save = train(ranked(), path, 1);
+		for (const n of [0,1,2,3,4,5,6,7,8,9,10,11,18]) save = toggleStar(save, path, 1, n);
+		const w = arena(save);
+		w.knight.ground = true;
+		stepWorld(w, { ...NO_INPUT, attack: path === 'edge', fire: path === 'flux' });
+		const rays = w.bolts.filter(b => b.shape === 'arc');
+		if (path === 'edge') {
+			assert.equal(rays.filter(b => b.vx < 0).length, 5);
+			assert.equal(rays.filter(b => b.vx > 0).length, 5);
+		} else {
+			assert.equal(rays.filter(b => b.gun === 'wisp').length, 5);
+		}
+	}
 });

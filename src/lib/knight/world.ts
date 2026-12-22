@@ -1,3 +1,4 @@
+import { crown } from './stars.ts';
 import type { GunId, ModId, WeaponId } from './armory.ts';
 import type { Astral } from './rift-combat.ts';
 import type { Cast } from './finales.ts';
@@ -448,6 +449,7 @@ export function hurt(w: World, cause = 'Armor broken.'): boolean {
 		k.dashCool = 0;
 	}
 	w.tally.hurts++;
+	constellation(w, 'aegis3');
 	burst(w, middle(k), 'ember', 12);
 	if (w.hp <= 0 && w.charms.includes('second') && !w.revived) {
 		w.revived = true;
@@ -528,4 +530,40 @@ export function harmCharge(w: World) {
 	if (box) burst(w, middle(box), 'ember', 10);
 	if (t.hp <= 0) lose(w, t.kind === 'guard' ? 'The core went dark.' : 'The lantern went out.');
 	else cue(w, 'hurt', t.kind === 'guard' ? `Core at ${t.hp} of ${CORE_HP}.` : `Lantern at ${t.hp} of ${LANTERN_HP}.`);
+}
+
+/** Only player actions trigger a constellation. Its projectiles never trigger another. */
+export function constellation(w: World, key: string) {
+	const k = w.knight;
+	const nodes = k.gear.stars?.[key];
+	if (!nodes) return;
+	const c = middle(k);
+	const eclipse = nodes.includes(crown);
+	if (eclipse && key.startsWith('aegis')) {
+		for (const b of w.bolts) {
+			const p = middle(b);
+			if (b.owner === 'foe' && Math.hypot(p.x - c.x, p.y - c.y) <= 80) b.life = 0;
+		}
+		k.dashCool = 0;
+		burst(w, c, 'gold', 14, 'ring');
+	}
+	for (const base of [0, 6, 12]) {
+		const has = (i: number) => nodes.includes(base + i);
+		if (!has(0)) continue;
+		const halo = base === 12, wisp = base === 6;
+		const count = halo ? has(5) ? 16 : has(2) ? 8 : 4
+			: wisp ? has(5) ? 3 : has(2) ? 2 : 1
+			: has(5) ? 5 : has(2) ? 3 : 2;
+		const mirror = eclipse && key.startsWith('edge');
+		const hunt = eclipse && key.startsWith('flux');
+		for (let i = 0; i < count * (mirror ? 2 : 1); i++) {
+			const ray = i % count;
+			const angle = halo ? (i + (i >= count ? .5 : 0)) * 2 * Math.PI / count : (ray - (count - 1) / 2) * (wisp ? .55 : .24);
+			const speed = wisp ? 150 : 215;
+			shoot(w, 'knight', wisp ? 'bolt' : has(4) ? 'arc' : 'blade', c,
+				{ vx: (i >= count ? -1 : 1) * k.face * speed * Math.cos(angle), vy: speed * Math.sin(angle) },
+				{ damage: has(3) ? 2 : 1, life: (wisp ? .8 : .32) * (has(1) ? 2 : 1),
+					...((wisp || hunt) && { gun: 'wisp', mods: has(4) ? ['seek'] : [] }) });
+		}
+	}
 }

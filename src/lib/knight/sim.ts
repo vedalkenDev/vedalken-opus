@@ -1,3 +1,4 @@
+import { constellation } from './world.ts';
 import { hitSeal } from './finales.ts';
 /**
  * One mission, one step at a time. Pure and deterministic: the same inputs always give the same run,
@@ -159,6 +160,7 @@ function swing(w: World) {
 		attack.hits.push(f.id);
 		const through = harmFoe(w, f, damage(f, f.hp <= (f.max ?? BESTIARY[f.kind].hp) / 2), attack.kind === 'plunge' ? { x: from.x, y: f.y - 12 } : from, pierces);
 		if (through) land(f, f.id);
+		if (through && f.hp <= 0) constellation(w, 'edge3');
 		if (through && f.hp <= 0 && edge >= 3) k.dashCool = 0;
 		if (weapon === 'hammer' ? f.warded <= 0 : through && final) interruptWindup(w, f, from, weapon === 'hammer');
 		if (attack.kind === 'plunge') bounce(k);
@@ -199,16 +201,21 @@ function act(w: World) {
 		burst(w, feet, k.jumped === 'air' ? 'teal' : 'stone', 5, 'dust');
 	}
 	if (k.landed) {
+		constellation(w, 'aegis1');
 		cue(w, 'land');
 		burst(w, feet, 'stone', 4, 'dust');
 	}
 	if (k.dashed) {
+		constellation(w, 'aegis2');
 		w.countered = false;
 		w.tally.dashes++;
 		cue(w, 'dash');
 		burst(w, c, 'teal', 7, 'ghost');
 	}
 	if (k.struck) {
+		if (k.struck === 'slash') constellation(w, 'edge1');
+		if (k.struck === 'plunge') constellation(w, 'edge2');
+		if (k.attack?.combo === 2) constellation(w, 'edge4');
 		w.tally.strokes++;
 		const weapon = wielded(k.gear);
 		cue(w, SWINGS[weapon]);
@@ -219,6 +226,9 @@ function act(w: World) {
 	}
 	if (k.fired) {
 		fireGun(w, { x: c.x + k.face * 6, y: k.y + 12 });
+		constellation(w, k.fired === 'charged' ? 'flux2' : 'flux1');
+		if (!k.ground) constellation(w, 'flux3');
+		if (!k.cells) constellation(w, 'flux4');
 		cue(w, 'shot');
 	}
 	if (k.dash > 0 && w.charms.includes('echo')) {

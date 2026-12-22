@@ -1,5 +1,6 @@
 /** The player's ship: how it moves, fires, spends its special, and what happens when it is struck. */
 
+import { apex, TREES } from './mastery.ts';
 import { bossHarms, strikeBoss } from './bosses.ts';
 import { kill, multiplier, shut, solid, wired, wound } from './foes.ts';
 import { coreOpen, unarmed } from './goals.ts';
@@ -160,6 +161,7 @@ function secondary(g: Game, held: boolean) {
 	if (!focus || s.altCool > 0) return;
 	s.altCool = 0.32;
 	const full = focus === 1;
+	if (full) activate(g, 1);
 	const power = full ? 'charged' : 'alt';
 	const damage = 0.65 + focus * 1.35;
 	const y = s.y - 8;
@@ -208,6 +210,7 @@ function trigger(g: Game, input: Input) {
 	if (!s.firing || s.cool > 0) return;
 	s.cool = 1 / (RATE * SHIPS[s.id].rate * (1 + g.mods.rapid * 0.22));
 	s.volley += 1;
+	if (s.volley % 8 === 0) activate(g, 0);
 	volley(g, s.x, s.y);
 	if (acting(g, 'twin')) volley(g, W - s.x, s.y);
 	if (s.volley % 2) for (const w of wingmen(g)) shoot(g, w.x, w.y - 5, 0, 0.6, 'needle');
@@ -235,6 +238,7 @@ function unleash(g: Game, input: Input) {
 	if (!input.special || s.charge < 1 || s.special > 0) return;
 	s.charge = 0;
 	s.special = SPECIAL_LIFE[s.id];
+	activate(g, 2);
 	g.events.push({ kind: 'special', ship: s.id });
 	if (s.id === 'basic') {
 		s.safe = Math.max(s.safe, 0.7);
@@ -444,4 +448,65 @@ export function graze(g: Game, x: number, y: number) {
 	charge(g, 0.035);
 	g.chainLeft = Math.max(g.chainLeft, 1.6);
 	g.events.push({ kind: 'graze', x, y });
+}
+
+/** One fitted module per row. The left socket concentrates fire, the right spreads it. */
+function activate(g: Game, tier: number) {
+	if (!g.build || unarmed(g) || g.stage.kind !== 'play') return;
+	const { id, x, y } = g.ship;
+	const [left, right] = TREES[id][tier];
+	const nodes = g.build[left] ?? g.build[right];
+	if (!nodes) return;
+	const has = (n: number) => nodes.includes(n);
+	const wide = !!g.build[right];
+	function burst(at: number) {
+		if (has(0)) {
+			const angles = has(3) ? [-2,-1,0,1,2] : has(1) ? [-1,0,1] : [-1,1];
+			for (const a of angles) {
+				const dart = shoot(g, at, y, a * (wide ? .44 : .14), has(5) ? 1 : .5, 'needle', 'evolved');
+				if (has(2)) dart.pierce++;
+				if (has(4)) dart.bounce++;
+			}
+		}
+		if (has(6)) {
+			const count = has(11) ? 5 : has(9) ? 3 : has(7) ? 2 : 1;
+			for (let i = 0; i < count; i++) {
+				const angle = (i - (count - 1) / 2) * (wide ? .8 : .35);
+				const seeker = shoot(g, at, y, angle, has(10) ? 1.6 : .8, 'seeker', 'evolved');
+				if (has(8)) seeker.pierce++;
+			}
+		}
+		if (has(12)) {
+			const r = has(17) ? 60 : has(15) ? 42 : has(13) ? 28 : 16;
+			clearBolts(g, at, y, r);
+			g.events.push({ kind: 'blast', x: at, y, r, hue: 'blue' });
+			if (has(14)) {
+				const before = g.ship.charge;
+				g.ship.charge = Math.min(1, before + (has(16) ? .05 : .02));
+				if (before < 1 && g.ship.charge === 1) g.events.push({ kind: 'charged' });
+			}
+		}
+	}
+	burst(x);
+	if (!has(apex)) return;
+	switch (id) {
+		case 'basic':
+			for (let i = 0; i < 16; i++) shoot(g, x, y, i * Math.PI / 8, 1, 'bolt', 'charged');
+			break;
+		case 'swift':
+			for (let i = -2; i <= 2; i++) shoot(g, x + i * 9, y, 0, 1, 'needle', 'charged').pierce += 3;
+			break;
+		case 'heavy':
+			for (let i = 0; i < 9; i++) shoot(g, W * (i + .5) / 9, 4, Math.PI, 1.5, 'slug', 'charged');
+			break;
+		case 'dodger':
+			for (const side of [-1,1]) for (const offset of [0,32,64]) {
+				shoot(g, side < 0 ? W - 4 : 4, y - offset, side * 1.2, 1, 'seeker', 'charged');
+			}
+			break;
+		case 'twin': burst(W - x); break;
+		case 'rook': g.ship.safe = Math.max(g.ship.safe, .5); break;
+		case 'moth':
+			for (let i = 0; i < 8; i++) shoot(g, x, y, i * Math.PI / 4, 1, 'seeker', 'charged');
+	}
 }

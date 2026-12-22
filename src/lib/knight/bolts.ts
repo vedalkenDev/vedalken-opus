@@ -1,3 +1,4 @@
+import { constellation } from './world.ts';
 import type { GunId, WeaponId } from './armory.ts';
 import { hitSeal } from './finales.ts';
 import { harmBoss } from './bosses.ts';
@@ -52,6 +53,7 @@ function land(w: World, b: Bolt) {
 			// Meet a shot head-on during the first four steps of a dash.
 			if (!w.countered && k.dash >= DASH_TIME - 4 * STEP && b.vx * k.dashDir < -1 && b.shape !== 'bomb' && b.shape !== 'mine') {
 				w.countered = true;
+				constellation(w, 'aegis4');
 				const at = middle(b);
 				b.life = 0;
 				shoot(w, 'knight', 'blade', at, { vx: k.dashDir * 300, vy: -b.vy }, { damage: 4, life: .7, reflected: true });

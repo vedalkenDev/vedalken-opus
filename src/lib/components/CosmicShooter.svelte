@@ -1,6 +1,6 @@
 <script lang="ts">
 	import ArcadeRange from './ArcadeRange.svelte';
-	import { RANKS, TREES, outfitted, train } from '#lib/arcade/mastery.ts';
+	import { RANKS, TREES, outfitted, train, tune, linked, spent, apex, circuits, triggers, overdrives } from '#lib/arcade/mastery.ts';
 	import { WEAPONS, evolved } from '#lib/arcade/weapons.ts';
 	import { onMount, tick } from 'svelte';
 	import { createAudio, soundSettings, type Sound } from '#lib/arcade/audio.ts';
@@ -35,6 +35,16 @@
 	const fitted = $derived(outfitted(progress, inspect));
 	const log = $derived(progress.logbook?.[inspect]);
 	const owned = $derived(inspect === 'basic' || !!progress.fleet?.unlocked.includes(inspect));
+	let socket = $state(0);
+	let node = $state(0);
+	const tier = $derived(Math.floor(socket / 2));
+	const mod = $derived(TREES[inspect][tier][socket % 2]);
+	const active = $derived(log?.choices[tier]);
+	const nodes = $derived(log?.build?.[mod] ?? []);
+	const available = $derived((log?.clears ?? 0) * 2 - spent(log?.build));
+	const refundCount = $derived(active ? log?.build?.[active]?.length ?? 0 : 0);
+	const unlocked = $derived(owned && (log?.clears ?? 0) >= RANKS[tier]);
+	const canTune = $derived(owned && tune(progress, inspect, mod, node) !== progress);
 	const gate = $derived(requirement(progress, inspect));
 	let record = $derived(progress.records?.[tape.id]);
 	let assist = $state(false);
@@ -106,7 +116,7 @@
 	function open(next: Menu) {
 		resetControls();
 		audio.play('select');
-		if (next === 'hangar' && menu !== 'modules') { inspect = ship; upgrade = false; }
+		if (next === 'hangar' && menu !== 'modules') { inspect = ship; socket = 0; node = 0; upgrade = false; }
 		menu = next;
 		root.scrollTo(0, 0);
 		root.querySelector('.keys')?.scrollTo(0, 0);
@@ -128,7 +138,7 @@
 		resetControls();
 		paused = submitted = false;
 		initials = '';
-		game = createGame({ mission, ship, pool: pool(progress), starter: outfitted(progress, ship), assist, seed: seed() });
+		game = createGame({ mission, ship, pool: pool(progress), starter: outfitted(progress, ship), build: progress.logbook?.[ship]?.build, assist, seed: seed() });
 		hud = read(game);
 		view = undefined;
 		audio.play('select');
@@ -326,7 +336,7 @@
 			<div class="main" class:hangar={menu === 'hangar'}>
 				{#if menu === 'hangar'}
 					<div class="hangar-view">
-						<ArcadeRange id={inspect} {fitted} {upgrade} />
+						<ArcadeRange build={log?.build} id={inspect} {fitted} {upgrade} />
 					</div>
 				{:else}
 				<div class="art" class:sub={menu !== 'deck'}>
@@ -381,7 +391,7 @@
 						<div class="fleet" role="group" aria-label="Inspect ship">
 							{#each SHIP_IDS as id}
 								<button data-first={inspect === id ? '' : undefined} aria-label={SHIPS[id].name} title={SHIPS[id].name}
-									aria-pressed={inspect === id} class:equipped={ship === id} onclick={() => { inspect = id; upgrade = false; }}>
+									aria-pressed={inspect === id} class:equipped={ship === id} onclick={() => { inspect = id; socket = 0; node = 0; upgrade = false; }}>
 									<canvas aria-hidden="true" use:paintIcon={SHIP_ART[id]}></canvas>
 								</button>
 							{/each}
@@ -404,20 +414,51 @@
 							<button onclick={() => open('modules')}>Module shop</button>
 						</div>
 						{#if gate}<p class="gate">{gate}</p>{/if}
-						<div class="kicker"><b>Hull mastery</b><span>{log?.clears ?? 0} clears</span></div>
-						<div class="tree">
-							{#each TREES[inspect] as pair, i}
-								{@const unlocked = owned && (log?.clears ?? 0) >= RANKS[i]}
-								<small>{RANKS[i]}</small>
-								{#each pair as mod}
-									<button disabled={!unlocked} aria-pressed={log?.choices[i] === mod} title={MODULES[mod].note}
-										onclick={() => progress = saveProgress(train(progress, inspect, i, mod))}>
-										<canvas aria-hidden="true" use:paintIcon={MODULE_ART[mod]}></canvas>{MODULES[mod].name}
-									</button>
+						<div class="mastery">
+							<div class="kicker"><b>Hull mastery</b><span>{log?.clears ?? 0} clears</span></div>
+							<div class="tree">
+								{#each TREES[inspect] as pair, i}
+									<small>{RANKS[i]}</small>
+									{#each pair as item, j}
+										<button aria-pressed={log?.choices[i] === item} class:preview={socket === i*2+j}
+											title={MODULES[item].note} onclick={() => { socket = i*2+j; node = 0; }}>
+											<canvas aria-hidden="true" use:paintIcon={MODULE_ART[item]}></canvas>
+											{MODULES[item].name}{log?.choices[i] === item ? ' ✓' : ''}
+										</button>
+									{/each}
 								{/each}
-							{/each}
+							</div>
+							<p class="note">Pick one module per row at 2, 6 and 12 wave clears. Each clear earns two points for this hull.</p>
+							<p><b>{MODULES[mod].name}</b> · {MODULES[mod].note}</p>
+							<button disabled={!unlocked} onclick={() => progress = saveProgress(train(progress, inspect, tier, mod))}>
+								{!owned ? 'Hull locked' : !unlocked ? 'Unlock at ' + RANKS[tier] + ' clears' :
+									(active === mod ? 'Remove ' : 'Fit ') + MODULES[mod].name + (refundCount ? ' · Refund ' + refundCount + (refundCount === 1 ? ' pt' : ' pts') : '')}
+							</button>
 						</div>
-						<p class="note">Each row unlocks at the listed wave clears. Pick one free starting module per row. Change it between runs.</p>
+						<section class="circuits" aria-label="Module circuits">
+							<div class="kicker"><b>{MODULES[mod].name} · {nodes.length}/19</b><span>{available} pts free</span></div>
+							<p>{triggers[tier]} · {socket % 2 ? 'Wide spread' : 'Focused spread'}</p>
+							{#each circuits as track, i}
+								<div class="track">
+									<b>{track[0]}</b>
+									{#each track.slice(1) as effect, j}
+										{@const n = i*6+j}
+										<button aria-pressed={node === n} class:lit={nodes.includes(n)} class:ready={active === mod && linked(nodes, n)}
+											aria-label="{track[0]} {j+1} · {effect}" title={effect} onclick={() => node = n}>
+											{nodes.includes(n) ? '★' : j === 5 ? '✧' : '◆'}
+										</button>
+									{/each}
+								</div>
+							{/each}
+							<button class="apex" class:lit={nodes.includes(apex)} aria-pressed={node === apex} onclick={() => node = apex}>
+								✦ {overdrives[inspect][0]} · Finish two tracks
+							</button>
+							<p aria-live="polite">{node === apex ? overdrives[inspect][1] : circuits[Math.floor(node/6)][node%6+1]}</p>
+							<button class:primary={canTune} disabled={!canTune} onclick={() => progress = saveProgress(tune(progress, inspect, mod, node))}>
+								{active !== mod ? 'Fit ' + MODULES[mod].name + ' first' : nodes.includes(node) ? canTune ? 'Refund 1 point' : 'Refund later nodes first' :
+									!linked(nodes, node) ? node === apex ? 'Complete two tracks' : 'Unlock previous node' : available ? 'Spend 1 point' : 'Clear waves for points'}
+							</button>
+						</section>
 					{:else if menu === 'modules'}
 						<div class="kicker"><h3>Modules</h3><span>✦ {progress.dust}</span></div>
 						<p>Unlock modules to add them to future upgrade choices. Fitted gear lasts one run.</p>
@@ -850,4 +891,14 @@
 		.banner { top: 20%; padding: 8px; font-size: 12px; }
 		.power { font-size: 11px; padding: 6px; }
 	}
+	.mastery { display: grid; gap: 10px; }
+	.tree button.preview { box-shadow: inset 0 -3px #ffc460; }
+	.circuits { grid-column: 1/-1; display: grid; gap: 8px; background: #08122ae6; padding: clamp(8px,2vw,20px); border-block: 1px solid #325174; }
+	.circuits p { font-size: 14px; }
+	.track { display: grid; grid-template-columns: 16% repeat(6,1fr); align-items: center; font-size: clamp(10px,2vw,14px); }
+	.track button { padding: 0; border: none; color: #708197; font-size: 20px; background: linear-gradient(#344662,#344662) center / 100% 2px no-repeat; }
+	.track .ready { color: #78d6ff; }
+	.circuits .lit { color: #ffce61; text-shadow: 0 0 9px #ee8b32; }
+	.circuits button[aria-pressed=true] { box-shadow: inset 0 0 0 2px #95f9e1; background-color: #164051; }
+	.circuits .apex { font-size: 13px; color: #e7bdff; }
 </style>

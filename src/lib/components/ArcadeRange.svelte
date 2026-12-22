@@ -9,7 +9,7 @@
 	import { WEAPONS } from '#lib/arcade/weapons.ts';
 	import { W, H, STEP } from '#lib/arcade/world.ts';
 
-	let { id, fitted, upgrade }: { id: ShipId; fitted: ModuleId[]; upgrade: boolean } = $props();
+	let { id, fitted, upgrade, build }: { id: ShipId; fitted: ModuleId[]; upgrade: boolean; build?: import("#lib/arcade/mastery.ts").Circuits } = $props();
 	const evolved = $derived(upgrade || WEAPONS[id].pair.every(m => fitted.includes(m)));
 	let canvas: HTMLCanvasElement;
 	let paused = $state(typeof window !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches);
@@ -17,7 +17,7 @@
 
 	$effect(() => {
 		const starter = upgrade ? [...new Set([...fitted, ...WEAPONS[id].pair])] : fitted;
-		const g = createGame({ mission: { kind: 'single', campaign: 'salvage', wave: 0 }, ship: id, pool: [], seed: 1, starter });
+		const g = createGame({ mission: { kind: 'single', campaign: 'salvage', wave: 0 }, ship: id, pool: [], seed: 1, starter, build });
 		g.stage = { kind: 'play', t: 0 };
 		g.wave = { name: 'Range', brief: '', goal: { k: 'survive', time: Infinity }, par: 0 };
 		g.goal = setGoal(g, g.wave.goal);

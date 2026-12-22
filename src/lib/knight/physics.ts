@@ -132,6 +132,7 @@ export const NO_INPUT: Input = { x: 0, y: 0, jump: false, attack: false, dash: f
 export type Mastery = { edge: number; aegis: number; flux: number };
 export type Gear = {
 	mastery?: Mastery;
+	stars?: import("./stars.ts").Stars;
 	/** The weapon in hand and the sword's runes. Without one the knight carries the plain sword. */
 	loadout?: Loadout;
 	plunge: boolean;

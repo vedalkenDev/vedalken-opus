@@ -1,3 +1,4 @@
+import { keyOf, readStars, starCount, canLight, crown, type Stars } from './stars.ts';
 /**
  * The campaign save. `stage`, `beacon`, `upgrades`, `cleared` and `ward` are the fields the first
  * release wrote, under the same key, and still describe the furthest keep. The rest is the star chart.
@@ -29,6 +30,7 @@ export type Campaign = {
 	owned: CharmId[];
 	worn: CharmId[];
 	mastery: Mastery;
+	stars?: Stars;
 	loadout: Loadout;
 };
 export const beginning = (): Campaign => ({
@@ -80,7 +82,27 @@ export const unspent = (save: Campaign) => rankOf(save) - paths.reduce((n, path)
 export function train(save: Campaign, id: keyof Mastery, delta: 1 | -1): Campaign {
 	const level = save.mastery[id] + delta;
 	if (level < 0 || level > 4 || (delta > 0 && unspent(save) <= 0)) return save;
-	return { ...save, mastery: { ...save.mastery, [id]: level } };
+	const mastery = { ...save.mastery, [id]: level };
+	return { ...save, mastery, ...(save.stars && { stars: readStars(save.stars, mastery, marksOf(save)) }) };
+}
+
+export function toggleStar(save: Campaign, path: keyof Mastery, rank: number, node: number): Campaign {
+	if (!Number.isInteger(rank) || rank < 1 || rank > save.mastery[path] ||
+		!Number.isInteger(node) || node < 0 || node > crown) return save;
+	const key = keyOf(path, rank);
+	const stars = save.stars ?? {};
+	const nodes = stars[key] ?? [];
+	const next = nodes.filter(n => n !== node);
+	if (nodes.includes(node)) {
+		if (!next.every(n => canLight(next, n))) return save;
+	} else {
+		if (!canLight(nodes, node) || starCount(stars) >= marksOf(save)) return save;
+		next.push(node);
+		next.sort((a,b) => a - b);
+	}
+	const updated = { ...stars, [key]: next };
+	if (!next.length) delete updated[key];
+	return { ...save, stars: updated };
 }
 
 export function forge(save: Campaign, id: CharmId): Campaign {
@@ -119,6 +141,7 @@ export function outfitFor(save: Campaign, m: Mission): Outfit {
 	const gear = fitCharms(equipment(save), save.worn);
 	const { edge, aegis, flux } = save.mastery;
 	gear.mastery = save.mastery;
+	if (save.stars) gear.stars = save.stars;
 	gear.loadout = save.loadout;
 	if (edge) gear.reach += 4;
 	if (aegis) gear.hearts++;
@@ -240,6 +263,7 @@ export function parseCampaign(value: unknown): Campaign {
 			if (isIndex(level, 5)) save.mastery[id] = Math.min(level, unspent(save));
 		}
 	}
+	if (raw.stars) save.stars = readStars(raw.stars, save.mastery, marksOf(save));
 	if (purse(save) < 0) save.owned = [];
 	save.worn = listed(raw.worn, save.owned).slice(0, charmSlots(save));
 	return save;

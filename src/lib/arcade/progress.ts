@@ -31,7 +31,7 @@ export function recordClear(p: Progress, g: Game): Progress {
 	if (g.inVault) return { ...p, plans: true };
 	const id = g.ship.id;
 	const log = p.logbook?.[id];
-	const logbook = { ...p.logbook, [id]: { clears: (log?.clears ?? 0) + 1, choices: log?.choices ?? RANKS.map(() => null) } };
+	const logbook = { ...p.logbook, [id]: { ...log, clears: (log?.clears ?? 0) + 1, choices: log?.choices ?? RANKS.map(() => null) } };
 	const { campaign, wave } = g.legs[g.leg];
 	const old = p.records?.[campaign];
 	const at = wave === 'boss' ? 9 : wave;

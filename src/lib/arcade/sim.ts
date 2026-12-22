@@ -18,7 +18,7 @@ import {
 	type Game, type Leg, type Squad, type Tally
 } from './world.ts';
 
-export type Setup = { mission: Mission; ship: ShipId; seed: number; assist?: boolean; pool: readonly ModuleId[]; starter?: readonly ModuleId[] };
+export type Setup = { mission: Mission; ship: ShipId; seed: number; assist?: boolean; pool: readonly ModuleId[]; starter?: readonly ModuleId[]; build?: Game["build"] };
 
 /** One bit for each medal a wave can give. */
 export const MEDAL = { clear: 1, untouched: 2, mastery: 4 } as const;
@@ -35,7 +35,7 @@ export const waveOf = (leg: Leg): Wave => (leg.wave === 'boss' ? campaign(leg.ca
 
 const blankTally = (): Tally => ({ hits: 0, kills: 0, grazes: 0, escaped: 0, time: 0, missed: 0 });
 
-export function createGame({ mission, ship, seed, assist = false, pool, starter = [] }: Setup): Game {
+export function createGame({ mission, ship, seed, assist = false, pool, build, starter = [] }: Setup): Game {
 	const legs = legsOf(mission);
 	const fitted = [...kitFor(mission)];
 	if (mission.kind !== 'daily') for (const id of starter) {
@@ -44,6 +44,7 @@ export function createGame({ mission, ship, seed, assist = false, pool, starter 
 	const start = missionSeed(mission) ?? seed;
 	const wave = waveOf(legs[0]);
 	const g: Game = {
+		...(mission.kind !== "daily" && build && { build }),
 		mission, seed: start, dice: start | 0, t: 0, legs, leg: 0, wave, tier: 0, stage: { kind: 'brief', t: 0, life: BRIEF }, ship: freshShip(ship),
 		lives: SHIPS_PER_RUN + (assist ? 2 : 0), score: 0, chain: 0, chainLeft: 0, assist, mods: modsOf(fitted),
 		foes: [], bolts: [], shots: [], pickups: [], marks: [], floats: [], arcs: [], terrain: [],

@@ -186,6 +186,7 @@ export type Leg = { campaign: CampaignId; wave: number | 'boss'; twists: readonl
 export type Tally = { hits: number; kills: number; grazes: number; escaped: number; time: number; missed: number };
 
 export type Game = {
+	build?: import("./mastery.ts").Circuits;
 	course?: Course;
 	inVault?: boolean;
 	mission: Mission;

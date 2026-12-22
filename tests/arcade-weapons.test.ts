@@ -1,3 +1,4 @@
+import { TREES } from '../src/lib/arcade/mastery.ts';
 import { fire as hostile } from '../src/lib/arcade/world.ts';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -102,4 +103,33 @@ test('Night bloom releases twelve four-shot flights and then stops', () => {
 	for (let i = 0; i < 300; i++) stepShip(g, IDLE);
 	assert.equal(g.shots.length, 48);
 	assert.equal(g.ship.special, 0);
+});
+
+test('all hulls fire their circuits on volley eight and gain a distinct capstone', () => {
+	for (const id of SHIP_IDS) {
+		const g = game(id);
+		const nodes = Array.from({ length: 19 }, (_, i) => i);
+		g.build = { [TREES[id][0][0]]: nodes };
+		g.ship.volley = 7;
+		g.ship.safe = 0;
+		hostile(g, g.ship.x, g.ship.y - 40, 0, 0);
+		stepShip(g, fire);
+		assert.equal(g.bolts.length, 0);
+		assert.equal(g.shots.filter(s => s.power === 'evolved').length, id === 'twin' ? 20 : 10);
+		assert.equal(g.shots.filter(s => s.power === 'charged').length,
+			{ basic: 16, heavy: 9, swift: 5, dodger: 6, twin: 0, rook: 0, moth: 8 }[id]);
+		assert.equal(g.ship.safe > 0, id === 'rook');
+	}
+});
+
+test('fully charged shots and specials fire independent circuits, including charge recovery', () => {
+	const g = game('basic');
+	g.build = { boost: [6], wing: [0,12,13,14] };
+	g.ship.focus = 1;
+	stepShip(g, IDLE);
+	assert.equal(g.shots.filter(s => s.look === 'seeker').length, 1);
+	g.ship.charge = 1;
+	stepShip(g, { ...IDLE, special: true });
+	assert.equal(g.ship.charge, .02);
+	assert.equal(g.shots.filter(s => s.look === 'needle').length, 2);
 });

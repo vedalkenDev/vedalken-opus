@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 90" preserveAspectRatio="none">
+ <defs>
+  <path id="spark" d="M0-9 2-2 8 0 2 2 0 9-2 2-8 0-2-2Z" fill="#fff6cb"/>
+  <g id="wing">
+   <g fill="none" stroke-width="5">
+    <path stroke="#f17356" d="M0 18H115L153 56H194"/>
+    <path stroke="#efb270" d="M0 25H112L150 63H187"/>
+    <path stroke="#91b9ec" d="M0 32H109L147 70H180"/>
+    <path stroke="#48cabe" d="M0 39H106L144 77H173"/>
+    <path stroke="#4277a2" d="M0 46H103L141 84H166"/>
+    <path stroke="#592aa4" d="M0 53H100L138 91H159"/>
+   </g>
+   <use href="#spark" x="172" y="29"/>
+   <use href="#spark" transform="translate(193 16) scale(.48)"/>
+   <use href="#spark" transform="translate(64 71) scale(.7)"/>
+   <path stroke="#a1cfe7" stroke-width="2" stroke-dasharray="2 19 2 44" d="M5 8h785M26 63h68M110 16h43M182 41h28"/>
+  </g>
+ </defs>
+ <use href="#wing"/><use href="#wing" transform="translate(800) scale(-1 1)"/>
+</svg>

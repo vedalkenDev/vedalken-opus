@@ -1,4 +1,4 @@
-import { createInterface } from 'node:readline';
+import { cli, type Stop } from './game-cli.ts';
 import { controls, type Control } from '../src/lib/knight/controls.ts';
 import { MISSIONS } from '../src/lib/knight/missions.ts';
 import { attackBox, STEP, TILE, T, blocks } from '../src/lib/knight/physics.ts';
@@ -23,9 +23,6 @@ Inputs: left right up down jump dash attack fire. One tick = 1/60 s, maximum 600
 Map: @ knight, E enemy, ! wind-up, B boss, * projectile, > exit, # solid, = platform, ^ hazard.
 Pass quoted commands as arguments or use stdin. --json emits one JSON object per command.`;
 
-const args = process.argv.slice(2);
-const json = args.includes('--json');
-const commands = args.filter(arg => arg !== '--json');
 const pad = controls();
 const buttons: Control[] = ['left', 'right', 'up', 'down', 'jump', 'dash', 'attack', 'fire'];
 let mastery = beginning().mastery;
@@ -78,31 +75,32 @@ function map() {
 function state() {
 	const k = world.knight;
 	const { mission, mode, hp, cause, tally, task, boss } = world;
-	const nearby = world.foes.filter(f => Math.hypot(f.x - k.x, f.y - k.y) <= 240);
 	return {
 		mission: mission.id, opponent, mastery, tick, mode, cause, hp, task, tally,
 		x: k.x, y: k.y, vx: k.vx, vy: k.vy, facing: k.face, grounded: k.ground,
 		dash: k.dash, dashCooldown: k.dashCool, cells: k.cells,
 		attack: k.attack, hitbox: attackBox(k), boss,
-		foes: nearby.map(({ id, kind, x, y, hp, phase, face, clock, target }) => ({
-			id, kind, x, y, hp, phase, face, ticksLeft: Math.max(0, Math.ceil(clock / STEP)),
-			target: phase === 'tell' || phase === 'strike' ? target : undefined
-		})),
+		get foes() {
+			const nearby = world.foes.filter(f => Math.hypot(f.x - k.x, f.y - k.y) <= 240);
+			return nearby.map(({ id, kind, x, y, hp, phase, face, clock, target }) => ({
+				id, kind, x, y, hp, phase, face, ticksLeft: Math.max(0, Math.ceil(clock / STEP)),
+				target: phase === 'tell' || phase === 'strike' ? target : undefined
+			}));
+		},
 		projectiles: world.bolts.length
 	};
 }
 
-function execute(line: string) {
+function execute(line: string, report: boolean, stop?: Stop) {
 	const words = line.toLowerCase().trim().split(/\s+/);
 	const [cmd, id] = words;
-	if (line === '--help' || cmd === 'help') return { help };
 	if (cmd === 'foes') return { kinds: Object.keys(BESTIARY) };
 	if (cmd === 'duel') {
 		if (!Object.hasOwn(BESTIARY, id)) throw Error('Unknown enemy. Use foes to list types.');
 		opponent = id as Enemy;
 		world = duel(opponent);
 		tick = 0;
-		return state();
+		return report ? state() : undefined;
 	}
 	if (cmd === 'build') {
 		const [edge, aegis, flux] = words.slice(1).map(Number);
@@ -111,38 +109,36 @@ function execute(line: string) {
 		mastery = { edge, aegis, flux };
 		world = opponent ? duel(opponent) : start(world.mission);
 		tick = 0;
-		return state();
+		return report ? state() : undefined;
 	}
 	if (cmd === 'missions') return { missions: MISSIONS.map(m => ({ id: m.id, name: m.name })) };
 	if (cmd === 'map') return { map: map() };
-	if (cmd === 'state') return state();
+	if (cmd === 'state') return report ? state() : undefined;
 	if (cmd === 'start' || cmd === 'reset') {
 		const mission = cmd === 'reset' ? world.mission : MISSIONS.find(m => m.id === id);
 		if (!mission) throw Error('Unknown mission. Use missions to list IDs.');
 		if (cmd === 'start') opponent = undefined;
 		world = opponent ? duel(opponent) : start(mission);
 		tick = 0;
-		return state();
+		return report ? state() : undefined;
 	}
 	const frames = /^\d+$/.test(words.at(-1)!) ? Number(words.pop()) : 1;
 	if (!Number.isInteger(frames) || frames < 1 || frames > 600) throw Error('Use 1 to 600 ticks.');
 	if (cmd === 'wait' && words.length === 1) words.pop();
 	else if (!words.length || words.some(key => !buttons.some(b => b === key))) throw Error('Unknown input. Use help.');
 	for (const button of buttons) pad.set(button, words.includes(button) ? button : undefined);
-	const cues = new Set<string>();
+	const cues = report ? new Set<string>() : undefined;
 	for (let i = 0; i < frames && world.mode === 'play'; i++) {
 		stepWorld(world, pad.sample(world.knight));
 		tick++;
-		for (const event of world.events) cues.add(event.cue);
+		if (cues) for (const event of world.events) cues.add(event.cue);
+		if (stop?.(state())) break;
 	}
-	return { ...state(), cues: [...cues] };
+	return cues ? { ...state(), cues: [...cues] } : undefined;
 }
 
-function run(line: string) {
-	const data = execute(line);
-	if (json) console.log(JSON.stringify(data));
-	else if ('help' in data) console.log(data.help);
-	else if ('map' in data) console.log(data.map);
+await cli('knight', help, execute, data => {
+	if ('map' in data) console.log(data.map);
 	else if ('kinds' in data) console.log(data.kinds.join(' '));
 	else if ('missions' in data) console.log(data.missions.map(m => m.id + '  ' + m.name).join('\n'));
 	else {
@@ -152,20 +148,4 @@ function run(line: string) {
 		if (foes.length) console.log(foes.map(f => `${f.kind} ${f.hp}hp ${f.face < 0 ? '←' : '→'} ${f.phase} ${f.ticksLeft}t Δx=${Math.round(f.x-x)}`).join(' | '));
 		if ('cues' in data && data.cues.length) console.log(data.cues.join(' '));
 	}
-}
-
-const interactive = !commands.length && process.stdin.isTTY && !json;
-const reader = commands.length ? null : createInterface({ input: process.stdin, output: process.stdout, terminal: interactive, prompt: 'knight> ' });
-if (interactive) { console.log(help); reader?.prompt(); }
-for await (const line of reader ?? commands) {
-	if (line.trim() === 'quit') break;
-	try {
-		if (line.trim()) run(line.trim());
-	} catch (e) {
-		const error = e instanceof Error ? e.message : String(e);
-		if (json) console.log(JSON.stringify({ error }));
-		else console.error(error);
-		if (!interactive) { process.exitCode = 1; break; }
-	}
-	if (interactive) reader?.prompt();
-}
+});

@@ -45,11 +45,14 @@ async function flight(width, height, touch) {
 		await click('Previous sector');
 		await click(/^Hangar/);
 		await shot('hangar');
+		await click('Test flight');
+		await page.getByLabel(/flight demonstration/).waitFor();
+		await click('Back to bay');
 		await click(/Flight deck/);
 		if (touch) await click('Start');
 		else await button('Start').press('Enter');
 		await button('Pause').waitFor();
-		const canvas = page.locator('dialog canvas:visible');
+		const canvas = page.locator('dialog canvas[aria-label^="Flight controls"]:visible');
 		await canvas.waitFor();
 		await shot('brief');
 		const r = await canvas.boundingBox();
@@ -102,6 +105,7 @@ async function flight(width, height, touch) {
 		await click(/^Wave chart/);
 		await shot('chart');
 		await click(/The Wreckwright/);
+		await click('Fly solo');
 		await page.waitForTimeout(5600);
 		await shot('guardian');
 		await click('Pause');
@@ -110,6 +114,7 @@ async function flight(width, height, touch) {
 			await click(/^Assist off/);
 			await click(/^Wave chart/);
 			await click(/First Contact/);
+			await click('Fly solo');
 			await button('Pause').waitFor();
 			await page.keyboard.down('Space');
 			for (let i = 0; i < 52 && !await button('Play again').isVisible(); i++) {

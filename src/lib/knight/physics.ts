@@ -10,6 +10,7 @@ import { GUNS, MOVES, wielded, type Loadout, type Move, type WeaponId } from './
 
 export const TILE = 16;
 export const STEP = 1 / 60;
+export const PLAY_RATE = 1.22;
 
 export const T = {
 	EMPTY: 0,

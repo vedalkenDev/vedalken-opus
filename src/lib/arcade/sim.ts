@@ -1,3 +1,4 @@
+import { awaken, type Collection } from './relics.ts';
 /**
  * The run itself: which leg is being flown, what it sends and when, and how it ends. A fixed step, a
  * seed and the pilot's inputs decide everything, so any run can be flown again exactly.
@@ -10,7 +11,7 @@ import { sendSquad, sendStreamer, stepFoes, strike } from './foes.ts';
 import { collect, hurtAlly, mastered, reinforces, seedGoal, setGoal, stepGoal, struckAlly, sweep } from './goals.ts';
 import { kitFor, legsOf, missionSeed, offerAfter, offersOwed, type Mission } from './missions.ts';
 import { MODULES, modsOf, type ModuleId } from './modules.ts';
-import { flying, freshShip, graze, hitRadius, stepShip, stepShots, struck, type Input } from './pilot.ts';
+import { flying, freshShip, returnFire, graze, hitRadius, stepShip, stepShots, struck, type Input } from './pilot.ts';
 import type { ShipId } from './ships.ts';
 import { blocks, drag, raise, reflect, stepTerrain, type EnvSpec } from './terrain.ts';
 import {
@@ -18,7 +19,7 @@ import {
 	type Game, type Leg, type Squad, type Tally
 } from './world.ts';
 
-export type Setup = { mission: Mission; ship: ShipId; seed: number; assist?: boolean; pool: readonly ModuleId[]; starter?: readonly ModuleId[]; build?: Game["build"] };
+export type Setup = { relics?: Collection; mission: Mission; ship: ShipId; seed: number; assist?: boolean; pool: readonly ModuleId[]; starter?: readonly ModuleId[]; build?: Game["build"] };
 
 /** One bit for each medal a wave can give. */
 export const MEDAL = { clear: 1, untouched: 2, mastery: 4 } as const;
@@ -35,7 +36,7 @@ export const waveOf = (leg: Leg): Wave => (leg.wave === 'boss' ? campaign(leg.ca
 
 const blankTally = (): Tally => ({ hits: 0, kills: 0, grazes: 0, escaped: 0, time: 0, missed: 0 });
 
-export function createGame({ mission, ship, seed, assist = false, pool, build, starter = [] }: Setup): Game {
+export function createGame({ relics, mission, ship, seed, assist = false, pool, build, starter = [] }: Setup): Game {
 	const legs = legsOf(mission);
 	const fitted = [...kitFor(mission)];
 	if (mission.kind !== 'daily') for (const id of starter) {
@@ -44,6 +45,7 @@ export function createGame({ mission, ship, seed, assist = false, pool, build, s
 	const start = missionSeed(mission) ?? seed;
 	const wave = waveOf(legs[0]);
 	const g: Game = {
+		...(mission.kind !== 'daily' && relics?.slots.length && { relics: awaken(relics) }),
 		...(mission.kind !== "daily" && build && { build }),
 		mission, seed: start, dice: start | 0, t: 0, legs, leg: 0, wave, tier: 0, stage: { kind: 'brief', t: 0, life: BRIEF }, ship: freshShip(ship),
 		lives: SHIPS_PER_RUN + (assist ? 2 : 0), score: 0, chain: 0, chainLeft: 0, assist, mods: modsOf(fitted),
@@ -93,6 +95,10 @@ export function takeCourse(g: Game, choice: number) {
 function startLeg(g: Game, leg: number) {
 	const at = g.legs[leg];
 	g.leg = leg;
+	if (g.relics) {
+		g.relics.pools = [];
+		g.relics.ghost = 0;
+	}
 	const wave = waveOf(at);
 	g.wave = g.inVault ? vaultWave(g.seed, leg) : g.mission.kind === 'deep' ? remix(wave, g.seed, leg) : wave;
 	g.tier = tierOf(at.campaign);
@@ -181,6 +187,18 @@ function stepBolts(g: Game) {
 		const ally = struckAlly(g, b.x, b.y, b.r - 1);
 		if (ally) { hurtAlly(g, ally); g.events.push({ kind: 'blocked', x: b.x, y: b.y }); return false; }
 		if (!flying(g) || ship.safe > 0 || g.stage.kind !== 'play') return true;
+		const relics = g.relics;
+		if (relics?.ghost) return true;
+		if (ship.anchor >= 1 && near(b.x, b.y, ship.x, ship.y, b.r + r - .6)) {
+			returnFire(g);
+			return false;
+		}
+		if (relics?.charges && near(b.x, b.y, ship.x, ship.y, b.r + r - .6)) {
+			relics.charges--;
+			relics.ghost = relics.duration;
+			g.events.push({ kind: 'blast', x: ship.x, y: ship.y, r: 16, hue: 'violet' });
+			return false;
+		}
 		if (near(b.x, b.y, ship.x, ship.y, b.r + r - 0.6)) { struck(g); return false; }
 		if (!b.grazed && near(b.x, b.y, ship.x, ship.y, b.r + GRAZE_R)) { b.grazed = true; graze(g, b.x, b.y); }
 		return true;

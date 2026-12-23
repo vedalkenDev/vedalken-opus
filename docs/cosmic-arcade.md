@@ -6,6 +6,10 @@ Start with Pathfinder in the Hangar. Watch the firing demo, then preview Trident
 
 Use the arrows or WASD to steer. Hold Space or Z to fire. On touch, drag to steer and fire together.
 
+Watch the thin orange lines. They project incoming shots that would cross your current position in the next 0.65 seconds if they keep travelling straight. Moving early gives you time to set up at the next safe spot.
+
+Hold fire while stationary for 0.8 seconds to turn the ring gold. You can carry one counter into another lane. It intercepts a bullet before Phase Veil spends a charge and launches a seeker if your weapons are online. Ramming and terrain still hurt.
+
 Tap C for a quick secondary shot. Hold it for 0.8 seconds and release for full power. On touch, hold the secondary button with a second finger. Keep firing your primary while you charge.
 
 Graze hostile shots and destroy enemies to fill your special. Press X or Shift, or tap the charge bar, to spend it. Press P to pause.
@@ -38,3 +42,9 @@ A clean wave immediately before a fork or a guardian victory opens a vault oppor
 - **Luna Moth** unlocks when you recover the plans from a Deep Run vault. Night bloom sends out twelve bursts of homing fire over four seconds.
 
 Claim either hull in the Hangar and equip it there.
+
+## Campaign verification
+
+Run `./play verify arcade` to fly the 90 waves and 10 bosses from the start of each campaign. The pilot holds fire and picks one touch destination every 30 ticks. It uses the starter ship, Assist off and seed 1234. It starts with Flash and Lava, switches to Flash and Inferno in the Hive, and spends earned clears on level four Ghostwalk alongside Inferno for the final campaign.
+
+Run `./play verify` to check both games. A failed run exits nonzero. These checks cover the authored campaigns. Random seeds, rotating challenges and human play require separate testing.

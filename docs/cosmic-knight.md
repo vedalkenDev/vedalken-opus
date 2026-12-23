@@ -90,7 +90,13 @@ Edge rewards third cuts and melee kills. Aegis helps with dash recovery and surv
 
 Standard gamepads use the left stick or D-pad to move and aim, A to jump, X to attack, Y to fire and B or RB to dash. Use the keyboard or touch for menus.
 
+## Holding ground
+
+Hold down while standing still to raise the shield. When the bars turn gold, the next ordinary projectile reflects back. Keep holding to prepare another counter. Moving, attacking or leaving the ground breaks the stance. Bombs and mines still demand a change of position.
+
 ## Headless controls
+
+Run `./play verify knight` to replay all 66 campaign missions in unlock order with sector gear. Each command in `tests/fixtures/knight-orders.txt` chooses a direction and optional actions together. At 1.22× speed, each decision lasts at least 37 simulation ticks. For example, `RJX37` presses right, jump and dash together and lets the normal input buffer resolve the jump after the dash. L, R, U and D steer, J jumps, X dashes, S taps the sword, B taps fire, C charges fire and a dash alone waits. A command can require multiple fingers. The test limits how often the player changes course.
 
 Run `npm run knight` for a prompt, or send a sequence in one process.
 

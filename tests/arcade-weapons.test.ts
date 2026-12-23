@@ -133,3 +133,25 @@ test('fully charged shots and specials fire independent circuits, including char
 	assert.equal(g.ship.charge, .02);
 	assert.equal(g.shots.filter(s => s.look === 'needle').length, 2);
 });
+
+test('Shield rewards protecting the hull, and refunding level three removes Riposte', () => {
+	function darts(shield: number, nodes: number[]) {
+		const g = game('basic', ['shield']);
+		g.ship.shield = shield;
+		g.build = { shield: nodes };
+		g.ship.volley = 7;
+		stepShip(g, fire);
+		return g.shots.filter(s => s.power === 'evolved').map(s => s.damage);
+	}
+	assert.deepEqual(darts(1, [0,1,2]), [1,1,1]);
+	assert.deepEqual(darts(0, [0,1,2]), [.5,.5,.5]);
+	assert.deepEqual(darts(1, [0,1]), [.5,.5,.5]);
+});
+
+test('Overclock on Pulse shortens the cooldown of charged shots', () => {
+	const g = game('basic', ['boost']);
+	g.ship.focus = 1;
+	g.build = { boost: [12,13,14] };
+	stepShip(g, IDLE);
+	assert.equal(g.ship.altCool, .16);
+});

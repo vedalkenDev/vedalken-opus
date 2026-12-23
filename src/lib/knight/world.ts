@@ -1,4 +1,4 @@
-import { crown } from './stars.ts';
+import { crown, type traits } from './stars.ts';
 import type { GunId, ModId, WeaponId } from './armory.ts';
 import type { Astral } from './rift-combat.ts';
 import type { Cast } from './finales.ts';
@@ -203,6 +203,7 @@ export type World = {
 	drunk: number[];
 	lamps: number[];
 	crumbles: Map<number, number>;
+	brace: number;
 	countered: boolean;
 	chain: { hits: number; best: number; until: number };
 	tally: { hurts: number; kills: number; strokes: number; dashes: number };
@@ -375,6 +376,7 @@ export function newWorld(mission: Mission, outfit: Outfit, route: 'resume' | 'en
 		drunk: [],
 		lamps: [],
 		crumbles: new Map(),
+		brace: 0,
 		countered: false,
 		chain: { hits: 0, best: 0, until: 0 },
 		tally: { hurts: 0, kills: 0, strokes: 0, dashes: 0 },
@@ -533,11 +535,28 @@ export function harmCharge(w: World) {
 }
 
 /** Only player actions trigger a constellation. Its projectiles never trigger another. */
-export function constellation(w: World, key: string) {
+export function constellation(w: World, key: keyof typeof traits) {
 	const k = w.knight;
 	const nodes = k.gear.stars?.[key];
 	if (!nodes) return;
 	const c = middle(k);
+	const trait = [2,8,14].some(n => nodes.includes(n)) ? key : undefined;
+	if (trait === 'edge3') k.cells = Math.min(k.gear.cells, k.cells + 1);
+	if (trait === 'aegis3') k.cells = k.gear.cells;
+	if (trait === 'flux3') k.airDashes = k.gear.dashes;
+	if (trait === 'flux4') w.immune = Math.max(w.immune, .4);
+	if (trait === 'aegis1') for (const f of w.foes) {
+		const p = middle(f);
+		if (Math.hypot(p.x - c.x, p.y - c.y) <= 72) f.chill = Math.max(f.chill ?? 0, 1.5);
+	}
+	if (trait === 'aegis4') for (const b of w.bolts) {
+		const p = middle(b);
+		if (b.life <= 0 || b.owner !== 'foe' || Math.hypot(p.x - c.x, p.y - c.y) > 80) continue;
+		b.owner = 'knight';
+		b.reflected = true;
+		b.vx *= -1;
+		b.vy *= -1;
+	}
 	const eclipse = nodes.includes(crown);
 	if (eclipse && key.startsWith('aegis')) {
 		for (const b of w.bolts) {
@@ -560,10 +579,14 @@ export function constellation(w: World, key: string) {
 			const ray = i % count;
 			const angle = halo ? (i + (i >= count ? .5 : 0)) * 2 * Math.PI / count : (ray - (count - 1) / 2) * (wisp ? .55 : .24);
 			const speed = wisp ? 150 : 215;
-			shoot(w, 'knight', wisp ? 'bolt' : has(4) ? 'arc' : 'blade', c,
-				{ vx: (i >= count ? -1 : 1) * k.face * speed * Math.cos(angle), vy: speed * Math.sin(angle) },
-				{ damage: has(3) ? 2 : 1, life: (wisp ? .8 : .32) * (has(1) ? 2 : 1),
-					...((wisp || hunt) && { gun: 'wisp', mods: has(4) ? ['seek'] : [] }) });
+			const mods: ModId[] = [];
+			if (trait === 'edge1' || trait === 'flux2') mods.push('ember');
+			if (trait === 'flux1') mods.push('frost');
+			if (has(4) && (wisp || hunt)) mods.push('seek');
+			shoot(w, 'knight', trait === 'flux2' ? 'arc' : wisp ? 'bolt' : has(4) ? 'arc' : 'blade', c,
+				{ vx: (i >= count || trait === 'aegis2' ? -1 : 1) * k.face * speed * Math.cos(angle), vy: trait === 'edge2' ? speed * (1 + Math.sin(angle) * .5) : speed * Math.sin(angle) },
+				{ damage: (has(3) ? 2 : 1) * (trait === 'edge4' ? 2 : 1), life: (wisp ? .8 : .32) * (has(1) ? 2 : 1),
+					...((wisp || hunt || mods.length) && { gun: wisp || hunt ? 'wisp' : 'bolter', mods }) });
 		}
 	}
 }

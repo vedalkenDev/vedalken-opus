@@ -120,6 +120,7 @@ export type Ship = {
 	safe: number;
 	/** Seconds until a lost ship is replaced. Zero while flying. */
 	gone: number;
+	anchor: number;
 	shield: number;
 	cool: number;
 	volley: number;
@@ -186,6 +187,7 @@ export type Leg = { campaign: CampaignId; wave: number | 'boss'; twists: readonl
 export type Tally = { hits: number; kills: number; grazes: number; escaped: number; time: number; missed: number };
 
 export type Game = {
+	relics?: ReturnType<typeof import('./relics.ts').awaken>;
 	build?: import("./mastery.ts").Circuits;
 	course?: Course;
 	inVault?: boolean;

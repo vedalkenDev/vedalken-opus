@@ -1,0 +1,22 @@
+#!/usr/bin/env node
+import { enableCompileCache } from 'node:module';
+
+const game = process.argv[2];
+if (game === 'verify') {
+	enableCompileCache();
+	const target = process.argv[3];
+	if (target && !['arcade', 'knight'].includes(target)) throw new Error('Expected arcade or knight');
+	if (!target || target === 'knight') await import('./scripts/verify-knight.ts');
+	if (!target || target === 'arcade') await import('./scripts/verify-arcade.ts');
+} else if (game === 'arcade' || game === 'knight') {
+	enableCompileCache();
+	process.argv.splice(2, 1, '--last');
+	await import(`./scripts/${game}.ts`);
+} else {
+	console.log(`./play verify [arcade|knight]    Clear campaigns at most two movement decisions per second
+./play arcade|knight [--pick a,b] [--json] [--each] "command; command"
+./play arcade --pick phases,lava,foes.0.hp "equip flash:4 lava:2; hit; target; fire 18"
+./play knight "build 4 2 2; right 10; expect hp=6"
+Without commands, send one batch per line on stdin. Use --help after the game for controls.`);
+	if (game && game !== '--help') process.exitCode = 1;
+}

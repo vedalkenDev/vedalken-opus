@@ -20,7 +20,7 @@ function ellipse(c: Ink, color: string, x: number, y: number, rx: number, ry: nu
 		rect(c, color, x - dx, y + row, dx * 2 + 1, 1);
 	}
 }
-export function createScene(canvas: HTMLCanvasElement, w: World, fitLevel = false) {
+export function createScene(canvas: HTMLCanvasElement, w: World, fitLevel = false, touch = () => false) {
 	const drawFoundations = foundations(w.level);
 	const c = canvas.getContext('2d', { alpha: false })!;
 	const theme = w.level.theme,
@@ -106,8 +106,11 @@ export function createScene(canvas: HTMLCanvasElement, w: World, fitLevel = fals
 	function draw(reduced: boolean, cut?: Cut, progress = 1) {
 		const bounds = canvas.getBoundingClientRect();
 		// The window grows on wide displays and gains vertical look-ahead on portrait phones.
-		const ratio = Math.max(0.65, Math.min(2.4, bounds.width / Math.max(1, bounds.height)));
-		const width = fitLevel ? w.level.w * TILE : ratio < 1.25 ? 248 : Math.round(192 * ratio);
+		const handheld = touch();
+		const ratio = Math.max(handheld ? .45 : .65, Math.min(handheld ? 3.5 : 2.4, bounds.width / Math.max(1, bounds.height)));
+		const width = fitLevel ? w.level.w * TILE : handheld
+			? Math.max(196, Math.round(166 * ratio))
+			: ratio < 1.25 ? 248 : Math.round(192 * ratio);
 		const height = fitLevel ? w.level.h * TILE : Math.round(width / ratio);
 		if (canvas.width !== width || canvas.height !== height) {
 			canvas.width = width;
@@ -125,7 +128,9 @@ export function createScene(canvas: HTMLCanvasElement, w: World, fitLevel = fals
 		const span = w.level.w * TILE - width;
 		const ahead = Math.sign(k.vx) * Math.min(Math.abs(k.vx) * .18, width * .09);
 		camera.lead = reduced ? 0 : camera.lead + (ahead - camera.lead) * (1 - .91 ** elapsed);
-		const targetX = span < 0 ? span / 2 : Math.max(0, Math.min(span, k.x + k.w / 2 + camera.lead - width * .5));
+		// Show scenery beyond the level edges so the knight stays clear of the thumb pads.
+		const gutter = handheld && ratio > 1 ? Math.round(width * .30) : 0;
+		const targetX = span < -2 * gutter ? span / 2 : Math.max(-gutter, Math.min(span + gutter, k.x + k.w / 2 + camera.lead - width * .5));
 		const targetY =
 			height > w.level.h * TILE
 				? (w.level.h * TILE - height) * 0.75
@@ -348,6 +353,11 @@ export function createScene(canvas: HTMLCanvasElement, w: World, fitLevel = fals
 			c.restore();
 		}
 		knightArt(c, k, t, motion, w.immune > 0, reduced);
+		if (w.brace > 0) {
+			const h = Math.ceil(w.brace * k.h);
+			for (const x of [k.x - 4, k.x + k.w + 2])
+				rect(c, w.brace >= 1 ? '#ffda73' : '#83eaff', x, k.y + k.h - h, 2, h);
+		}
 		if (returning) {
 			c.restore();
 			returnSpark(c, returning.from, middle(k), phase);

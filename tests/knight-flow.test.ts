@@ -215,3 +215,18 @@ test('a normal forward swing can spring from the first cyan pad before body cont
 	}
 	assert.fail('the forward swing passed through the pad');
 });
+
+test('a planted guard reflects one shot and breaks on movement', () => {
+	const w = run();
+	const brace = { ...NO_INPUT, y: 1 } as const;
+	for (let i = 0; i < 22; i++) stepWorld(w, brace);
+	assert.equal(w.brace, 1);
+	stepWorld(w, { ...brace, x: 1 });
+	assert.equal(w.brace, 0);
+	for (let i = 0; i < 22; i++) stepWorld(w, brace);
+	shoot(w, 'foe', 'star', middle(w.knight), { vx: -120, vy: 0 });
+	stepWorld(w, brace);
+	assert.equal(w.brace, 0);
+	assert.ok(w.bolts.some(b => b.reflected && b.vx > 0));
+	assert.equal(w.hp, w.knight.gear.hearts);
+});

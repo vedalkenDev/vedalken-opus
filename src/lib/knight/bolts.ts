@@ -50,13 +50,15 @@ function land(w: World, b: Bolt) {
 	if (b.owner === 'foe') {
 		const k = w.knight;
 		if (overlaps(b, k)) {
-			// Meet a shot head-on during the first four steps of a dash.
-			if (!w.countered && k.dash >= DASH_TIME - 4 * STEP && b.vx * k.dashDir < -1 && b.shape !== 'bomb' && b.shape !== 'mine') {
-				w.countered = true;
+			const parry = !w.countered && k.dash >= DASH_TIME - 4 * STEP && b.vx * k.dashDir < -1;
+			if ((parry || w.brace >= 1) && b.shape !== 'bomb' && b.shape !== 'mine') {
+				const direction = parry ? k.dashDir : -Math.sign(b.vx);
+				if (parry) w.countered = true;
+				else w.brace = 0;
 				constellation(w, 'aegis4');
 				const at = middle(b);
 				b.life = 0;
-				shoot(w, 'knight', 'blade', at, { vx: k.dashDir * 300, vy: -b.vy }, { damage: 4, life: .7, reflected: true });
+				shoot(w, 'knight', 'blade', at, { vx: direction * 300, vy: -b.vy }, { damage: 4, life: .7, reflected: true });
 				burst(w, at, 'gold', 12, 'ring');
 				cue(w, 'counter');
 				return;

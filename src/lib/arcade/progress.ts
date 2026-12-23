@@ -1,3 +1,4 @@
+import { collection, fleetClears, type Collection } from './relics.ts';
 import { decodeSave } from './storage.ts';
 import { RANKS, parseLogbook, type Logbook } from './mastery.ts';
 import { CAMPAIGNS, type CampaignId } from './campaigns.ts';
@@ -12,7 +13,7 @@ export const PROGRESS_KEY = 'cosmic-arcade:progress:v1';
 const MAX_DUST = 1e7;
 type RecordBook = Partial<Record<CampaignId, { medals: number[]; from: Checkpoint; cleared: boolean; overdrive: boolean }>>;
 type Fleet = { unlocked: UnlockableShip[]; selected: ShipId };
-export type Progress = { logbook?: Logbook; plans?: boolean; dust: number; unlocked: ModuleId[]; persistent: boolean; fleet?: Fleet; records?: RecordBook };
+export type Progress = { relics?: Collection; logbook?: Logbook; plans?: boolean; dust: number; unlocked: ModuleId[]; persistent: boolean; fleet?: Fleet; records?: RecordBook };
 
 export const pool = (p: Progress) => MODULE_IDS.filter((id) => MODULES[id].cost === 0 || p.unlocked.includes(id));
 
@@ -98,7 +99,8 @@ export function parseProgress(raw: unknown): Omit<Progress, 'persistent'> {
 		}
 	}
 	const logbook = parseLogbook('logbook' in r ? r.logbook : null);
-	const saved = { dust, unlocked, records, logbook, plans: 'plans' in r && r.plans === true };
+	const saved = { dust, unlocked, records, logbook,
+		...('relics' in r && { relics: collection(r.relics, fleetClears(logbook)) }), plans: 'plans' in r && r.plans === true };
 	if (!('fleet' in r) || typeof r.fleet !== 'object' || r.fleet === null) return saved;
 	const f = r.fleet;
 	const ships = 'unlocked' in f && Array.isArray(f.unlocked) ? [...new Set(f.unlocked.filter(isUnlockableShip))] : [];

@@ -99,3 +99,20 @@ export function tune(p: Progress, id: ShipId, mod: ModuleId, node: number): Prog
 	build[mod] = next;
 	return { ...p, logbook: { ...p.logbook, [id]: normalize(entry, build) } };
 }
+
+export const traits: Record<ModuleId, string> = {
+	shield: 'Riposte · While shielded, circuit shots deal double damage.',
+	thrusters: 'Redline · Moving sideways adds two piercing flank shots.',
+	boost: 'Overclock · Cut the wait for your next charged shot in half.',
+	twin: 'Crossfire · Fire converging shots from both wings.',
+	pierce: 'Rail spike · Add a slug that pierces four enemies.',
+	magnet: 'Tractor beam · Pull every pickup halfway to your ship.',
+	rapidcache: 'Quickdraw · Your next primary volley fires twice as soon.',
+	spreadcache: 'Buckshot · Add a wide fan of five darts.',
+	arc: 'Thunderclap · Damage enemies within 54 px, ignoring armour.',
+	static: 'Time sink · Halve the speed of nearby enemy bolts.',
+	ricochet: 'Bank shot · Launch two tracers that bounce three times.',
+	wing: 'Escort · Each wingman adds a missile.',
+	seeker: 'Hunter · Launch a heavy seeker from the opposite side.',
+	reserve: 'Reserve'
+};

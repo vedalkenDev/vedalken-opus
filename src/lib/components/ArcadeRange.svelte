@@ -9,7 +9,7 @@
 	import { WEAPONS } from '#lib/arcade/weapons.ts';
 	import { W, H, STEP } from '#lib/arcade/world.ts';
 
-	let { id, fitted, upgrade, build }: { id: ShipId; fitted: ModuleId[]; upgrade: boolean; build?: import("#lib/arcade/mastery.ts").Circuits } = $props();
+	let { id, fitted, upgrade, build, relics }: { relics?: import("#lib/arcade/relics.ts").Collection; id: ShipId; fitted: ModuleId[]; upgrade: boolean; build?: import("#lib/arcade/mastery.ts").Circuits } = $props();
 	const evolved = $derived(upgrade || WEAPONS[id].pair.every(m => fitted.includes(m)));
 	let canvas: HTMLCanvasElement;
 	let paused = $state(typeof window !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches);
@@ -17,7 +17,7 @@
 
 	$effect(() => {
 		const starter = upgrade ? [...new Set([...fitted, ...WEAPONS[id].pair])] : fitted;
-		const g = createGame({ mission: { kind: 'single', campaign: 'salvage', wave: 0 }, ship: id, pool: [], seed: 1, starter, build });
+		const g = createGame({ mission: { kind: 'single', campaign: 'salvage', wave: 0 }, ship: id, pool: [], seed: 1, starter, build, relics });
 		g.stage = { kind: 'play', t: 0 };
 		g.wave = { name: 'Range', brief: '', goal: { k: 'survive', time: Infinity }, par: 0 };
 		g.goal = setGoal(g, g.wave.goal);
@@ -71,11 +71,22 @@
 <style>
 	.range { width: 100%; height: 100%; background: #040913; position: relative; }
 	canvas { display: block; position: absolute; width: 100%; height: 100%; object-fit: contain; image-rendering: pixelated; }
-	.range div { display: flex; align-items: center; justify-content: space-between; position: absolute; inset: auto 0 0; padding: 5px 18px; background: #060d1ed9; }
+	.range::before, .range::after {
+		content: '';
+		position: absolute;
+		inset: 0 auto 0 0;
+		width: 36px;
+		background: url('/arcade/gantry.svg') repeat-y;
+		z-index: 1;
+		pointer-events: none;
+	}
+	.range::after { left: auto; right: 0; transform: scaleX(-1); }
+	.range div { z-index: 2; display: flex; align-items: center; justify-content: space-between; position: absolute; inset: auto 0 0; padding: 5px 18px; background: #060d1ed9; }
 	strong { color: #ffdc8d; }
 	button { font: inherit; color: #a2defe; background: none; cursor: pointer; border: 0; min-height: 44px; }
 	@media(max-width:780px) {
 		.range { height: 228px; }
+		.range::before, .range::after { width: 18px; background-size: 18px 96px; }
 		canvas { width: 100%; height: 310px; top: -49px; }
 		.range div { inset: 0 0 auto; padding: 0 8px; background: linear-gradient(#060d1e, transparent); }
 	}

@@ -18,6 +18,8 @@
 		"check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
 		"check:watch": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json --watch",
 		"knight": "node scripts/knight.ts",
+		"arcade": "node scripts/arcade.ts",
+		"arcade:mobile": "node .agents/skills/verify-cosmic-archive/verify.mjs arcade 390",
 		"test:contact": "node --test tests/contact.test.js"
 	},
 	"devDependencies": {
@@ -25,6 +27,7 @@
 		"@sveltejs/kit": "^3.0.0",
 		"@sveltejs/vite-plugin-svelte": "^7.2.0",
 		"@tailwindcss/vite": "^4.3.5",
+		"playwright-core": "^1.66.0",
 		"svelte": "^5.57.2",
 		"svelte-check": "^4.6.0",
 		"tailwindcss": "^4.3.5",

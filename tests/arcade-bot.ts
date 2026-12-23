@@ -1,7 +1,7 @@
 /**
  * A pilot that can see what a player can see: where things are, how fast they move, and every
- * warning on screen. It never reads the dice. It decides fifteen times a second, so a wave it can
- * finish is a wave that gives fair notice.
+ * warning on screen. It never reads the dice. The regular pilot steers at 15 Hz. The deliberate pilot
+ * chooses a single touch destination every half second and holds fire.
  */
 
 import { HAND_REACH, HAND_WARN, LANE_W, LANE_WARN, chorusLinks, chorusLive, gapOf } from '../src/lib/arcade/bosses.ts';
@@ -9,7 +9,7 @@ import { lit, shut, solid, wires } from '../src/lib/arcade/foes.ts';
 import { along } from '../src/lib/arcade/formations.ts';
 import { coreOpen } from '../src/lib/arcade/goals.ts';
 import { choose, createGame, stepGame, takeCourse, type Setup } from '../src/lib/arcade/sim.ts';
-import type { Input } from '../src/lib/arcade/pilot.ts';
+import { DRAG_SPEED, type Input } from '../src/lib/arcade/pilot.ts';
 import { SHIPS } from '../src/lib/arcade/ships.ts';
 import { STRIKE_LIFE, STRIKE_WARN, VENT_W, WALL_H, blocks, drag, reflect, ventState, voidState } from '../src/lib/arcade/terrain.ts';
 import { CEILING, FLOOR, STEP, W, clamp, near, toSegment, type Foe, type Game, type Vec } from '../src/lib/arcade/world.ts';
@@ -155,20 +155,43 @@ function wish(g: Game, speeds: Seen): { at: Vec; pull: number } {
 	return { at: { x: W / 2, y: low }, pull: 0.2 };
 }
 
-export function createBot() {
+export const TARGET_TICKS = Math.ceil(.5 / STEP);
+export function createBot(deliberate = false) {
+	const interval = deliberate ? TARGET_TICKS : 4;
 	let seen: Seen = new Map();
 	let held: Input = { x: 0, y: 0, fire: false, special: false, to: null };
 	let n = 0;
 	return (g: Game): Input => {
-		if (n++ % 4) return { ...held, special: false };
+		if (n++ % interval) return { ...held, special: false };
 		const s = g.ship;
-		const gap = STEP * 4;
+		const gap = STEP * interval;
 		const speeds: Seen = new Map(g.foes.map((f) => { const was = seen.get(f.id); return [f.id, was ? { x: f.x - (f.x - was.x) / gap, y: f.y - (f.y - was.y) / gap } : { x: f.x, y: f.y }]; }));
 		seen = new Map(g.foes.map((f) => [f.id, { x: f.x, y: f.y }]));
 		const ahead = LOOKS.map((dt) => g.foes.map((f) => foeAt(f, dt, speeds.get(f.id))));
+		const goal = wish(g, speeds);
+		if (deliberate) {
+			const speed = DRAG_SPEED * SHIPS[s.id].speed * g.mods.speed;
+			let to = goal.at;
+			let least = Infinity;
+			const targets = [goal.at, { x: goal.at.x, y: s.y }, { x: s.x, y: s.y }];
+			for (const distance of [16, 36, 68]) for (const m of MOVES.slice(1, 9))
+				targets.push({ x: clamp(s.x + m.x * distance, 9, W - 9), y: clamp(s.y + m.y * distance, CEILING, FLOOR) });
+			for (const target of targets) {
+				const dx = target.x - s.x, dy = target.y - s.y;
+				const d = Math.hypot(dx, dy) || 1;
+				let cost = d * .005;
+				LOOKS.forEach((dt, i) => {
+					const fraction = Math.min(1, speed * dt / d);
+					cost += danger(g, s.x + dx * fraction, s.y + dy * fraction, dt, ahead[i]) * (dt > .5 ? .15 : 1);
+				});
+				cost += (Math.abs(target.x - goal.at.x) * .08 + Math.abs(target.y - goal.at.y) * .04) * goal.pull;
+				if (cost < least) { least = cost; to = target; }
+			}
+			held = { x: 0, y: 0, fire: true, special: s.charge >= 1 && (least > 6 || !!g.boss || g.foes.length > 4), to: { ...to } };
+			return held;
+		}
 		const tug = drag(g, s.x, s.y);
 		const speed = 122 * SHIPS[s.id].speed * g.mods.speed;
-		const goal = wish(g, speeds);
 		let best = MOVES[0];
 		let least = Infinity;
 		let calm = 0;
@@ -195,9 +218,11 @@ export function createBot() {
 export type Flight = { game: Game; outcome: 'victory' | 'defeat' | 'stuck'; time: number; legs: { name: string; time: number; hits: number; losses: number; medals: number }[]; why: string[] };
 
 /** Flies a whole mission and reports what happened on each leg. */
-export function flyMission(setup: Setup, limit = 240): Flight {
+export function flyMission(setup: Setup, limit = 240, pilot: 'regular' | 'deliberate' = 'regular'): Flight {
 	const game = createGame(setup);
-	const bot = createBot();
+	const bot = createBot(pilot === 'deliberate');
+	let ticks = 0;
+	let destination: Vec | null = null;
 	const legs: Flight['legs'] = [];
 	const why: string[] = [];
 	let time = 0;
@@ -209,7 +234,13 @@ export function flyMission(setup: Setup, limit = 240): Flight {
 		if (game.stage.kind === 'route') { takeCourse(game, 0); continue; }
 		if (game.stage.kind === 'offer') { choose(game, [...game.stage.picks].sort((a, b) => order.indexOf(a) - order.indexOf(b))[0]); continue; }
 		const before = game.stage.kind;
-		stepGame(game, bot(game));
+		const input = bot(game);
+		if (pilot === 'deliberate') {
+			if (ticks++ % TARGET_TICKS === 0) destination = input.to && { ...input.to };
+			if (!destination || input.x || input.y || input.to?.x !== destination.x || input.to.y !== destination.y)
+				throw new Error('Pilot changed course between decisions');
+		}
+		stepGame(game, input);
 		time += STEP;
 		onLeg += STEP;
 		for (const e of game.events) {

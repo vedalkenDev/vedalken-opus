@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 import assert from 'node:assert/strict';
+import { existsSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { mkdir, mkdtemp, readFile, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
@@ -12,11 +13,12 @@ const dialog = p => p.getByRole('dialog');
 
 const [feature = 'all', widthArg = '1280'] = process.argv.slice(2);
 const width = Number(widthArg);
+const quick = feature === 'arcade' && process.argv.includes('--quick');
 const journeys = { navigation, studio, workbench, work, inspection, shelf, contact, arcade };
 assert(['doctor', 'all', ...Object.keys(journeys)].includes(feature), 'Unknown feature');
 assert(Number.isInteger(width) && width >= 320 && width <= 2560, 'Width must be 320–2560');
 const { chromium } = await import(process.env.PLAYWRIGHT_PATH
-	? pathToFileURL(resolve(process.env.PLAYWRIGHT_PATH)).href : 'playwright');
+	? pathToFileURL(resolve(process.env.PLAYWRIGHT_PATH)).href : 'playwright-core');
 const index = await readFile('build/index.html');
 const digest = createHash('sha256').update(index).digest('hex');
 const root = resolve('media/verification');
@@ -25,13 +27,14 @@ const out = await mkdtemp(root + '/' + feature + '-' + width + '-');
 console.log('Evidence', out);
 const server = await preview({ preview: { host: '127.0.0.1', port: 0, strictPort: true, open: false } });
 let browser;
-const report = { width, feature, indexSHA256: digest, steps: [], failures: [], cleaned: false };
+const report = { width, feature, quick, indexSHA256: digest, steps: [], failures: [], cleaned: false };
 try {
 	const address = server.httpServer.address();
 	assert.equal(address.address, '127.0.0.1');
 	const base = 'http://127.0.0.1:' + address.port;
 	report.base = base;
-	browser = await chromium.launch({ channel: process.env.CHROME_CHANNEL || undefined });
+	const local = !process.env.PLAYWRIGHT_PATH && !process.env.CHROME_CHANNEL && existsSync('/usr/bin/chromium');
+	browser = await chromium.launch(local ? { executablePath: '/usr/bin/chromium' } : { channel: process.env.CHROME_CHANNEL || undefined });
 	for (const id of feature === 'all' ? Object.keys(journeys) : [feature]) {
 		const context = await browser.newContext({
 			baseURL: base, viewport: { width, height: 900 }, hasTouch: width < 700,
@@ -54,7 +57,7 @@ try {
 			}
 			return route.continue();
 		});
-		await context.tracing.start({ screenshots: true, snapshots: true, sources: false });
+		if (!quick) await context.tracing.start({ screenshots: true, snapshots: true, sources: false });
 		async function capture(label) {
 			const file = id + '-' + label + '.png';
 			await page.evaluate(() => document.fonts.ready);
@@ -65,8 +68,8 @@ try {
 			if (id === 'workbench' && label !== 'home') await page.locator('#workbench').evaluate(async el => {
 				await Promise.allSettled(el.getAnimations({ subtree: true }).map(a => a.finished));
 			});
-			await page.screenshot({ path: resolve(out, file) });
-			report.steps.push({ id, label, url: page.url(), file });
+			if (!quick) await page.screenshot({ path: resolve(out, file) });
+			report.steps.push({ id, label, url: page.url(), file: quick ? undefined : file });
 			assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'Overflow at ' + label);
 		}
 		try {
@@ -94,7 +97,7 @@ try {
 			console.error(id, error.message, errors);
 			process.exitCode = 1;
 		} finally {
-			await context.tracing.stop({ path: resolve(out, id + '.zip') });
+			if (!quick) await context.tracing.stop({ path: resolve(out, id + '.zip') });
 			await context.close();
 		}
 	}
@@ -470,6 +473,28 @@ async function arcade(p, shot) {
 		if (width < 700 && !shooter) await button(p, 'Jump').tap();
 		else if (width >= 700) await p.keyboard.down('ArrowRight');
 		await shot(label + '-playing');
+		if (width < 700) {
+			const measure = async () => {
+				const viewport = p.viewportSize();
+				const rect = await canvas.boundingBox();
+				const fullscreen = await p.evaluate(() => Boolean(document.fullscreenElement));
+				const sample = { game, viewport, canvas: rect, fullscreen };
+				(report.playfields ??= []).push(sample);
+				console.log(JSON.stringify(sample));
+				assert(rect && rect.width > 0 && rect.height > 0);
+				return rect;
+			};
+			await measure();
+			if (!shooter) {
+				await p.setViewportSize({ width: 844, height: 390 });
+				await button(p, 'Resume').click();
+				await button(p, 'Jump').tap();
+				await shot(label + '-landscape');
+				assert.deepEqual(await measure(), { x: 0, y: 0, width: 844, height: 390 });
+				await p.setViewportSize({ width, height: 900 });
+				await button(p, 'Resume').click();
+			}
+		}
 		if (width >= 700) await p.keyboard.up('ArrowRight');
 		if (width < 700) await pause.tap();
 		else await p.keyboard.press('Escape');

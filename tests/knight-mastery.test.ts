@@ -7,7 +7,7 @@ import { MISSIONS } from '../src/lib/knight/missions.ts';
 import { NO_INPUT } from '../src/lib/knight/physics.ts';
 import { beginning, forge, outfitFor, parseCampaign, rankOf, train, toggleStar, unspent } from '../src/lib/knight/progress.ts';
 import { stepWorld } from '../src/lib/knight/sim.ts';
-import { hurt, shoot, middle, newFoe, newWorld } from '../src/lib/knight/world.ts';
+import { constellation, hurt, shoot, middle, newFoe, newWorld } from '../src/lib/knight/world.ts';
 
 function ranked(count = 30) {
 	const save = beginning();
@@ -156,4 +156,25 @@ test('Edge mirrors its fan and Flux turns the same fan into hunting shots', () =
 			assert.equal(rays.filter(b => b.gun === 'wisp').length, 5);
 		}
 	}
+});
+
+test('Sunbrand and Cold snap give the same branch different elemental effects', () => {
+	let save = train(train(ranked(), 'edge', 1), 'flux', 1);
+	for (const path of ['edge', 'flux'] as const) {
+		for (const n of [6,7,8]) save = toggleStar(save, path, 1, n);
+	}
+	const w = arena(save);
+	constellation(w, 'edge1');
+	constellation(w, 'flux1');
+	assert.deepEqual(w.bolts.map(b => b.mods), [['ember'],['ember'],['frost'],['frost']]);
+});
+
+test('Reversal reflects nearby live fire before Eclipse clears the area', () => {
+	const w = arena();
+	w.knight.gear.stars = { aegis4: [0,1,2,3,4,5,6,7,8,9,10,11,18] };
+	shoot(w, 'foe', 'bolt', middle(w.knight), { vx: -100, vy: 5 });
+	constellation(w, 'aegis4');
+	const b = w.bolts[0];
+	assert.deepEqual([b.owner, b.reflected, b.vx, b.vy], ['knight', true, 100, -5]);
+	assert.ok(b.life > 0);
 });

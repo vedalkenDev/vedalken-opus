@@ -67,3 +67,18 @@ export function readStars(raw: unknown, mastery: Mastery, budget: number): Stars
 	}
 	return stars;
 }
+
+export const traits = {
+	edge1: 'Sunbrand · Your volley ignites targets.',
+	edge2: 'Meteor · Your entire volley dives toward the floor.',
+	edge3: 'Harvest · Melee kills restore one cell.',
+	edge4: 'Execution · Third cuts launch double-damage volleys.',
+	aegis1: 'Permafrost · Land to chill foes within 72 px.',
+	aegis2: 'Slipstream · Dashes leave a backward volley.',
+	aegis3: 'Blood pact · Taking damage fills your blaster.',
+	aegis4: 'Reversal · Counter to turn nearby enemy shots against them.',
+	flux1: 'Cold snap · Your volley chills targets.',
+	flux2: 'Wildfire · Charged volleys ignite and pierce.',
+	flux3: 'Air bridge · Airborne shots restore an air dash.',
+	flux4: 'Last light · Your last cell grants 0.4 s of protection.'
+} as const;

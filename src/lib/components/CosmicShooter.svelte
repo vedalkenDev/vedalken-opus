@@ -1,10 +1,12 @@
 <script lang="ts">
+	import RelicVault from './RelicVault.svelte';
+	import { collection, fleetClears, relicIds, relics } from '#lib/arcade/relics.ts';
+	import SkillTracks from './SkillTracks.svelte';
 	import ArcadeRange from './ArcadeRange.svelte';
-	import { RANKS, TREES, outfitted, train, tune, linked, spent, apex, circuits, triggers, overdrives } from '#lib/arcade/mastery.ts';
+	import { RANKS, TREES, outfitted, train, tune, linked, spent, apex, circuits, traits, triggers, overdrives } from '#lib/arcade/mastery.ts';
 	import { WEAPONS, evolved } from '#lib/arcade/weapons.ts';
 	import { onMount, tick } from 'svelte';
 	import { createAudio, soundSettings, type Sound } from '#lib/arcade/audio.ts';
-	import { REMNANTS } from '#lib/arcade/boss-art.ts';
 	import { BOSSES } from '#lib/arcade/bosses.ts';
 	import { CAMPAIGNS, WAVE_COUNT, campaign } from '#lib/arcade/campaigns.ts';
 	import { multiplier } from '#lib/arcade/foes.ts';
@@ -13,7 +15,7 @@
 	import { MODULES, SHOP, type ModuleId } from '#lib/arcade/modules.ts';
 	import { IDLE, type Input } from '#lib/arcade/pilot.ts';
 	import { deposit, earned, loadProgress, pool, purchaseShip, requirement, recordClear, refund, saveProgress, selectShip, unlock } from '#lib/arcade/progress.ts';
-	import { attract, createView, paintIcon } from '#lib/arcade/render.ts';
+	import { attract, contact, hangar, sectorMap, waveArt, insignia, createView, paintIcon, type Station } from '#lib/arcade/render.ts';
 	import { ANONYMOUS, insert, loadBoard, qualifies, reachLabel, saveBoard, toInitials } from '#lib/arcade/scores.ts';
 	import { SHIPS, SHIP_IDS, type ShipId } from '#lib/arcade/ships.ts';
 	import { choose, createGame, medalCount, stepGame, takeCourse, waveOf } from '#lib/arcade/sim.ts';
@@ -21,11 +23,35 @@
 	import { H, W, STEP, type Event, type Game } from '#lib/arcade/world.ts';
 
 	let { onback }: { onback: () => void } = $props();
-	type Menu = 'deck' | 'chart' | 'hangar' | 'modules' | 'modes' | 'manual' | 'scores';
-	let menu = $state<Menu>('deck');
+	let menu = $state<Station>('deck');
+	let previewWave = $state(0);
+	let testing = $state(false);
+	const course = [[9,73],[27,81],[44,66],[63,78],[84,68],[90,37],[71,20],[52,32],[34,18],[12,31]];
+	function paintBay(canvas: HTMLCanvasElement) {
+		$effect(() => hangar(canvas, inspect, tape.id));
+	}
+	function paintFormation(canvas: HTMLCanvasElement) {
+		$effect(() => waveArt(canvas, tape, wavePreview));
+	}
+	let bay = $state<'ships' | 'skills' | 'branch'>('ships');
+	function visit(next: typeof bay) {
+		bay = next;
+		testing = upgrade = false;
+		root.scrollTop = 0;
+	}
+	function back() {
+		if (compact && menu === 'hangar' && bay === 'branch') visit('skills');
+		else if (compact && menu === 'modules') open('hangar');
+		else open('deck');
+	}
+	let compact = $state(false);
 	let sector = $state(0);
 	let tape = $derived(CAMPAIGNS[sector]);
+	const wavePreview = $derived(tape.waves[previewWave] ?? tape.lair);
 	let progress = $state.raw(loadProgress());
+	const clears = $derived(fleetClears(progress.logbook));
+	const book = $derived(progress.relics ?? collection(null, clears));
+	const equippedRelics = $derived(book.slots.map(id => relics[id].forms[Number(book.mutations.includes(id))]).join(' + '));
 	let board = $state.raw(loadBoard());
 	let ship = $derived(progress.fleet?.selected ?? 'basic');
 	let inspect = $state<ShipId>('basic');
@@ -73,7 +99,7 @@
 			: objective === 'boss' ? 'Phase ' + (g.boss?.phase ?? 1)
 			: objective === 'survive' ? '' : goal.done + '/' + goal.of;
 		return {
-			stage: g.stage, legs: g.legs, leg, vault: g.inVault, focus: Math.floor((g.ship.focus ?? 0) * 100), evolved: evolved(g), wave: g.wave, mission: g.mission, at: g.leg + 1, length: g.legs.length,
+			relicNames: g.relics?.names.join(' + '), stage: g.stage, legs: g.legs, leg, vault: g.inVault, focus: Math.floor((g.ship.focus ?? 0) * 100), evolved: evolved(g), wave: g.wave, mission: g.mission, at: g.leg + 1, length: g.legs.length,
 			lives: g.lives, shield: g.ship.shield, score: g.score, charge: Math.floor(g.ship.charge * 100),
 			chain: multiplier(g), count, left: Number.isFinite(goal.left) ? Math.ceil(goal.left) + 's' : '',
 			medals: g.medals[g.leg], fitted: g.fitted, dust: earned(g), unarmed: unarmed(g)
@@ -113,10 +139,12 @@
 		await tick();
 		root?.querySelector<HTMLElement>('[data-first]')?.focus({ preventScroll: true });
 	}
-	function open(next: Menu) {
+	function open(next: Station) {
+		previewWave = 0;
+		testing = false;
 		resetControls();
 		audio.play('select');
-		if (next === 'hangar' && menu !== 'modules') { inspect = ship; socket = 0; node = 0; upgrade = false; }
+		if (next === 'hangar' && menu !== 'modules') { bay = 'ships'; inspect = ship; socket = 0; node = 0; upgrade = false; }
 		menu = next;
 		root.scrollTo(0, 0);
 		root.querySelector('.keys')?.scrollTo(0, 0);
@@ -138,11 +166,14 @@
 		resetControls();
 		paused = submitted = false;
 		initials = '';
-		game = createGame({ mission, ship, pool: pool(progress), starter: outfitted(progress, ship), build: progress.logbook?.[ship]?.build, assist, seed: seed() });
+		game = createGame({ mission, ship, relics: book, pool: pool(progress), starter: outfitted(progress, ship), build: progress.logbook?.[ship]?.build, assist, seed: seed() });
 		hud = read(game);
 		view = undefined;
 		audio.play('select');
 		void focusFirst();
+	}
+	function flySolo() {
+		start({ kind: 'single', campaign: tape.id, wave: previewWave === 9 ? 'boss' : previewWave });
 	}
 	function launch(from: Checkpoint = 0, overdrive = false) {
 		start({ kind: 'campaign', campaign: tape.id, from, overdrive });
@@ -228,7 +259,8 @@
 			if (paused) resume();
 			else if (inFlight) pause();
 			else if (hud?.stage.kind === 'offer' || hud?.stage.kind === 'route') return;
-			else if (hud || menu !== 'deck') open('deck');
+			else if (hud) open('deck');
+			else if (menu !== 'deck') back();
 			else onback();
 			return;
 		}
@@ -272,6 +304,10 @@
 		pointer = input.to = null;
 	}
 	onMount(() => {
+		const phone = matchMedia('(max-width: 780px)');
+		const resize = () => compact = phone.matches;
+		resize();
+		phone.addEventListener('change',resize);
 		reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 		sound = audio.set(sound);
 		void focusFirst();
@@ -283,16 +319,17 @@
 			const dt = Math.min((now - last) / 1000, 0.1);
 			last = now;
 			if (game) advance(game, dt);
-			else if (poster && (!reduced || previousPoster !== poster || previousScene !== tape.id + ship)) {
-				attract(poster, tape.id, ship, reduced ? 0 : now / 1000);
+			else if (poster && (!reduced || previousPoster !== poster || previousScene !== tape.id + ship + menu + compact)) {
+				attract(poster, tape, ship, reduced ? 0 : now / 1000, menu, compact);
 				previousPoster = poster;
-				previousScene = tape.id + ship;
+				previousScene = tape.id + ship + menu + compact;
 			}
 			audio.music(document.hidden || paused ? 'none' : game ? (game.boss ? 'boss' : 'waves') : 'title');
 			frame = requestAnimationFrame(run);
 		}
 		frame = requestAnimationFrame(run);
 		return () => {
+			phone.removeEventListener('change',resize);
 			cancelAnimationFrame(frame);
 			audio.dispose();
 		};
@@ -321,35 +358,72 @@
 	<button class="quiet" onclick={() => open('deck')}>← Flight deck</button>
 {/snippet}
 
-<section class="console" bind:this={root} aria-label="Cosmic Arcade">
+<section class="console" class:docked={!hud} bind:this={root} aria-label="Cosmic Arcade">
 	{#if !hud}
 		<div class="cabinet">
 			<header>
 				{#if menu === 'deck'}
 					<button class="quiet" onclick={onback} aria-label="Back to arcade">← Back to arcade</button>
+				{:else if compact}
+					<button class="quiet" onclick={back}>← {menu === 'modules' ? 'Hangar' : menu === 'hangar' && bay === 'branch' ? 'Skills' : 'Flight deck'}</button>
 				{:else}
 					{@render deckButton()}
 				{/if}
 				<span class="serial">Cosmic Arcade</span>
 				{@render soundButton()}
 			</header>
-			<div class="main" class:hangar={menu === 'hangar'}>
+			<div class="main" data-menu={menu} class:hangar={menu === 'hangar'}>
 				{#if menu === 'hangar'}
-					<div class="hangar-view">
-						<ArcadeRange build={log?.build} id={inspect} {fitted} {upgrade} />
-					</div>
-				{:else}
-				<div class="art" class:sub={menu !== 'deck'}>
-					<canvas bind:this={poster} width={W} height={H} aria-hidden="true"></canvas>
-					<h2 class="sr">Cosmic Arcade</h2>
-					{#if menu === 'chart'}
-						<div class="guardian">
-							{#key tape.id}<canvas use:paintIcon={REMNANTS[tape.boss]} aria-hidden="true"></canvas>{/key}
-							<small>Guardian</small><h3>{BOSSES[tape.boss].name}</h3>
-							<p>{BOSSES[tape.boss].lesson}</p>
+					{#if compact && bay !== 'branch'}
+						<div class="bay-tabs">
+							<button aria-pressed={bay === 'ships'} onclick={() => visit('ships')}>Ships</button>
+							<button aria-pressed={bay === 'skills'} onclick={() => visit('skills')}>Skills · {available}</button>
+							<button onclick={() => open('modules')}>Module shop</button>
 						</div>
 					{/if}
-					<div class="caption"><span>{pad(sector + 1)} ── {tape.place}</span><span>✦</span></div>
+					{#if !compact || bay === 'ships'}
+					<div class="bay-title">
+						<h3>Hangar</h3>
+						<small>Bay {pad(SHIP_IDS.indexOf(inspect)+1)} / {pad(SHIP_IDS.length)}</small>
+						<b>✦ {progress.dust}</b>
+					</div>
+					{#if testing}
+						<div class="hangar-view"><ArcadeRange relics={book} build={log?.build} id={inspect} {fitted} {upgrade} /></div>
+					{:else}
+						<canvas class="bay" width="360" height="132" use:paintBay aria-label="{selected.name} on the landing pad"></canvas>
+					{/if}
+					{/if}
+				{:else if menu === 'chart'}
+					{@render sectorDial()}
+					<div class="map">
+						{#key tape.id}
+							<canvas class="sky" width="320" height="200" use:sectorMap={tape} aria-hidden="true"></canvas>
+							<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+								<polyline points={course.map(point => point.join(',')).join(' ')} vector-effect="non-scaling-stroke" />
+							</svg>
+							{#each [...tape.waves, tape.lair] as wave, i}
+								<button class="wave" class:boss={i === 9} class:won={!!record?.medals[i]}
+									style:left={course[i][0]+'%'} style:top={course[i][1]+'%'}
+									aria-label={wave.name} title={wave.name} aria-pressed={previewWave===i}
+									data-first={i===0?'':undefined} onclick={() => previewWave=i} onfocus={() => previewWave=i}
+									onkeydown={(event) => {
+										if (event.key === 'Enter') {
+											event.preventDefault();
+											flySolo();
+										}
+									}}>
+									<canvas use:paintIcon={contact(wave,tape)} aria-hidden="true"></canvas>
+									{#if i === previewWave}<canvas class="pilot" use:paintIcon={SHIP_ART[ship]} aria-hidden="true"></canvas>{/if}
+									<span>{i===9?'BOSS':pad(i+1)}</span>
+								</button>
+							{/each}
+						{/key}
+					</div>
+				{:else if menu !== 'relics'}
+				<div class="art">
+					<canvas bind:this={poster} width={compact ? 360 : W} height={compact ? 164 : H} aria-hidden="true"></canvas>
+					<h2 class="sr">Cosmic Arcade</h2>
+					<div class="caption">{tape.place}</div>
 				</div>
 				{/if}
 				<div class="keys" class:sub={menu !== 'deck'}>
@@ -358,36 +432,36 @@
 						{@render sectorDial()}
 						<div class="route" aria-label="Campaign progress">
 							{#each [...tape.waves, tape.lair] as wave, i}
-								<i class:done={record?.medals[i]} title={wave.name}></i>
+								<i class:done={record?.medals[i]} title={wave.name}>{i === 9 ? 'G' : i + 1}</i>
 							{/each}
 						</div>
 						<p class="rule">{tape.rule}</p>
-						<button class="primary" aria-label="Start" data-first onclick={() => launch()}>Start <span aria-hidden="true">▶</span></button>
+						<button class="primary" aria-label="Start" data-first onclick={() => launch()}>{#key ship}<canvas use:paintIcon={SHIP_ART[ship]} aria-hidden="true"></canvas>{/key} Start</button>
 						{#if record?.from}
 							<button onclick={() => launch(record?.from)}>Continue · {record.from === 9 ? 'Guardian' : 'Wave ' + (record.from + 1)}</button>
 						{/if}
+						<button class="row relic-link" onclick={() => open('relics')}><span aria-hidden="true">◈</span>Relics <small>{equippedRelics || 'Equip for all ships'}</small></button>
 						<button class="row" onclick={() => open('chart')}><canvas use:paintIcon={MODULE_ART.seeker} aria-hidden="true"></canvas>Wave chart <small>{WAVE_COUNT} waves</small></button>
-						<button class="row" onclick={() => open('hangar')}>{#key ship}<canvas use:paintIcon={SHIP_ART[ship]} aria-hidden="true"></canvas>{/key}Hangar <small>{SHIPS[ship].name}</small></button>
+						<button class="row" onclick={() => open('hangar')}>{#key ship}<canvas use:paintIcon={SHIP_ART[ship]} aria-hidden="true"></canvas>{/key}Hangar <small>{compact ? 'Ships & gear' : SHIPS[ship].name}</small></button>
 						<button class="row" onclick={() => open('modes')}><canvas use:paintIcon={MODULE_ART.ricochet} aria-hidden="true"></canvas>Challenges <small>Daily / Deep</small></button>
 						<div class="pair"><button onclick={() => open('manual')}>How to play</button><button onclick={() => open('scores')}>High scores</button></div>
 						<button class="quiet assist" aria-pressed={assist} onclick={() => assist = !assist}>Assist {assist ? 'on' : 'off'} · Extra ships, slower fire</button>
 					{:else if menu === 'chart'}
-						{@render sectorDial()}
-						<p>Fly any wave solo. In a campaign, clear three waves to save a checkpoint.</p>
-						<div class="list">
-							{#each [...tape.waves, tape.lair] as wave, i}
-								{@const bits = record?.medals[i] ?? 0}
-								<button class="row" data-first={i === 0 ? '' : undefined} onclick={() => start({ kind: 'single', campaign: tape.id, wave: i === 9 ? 'boss' : i })}>
-									<span><small>{i === 9 ? '◆' : pad(i + 1)}</small> {wave.name}</span>
-									<span aria-label={medalCount(bits) + ' of 3 medals'} class="stars">{[1,2,4].map(bit => bits & bit ? '✦' : '·').join('')}</span>
-								</button>
-							{/each}
+						<div class="briefing" aria-live="polite">
+							<canvas width="240" height="140" use:paintFormation aria-hidden="true"></canvas>
+							<div>
+								<small>{GOAL_NAMES[wavePreview.goal.k]} · {medalCount(record?.medals[previewWave] ?? 0)}/3 medals</small>
+								<h3>{wavePreview.name}</h3>
+								<p>{previewWave === 9 ? BOSSES[tape.boss].lesson : wavePreview.brief}</p>
+							</div>
+							<button class="primary" onclick={flySolo}>Fly solo</button>
 						</div>
+						<p class="note">Campaign checkpoints save every three waves.</p>
 						{#each CHECKPOINTS.filter(n => n && n <= (record?.from ?? 0)) as n}
 							<button onclick={() => launch(n)}>Continue campaign · {n === 9 ? 'Guardian' : 'Wave ' + (n + 1)}</button>
 						{/each}
 					{:else if menu === 'hangar'}
-						<div class="kicker"><h3>Hangar</h3><span>✦ {progress.dust}</span></div>
+						{#if !compact || bay !== 'branch'}
 						<div class="fleet" role="group" aria-label="Inspect ship">
 							{#each SHIP_IDS as id}
 								<button data-first={inspect === id ? '' : undefined} aria-label={SHIPS[id].name} title={SHIPS[id].name}
@@ -396,25 +470,50 @@
 								</button>
 							{/each}
 						</div>
-						<div class="hull">
-							<h3>{selected.name}</h3>
-							<p>{selected.note}</p>
-							<p><b>{weapon.alt}</b>　{weapon.line}</p>
-							<p><b>{selected.special}</b>　{selected.does}</p>
-						</div>
-						<button class="row evolve" aria-pressed={upgrade} onclick={() => upgrade = !upgrade}>
-							<span>{weapon.evolution}<em>{weapon.pair.map(m => MODULES[m].name).join(' + ')}. {weapon.bonus}</em></span>
-							<small>{upgrade ? 'Base' : 'Preview'}</small>
-						</button>
-						<div class="pair">
-							<button class="primary" disabled={ship === inspect || !!gate || (!owned && progress.dust < selected.cost)}
-								onclick={() => progress = saveProgress(selectShip(purchaseShip(progress, inspect), inspect))}>
-								{ship === inspect ? 'Equipped' : gate ? 'Locked' : owned ? 'Equip' : selected.cost ? 'Buy ✦ ' + selected.cost : 'Claim'}
+						{/if}
+						{#if !compact || bay === 'ships'}
+						<div class="loadout">
+							<div class="hull">
+								<button class="test" aria-pressed={testing} onclick={() => { testing = !testing; if (!testing) upgrade = false; }}>{testing ? 'Back to bay' : 'Test flight'}</button>
+								<h3>{selected.name}</h3>
+								<p>{selected.note}</p>
+								<p><b>{weapon.alt}</b>　{weapon.line}</p>
+								<p><b>{selected.special}</b>　{selected.does}</p>
+							</div>
+							<button class="row evolve" aria-pressed={upgrade} onclick={() => { upgrade = !upgrade; testing = true; }}>
+								<span>{weapon.evolution}<em>{weapon.pair.map(m => MODULES[m].name).join(' + ')}. {weapon.bonus}</em></span>
+								<small>{upgrade ? 'Base' : 'Preview'}</small>
 							</button>
-							<button onclick={() => open('modules')}>Module shop</button>
+							<div class="pair">
+								<button class="primary" disabled={ship === inspect || !!gate || (!owned && progress.dust < selected.cost)}
+									onclick={() => progress = saveProgress(selectShip(purchaseShip(progress, inspect), inspect))}>
+									{ship === inspect ? 'Equipped' : gate ? 'Locked' : owned ? 'Equip' : selected.cost ? 'Buy ✦ ' + selected.cost : 'Claim'}
+								</button>
+								{#if compact}<button onclick={() => visit('skills')}>Upgrade skills ›</button>
+								{:else}<button onclick={() => open('modules')}>Module shop</button>{/if}
+							</div>
+							{#if gate}<p class="gate">{gate}</p>{/if}
 						</div>
-						{#if gate}<p class="gate">{gate}</p>{/if}
+						{/if}
+						{#if !compact || bay !== 'ships'}
 						<div class="mastery">
+							{#if compact && bay === 'skills'}
+								<div class="kicker"><b>{selected.name}</b><span>{log?.clears ?? 0} clears</span></div>
+								<p>Choose one module per row. Earn 2 points per wave cleared with this ship. Switch for a full refund.</p>
+								{#each TREES[inspect] as pair, i}
+									<div class="socket-title">{triggers[i]} <span>{!owned ? 'Hull locked' : (log?.clears ?? 0) < RANKS[i] ? RANKS[i] + ' clears' : 'Choose one'}</span></div>
+									<div class="options">
+										{#each pair as item, j}
+											<button aria-pressed={log?.choices[i] === item} onclick={() => { socket = i*2+j; visit('branch'); }}>
+												<canvas aria-hidden="true" use:paintIcon={MODULE_ART[item]}></canvas>
+												{MODULES[item].name}
+												<em>{log?.choices[i] === item ? '✓ Fitted · ' + (log?.build?.[item]?.length ?? 0) + '/19' : traits[item].split(' · ')[0] + ' ›'}</em>
+											</button>
+										{/each}
+									</div>
+								{/each}
+							{:else}
+							{#if !compact}
 							<div class="kicker"><b>Hull mastery</b><span>{log?.clears ?? 0} clears</span></div>
 							<div class="tree">
 								{#each TREES[inspect] as pair, i}
@@ -429,15 +528,35 @@
 								{/each}
 							</div>
 							<p class="note">Pick one module per row at 2, 6 and 12 wave clears. Each clear earns two points for this hull.</p>
-							<p><b>{MODULES[mod].name}</b> · {MODULES[mod].note}</p>
-							<button disabled={!unlocked} onclick={() => progress = saveProgress(train(progress, inspect, tier, mod))}>
+							{:else}
+								<div class="kicker"><b>{selected.name}</b><span>{triggers[tier]}</span></div>
+							{/if}
+							<p><b>{MODULES[mod].name}</b> · {MODULES[mod].note}{compact ? socket % 2 ? ' Wide spread.' : ' Focused spread.' : ''}</p>
+							{#if compact && active === mod}
+								<button onclick={() => { visit('ships'); testing = true; }}>Test this build ›</button>
+							{:else}
+							<button class:primary={compact && unlocked && active !== mod} disabled={!unlocked} onclick={() => progress = saveProgress(train(progress, inspect, tier, mod))}>
 								{!owned ? 'Hull locked' : !unlocked ? 'Unlock at ' + RANKS[tier] + ' clears' :
 									(active === mod ? 'Remove ' : 'Fit ') + MODULES[mod].name + (refundCount ? ' · Refund ' + refundCount + (refundCount === 1 ? ' pt' : ' pts') : '')}
 							</button>
+							{/if}
+							{/if}
 						</div>
+						{#if compact}
+							{#if bay === 'branch'}
+								<SkillTracks tracks={circuits.map(t => t[0])} {nodes} {available} unit="point" bonus={traits[mod]}
+									effect={n => n === apex ? overdrives[inspect].join(' · ') : circuits[Math.floor(n/6)][n%6+1]}
+									allowed={n => tune(progress,inspect,mod,n) !== progress}
+									change={n => progress = saveProgress(tune(progress,inspect,mod,n))} locked={active !== mod} />
+								{#if active === mod}
+									<button onclick={() => progress = saveProgress(train(progress, inspect, tier, mod))}>Remove {MODULES[mod].name} · Refund {refundCount} {refundCount === 1 ? 'point' : 'points'}</button>
+								{/if}
+							{/if}
+						{:else}
 						<section class="circuits" aria-label="Module circuits">
 							<div class="kicker"><b>{MODULES[mod].name} · {nodes.length}/19</b><span>{available} pts free</span></div>
 							<p>{triggers[tier]} · {socket % 2 ? 'Wide spread' : 'Focused spread'}</p>
+							<p>Level 3 bonus · {traits[mod]}</p>
 							{#each circuits as track, i}
 								<div class="track">
 									<b>{track[0]}</b>
@@ -459,6 +578,10 @@
 									!linked(nodes, node) ? node === apex ? 'Complete two tracks' : 'Unlock previous node' : available ? 'Spend 1 point' : 'Clear waves for points'}
 							</button>
 						</section>
+						{/if}
+						{/if}
+					{:else if menu === 'relics'}
+						<RelicVault {book} {clears} save={relics => progress = saveProgress({ ...progress, relics })} />
 					{:else if menu === 'modules'}
 						<div class="kicker"><h3>Modules</h3><span>✦ {progress.dust}</span></div>
 						<p>Unlock modules to add them to future upgrade choices. Fitted gear lasts one run.</p>
@@ -473,10 +596,10 @@
 							{/each}
 						</div>
 						<button disabled={!progress.unlocked.length} onclick={() => progress = saveProgress(refund(progress))}>Refund all modules</button>
-						<button data-first onclick={() => open('hangar')}>← Hangar</button>
+						{#if !compact}<button data-first onclick={() => open('hangar')}>← Hangar</button>{/if}
 					{:else if menu === 'modes'}
 						<h3>Challenges</h3>
-						<p>Eight waves and a guardian, matched to the UTC date. Today’s twist is {TWISTS[dailyLegs(day)[0].twists[0]].name}. Hull mastery stays in the Hangar.</p>
+						<p>Eight waves and a guardian, matched to the UTC date. Today’s twist is {TWISTS[dailyLegs(day)[0].twists[0]].name}. Daily signal disables relics and hull mastery.</p>
 						<button data-first onclick={() => start({ kind: 'daily', day })}>Daily signal · {day}</button>
 						<p>Choose your next flight of three waves. Take no hits before a fork to reveal a vault. A guardian awaits every tenth stage.</p>
 						<button onclick={() => start({ kind: 'deep', seed: seed() })}>Deep run</button>
@@ -487,6 +610,7 @@
 						<p><b>Steer</b> with the arrows or WASD. Hold Space or Z to fire. Drag to fly and fire together.</p>
 						<p><b>Secondary</b> · Tap C or the secondary button for a quick shot. Hold to charge, then release. Primary fire works while charging.</p>
 						<p><b>Evolution</b> · Fit both modules listed in the Hangar to evolve your primary for the run.</p>
+						<p><b>Anchor</b> by holding fire while stationary for 0.8 seconds. A gold ring banks one bullet counter. Move freely once charged.</p>
 						<p><b>Dodge</b> red bolts and striped lanes. Near misses and kills charge your special. Press X or Shift, or tap the charge bar.</p>
 						<p><b>{SHIPS[ship].special}</b> · {SHIPS[ship].does}</p>
 						<p><b>Pause</b> with Escape or P. Fit a module after every second campaign wave.</p>
@@ -495,8 +619,8 @@
 					{:else}
 						<h3>High scores</h3>
 						<p>{board.persistent ? 'Best flights on this device' : 'Scores for this session'}</p>
-						{#each board.entries as entry}
-							<div class="row score">{entry.initials}<em>{reachLabel(entry)}</em>{entry.score}</div>
+						{#each board.entries as entry, rank}
+							<div class="row score"><small>{pad(rank+1)}</small><b>{entry.initials}</b><em>{reachLabel(entry)}</em>{entry.score}</div>
 						{:else}
 							<p>No scores yet. Finish a run to log your initials.</p>
 						{/each}
@@ -506,7 +630,7 @@
 			</div>
 			<footer>
 				<span>{progress.persistent ? 'Local save' : 'Session only'}</span>
-				<span class="hint">← → Sector · ↑ ↓ Select · Enter</span>
+				<span class="hint">← → Sector · ↑ ↓ Select · Enter{menu === 'chart' ? ' to fly' : ''}</span>
 				<span>{WAVE_COUNT} waves / {CAMPAIGNS.length} guardians</span>
 			</footer>
 		</div>
@@ -543,9 +667,10 @@
 							<small>{position} / {GOAL_NAMES[h.wave.goal.k]}</small>
 							<h3>{h.wave.name}</h3>
 							<p>{h.wave.brief}</p>
+							{#if h.at === 1 && h.relicNames}<p>◈ {h.relicNames}</p>{/if}
 							{#if h.at === 1 && !h.unarmed}
 								<span class="hint">Space to fire · Hold C and release</span>
-								<span class="touch">Drag to fly and fire · Hold secondary</span>
+								<span class="touch">Drag to fire · Hold still for a counter</span>
 							{/if}
 						{:else if s.kind === 'won'}
 							<small>{h.vault ? 'Vault cleared · +35 stardust' : 'Clear'}</small>
@@ -553,6 +678,8 @@
 								<h3>Luna Moth plans</h3><p>Claim the ship in the Hangar.</p>
 							{:else}
 								<h3 class="stars">{[1, 2, 4].map(bit => h.medals & bit ? '✦' : '·').join(' ')}</h3>
+								{@const found = relicIds.find(id => relics[id].at === clears)}
+								<p>+1 essence{found ? ' · Collected ' + relics[found].name : ''}</p>
 								<p>{h.medals & 2 ? 'Untouched' : 'Cleared'}{h.medals & 4 ? ' · Mastered' : ''}</p>
 							{/if}
 						{:else}
@@ -591,12 +718,14 @@
 				<div class="overlay">
 					<div class="kicker"><span>{s.kind === 'route' ? 'Deep run · Wave ' + (s.at + 1) : sectorName + ' / ' + position}</span><span>{h.score}</span></div>
 					{#if paused}
+						<canvas class="insignia" use:insignia={ship} aria-hidden="true"></canvas>
 						<h3>Paused</h3>
 						<p>{h.wave.name} · {order(h.wave.goal)}. {h.wave.goal.k === 'boss' ? BOSSES[campaign(h.leg.campaign).boss].lesson : h.wave.brief}</p>
 						<p>Mastery · {mastery(h.wave.goal, h.wave.par)}</p>
 						{#each h.leg.twists as t}<p>{TWISTS[t].name} · {TWISTS[t].note}</p>{/each}
+						{#if h.relicNames}<p>Relics · {h.relicNames}</p>{/if}
 						{#if h.fitted.length}<p>Fitted · {h.fitted.map(id => MODULES[id].name).join(', ')}</p>{/if}
-						<button class="primary" data-first onclick={resume}>Resume</button>
+						<button class="primary" data-first onclick={resume}><canvas use:paintIcon={SHIP_ART[ship]} aria-hidden="true"></canvas> Resume</button>
 						<div class="pair">{@render soundButton()}<button onclick={() => open('deck')}>Leave run</button></div>
 					{:else if s.kind === 'route'}
 						<h3>Plot a course</h3>
@@ -606,6 +735,7 @@
 							{@const wave = waveOf(leg)}
 							<button class="course" data-first={i === 0 ? '' : undefined} onclick={() => fit(i)}>
 								<small>{campaign(leg.campaign).name} · {GOAL_NAMES[wave.goal.k]}</small>
+								{#key wave}<canvas use:paintIcon={contact(wave, campaign(leg.campaign))} aria-hidden="true"></canvas>{/key}
 								<strong>{wave.name}</strong>
 								{#if option.kind === 'dock'}
 									<em>Dock first. Gain a ship and 50% special charge.</em>
@@ -634,6 +764,7 @@
 						{/each}
 						<button class="quiet" onclick={() => open('deck')}>Leave run</button>
 					{:else if s.kind === 'ended'}
+						{#if s.outcome === 'victory'}<canvas class="insignia" use:insignia={ship} aria-hidden="true"></canvas>{/if}
 						<h3>{s.outcome === 'victory' ? 'Mission complete' : 'Game over'}</h3>
 						<p>{h.wave.name} · +{h.dust} stardust</p>
 						{#if submitted}
@@ -704,16 +835,16 @@
 		justify-content: center;
 		align-items: center;
 		gap: 12px;
-		color: #061327;
-		background: #91f3dd;
+		color: #20142b;
+		background: linear-gradient(#ffe594 0 8%,#ffbd53 8% 88%,#cf6330 88%);
+		font: 14px/1.4 'Press Start 2P', monospace;
 		clip-path: polygon(10px 0,100% 0,100% calc(100% - 10px),calc(100% - 10px) 100%,0 100%,0 10px);
 		border: 0;
-		font-size: 17px;
 		text-transform: uppercase;
 		letter-spacing: .1em;
 		min-height: 48px;
 	}
-	button.primary:enabled:hover { background: #c6edff; color: #061327; }
+	button.primary:enabled:hover { background: #ffdf85; color: #20142b; }
 	.quiet { color: var(--ice); background: transparent; padding: 6px 8px; border-color: transparent; font-size: 13px; }
 	.assist { font-size: 12px; }
 	.cabinet { width: min(940px, 94vw, 124dvh); min-width: min(780px, 94vw); padding: 12px 0; }
@@ -738,14 +869,16 @@
 		position: relative;
 		display: grid;
 		grid-template-columns: 1fr 1fr;
-		background: #060c18;
-		border-block: 1px solid #304158;
+		align-items: center;
 	}
-	.overlay::before { content: ''; position: absolute; inset: -1px -1px auto; height: 2px; background: var(--iris); }
-	.art { position: relative; overflow: hidden; background: #07070f; }
+	.insignia { width: 150px; align-self: center; }
+	.insignia + h3 { text-align: center; }
+	@media (max-height: 560px) { .insignia { display: none; } }
+	.overlay::before { content: ''; position: absolute; inset: -1px -1px auto; height: 5px; background: repeating-linear-gradient(115deg,#ffbd53 0 9px,#101632 9px 14px); }
+	.art { position: relative; aspect-ratio: 3/4; }
 	canvas { image-rendering: pixelated; display: block; }
 	.art canvas { width: 100%; height: 100%; object-fit: cover; position: absolute; inset: 0; }
-	.art::after, .field::after {
+	.field::after {
 		content: '';
 		pointer-events: none;
 		position: absolute;
@@ -753,20 +886,23 @@
 		box-shadow: inset 0 0 35px #0505087a;
 		background: repeating-linear-gradient(transparent 0 2px, #02030819 2px 3px);
 	}
-	.caption { position: absolute; bottom: 0; width: 100%; padding: 32px 16px 16px; background: linear-gradient(transparent, #050508); color: white; }
+	.caption { position: absolute; bottom: 5%; width: 100%; justify-content: center; color: #8dc5ef; padding: 16px; }
 	.keys, .overlay, .list, .telemetry, .controls { display: flex; flex-direction: column; gap: 9px; }
 	.keys { padding: clamp(18px, 3vw, 38px); justify-content: center; min-height: min(69dvh, 595px); }
-	.keys.sub { height: min(76dvh, 630px); min-height: 490px; justify-content: flex-start; overflow: auto; }
+	.keys.sub { justify-content: flex-start; min-height: 0; }
 	.kicker { padding-bottom: 10px; border-bottom: 1px solid var(--line); }
 	.kicker h3 { color: white; text-transform: none; }
 	.dial { text-align: center; margin: 6px 0; }
 	.dial button { font-size: 27px; width: 43px; padding: 0; background: transparent; color: var(--ice); flex: none; }
 	.dial h3 { font-size: clamp(18px, 2vw, 24px); }
 	.route { display: flex; gap: 5px; align-items: center; }
-	.route i { height: 4px; flex: 1; background: #2c445c; }
-	.route i:last-child { height: 9px; flex: 0 0 9px; transform: rotate(45deg); }
-	.route i.done { background: #91eddf; }
-	.rule { min-height: 3.1em; font-size: 13px; margin: 3px 0; }
+	.route i {
+		flex: 1; font: 13px/24px "Plex Mono",monospace; text-align: center;
+		background: #132747; color: #a9ceef; border-bottom: 2px solid #385c92;
+	}
+	.route i:last-child { color: #ffb694; border-color: #f3674a; }
+	.route i.done { color: #071626; background: #91eddf; }
+	.rule { font: 14px/1.4 'Plex Mono', monospace; margin: 3px 0; }
 	.pair > * { flex: 1; }
 	.item, .row { text-align: left; }
 	.item { justify-content: flex-start; gap: 15px; width: 100%; }
@@ -803,34 +939,28 @@
 	.banner { position: absolute; top: 36%; width: 100%; padding: 18px; text-align: center; pointer-events: none; background: #060c17e8; border-block: 1px solid var(--line); }
 	.banner p, .banner h3 { margin: 6px auto; }
 	.banner span { color: var(--ice); font-size: 12px; }
-	.shade { position: absolute; inset: 0; background: #02040bc9; display: grid; place-items: center; overflow: auto; padding: 14px; }
+	.shade { position: absolute; inset: 0; background: #02040bc9; display: grid; place-items: safe center; overflow: auto; padding: 14px; }
 	.overlay { position: relative; border: 1px solid var(--line); background: #080f19; width: min(420px, 100%); padding: clamp(14px, 4vw, 30px); gap: 14px; }
 	form { align-items: flex-end; font-size: 13px; }
 	input { display: block; margin-top: 6px; width: 100%; text-transform: uppercase; }
 	form button { flex: none; }
 	.serial, small, .kicker, .caption, .telemetry strong, footer { font-family: "Plex Mono", monospace; }
-	.primary:focus-visible { box-shadow: inset 0 0 0 4px #ffcb79; }
+	.primary:focus-visible { box-shadow: inset 0 0 0 4px #fff; }
 	.primary:disabled { background: #1b2c3c; color: #bddef5; }
 	.keys button.row, .item, .course { background: transparent; border: 0; border-bottom: 1px solid #31465f85; padding-inline: 4px; }
 	.keys button.row { min-height: 46px; }
-	.keys .row canvas { width: 28px; height: 27px; object-fit: contain; }
+	.keys .row canvas { width: 34px; height: 34px; object-fit: contain; }
 	.keys .row small:last-child { margin-left: auto; }
 	.keys .row:hover:enabled, .item:hover:enabled, .course:hover:enabled { background: #123044; color: #9af9e1; }
 	.keys button.evolve { border-block: 1px solid #395673; }
 	.keys button.evolve[aria-pressed=true] { color: #99f7d1; background: #11302f; }
 	.keys > .pair button:not(.primary) { background: transparent; border-color: transparent; color: #b8d9f5; }
 	.keys > .pair button:not(.primary):hover { color: #fff; background: #152939; }
-	.guardian { position: absolute; inset: 0; background: #020719de; padding: 13%; display: flex; flex-direction: column; gap: 10px; align-items: center; justify-content: center; text-align: center; }
-	.art .guardian canvas { position: static; width: 70%; height: 45%; object-fit: contain; }
-	.guardian small { color: #ffcb79; }
 	.hangar-view { position: relative; overflow: hidden; }
-	.hangar .keys { padding: 15px 20px; }
 	.fleet { display: flex; justify-content: space-between; }
 	.fleet button { flex: 1; min-width: 0; padding: 5px; display: grid; place-items: center; border: 0; background: transparent; position: relative; }
-	.fleet button[aria-pressed=true] { background: linear-gradient(transparent,#164455); box-shadow: inset 0 -2px #82fbd4; }
 	.fleet button.equipped::before { content: ''; position: absolute; right: 3px; top: 1px; width: 5px; height: 5px; background: #ffdf84; transform: rotate(45deg); }
 	.fleet canvas { width: min(100%,46px); height: 44px; object-fit: contain; }
-	.hull h3 { color: #fff0c4; }
 	.hull p, .gate, .note { margin-top: 4px; font-size: 13px; }
 	.gate { color: #ffd288; }
 	.tree { display: grid; grid-template-columns: 23px 1fr 1fr; gap: 4px; align-items: center; }
@@ -852,16 +982,11 @@
 		.cabinet { width: min(96vw, 480px); min-width: 0; padding: 4px 0 12px; }
 		header { padding: 0; }
 		.main { grid-template-columns: 1fr; padding: 4px; }
-		.art { height: clamp(138px, 33dvh, 310px); }
-		.art canvas { object-fit: contain; background: #050508; height: 119%; top: -6%; }
-		.hangar-view { height: 228px; }
-		.hangar .keys { height: auto; min-height: 0; padding: 10px; }
-		.fleet button { padding: 3px; }
-		.art.sub, .caption, .serial, footer .hint { display: none; }
-		.keys { padding: 13px; gap: 6px; min-height: auto; }
-		.keys.sub { height: min(79dvh, 650px); min-height: min(480px, 78dvh); }
+		.art { aspect-ratio: 360/164; }
+
+		.caption, .serial, footer .hint { display: none; }
+		.keys { min-height: auto; }
 		.kicker { padding-bottom: 6px; }
-		.rule { min-height: 0; }
 		.dial { margin: 0; }
 		footer { font-size: 9px; padding: 10px 6px 0; }
 		button { padding: 8px 10px; }
@@ -891,7 +1016,96 @@
 		.banner { top: 20%; padding: 8px; font-size: 12px; }
 		.power { font-size: 11px; padding: 6px; }
 	}
-	.mastery { display: grid; gap: 10px; }
+
+	.overlay {
+		background: repeating-linear-gradient(transparent 0 3px,#03071938 3px 4px),
+			linear-gradient(145deg,#16284b,#080d23 65%);
+	}
+	.overlay { box-shadow: 0 0 0 2px #38547b, 0 0 0 5px #060819, 0 5px 0 5px #19254a; }
+	.keys h3, .overlay h3 {
+		font: clamp(14px,1.5vw,18px)/1.5 'Press Start 2P', monospace;
+		color: #e5fcff;
+		text-shadow: 0 3px #3269aa, 0 5px #251947;
+	}
+	.overlay h3 { text-transform: uppercase; }
+	.keys .dial button { color: #ffcb68; border: 0; font-size: 36px; line-height: 1; }
+	.primary canvas { width: 32px; height: 32px; object-fit: contain; transform: rotate(90deg); }
+	.docked {
+		background: #030613 url('/arcade/orbit.svg') repeat;
+		place-items: safe center;
+	}
+	.docked .cabinet { width: min(1100px,94vw,146dvh); }
+	.docked .main { grid-template-columns: 50% minmax(0,1fr); }
+	.docked .keys { padding: clamp(12px, 2.6vw, 34px); gap: 12px; }
+	.docked .art canvas { mask-image: linear-gradient(90deg,transparent,black 10% 89%,transparent),linear-gradient(transparent,black 9% 78%,transparent 98%); mask-composite: intersect; }
+	.docked .kicker { border: none; padding: 0; }
+	.keys .dial { margin: 0; }
+	.keys .dial h3 { margin-top: 6px; font-size: clamp(16px,1.7vw,23px); }
+	.rule { text-align: center; color: #d0def4; }
+	.keys:not(.sub) > button.row {
+		font: 12px/1.5 'Press Start 2P',monospace;
+		text-transform: uppercase;
+		padding: 6px 10px;
+		gap: 14px;
+		border: none;
+		color: #e1efff;
+	}
+	.keys:not(.sub) > button.row:is(:hover,:focus-visible) {
+		background: #162d50;
+		box-shadow: inset 4px 0 #ffc35e;
+		color: #ffdf87;
+	}
+	.keys .list { gap: 2px; overflow: visible; }
+	.hull h3 { color: #ffda84; }
+	.keys .score { font: 12px "Press Start 2P",monospace; color: #ffda84; }
+	.score em { margin-right: auto; font: 12px "Plex Mono",monospace; }
+	[data-menu=modes] .keys button { font: 12px/1.6 "Press Start 2P",monospace; color: #ffcf79; border-width: 0 0 2px; }
+	[data-menu=modes] .keys button:disabled { color: #94a1b9; }
+	[data-menu=manual] p { line-height: 1.65; }
+	.course canvas { float: right; width: 40px; height: 38px; object-fit: contain; }
+	@media(max-width:780px) {
+		.docked .cabinet { width: min(96vw,500px); }
+		.docked .main { grid-template-columns: minmax(0,1fr); }
+		.docked .keys { padding: 9px; gap: 8px; }
+		.docked .art canvas { mask-image: linear-gradient(transparent,black 15% 82%,transparent); }
+		.keys .dial h3 { font-size: 14px; }
+	}
+	.keys .kicker, .overlay .kicker { color: #ffc460; }
+
+
+	@media(max-width: 480px) {
+		.keys:not(.sub) > button.row { font-size: 10px; padding: 4px; gap: 8px; }
+		.keys .row small { font-size: 10px; letter-spacing: .04em; }
+		.keys .dial h3 { font-size: 12px; }
+		.keys .score { font-size: 10px; gap: 5px; }
+	}
+	@media (min-width:781px) and (max-height:790px) {
+		.docked .cabinet { width: min(94vw,132dvh); }
+		.docked .keys { padding-block: 10px; gap: 7px; }
+		.keys .list { max-height: 56dvh; overflow-y: auto; }
+	}
+	@media (max-width:780px) and (max-height:730px) {
+		.docked .keys { gap: 5px; }
+
+	}
+	@media (max-width:360px) {
+	}
+	.docked .main:is(.hangar,[data-menu=chart]) { display: block; max-width: 960px; margin: auto; }
+	.bay-title { display: flex; gap: 16px; align-items: center; padding: 12px 0; }
+	.bay-title h3 { font: 18px 'Press Start 2P', monospace; text-transform: uppercase; color: #fff1b1; }
+	.bay-title b { margin-left: auto; color: #ffcc68; font: 16px "Plex Mono",monospace; }
+	.bay { width: 100%; }
+	.hangar-view { height: clamp(335px,42vh,480px); }
+	.docked .hangar .keys { padding: 0; display: grid; grid-template-columns: 1.24fr 1fr; gap: 18px 5%; }
+	.fleet { grid-column: 1/-1; background: #111a30; }
+	.fleet button { border-right: 2px solid #030718; padding: 8px; }
+	.fleet button[aria-pressed=true] { background: #233e64; box-shadow: inset 0 -4px #ffca66; }
+	.fleet button.equipped::before { right: 9px; top: 8px; }
+	.loadout, .mastery { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+	.hull h3 { padding: 6px 0; }
+	.hull .test { float: right; margin: 0 0 4px 8px; color: #92edff; border-color: #397789; }
+	.loadout .evolve { width: 100%; }
+	.loadout .primary { font-size: 11px; }
 	.tree button.preview { box-shadow: inset 0 -3px #ffc460; }
 	.circuits { grid-column: 1/-1; display: grid; gap: 8px; background: #08122ae6; padding: clamp(8px,2vw,20px); border-block: 1px solid #325174; }
 	.circuits p { font-size: 14px; }
@@ -901,4 +1115,110 @@
 	.circuits .lit { color: #ffce61; text-shadow: 0 0 9px #ee8b32; }
 	.circuits button[aria-pressed=true] { box-shadow: inset 0 0 0 2px #95f9e1; background-color: #164051; }
 	.circuits .apex { font-size: 13px; color: #e7bdff; }
+	.mastery .tree { row-gap: 6px; }
+	.main[data-menu=chart] .dial { max-width: 580px; margin: 0 auto 10px; }
+	.map { height: clamp(320px,48vh,510px); position: relative; isolation: isolate; }
+	.map .sky, .map svg { pointer-events: none; width: 100%; height: 100%; position: absolute; inset: 0; z-index: -1; }
+	.map .sky { object-fit: cover; mask-image: linear-gradient(transparent,black 18% 78%,transparent); }
+	.map polyline { fill: none; stroke: #87defe; stroke-width: 2; stroke-dasharray: 6 6; }
+	.map .wave {
+		position: absolute;
+		translate: -50% -50%;
+		width: clamp(54px,7vw,76px);
+		height: clamp(54px,7vw,76px);
+		display: grid;
+		place-items: center;
+		padding: 0;
+		background: #040d22;
+		border: 2px solid #426996;
+		border-radius: 50%;
+		box-shadow: 0 0 0 4px #01071a;
+	}
+	.map .wave canvas { width: 70%; height: 68%; object-fit: contain; position: absolute; }
+	.map .boss { width: clamp(94px,12vw,136px); height: clamp(94px,12vw,136px); border-color: #ff695c; }
+	.map .boss canvas { width: 105%; height: 85%; }
+	.map .wave span {
+		position: absolute; bottom: -13px;
+		font: 11px 'Press Start 2P',monospace;
+		padding: 5px 6px;
+		background: #10244a; color: #b5dbff;
+	}
+	.map .boss span { color: #fff; background: #b3243c; }
+	.map .won { border-color: #72ffcb; }
+	.map .wave:hover, .map .wave[aria-pressed=true] { border-color: #ffca60; background: #352437; }
+	.map .wave[aria-pressed=true] span { background: #ffca60; color: #130b24; }
+	.map .wave .pilot {
+		width: 40px;
+		height: 40px;
+		bottom: calc(100% + 4px);
+		transform: rotate(180deg);
+		filter: drop-shadow(0 2px #09081c);
+	}
+	.map .wave:focus-visible { outline-color: #ffcf73; }
+	.main[data-menu=chart] .dial h3 {
+		font: clamp(14px,2vw,22px)/1.45 'Press Start 2P',monospace;
+		color: #e2f6ff;
+		margin-top: 6px;
+		text-shadow: 0 3px #2d5b9d;
+	}
+	.main[data-menu=chart] .dial button { font-size: 32px; border: none; color: #ffcb64; }
+	.map .wave[aria-pressed=true] { outline: none; }
+	.map .wave[aria-pressed=true]:focus-visible { box-shadow: 0 0 0 3px #061331, 0 0 0 5px #ffdf88; }
+	.docked [data-menu=chart] .keys { padding: 10px 0; }
+	.briefing { display: grid; grid-template-columns: 22% 1fr 22%; gap: 3%; align-items: center; }
+	.briefing canvas { width: 100%; }
+	.briefing h3 { margin: 6px 0; }
+	.briefing small { color: #ffcd72; }
+	.briefing .primary { font-size: 12px; }
+	[data-menu=chart] .note { text-align: center; color: var(--dim); }
+	@media(max-width:780px) {
+		.docked .hangar .keys { display: flex; gap: 14px; }
+		.hangar-view { height: 228px; }
+		.bay-title { gap: 8px; }
+		.bay-title h3 { font-size: 14px; }
+		.fleet button { padding: 3px; }
+		.bay { margin-inline: -3%; width: 106%; }
+		.map { height: clamp(268px,76vw,340px); }
+		.map .wave { width: 45px; height: 45px; }
+		.map .boss { width: 64px; height: 64px; }
+		.map .wave span { font-size: 9px; bottom: -12px; }
+		.map .wave .pilot { width: 25px; height: 25px; bottom: 100%; }
+		.main[data-menu=chart] .dial h3 { font-size: 12px; }
+		.briefing { grid-template-columns: 26% 1fr; gap: 12px; }
+		.briefing .primary { grid-column: 1/-1; }
+		.briefing h3 { font-size: 13px; }
+		.briefing small { font-size: 10px; }
+	}
+	@media(max-width:780px) {
+		.console.docked { align-items:start; font-size:14px; }
+		.docked header { position:sticky; top:0; z-index:5; background:#060b1b; border-bottom:1px solid #253655; }
+		.docked header button, .docked .keys button:not(.wave), .bay-tabs button { min-height:48px; }
+		.docked .cabinet:has([data-menu=deck]) { width:100%; }
+		.docked .main[data-menu=deck] { padding-inline:0; }
+		.docked .art { width:100%; aspect-ratio:360/164; }
+		.docked [data-menu=deck] .keys { width:min(100%,500px); margin:auto; padding-inline:16px; }
+		.docked .cabinet:has([data-menu=deck]) header { padding-inline:10px; }
+		.docked [data-menu]:not([data-menu=deck]) .art { display:none; }
+		.docked .bay { margin:0; width:100%; max-height:16dvh; object-fit:contain; }
+		.docked .hangar .keys { gap:8px; }
+		.bay-tabs,.options { display:grid; gap:5px; grid-template-columns:1fr 1fr; }
+		.bay-tabs { margin:8px 0; grid-template-columns:1fr 1fr 1.25fr; }
+		.bay-tabs button { padding:4px; font-size:13px; }
+		.bay-tabs button[aria-pressed=true],.options button[aria-pressed=true] { background:#133944; box-shadow:inset 0 -3px #83f2dc; }
+		.socket-title { display:flex; justify-content:space-between; gap:6px; color:#ffd377; }
+		.socket-title span { color:#b8c6e1; font-size:12px; }
+		.options button { text-align:left; padding:8px 4px; font-size:13px; }
+		.options canvas { width:27px; height:27px; float:left; margin:4px 6px 0 0; }
+		.options em { color:#a8d6ec; }
+		.docked .mastery .kicker { flex-wrap:wrap; letter-spacing:.05em; }
+		.docked .keys .row small { font-size:11px; }
+		.docked .keys .primary { line-height:1.6; }
+		.docked .keys button { scroll-margin-top:58px; }
+		.docked .fleet button { padding-inline:1px; }
+		.docked .keys .fleet { gap:0; }
+	}
+	.docked .main[data-menu=relics] { display:block; }
+	.docked [data-menu=relics] .keys { padding: 0 6px; }
+	.docked .keys .relic-link span { color:#91f6e9; text-align:center; width:28px; font-size:24px; }
+	.docked .keys .relic-link small { text-align:right; text-transform:none; letter-spacing:0; color:#91f6e9; font-size:13px; }
 </style>

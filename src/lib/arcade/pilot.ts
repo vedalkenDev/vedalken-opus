@@ -26,7 +26,7 @@ export const IDLE: Input = { x: 0, y: 0, fire: false, special: false, to: null }
 
 const SPEED = 122;
 /** A finger may outrun the keys, but it cannot teleport. */
-const DRAG_SPEED = 250;
+export const DRAG_SPEED = 250;
 const RATE = 6.5;
 const SHOT_SPEED = 330;
 const TRAIL = 66;
@@ -44,7 +44,7 @@ export const flying = (g: Game) => g.ship.gone <= 0;
 const acting = (g: Game, id: ShipId) => g.ship.id === id && g.ship.special > 0;
 
 export const freshShip = (id: ShipId): Ship => ({
-	id, ...HOME, vx: 0, lean: 0, safe: 0, gone: 0, shield: 0, cool: 0, volley: 0, focus: 0, altCool: 0, charge: 0, special: 0,
+	id, ...HOME, anchor: 0, vx: 0, lean: 0, safe: 0, gone: 0, shield: 0, cool: 0, volley: 0, focus: 0, altCool: 0, charge: 0, special: 0,
 	dash: { x: 0, y: -1 }, decoy: null, trail: [], firing: false
 });
 
@@ -95,6 +95,7 @@ function shoot(g: Game, x: number, y: number, angle: number, damage: number, loo
 		x, y, vx: Math.sin(angle) * SHOT_SPEED, vy: -Math.cos(angle) * SHOT_SPEED, damage, pierce: look === 'seeker' ? 0 : g.mods.pierce,
 		hits: [], look, bounce: g.mods.ricochet && look !== 'seeker' ? 1 : 0, t: 0, power
 	};
+	if (g.relics?.fire) shot.damage *= 1 + g.relics.fire / 100;
 	g.shots.push(shot);
 	return shot;
 }
@@ -210,6 +211,13 @@ function trigger(g: Game, input: Input) {
 	if (!s.firing || s.cool > 0) return;
 	s.cool = 1 / (RATE * SHIPS[s.id].rate * (1 + g.mods.rapid * 0.22));
 	s.volley += 1;
+	const r = g.relics;
+	if (r?.fan && s.volley % r.fan === 0) {
+		for (const side of [-1,1]) shoot(g, s.x, s.y, side * .38, .75, 'side', 'evolved');
+	}
+	if (r?.shards && s.volley % 6 === 0) {
+		for (let i = 0; i < r.shards; i++) shoot(g, s.x, s.y, (i - (r.shards-1)/2)*.45, 1, 'seeker', 'evolved');
+	}
 	if (s.volley % 8 === 0) activate(g, 0);
 	volley(g, s.x, s.y);
 	if (acting(g, 'twin')) volley(g, W - s.x, s.y);
@@ -282,7 +290,7 @@ function sustain(g: Game) {
 /** One hit. A shield takes it first, then the ship is lost. */
 export function struck(g: Game) {
 	const s = g.ship;
-	if (s.safe > 0 || s.gone > 0 || g.stage.kind !== 'play') return;
+	if (g.relics?.ghost || s.safe > 0 || s.gone > 0 || g.stage.kind !== 'play') return;
 	g.tally.hits += 1;
 	g.chain = 0;
 	if (s.shield > 0) {
@@ -294,6 +302,7 @@ export function struck(g: Game) {
 		return;
 	}
 	g.lives -= 1;
+	s.anchor = 0;
 	s.gone = 1.4;
 	s.special = 0;
 	s.decoy = null;
@@ -309,22 +318,35 @@ export function struck(g: Game) {
 	}
 }
 
+export function returnFire(g: Game) {
+	const s = g.ship;
+	s.anchor = 0;
+	s.safe = .35;
+	if (!unarmed(g)) shoot(g, s.x, s.y, 0, 4, 'seeker');
+	g.events.push({ kind: 'blast', x: s.x, y: s.y, r: 15, hue: 'blue' });
+}
+
 export function stepShip(g: Game, input: Input) {
 	const s = g.ship;
 	s.safe = Math.max(0, s.safe - STEP);
+	if (g.relics) g.relics.ghost = Math.max(0, g.relics.ghost - STEP);
 	if (s.gone > 0) {
 		s.gone -= STEP;
 		if (s.gone > 0 || g.lives <= 0) return;
 		Object.assign(s, HOME, { gone: 0, safe: 2.4, shield: g.mods.shields, lean: 0 });
 	}
+	const { x, y } = s;
 	unleash(g, input);
 	move(g, input);
+	// Bank one return shot by committing to a firing position. A completed charge travels with you.
+	if (s.anchor < 1 && g.stage.kind === 'play')
+		s.anchor = input.fire && Math.hypot(s.x - x, s.y - y) < .15 ? Math.min(1, s.anchor + STEP / .8) : 0;
 	sustain(g);
 	trigger(g, input);
 	secondary(g, Boolean(input.alt));
 	s.trail.push(s.x);
 	if (s.trail.length > TRAIL) s.trail.shift();
-	if (g.stage.kind !== 'play') return;
+	if (g.stage.kind !== 'play' || g.relics?.ghost) return;
 
 	const r = hitRadius(g);
 	for (const f of g.foes) {
@@ -416,6 +438,7 @@ function fly(g: Game, s: Shot): boolean {
 		if (f.hp <= 0 || !solid(f) || f.y < -4 || s.hits.includes(f.id) || !near(f.x, f.y, s.x, s.y, f.r + r)) continue;
 		const result = wound(g, f, s.damage);
 		if (result === 'blocked') return spark('blocked');
+		melt(g, s);
 		if (result === 'dead') { if (g.mods.arc) arcFrom(g, f); } else spark('hit');
 		s.hits.push(f.id);
 		if (s.pierce-- <= 0) return false;
@@ -423,17 +446,38 @@ function fly(g: Game, s: Shot): boolean {
 	const core = g.goal.core;
 	if (core && core.hp > 0 && near(core.x, core.y, s.x, s.y, core.r + r)) {
 		if (!coreOpen(g)) return spark('blocked');
+		melt(g, s);
 		core.hp -= s.damage;
 		core.flash = 0.06;
 		award(g, 5);
 		return spark('hit');
 	}
 	const result = strike(g, s.x, s.y, r, s.damage);
+	if (result === 'hurt' || result === 'dead') melt(g, s);
 	if (result) return spark(result === 'blocked' ? 'blocked' : 'hit');
 	return true;
 }
 
+function melt(g: Game, { x, y }: Vec) {
+	const r = g.relics;
+	if (!r?.lava) return;
+	const existing = r.pools.find(p => near(p.x,p.y,x,y,10));
+	if (existing) existing.life = 2;
+	else {
+		if (r.pools.length >= 12) r.pools.shift();
+		r.pools.push({ x, y, life: 2 });
+	}
+}
+
 export function stepShots(g: Game) {
+	const r = g.relics;
+	if (r?.pools.length) {
+		r.pools = r.pools.filter(p => (p.life -= STEP) > 0);
+		if (g.stage.kind === 'play') for (const f of [...g.foes]) {
+			if (f.hp <= 0 || !solid(f) || shut(g, f)) continue;
+			if (r.pools.some(p => near(p.x, p.y, f.x, f.y, 16 + f.r))) wound(g, f, r.lava * STEP);
+		}
+	}
 	const flown = g.shots;
 	g.shots = [];
 	const kept = flown.filter((s) => fly(g, s));
@@ -445,7 +489,8 @@ export function stepShots(g: Game) {
 export function graze(g: Game, x: number, y: number) {
 	g.tally.grazes += 1;
 	award(g, 10 * multiplier(g));
-	charge(g, 0.035);
+	charge(g, .035 + (g.relics?.dynamo ?? 0) / 100);
+	if (g.relics?.thunder && !unarmed(g)) shoot(g, g.ship.x, g.ship.y, 0, g.relics.thunder, 'seeker', 'evolved');
 	g.chainLeft = Math.max(g.chainLeft, 1.6);
 	g.events.push({ kind: 'graze', x, y });
 }
@@ -459,11 +504,41 @@ function activate(g: Game, tier: number) {
 	if (!nodes) return;
 	const has = (n: number) => nodes.includes(n);
 	const wide = !!g.build[right];
+	const trait = [2,8,14].some(has) ? wide ? right : left : undefined;
+	const power = trait === 'shield' && g.ship.shield ? 2 : 1;
+	switch (trait) {
+		case 'thrusters':
+			if (Math.abs(g.ship.vx) > 1) for (const side of [-1,1]) shoot(g, x, y, side * .65, 1, 'side').pierce++;
+			break;
+		case 'boost': g.ship.altCool = (g.ship.altCool ?? 0) / 2; break;
+		case 'twin':
+			for (const side of [-1,1]) shoot(g, x + side * 24, y, -side * .25, 1, 'bolt');
+			break;
+		case 'pierce': shoot(g, x, y, 0, 1.5, 'slug').pierce += 4; break;
+		case 'magnet':
+			for (const p of g.pickups) { p.x += (x - p.x) / 2; p.y += (y - p.y) / 2; }
+			break;
+		case 'rapidcache': g.ship.cool /= 2; break;
+		case 'spreadcache':
+			for (let i = -2; i <= 2; i++) shoot(g, x, y, i * .5, .5, 'side');
+			break;
+		case 'arc': slam(g, x, y, 54, 2); break;
+		case 'static':
+			for (const b of g.bolts) if (near(b.x,b.y,x,y,96)) { b.vx /= 2; b.vy /= 2; }
+			break;
+		case 'ricochet':
+			for (const side of [-1,1]) shoot(g, x, y, side * 1.2, 1, 'side').bounce = 3;
+			break;
+		case 'wing':
+			for (const wing of wingmen(g)) shoot(g, wing.x, wing.y, 0, 1.6, 'seeker');
+			break;
+		case 'seeker': shoot(g, W - x, y, 0, 3, 'seeker'); break;
+	}
 	function burst(at: number) {
 		if (has(0)) {
 			const angles = has(3) ? [-2,-1,0,1,2] : has(1) ? [-1,0,1] : [-1,1];
 			for (const a of angles) {
-				const dart = shoot(g, at, y, a * (wide ? .44 : .14), has(5) ? 1 : .5, 'needle', 'evolved');
+				const dart = shoot(g, at, y, a * (wide ? .44 : .14), power * (has(5) ? 1 : .5), 'needle', 'evolved');
 				if (has(2)) dart.pierce++;
 				if (has(4)) dart.bounce++;
 			}
@@ -472,7 +547,7 @@ function activate(g: Game, tier: number) {
 			const count = has(11) ? 5 : has(9) ? 3 : has(7) ? 2 : 1;
 			for (let i = 0; i < count; i++) {
 				const angle = (i - (count - 1) / 2) * (wide ? .8 : .35);
-				const seeker = shoot(g, at, y, angle, has(10) ? 1.6 : .8, 'seeker', 'evolved');
+				const seeker = shoot(g, at, y, angle, power * (has(10) ? 1.6 : .8), 'seeker', 'evolved');
 				if (has(8)) seeker.pierce++;
 			}
 		}

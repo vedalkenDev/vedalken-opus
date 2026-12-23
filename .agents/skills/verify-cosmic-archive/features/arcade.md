@@ -32,3 +32,15 @@ Check `media/verification/shooter-*/` for the new run. Both widths must pass mov
 ## Gotchas
 
 Leave less than five seconds between activations. Capture with an unmodified save. Use Escape for the first desktop pause and tap Pause on touch. The second pause uses the button. Check the trace and screenshots for visible gameplay. The shared arcade test covers navigation and game controls. Use the extended test for shooter saves and the simulation tests for full campaign coverage.
+
+After the build, `npm run arcade:mobile` runs the 390px journey with the same Playwright setup. It prints canvas bounds and fullscreen state for each game. The Knight journey rotates to 844×390, resumes, taps Jump, checks the edge-to-edge canvas, then returns to portrait and resumes. Browser fullscreen permission varies, so inspect the reported flag separately.
+
+For game logic alone use `npm run -s arcade -- --help` or `npm run -s knight -- --help`. For example, `npm run -s arcade -- --json 'equip flash:4 lava:2' hit target 'fire 18'` exercises phasing and lava against a range target without launching a browser or changing a save.
+
+For fast, repeatable gameplay checks, use `./play arcade` or `./play knight` from the project root. The launcher uses Node's compile cache and prints only the last result per batch. Keep stdin open to reuse the same process and game, with one batch per line. Use `--each --json` for the full trace. A failed check stops that batch and sets the exit code to 1.
+
+- `./play arcade 'equip flash:4 lava:2; hit; target; until lava=1 60 fire; get phases foes.0.hp'`
+- `./play knight 'duel duelist; right 12; expect hp>0'`
+- `./play knight --pick tick,x,hp 'until x>50 120 right'`
+
+For a lightweight check of the already-built UI, `npm run -s arcade:mobile -- --quick` skips trace recording and success screenshots. It keeps the JSON report and captures a screenshot on failure. Use the default journey when collecting visual evidence.

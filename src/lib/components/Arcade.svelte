@@ -24,12 +24,28 @@
 	let pending = $state(false);
 	let loadError = $state(false);
 	let request = 0;
+	let stage: HTMLDivElement;
+
+	// The modal dialog cannot itself enter fullscreen. Keep its child mounted across imports.
+	async function immerse() {
+		if (!document.fullscreenEnabled || document.fullscreenElement || !matchMedia('(any-pointer: coarse)').matches) return;
+		try {
+			await stage.requestFullscreen({ navigationUI: 'hide' });
+			if (screen === 'closed' || (!pending && screen === 'select')) leaveFullscreen();
+		} catch {
+			// A browser or embedding page may restrict fullscreen. Play still fills the visible viewport.
+		}
+	}
+	function leaveFullscreen() {
+		if (document.fullscreenElement === stage) void document.exitFullscreen().catch(() => {});
+	}
 
 	async function startGame() {
 		if (pending) return;
 		const id = ++request;
 		const choice = selected;
 		pending = true;
+		void immerse();
 		loadError = false;
 		try {
 			const module = choice === 'shooter'
@@ -81,12 +97,14 @@
 		loadError = false;
 		screen = 'closed';
 		open = false;
+		leaveFullscreen();
 		dialog?.close();
 		document.documentElement.style.overflow = overflow;
 		origin?.focus({ preventScroll: true });
 	}
 
 	async function arcade() {
+		leaveFullscreen();
 		screen = 'select';
 		await tick();
 		play?.focus({ preventScroll: true });
@@ -129,6 +147,7 @@
 		if (screen === 'select' || screen === 'reveal') exit();
 	}}
 >
+	<div class="arcade-stage" bind:this={stage}>
 	{#if screen === 'select' || screen === 'reveal'}
 		<div class="room" class:arriving={screen === 'reveal'}>
 			<button type="button" class="leave" onclick={exit}>← Return to site</button>
@@ -174,6 +193,7 @@
 	{:else if Game && (screen === 'shooter' || screen === 'knight')}
 		<Game onback={arcade} />
 	{/if}
+	</div>
 </dialog>
 
 <style>
@@ -202,6 +222,13 @@
 		background: var(--ground);
 		font: 15px/1.5 var(--mono);
 		overflow: hidden;
+	}
+	.arcade-stage {
+		width: 100%;
+		height: 100%;
+		overflow: hidden;
+		overscroll-behavior: none;
+		background: #050508;
 	}
 	.arcade-host::backdrop {
 		background: var(--ground);

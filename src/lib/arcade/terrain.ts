@@ -141,6 +141,7 @@ export const burn = (g: Game, x: number, y: number, r: number) => (burning(g, x,
 /** Whether a ship here is struck. */
 export function harms(g: Game, x: number, y: number, r: number): boolean {
 	return burning(g, x, y, r) || erased(g, x, y, 5) || g.terrain.some((t) =>
+		g.relics?.phase && (t.k === 'wreck' || t.k === 'wall' || t.k === 'pod') ? false :
 		t.k === 'wreck' ? near(x, y, t.x, t.y, t.r + r - 2)
 		: t.k === 'well' ? near(x, y, t.x, t.y, 9 + r)
 		: t.k === 'wall' ? Math.abs(y - t.y) < WALL_H / 2 + r && !inGap(t, x, r)

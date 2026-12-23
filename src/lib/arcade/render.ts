@@ -1,16 +1,17 @@
+import { dock } from './dock.ts';
 import { drawGuardianEffects, guardianPose } from './guardian-effects.ts';
-import { BOSS_ART } from './boss-art.ts';
+import { BOSS_ART, REMNANTS } from './boss-art.ts';
 import { chorusLinks, chorusLive, gapOf, HAND_REACH, HAND_WARN, laneHot, LANE_W, RING_R, vigor, type Boss } from './bosses.ts';
-import { shut, solid, wire, wires } from './foes.ts';
+import { FOE_LETTERS, shut, solid, wire, wires } from './foes.ts';
 import { coreOpen } from './goals.ts';
 import { FLARE_R, flying, WALL_REACH, WALL_Y, wingmen } from './pilot.ts';
 import { banked, INK, PALETTE, RAMPS, type Ramp, type Pix } from './pixel.ts';
 import { fireball, RIGS } from './effects.ts';
 import { debris, relic, sky } from './skies.ts';
-import { ALLY_ART, FOE_ART, PICKUP_ART, SHIP_ART, WRECK_ART } from './sprites.ts';
+import { MODULE_ART, ALLY_ART, FOE_ART, PICKUP_ART, SHIP_ART, WRECK_ART } from './sprites.ts';
 import { POD_LIFE, STRIKE_W, STRIKE_WARN, VENT_W, ventState, voidState, WALL_H } from './terrain.ts';
 import { clamp, H, W, type Event, type Game, type Vec } from './world.ts';
-import type { CampaignId } from './campaigns.ts';
+import type { Campaign, CampaignId, Wave } from './campaigns.ts';
 import type { ShipId } from './ships.ts';
 
 type Ctx = CanvasRenderingContext2D;
@@ -342,12 +343,21 @@ function pilot(c: Ctx, g: Game, clock: number, lastShot: number) {
 	}
 	for (const p of wingmen(g)) sprite(c, SHIP_ART.basic, p.x, p.y, 0.5);
 	if (g.mods.static) arc(c, x, y, 34, '#62bff344');
+	if (s.anchor > 0) arc(c, x, y, 11, s.anchor >= 1 ? gold : blue, 2, -Math.PI / 2, TAU * s.anchor - Math.PI / 2);
 	if (s.shield || s.safe > 0) arc(c, x, y, 14, s.safe ? white : blue);
 	const bank = clock ? Math.round(s.lean) : 0;
 	const recoil = clock && clock >= lastShot && clock - lastShot < 0.055 ? 2 : 0;
 	const hullY = y + recoil / 2;
 	exhaust(c, id, x, hullY, clock, bank, 1);
-	c.globalAlpha = s.decoy ? 0.6 : 1;
+	if (g.relics?.phase) {
+		const r = g.relics;
+		arc(c,x,y,18,'#82edff',2,-Math.PI/2,TAU * r.ghost / r.duration - Math.PI/2);
+		if (r.ghost) {
+			sprite(c,hull,x-6,y+3,.8);
+			sprite(c,hull,x+6,y+3,.8);
+		}
+	}
+	c.globalAlpha = g.relics?.ghost ? .4 : s.decoy ? 0.6 : 1;
 	sprite(c, banks.get(hull)![bank + 1], x, hullY);
 	const { hue, mount, pod } = RIGS[id];
 	const focus = s.focus ?? 0;
@@ -384,7 +394,7 @@ function shots(c: Ctx, g: Game, clock: number) {
 	}
 	for (const s of g.shots) {
 		const power = s.power;
-		const hue = power === 'charged' ? 'amber' : power === 'alt' ? 'violet' : power === 'evolved' ? 'teal' :
+		const hue = g.relics?.fire || g.relics?.lava ? 'amber' : power === 'charged' ? 'amber' : power === 'alt' ? 'violet' : power === 'evolved' ? 'teal' :
 			s.look === 'seeker' ? 'green' : s.look === 'side' ? 'blue' : RIGS[g.ship.id].hue;
 		const colors = RAMPS[hue];
 		const w = power === 'charged' ? 5 : s.look === 'slug' ? 4 : s.look === 'needle' ? 1 : 2;
@@ -403,6 +413,11 @@ function shots(c: Ctx, g: Game, clock: number) {
 	for (const a of g.arcs) line(c, a.from.x, a.from.y, a.to.x, a.to.y, blue, 2);
 	for (const b of g.bolts) {
 		const { x, y, r, look } = b;
+		// Only mark trajectories that threaten the current position.
+		const speed2 = b.vx ** 2 + b.vy ** 2;
+		const dt = ((g.ship.x - x) * b.vx + (g.ship.y - y) * b.vy) / speed2;
+		if (dt > 0 && dt < .65 && dt < b.fuse && Math.hypot(x + b.vx * dt - g.ship.x, y + b.vy * dt - g.ship.y) < r + 5)
+			line(c, x, y, x + b.vx * dt, y + b.vy * dt, '#ff996766');
 		if (look === 'ember') {
 			box(c, x - b.vx * 0.06, y - b.vy * 0.06, 2, 2, '#ff6c4177');
 			box(c, x - b.vx * 0.03 - 1, y - b.vy * 0.03 - 1, 3, 3, hot);
@@ -502,6 +517,16 @@ export function createView(canvas: HTMLCanvasElement, reduced: boolean) {
 				if (g.boss) light(g.boss, 56);
 				c.drawImage(mask, 0, 0);
 			}
+			for (const p of g.relics?.pools ?? []) {
+				c.globalAlpha = Math.min(1,p.life * 3);
+				arc(c,p.x,p.y,9,'#fe411945',14);
+				arc(c,p.x,p.y,15,'#ff692d',1);
+				for (let i=0; i<5; i++) {
+					const a = clock + i * 2.4;
+					box(c,p.x + Math.cos(a)*11,p.y + Math.sin(a)*9,3,2,'#ffbf53');
+				}
+			}
+			c.globalAlpha = 1;
 			objectives(c, g);
 			bursts = bursts.filter((b) => {
 				const duration = b.kind === 'hit' || b.kind === 'graze' || b.kind === 'blocked' ? 0.15 : 0.35;
@@ -513,22 +538,157 @@ export function createView(canvas: HTMLCanvasElement, reduced: boolean) {
 			c.globalAlpha = 1;
 			shots(c, g, clock);
 			pilot(c, g, clock, lastShot);
+			if (g.relics?.phase) label(c, 26, H-7, 'PHASE ' + g.relics.charges, '#89eaff');
 			for (const f of g.floats) label(c, f.x, f.y, f.text, f.warm ? gold : white);
 			c.restore();
 		}
 	};
 }
 
-/** The flight deck uses the same sector art and selected hull as the mission. */
-export function attract(canvas: HTMLCanvasElement, sector: CampaignId, ship: ShipId, t: number) {
+/** A pixel wing insignia built around the pilot's equipped hull. */
+function wings(c: Ctx, ship: ShipId) {
+	for (const side of [-1,1]) {
+		c.save();
+		c.scale(side,1);
+		for (let i = 0; i < 5; i++) {
+			const width = 65 - i * 9;
+			const y = -16 + i * 9;
+			for (let x = 0; x < width; x++) {
+				const top = y - Math.floor(x / 4);
+				box(c,24+x,top,1,8,'#5d281d');
+				box(c,24+x,top,1,6,'#eba237');
+				box(c,24+x,top,1,2,'#ffed9a');
+			}
+		}
+		c.restore();
+	}
+	sprite(c, SHIP_ART[ship],0,0,2.8);
+}
+
+export function insignia(canvas: HTMLCanvasElement, ship: ShipId) {
+	canvas.width = 180;
+	canvas.height = 84;
 	const c = canvas.getContext('2d')!;
 	c.imageSmoothingEnabled = false;
-	backdrop(c, sector, t, false);
-	const y = 200 + Math.sin(t * 1.6) * 3;
-	exhaust(c, ship, 120, y, t, 0, 3);
-	wordmark(c);
-	sprite(c, SHIP_ART[ship], 120, y, 3);
-	for (let i = 0; i < 2; i++) sprite(c, SHIP_ART.basic, i ? 183 : 57, y + 37 + Math.cos(t * 1.7 + i) * 3, 1.5);
+	c.translate(90,42);
+	wings(c,ship);
+}
+
+export type Station = 'relics' | 'deck' | 'chart' | 'hangar' | 'modules' | 'modes' | 'manual' | 'scores';
+
+export function contact(wave: Wave, tape: Campaign) {
+	if (wave.goal.k === 'boss') return REMNANTS[tape.boss];
+	const letter = wave.squads?.[0]?.map.match(/[a-zA-Z]/)?.[0];
+	const kind = (letter && FOE_LETTERS[letter]) || wave.streams?.[0]?.foe;
+	return kind ? FOE_ART[kind][0] : MODULE_ART.seeker;
+}
+
+function formation(c: Ctx, tape: Campaign, wave: Wave, t: number) {
+	const rows = wave.squads?.[0]?.map.split('/');
+	if (!rows) {
+		const target = contact(wave, tape);
+		sprite(c, target, 120, 126, Math.min(5, 164 / target.w, 115 / target.h));
+		return;
+	}
+	const pitch = Math.min(38, 210 / Math.max(...rows.map(row => row.length)), 128 / rows.length);
+	rows.forEach((row, y) => [...row].forEach((letter, x) => {
+		const kind = FOE_LETTERS[letter];
+		if (!kind) return;
+		const frames = FOE_ART[kind];
+		const enemy = frames[Math.floor(t * 4) % frames.length];
+		sprite(c, enemy, 120 + (x - (row.length-1)/2) * pitch, 126 + (y - (rows.length-1)/2) * pitch,
+			Math.min(2, (pitch-2)/Math.max(enemy.w, enemy.h)));
+	}));
+}
+
+let bay: Pix | undefined;
+
+export function hangar(canvas: HTMLCanvasElement, ship: ShipId, sector: CampaignId) {
+	const c = canvas.getContext('2d')!;
+	c.imageSmoothingEnabled = false;
+	c.drawImage(bitmap(sky(sector)), 0, 40, W, 88, 0, 0, 360, 132);
+	box(c,0,0,360,132,'#080e2f70');
+	c.drawImage(bitmap(bay ??= dock()),0,0);
+	const hull = SHIP_ART[ship];
+	sprite(c,hull,180,60,Math.min(4,90/hull.h,105/hull.w));
+}
+
+export function sectorMap(canvas: HTMLCanvasElement, tape: Campaign) {
+	const c = canvas.getContext('2d')!;
+	c.imageSmoothingEnabled = false;
+	c.drawImage(bitmap(sky(tape.id)),0,22,W,150,0,0,320,200);
+	box(c,0,0,320,200,'#03061466');
+}
+
+export function waveArt(canvas: HTMLCanvasElement, tape: Campaign, wave: Wave) {
+	const c = canvas.getContext('2d')!;
+	c.imageSmoothingEnabled = false;
+	c.clearRect(0,0,240,140);
+	c.save();
+	c.translate(0,-56);
+	formation(c,tape,wave,0);
+	c.restore();
+}
+
+export function attract(canvas: HTMLCanvasElement, tape: Campaign, ship: ShipId, t: number, menu: Station, compact: boolean) {
+	const c = canvas.getContext('2d')!;
+	c.imageSmoothingEnabled = false;
+	c.save();
+	if (compact) {
+		c.translate(0,-80);
+		c.scale(1.5,1);
+	}
+	backdrop(c, tape.id, t, false);
+	c.restore();
+	c.save();
+	if (compact) {
+		c.translate(108, -11);
+		c.scale(.67,.67);
+	}
+	const bob = Math.sin(t * 1.6) * 3;
+	function fighter(id: ShipId, x: number, y: number, scale: number, angle = 0) {
+		c.save();
+		c.translate(x, y + bob);
+		c.rotate(angle);
+		exhaust(c, id, 0, 0, t, 0, scale);
+		sprite(c, SHIP_ART[id], 0, 0, scale);
+		c.restore();
+	}
+	if (menu === 'scores') {
+		c.translate(120,140+bob);
+		wings(c,ship);
+	} else if (menu === 'modules') {
+		const parts = [MODULE_ART.wing, MODULE_ART.arc, MODULE_ART.ricochet, MODULE_ART.seeker, MODULE_ART.magnet, MODULE_ART.boost];
+		parts.forEach((part, i) => {
+			const a = i * TAU / parts.length + t * .15;
+			sprite(c, part, 120 + Math.cos(a)*84, 150 + Math.sin(a)*84, 2);
+		});
+		fighter(ship,120,150,3);
+	} else if (menu === 'manual') {
+		for (const x of [54,120,186]) sprite(c, FOE_ART.drone[0], x, 77, 2);
+		for (let i = 0; i < 4; i++) box(c,119,178 - (i*23+t*70)%92,3,10,green);
+		fighter(ship,120,223,3);
+	} else if (menu === 'modes') {
+		sprite(c, REMNANTS[tape.boss], 120, 94 + bob, 2);
+		fighter(ship,80,211,3,.32);
+		fighter('swift',169,240,2,-.28);
+	} else {
+		if (compact) {
+			c.restore();
+			c.save();
+			c.translate(-10, 8);
+			wordmark(c);
+			c.restore();
+			fighter(ship, 265, 77, 3.6,.44);
+			fighter('swift', 314, 123, 1.5,.44);
+			return;
+		}
+		wordmark(c);
+		fighter('swift',50,182,1.5,.44);
+		fighter('heavy',181,240,1.5,.44);
+		fighter(ship,113,191,3.6,.44);
+	}
+	c.restore();
 }
 
 const letters: Record<string, number[]> = {

@@ -342,6 +342,9 @@ export function stepWorld(w: World, input: Input) {
 	stepRides(w);
 	const previousFeet = k.y + k.h;
 	stepKnight(w.terrain, k, input, STEP);
+	// Plant the shield before impact. Moving, attacking or leaving the ground breaks guard.
+	w.brace = k.ground && input.y > 0 && !input.x && !k.attack && !input.fire && !k.dash && !k.laden
+		? Math.min(1, w.brace + STEP / .36) : 0;
 	stepRelayBounce(w, previousFeet);
 	const fence = w.boss ?? (w.arena === 'sealed' ? w.level.arena : null);
 	if (fence) k.x = Math.max(fence.x0, Math.min(fence.x1 - k.w, k.x));

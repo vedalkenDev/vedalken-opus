@@ -3,6 +3,9 @@
 	import { onDestroy, tick } from 'svelte';
 	import { selectedWork } from '#lib/projects.ts';
 	import ClosingHelmet from './ClosingHelmet.svelte';
+	import LetterChoice from './LetterChoice.svelte';
+	import Swap from './Swap.svelte';
+	import { reducedMotion } from '#lib/spring.ts';
 	import { spectrum } from './helmet-light';
 
 	let { project }: { project: string } = $props();
@@ -10,17 +13,23 @@
 	const address = 'hello@vedalken.dev';
 	let copyState = $state<'idle' | 'copied' | 'manual'>('idle');
 	let timer: ReturnType<typeof setTimeout>;
+	// The film passes over the address that was copied.
+	let sweep = $state<'' | 'in' | 'out'>('');
+	let sweepTimer: ReturnType<typeof setTimeout>;
 	async function copyEmail() {
 		try {
 			await navigator.clipboard.writeText(address);
 			copyState = 'copied';
+			sweep = 'in';
+			clearTimeout(sweepTimer);
+			sweepTimer = setTimeout(() => sweep = 'out', 650);
 		} catch {
 			copyState = 'manual';
 		}
 		clearTimeout(timer);
-		timer = setTimeout(() => copyState = 'idle', 3500);
+		timer = setTimeout(() => { copyState = 'idle'; sweep = ''; }, 3500);
 	}
-	onDestroy(() => clearTimeout(timer));
+	onDestroy(() => { clearTimeout(timer); clearTimeout(sweepTimer); });
 
 	type Field = 'name' | 'email' | 'company' | 'detail' | 'idea';
 	type Blank = Field | 'intent' | 'work';
@@ -64,6 +73,36 @@
 			' Let’s talk at ', { at: 'email', ends: true }
 		];
 	});
+	const intentOptions = Object.entries(intents).map(([value, { label }]) => ({ value, label }));
+	const workOptions = selectedWork.map(({ title }) => ({ value: title, label: title }));
+
+	// Changing a choice moves the rest of the sentence to its new place.
+	let letterNode: HTMLDivElement;
+	function parts() {
+		const seen = new Map<string, number>();
+		return new Map([...letterNode.querySelectorAll<HTMLElement>('[data-part]')].map((node) => {
+			const name = node.dataset.part!;
+			const count = seen.get(name) ?? 0;
+			seen.set(name, count + 1);
+			return [`${name} ${count}`, node] as const;
+		}));
+	}
+	async function reflow(chosen: Blank, update: () => void) {
+		const before = new Map([...parts()].map(([key, node]) => [key, node.getBoundingClientRect()]));
+		for (const node of parts().values()) for (const animation of node.getAnimations()) if (animation.id === 'reflow') animation.cancel();
+		update();
+		await tick();
+		const moves = [...parts()].filter(([, node]) => node.dataset.part !== chosen)
+			.map(([key, node]) => ({ node, from: before.get(key), to: node.getBoundingClientRect() }));
+		for (const { node, from, to } of moves) {
+			if (from && Math.abs(from.top - to.top) < 4) {
+				const x = from.left - to.left;
+				if (Math.abs(x) > .5 && !reducedMotion()) node.animate([{ transform: `translateX(${x}px)` }, { transform: 'none' }], { id: 'reflow', duration: 240, easing: 'cubic-bezier(.23, 1, .32, 1)' });
+			} else {
+				node.animate([{ opacity: 0, filter: 'blur(2px)' }, { opacity: 1, filter: 'blur(0)' }], { id: 'reflow', duration: 220, easing: 'ease' });
+			}
+		}
+	}
 	const isField = (at: Blank): at is Field => at in fields;
 	const visible = $derived(letter.flatMap((piece) => typeof piece !== 'string' && isField(piece.at) ? [piece.at] : []));
 
@@ -178,19 +217,13 @@
 		<form bind:this={form} onsubmit={send} oninput={() => { if (status !== 'sending') status = 'idle'; }} aria-labelledby="contact-title" aria-busy={status === 'sending'} novalidate>
 			<fieldset class="tw:min-w-0 tw:m-0 tw:p-0 tw:border-0" disabled={status === 'sending'}>
 				<legend class="unseen">Your letter</legend>
-				<div class="letter">
+				<div class="letter" bind:this={letterNode}>
 					{#each letter as piece, i (typeof piece === 'string' ? i : piece.at)}
-						{#if typeof piece === 'string'}{piece}{:else}{@const at = piece.at}{@const wraps = at === 'detail' || at === 'idea'}<span class="keep"><span class="blank" class:wraps>
+						{#if typeof piece === 'string'}{#each piece.split(/( +)/) as word}{#if word.trim()}<span class="word" data-part={word}>{word}</span>{:else}{word}{/if}{/each}{:else}{@const at = piece.at}{@const wraps = at === 'detail' || at === 'idea'}<span class="keep"><span class="blank" class:wraps data-part={at}>
 							{#if at === 'intent'}
-								<span class="size shown" aria-hidden="true">{read(at)}<svg viewBox="0 0 12 8"><path d="M1 1.5l5 5 5-5" /></svg></span>
-								<select name="intent" aria-label="What you’d like to do" bind:value={intent}>
-									{#each Object.entries(intents) as [id, option] (id)}<option value={id}>{option.label}</option>{/each}
-								</select>
+								<LetterChoice name="intent" label="What you’d like to do" options={intentOptions} bind:value={intent} choose={(update) => reflow('intent', update)} />
 							{:else if at === 'work'}
-								<span class="size shown" aria-hidden="true">{work}<svg viewBox="0 0 12 8"><path d="M1 1.5l5 5 5-5" /></svg></span>
-								<select name="work" aria-label="Which project" bind:value={work}>
-									{#each selectedWork as { slug, title } (slug)}<option value={title}>{title}</option>{/each}
-								</select>
+								<LetterChoice name="work" label="Which project" options={workOptions} bind:value={work} choose={(update) => reflow('work', update)} />
 							{:else}
 								<span class="size" aria-hidden="true">{values[at] || fields[at].placeholder}{#if wraps}<span class="stop">{stop(piece)}</span>{/if}</span>
 								{#if at === 'email'}
@@ -201,7 +234,7 @@
 									<input type="text" {...shared(at)} bind:value={values[at]} />
 								{/if}
 							{/if}
-						</span>{wraps ? '' : stop(piece)}</span>{/if}
+						</span>{#if !wraps && stop(piece)}<span class="word" data-part="{at}.">{stop(piece)}</span>{/if}</span>{/if}
 					{/each}
 				</div>
 				{#if errors.length}
@@ -228,7 +261,7 @@
 				<label>Website <input name="website" tabindex="-1" autocomplete="off" bind:value={website} /></label>
 			</div>
 			<div class="send">
-				<button type="submit" bind:this={submitButton} aria-disabled={status === 'sending'}>{status === 'sending' ? 'Sending…' : directSend ? 'Send message' : 'Open email app'}</button>
+				<button type="submit" class:sent={status === 'sent'} bind:this={submitButton} aria-disabled={status === 'sending'}><Swap align="center" tick={status === 'sent'} text={status === 'sending' ? 'Sending…' : status === 'sent' ? 'Sent' : directSend ? 'Send message' : 'Open email app'} /></button>
 				<p class="status" role="status">{status === 'sent' ? 'Thanks, your message went through.' : status === 'error' ? `That didn’t go through. Your message is still here. Try again or email me at ${address}.` : status === 'mail-app' ? 'Send the draft in your email app. If it didn’t open, your message is still here.' : ''}</p>
 			</div>
 			{#if !directSend && status === 'idle'}<p class="hint">This opens a draft in your email app. You decide when to send it.</p>{/if}
@@ -237,14 +270,13 @@
 			<ClosingHelmet {project} />
 			<p>I’m open to remote roles across EMEA.</p>
 			<div class="address">
-				<a href="mailto:{address}">{address}</a>
+				<a class="mail" href="mailto:{address}">{address}<span class="film {sweep}" aria-hidden="true">{address}</span></a>
 				<button class="copy" type="button" onclick={copyEmail} aria-label="Copy email address">
-					{#if copyState === 'copied'}
-						<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2 10l5 5L18 4" /></svg>
-					{:else}
-						<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7 7H18V18H7Z M3 13H2V2H13V3" /></svg>
-					{/if}
-					<span aria-live="polite">{copyState === 'copied' ? 'Copied' : 'Copy'}</span>
+					<span class="icons" class:done={copyState === 'copied'} aria-hidden="true">
+						<svg viewBox="0 0 20 20"><path d="M7 7H18V18H7Z M3 13H2V2H13V3" /></svg>
+						<svg viewBox="0 0 20 20"><path d="M2 10l5 5L18 4" /></svg>
+					</span>
+					<span aria-live="polite"><Swap text={copyState === 'copied' ? 'Copied' : 'Copy'} /></span>
 				</button>
 			</div>
 			{#if copyState === 'manual'}<p role="status">Select the email address to copy it manually.</p>{/if}
@@ -268,6 +300,7 @@
 	}
 	/* Keeps a full stop attached to the blank before it. */
 	.keep { white-space: nowrap; }
+	.word { display: inline-block; }
 	/* The hidden copy sets the size and baseline. The control sits exactly over it. */
 	.blank {
 		--row: calc(var(--leading) * 1em);
@@ -279,12 +312,10 @@
 		border-radius: 2px;
 	}
 	.size { display: block; overflow: clip; visibility: hidden; padding: 0 .14em 0 .06em; white-space: pre; }
-	.size.shown { visibility: visible; padding-right: .85em; white-space: normal; }
-	.size svg { position: absolute; right: .16em; bottom: calc(var(--row) / 2 - .2em); width: .42em; fill: none; stroke: currentColor; stroke-width: 1.6; }
 	.wraps .size { padding-right: .42em; white-space: pre-wrap; overflow-wrap: anywhere; }
 	/* Follows the last typed word without taking width, so both copies wrap alike. */
 	.stop { position: absolute; visibility: visible; }
-	.blank :is(input, textarea, select) {
+	.blank :is(input, textarea) {
 		position: absolute;
 		inset: 0;
 		box-sizing: border-box;
@@ -302,9 +333,6 @@
 		letter-spacing: inherit;
 	}
 	.blank textarea { padding-right: .36em; overflow: hidden; resize: none; white-space: pre-wrap; overflow-wrap: anywhere; }
-	/* Invisible but native: the wrapped copy beneath shows the chosen option. */
-	.blank select { opacity: 0; cursor: pointer; }
-	.blank option { background: var(--ground); color: var(--cream); font-size: 1rem; }
 	.blank ::placeholder { color: var(--muted); opacity: .72; }
 	.blank :autofill { -webkit-text-fill-color: var(--cream); caret-color: var(--cream); box-shadow: inset 0 0 0 100vmax var(--ground); }
 
@@ -341,8 +369,9 @@
 	.note .size { min-height: calc(var(--row) * 2); }
 
 	.send { display: flex; flex-wrap: wrap; align-items: center; gap: .8rem 1.1rem; margin-top: 1.4rem; }
-	[type='submit'] { min-height: 48px; padding: .4rem 1.15rem; border: 1px solid var(--ice); border-radius: 0; background: transparent; color: var(--cream); font: .9rem var(--mono); }
+	[type='submit'] { min-width: 12.5rem; min-height: 48px; padding: .4rem 1.15rem; border: 1px solid var(--ice); border-radius: 0; background: transparent; color: var(--cream); font: .9rem var(--mono); }
 	[type='submit']:not([aria-disabled='true']):is(:hover, :focus-visible) { background: var(--ice); color: var(--ground); }
+	[type='submit'].sent { background: var(--ice); color: var(--ground); }
 	.status, .hint { margin: 0; color: var(--muted); font-size: .9rem; }
 	.status { flex: 1 1 16rem; min-height: 1.6em; }
 	.status:empty { position: absolute; min-height: 0; }
@@ -359,7 +388,13 @@
 	.address a { user-select: all; }
 	.copy { display: flex; align-items: center; gap: .45rem; min-width: 5.4rem; min-height: 44px; padding: 0; border: 0; background: none; color: var(--muted); font: .8rem var(--mono); }
 	.copy:hover { color: var(--ice); }
-	.copy svg { width: 1rem; fill: none; stroke: currentColor; stroke-width: 1.6; }
+	.copy svg { grid-area: 1 / 1; width: 1rem; fill: none; stroke: currentColor; stroke-width: 1.6; }
+	.icons { display: grid; }
+	.icons:not(.done) svg:last-child, .icons.done svg:first-child { opacity: 0; filter: blur(2px); }
+	.mail { position: relative; }
+	.film { position: absolute; inset: 0; padding: inherit; background: linear-gradient(90deg, #8a5ce0, var(--film)) text; color: transparent; filter: brightness(1.2); clip-path: inset(0 100% 0 0); pointer-events: none; user-select: none; }
+	.film.in { clip-path: inset(0); }
+	.film.out { clip-path: inset(0 0 0 100%); }
 
 	@media (max-width: 760px) {
 		section { margin-top: 3rem; padding-top: 2.25rem; }
@@ -370,15 +405,18 @@
 	}
 
 	@media (prefers-reduced-motion: no-preference) {
-		.copy svg { animation: imprint 210ms ease-out; }
-		.quiet, .copy, [type='submit'] { transition: color .18s, background-color .18s; }
+		.icons svg { transition: opacity .18s, filter .18s, transform .18s cubic-bezier(.23, 1, .32, 1); }
+		.icons:not(.done) svg:last-child, .icons.done svg:first-child { transform: scale(.8); }
+		.film.in { transition: clip-path 280ms cubic-bezier(.23, 1, .32, 1); }
+		.film.out { transition: clip-path 220ms cubic-bezier(.23, 1, .32, 1); }
+		.quiet, .copy, [type='submit'] { transition: color .18s, background-color .18s, transform .16s cubic-bezier(.23, 1, .32, 1); }
+		:is(.quiet, .copy, [type='submit']):active { transform: scale(.97); }
 		.blank { transition: background-color .18s; }
 		.blank::after { transition: clip-path 320ms cubic-bezier(.22, 1, .36, 1); }
 		.blank:focus-within::after { animation: glint 760ms ease-out; }
 		aside :global(.orbit > :is(img, canvas)) { transition: rotate 520ms cubic-bezier(.22, 1, .36, 1); }
 		form:focus-within + aside :global(.orbit > :is(img, canvas)) { rotate: -4deg; }
 		aside.nod :global(.orbit > :is(img, canvas)) { animation: nod 820ms ease-in-out; }
-		@keyframes imprint { from { transform: scale(.6); opacity: .3; } }
 		@keyframes glint { from { background-position: 100% 0, 0 0; } to { background-position: 0 0, 0 0; } }
 		@keyframes nod {
 			32% { rotate: x -20deg; translate: 0 5px; }

@@ -5,7 +5,9 @@
 	import Helmet from '#lib/components/Helmet.svelte';
 	import Gallery from '#lib/components/Gallery.svelte';
 	import { accents } from '#lib/edition/accent.ts';
+	import Swap from '#lib/components/Swap.svelte';
 	import { selectedWork } from '#lib/projects.ts';
+	import { reducedMotion, spring } from '#lib/spring.ts';
 
 	let project = $state('');
 	let arcade: Arcade;
@@ -16,7 +18,42 @@
 	let pulse: HTMLDivElement | undefined;
 	let arcadeMessage = $state('');
 
-	onDestroy(() => clearTimeout(resetSignal));
+	const film = ['#8a5ce0', '#4d86b8', '#3fb6af', '#91b9ec', '#c18d5d', '#d96350'];
+	function filmAt(i: number) {
+		const x = i / 71 * (film.length - 1);
+		const stop = Math.min(film.length - 2, Math.floor(x));
+		return `color-mix(in oklab, ${film[stop + 1]} ${((x - stop) * 100).toFixed(1)}%, ${film[stop]})`;
+	}
+	// Each tick grows inward from the rim, so it can reach for the pointer.
+	const marks: SVGPathElement[] = $state([]);
+	const ticks = Array.from({ length: 72 }, (_, i) =>
+		spring(1, (value) => marks[i]?.setAttribute('transform', `rotate(${i * 5} 200 200) translate(0 17) scale(1 ${Math.max(.1, value).toFixed(3)}) translate(0 -17)`)));
+	const lengths = Array.from({ length: 72 }, (_, i) => i % 18 === 0 ? 13 : i % 3 === 0 ? 7 : 3);
+	let kicks: ReturnType<typeof setTimeout>[] = [];
+	function reach(event?: PointerEvent) {
+		if (event && (event.pointerType !== 'mouse' || arcadeOpen || reducedMotion())) return;
+		let angle = 0, near = 0;
+		if (event) {
+			const box = (event.currentTarget as HTMLElement).getBoundingClientRect();
+			const x = event.clientX - box.left - box.width / 2, y = event.clientY - box.top - box.height / 2;
+			angle = (Math.atan2(x, -y) * 180 / Math.PI + 360) % 360;
+			near = Math.min(1, Math.hypot(x, y) / (box.width / 2) / .75) ** 2;
+		}
+		ticks.forEach((tick, i) => {
+			const gap = Math.abs(i * 5 - angle);
+			const pull = near * Math.exp(-((Math.min(gap, 360 - gap) / 17) ** 2));
+			tick.set(1 + (pull > .01 ? pull * 20 / lengths[i] : 0));
+		});
+	}
+	/** Charges the quarter this tap added, or sends one wave round the whole ring. */
+	function charge(tap: number) {
+		if (reducedMotion()) return;
+		kicks.forEach(clearTimeout);
+		kicks = (tap < 4 ? ticks.slice((tap - 1) * 18, tap * 18) : ticks).map((tick, j) =>
+			setTimeout(() => tick.set(tick.target, 170 / lengths[j]), tap < 4 ? j * 8 : Math.min(j, 72 - j) * 7));
+	}
+
+	onDestroy(() => { clearTimeout(resetSignal); kicks.forEach(clearTimeout); });
 
 	function activateHelmet(canvas: HTMLCanvasElement) {
 		if (arcadeOpen) return;
@@ -24,6 +61,7 @@
 		hits = now - lastHit < 5000 ? hits + 1 : 1;
 		lastHit = now;
 		clearTimeout(resetSignal);
+		charge(hits);
 		if (pulse?.animate) {
 			pulse.style.setProperty('--ring', `${3 + hits * 3}px`);
 			const peak = Math.min(1, 0.3 + hits * 0.18);
@@ -80,15 +118,16 @@
 		<div class="actions"><a href="mailto:hello@vedalken.dev">Email me</a><a href="/luqmaan-sayed-cv.pdf">Web CV (PDF)</a><a href="/work/for-recruiters">For recruiters</a></div>
 		<p class="location">Durban, ZA · Open to remote work in EMEA</p>
 	</div>
-	<div class="instrument">
+	<!-- svelte-ignore a11y_no_static_element_interactions -->
+	<div class="instrument" onpointermove={reach} onpointerleave={() => reach()}>
 		<img class="rom" src="/brand/rom.svg" alt="" aria-hidden="true" />
 		<Helmet {project} onactivate={activateHelmet} asleep={arcadeOpen} />
 		<svg class="dial" viewBox="0 0 400 400" aria-hidden="true">
 			{#each Array(72) as _, i}
-				<path transform="rotate({i * 5} 200 200)" d={i % 18 === 0 ? 'M200 17v13' : i % 3 === 0 ? 'M200 17v7' : 'M200 17v3'} style:--tick="{i * 8}ms" class:lit={i < hits * 18} />
+				<path bind:this={marks[i]} transform="rotate({i * 5} 200 200)" d={i % 18 === 0 ? 'M200 17v13' : i % 3 === 0 ? 'M200 17v7' : 'M200 17v3'} style:--tick="{i * 8}ms" style:--fill="{i % 18 * 8}ms" style:--film={filmAt(i)} class:lit={i < hits * 18} />
 			{/each}
 		</svg>
-		<div class="legend">{arcadeMessage || 'Arcade · Tap 4 times'}</div>
+		<div class="legend"><Swap align="center" text={arcadeMessage || 'Arcade · Tap 4 times'} /></div>
 	</div>
 </section>
 <section id="work">
@@ -164,7 +203,8 @@
 	}
 	.dial { position: absolute; inset: 0; width: 100%; pointer-events: none; stroke: var(--muted); stroke-opacity: .38; }
 	.dial path:nth-child(18n+1) { stroke: var(--ice); stroke-opacity: 1; }
-	.dial path.lit { stroke: var(--teal); stroke-opacity: 1; stroke-width: 2.5; }
+	.dial path { transition: stroke 200ms ease, stroke-opacity 200ms ease; }
+	.dial path.lit { stroke: var(--film); stroke-opacity: 1; stroke-width: 2.5; transition-delay: var(--fill); }
 	.legend { position: absolute; text-align: center; width: 100%; bottom: -1rem; color: var(--muted); font: 11px var(--mono); text-transform: uppercase; letter-spacing: .13em; }
 	#work { scroll-margin-top: 1rem; border-top: 1px solid var(--line); }
 	.heading { justify-content: space-between; padding: 1.75rem 0; }

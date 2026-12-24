@@ -1,12 +1,14 @@
 <script lang="ts">
-	import { onDestroy } from 'svelte';
+	import { onDestroy, onMount, untrack } from 'svelte';
 	import { onNavigate } from '$app/navigation';
 	import { page } from '$app/state';
 	import { trackLink } from '#lib/analytics.ts';
 	import { accents } from '#lib/edition/accent.ts';
 	import { metadataFor } from '#lib/metadata.ts';
+	import { spring } from '#lib/spring.ts';
 	import GameMenu from '#lib/components/GameMenu.svelte';
 	import Stars from '#lib/components/Stars.svelte';
+	import Swap from '#lib/components/Swap.svelte';
 	import type { LayoutProps } from './$types';
 
 	let { children }: LayoutProps = $props();
@@ -40,7 +42,37 @@
 	}
 
 	const links = [['Work','/work'], ['Studio','/studio'], ['About','/about'], ['Shelf','/shelf'], ['Contact','/#contact']];
+
+	// One window slides over a single strip of film, so each page has its own colour.
+	let menu: HTMLDivElement;
+	let lit = $state({ ready: false, shown: false, clip: '', motion: 'none' });
+	function light(link: Element | null | undefined, motion: 'none' | 'hover' | 'page') {
+		if (!(link instanceof HTMLElement)) { lit.shown = false; return; }
+		const { offsetLeft: left, offsetWidth: width } = link;
+		// Coming from nowhere it fades in on the link. It does not slide over from an old one.
+		lit = { ready: true, shown: true, clip: `inset(0 ${menu.offsetWidth - left - width}px 0 ${left}px)`, motion: lit.shown ? motion : 'none' };
+	}
+	const currentNode = () => menu.querySelector('[aria-current]');
+	let keyboard = false;
+	onMount(() => {
+		const size = new ResizeObserver(() => light(currentNode(), 'none'));
+		size.observe(menu);
+		lit.ready = true;
+		return () => size.disconnect();
+	});
+	$effect(() => {
+		void page.url.href;
+		untrack(() => light(currentNode(), keyboard ? 'none' : 'page'));
+	});
+
 	let sound = $state(false);
+	let bars: SVGPathElement[] = $state([]);
+	const levels = [0, 1, 2, 3, 4].map((i) => spring(.32, (value) => { if (bars[i]) bars[i].style.transform = `scaleY(${Math.max(.1, value)})`; }, .45, .3));
+	/** Moves the bars from the middle out. */
+	const raise = (level: number, kick = 0) => levels.forEach((bar, i) => {
+		const off = Math.abs(i - 2);
+		setTimeout(() => bar.set(sound ? level : .32, kick && sound ? kick + off * 2 : 0), sound ? off * 30 : 0);
+	});
 	let audio: AudioContext | undefined;
 	function clickTone(event: MouseEvent) {
 		if (!sound || !audio || !(event.target instanceof Element) || !event.target.closest('button, a, summary, select') || event.target.closest('.arcade-host')) return;
@@ -54,15 +86,17 @@
 		oscillator.connect(volume).connect(audio.destination);
 		oscillator.start();
 		oscillator.stop(now + .1);
+		if (!event.target.closest('.audio')) raise(1, -9);
 	}
 	function toggleSound() {
 		audio ??= new AudioContext();
 		if (audio.state === 'suspended') void audio.resume();
 		sound = !sound;
+		raise(1);
 	}
 	onDestroy(() => { void audio?.close(); });
 </script>
-<svelte:window onclick={(event) => { clickTone(event); trackLink(event); }} />
+<svelte:window onkeydown={() => keyboard = true} onpointerdown={() => keyboard = false} onclick={(event) => { clickTone(event); trackLink(event); }} />
 
 <svelte:head>
 	<link rel="icon" type="image/svg+xml" sizes="any" href="/brand/rom.svg" />
@@ -97,17 +131,26 @@
 			<img src="/brand/rom.svg" width="36" height="36" alt="" />
 			Cosmic Archive
 		</a>
-		<nav aria-label="Primary">
-			{#each links as [label, href]}
-				<a {href} aria-current={currentLink(href)}>{label}</a>
-			{/each}
+		<nav aria-label="Primary" class:ready={lit.ready}>
+			<div class="links" bind:this={menu}>
+				{#each links as [label, href]}
+					<a {href} aria-current={currentLink(href)}
+						onpointerenter={(event) => { if (event.pointerType === 'mouse') light(event.currentTarget, 'hover'); }}
+						onpointerleave={(event) => { if (event.pointerType === 'mouse' && !(event.relatedTarget instanceof Element && event.relatedTarget.closest('.links'))) light(currentNode(), 'hover'); }}
+						onfocus={(event) => { if (event.currentTarget.matches(':focus-visible')) light(event.currentTarget, 'none'); }}
+						onblur={() => { if (keyboard) light(currentNode(), 'none'); }}>{label}</a>
+				{/each}
+			</div>
+			<div class="links lit {lit.motion}" class:shown={lit.shown} style:clip-path={lit.clip} aria-hidden="true">
+				{#each links as [label]}<span>{label}</span>{/each}
+			</div>
 		</nav>
 		<div class="tools">
 			<button class="audio" aria-label="Interface sounds {sound ? 'on' : 'off'}" aria-pressed={sound} onclick={toggleSound} title={sound ? 'Mute interface sounds' : 'Enable interface sounds'}>
 				<svg width="20" height="20" viewBox="0 0 20 20" stroke="currentColor" stroke-width="1.6" aria-hidden="true">{#each [4,10,16,10,4] as height, i}
-					<path d="M{i*4+2} {10-height/2}v{height}" style:--beat="{i*42}ms" />
+					<path bind:this={bars[i]} d="M{i*4+2} {10-height/2}v{height}" />
 				{/each}</svg>
-				{sound ? 'On' : 'Off'}
+				<Swap text={sound ? 'On' : 'Off'} />
 			</button>
 			<GameMenu />
 		</div>
@@ -265,17 +308,23 @@
 	header { border-bottom: 1px solid var(--line); }
 	header a, footer a { text-decoration: none; display: inline-flex; align-items: center; min-height: 44px; }
 	.brand { gap: .7rem; margin-right: auto; font: 650 1.22rem var(--display); letter-spacing: -.045em; }
-	nav { gap: clamp(1rem,2vw,2rem); font-size: .91rem; }
+	nav { position: relative; font-size: .91rem; }
+	.links { display: flex; flex: 1; align-items: center; gap: clamp(1rem,2vw,2rem); }
 	nav a { position: relative; }
 	nav a::after { content: ''; position: absolute; inset: auto 0 5px; height: 2px; background: var(--visor); transform: scaleX(0); transform-origin: left; }
 	nav a[aria-current] { color: var(--ice); }
-	nav a:is([aria-current],:focus-visible,:hover)::after { transform: scaleX(1); }
-	.audio path { transform-origin: center; }
-	.audio[aria-pressed=false] path { transform: scaleY(.32); }
+	nav:not(.ready) a:is([aria-current],:focus-visible,:hover)::after { transform: scaleX(1); }
+	.lit { position: absolute; inset: 0; color: var(--ice); opacity: 0; pointer-events: none; user-select: none; }
+	.lit.shown { opacity: 1; }
+	.lit::after { content: ''; position: absolute; inset: auto 0 5px; height: 2px; background: linear-gradient(90deg, #8a5ce0, #4277a2, #3fb6af, #91b9ec, #c18d5d, #d96350); }
+	.audio path { transform: scaleY(.32); transform-origin: center; }
+	.audio :global(.swap) { min-width: 3ch; text-align: left; }
 	@media (prefers-reduced-motion: no-preference) {
-		nav a::after { transition: transform 175ms ease-out; }
-		.audio[aria-pressed=true] path { animation: beat 420ms var(--beat) ease-out backwards; }
-		@keyframes beat { from { transform: scaleY(.32); } 45% { transform: scaleY(1.25); } }
+		.lit { transition: opacity 150ms ease; }
+		.lit.hover { transition: opacity 150ms ease, clip-path 220ms cubic-bezier(.23, 1, .32, 1); }
+		.lit.page { transition: opacity 150ms ease, clip-path 250ms cubic-bezier(.77, 0, .175, 1); }
+		.audio { transition: color 150ms ease, transform 160ms cubic-bezier(.23, 1, .32, 1); }
+		.audio:active { transform: scale(.97); }
 		.brand img { transition: transform .22s ease-out; }
 		.brand:is(:hover,:focus-visible) img { transform: rotate(-9deg); }
 		.brand:active img { transform: scale(.9); }
@@ -307,7 +356,8 @@
 	@media(max-width: 840px) {
 		.site { width: 90%; }
 		header { flex-wrap: wrap; gap: 0; padding-top: .6rem; }
-		nav { order: 3; width: 100%; justify-content: space-between; gap: .5rem; padding-bottom: .25rem; }
+		nav { order: 3; width: 100%; margin-bottom: .25rem; }
+		.links { justify-content: space-between; gap: .5rem; }
 		footer { gap: 0 1.15rem; padding-block: 1.5rem; margin-top: 3.5rem; }
 		footer span { width: 100%; }
 		.brand { font-size: 1rem; gap: .45rem; }

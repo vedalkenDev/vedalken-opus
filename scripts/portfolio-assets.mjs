@@ -50,7 +50,7 @@ async function generateRemainingAssets(page) {
 		h1{font:600 79px/.99 Space;letter-spacing:-4px;margin:24px 0 0;text-wrap:balance}
 		#art{position:absolute;left:548px;top:118px;width:638px;height:412px;object-fit:contain;object-position:center}
 	</style>
-	<header><img width="56" src="${url('static/brand/rom.svg')}">Cosmic Archive</header>
+	<header><img width="56" src="${url('static/brand/rom.svg')}">Vedalken</header>
 	<main><small></small><h1></h1></main><img id="art"><footer>Luqmaan Sayed · vedalken.dev</footer>`);
 	for (const project of projects) {
 		await page.evaluate(async ({ title, discipline, src }) => {

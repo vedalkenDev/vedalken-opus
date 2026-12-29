@@ -141,7 +141,7 @@
 <dialog
 	bind:this={dialog}
 	class="arcade-host"
-	aria-label="Cosmic Archive games"
+	aria-label="Vedalken games"
 	oncancel={(event) => {
 		event.preventDefault();
 		if (screen === 'select' || screen === 'reveal') exit();

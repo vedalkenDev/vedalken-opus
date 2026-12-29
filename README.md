@@ -1,6 +1,6 @@
-# Vedalken Opus — Cosmic Archive
+# Vedalken Opus
 
-Luqmaan Sayed’s portfolio. He is a web designer and developer in Durban, transitioning into product. Cosmic Archive is the look: ASCII, glitch, cosmic.
+Luqmaan Sayed’s portfolio. He is a web designer and developer in Durban, transitioning into product. Vedalken is the brand: ASCII, glitch, cosmic.
 
 This README is the on-repo brief so a new agent can run, change, and ship without the Vedalken Dev Project chat. Do not invent extra constraints. If a preference and this tree disagree, prefer the code plus the notes below.
 
@@ -119,7 +119,7 @@ XP cursors live as CSS `cursor: url()` in `src/routes/+layout.svelte` (`static/c
 
 ## Graphify before edits
 
-Before editing Cosmic Archive or the ASCII generator, query the Graphify knowledge graph for dependencies.
+Before editing this site or the ASCII generator, query the Graphify knowledge graph for dependencies.
 
 - Skill: `.cursor/rules/graphify.mdc` (project-scoped; `graphify cursor install --project`)
 - Source: https://github.com/Graphify-Labs/graphify
@@ -165,7 +165,7 @@ Helmet look-at is not done unless proof shows the visor **facing** the pointer�
 
 1. Graphify query if `.cursor/rules/graphify.mdc` exists (build the graph if needed).
 2. Check the current branch and choose a base appropriate to the requested work.
-3. Change the smallest surface. Do not restyle Cosmic Archive while working a different product.
+3. Change the smallest surface. Do not restyle Vedalken while working a different product.
 4. `npm run check` and exercise the real preview.
 5. Prove it works (recording for motion).
 6. Commit product work only. Push the PR branch. **Do not merge.**

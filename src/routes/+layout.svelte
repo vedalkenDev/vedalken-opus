@@ -28,7 +28,8 @@
 		return new Promise<void>((resolve) => {
 			const transition = document.startViewTransition(async () => {
 				resolve();
-				await navigation.complete;
+				// Choosing another link before this one lands abandons it. That's fine.
+				await navigation.complete.catch(() => {});
 			});
 			// If the browser cannot start a transition, navigation must still continue.
 			transition.ready.catch(() => resolve());

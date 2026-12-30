@@ -4,7 +4,7 @@ Updated 14 December 2026. The public portfolio is [vedalken.dev](https://vedalke
 
 ## Hiring paths
 
-- The homepage leads with Toolmac, followed by PlanCheck, AI agents for designers and Cosmic Archive ASCII. Keep the project links visible above the helmet on phones. The gallery also offers screenshots and a working demo.
+- The homepage introduces Luqmaan as a Forward Deployed Engineer and leads with the Neomedic packshot agent, then AI agents for designers, AH Grocers, Leaflet to feed, PlanCheck, Cosmic Archive ASCII and Toolmac. Luqmaan doesn’t want Toolmac to lead, because it’s older work. Keep the project links visible above the helmet on phones. The gallery also offers screenshots and a working demo.
 - [For recruiters](https://vedalken.dev/work/for-recruiters) links to both online CVs, PDF downloads, Figma work, live sites and contact. Share [the web CV](https://vedalken.dev/cv/web) for web roles and [the engineering CV](https://vedalken.dev/cv/fde) for automation roles. Check both PDFs when editing career dates.
 - [Applied AI](https://vedalken.dev/ai) explains why Luqmaan removed the generated plugin from MIP Brands. The client supplied the design. The catalogue exercise uses the fictional Orchard Grocer job in [the workbench](../src/lib/workbench/jobs.ts). Only replace it with a real example when the input, incorrect output and correction are cleared for publication.
 - Keep results tied to their sources. The reported 12 s to 0.5 s load time applies to Toolmac’s homepage after caching. The 15 minutes a day per designer applies to document templates. PlanCheck had six private beta testers.

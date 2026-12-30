@@ -62,5 +62,9 @@
 		.toolmac .stamp { top: 10%; font-size: clamp(10px,1.09cqw,15px); }
 		.toolmac .part { width: 39%; right: 5%; bottom: 50%; transform: translateY(50%); }
 		.strip { bottom: 10%; }
+		.leaflet-to-feed { aspect-ratio: 2.65; }
+		.leaflet-to-feed .word { top: 50%; transform: translateY(-50%); font-size: 9cqw; }
+		.leaflet-to-feed .stamp { top: 10%; font-size: clamp(10px,1.09cqw,15px); }
+		.leaflet-to-feed .part { width: 44%; right: 4%; bottom: 50%; transform: translateY(50%); }
 	}
 </style>

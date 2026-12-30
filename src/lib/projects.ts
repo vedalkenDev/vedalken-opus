@@ -95,7 +95,7 @@ export const additionalWork = [
 		contribution: 'Website design and packshot automation',
 		caption: 'Neomedic’s homepage and medical product categories.',
 		agent: {
-			summary: 'The agent matched product photos, cut them out in PhotoCraft, uploaded them and checked the live pages.',
+			summary: 'Updating Neomedic’s product photos by hand took me hours every week. I set up an agent that matched them, cut them out, uploaded them and checked the live pages.',
 			result: 'It saved me 12 hours a week on photo prep, uploads and live checks. At its fastest it uploaded 28 packshots in about eight minutes.',
 			batch: {
 				date: '10 November',
@@ -201,7 +201,7 @@ export const additionalWork = [
 	}
 ];
 
-// AI work leads the site. Toolmac's card spans the full row, so it closes this group.
+// Toolmac's card spans the full row, so it closes this group.
 const webWork = [
 	{ ...getProject('plancheck')!, discipline: 'Product design', plate: 'Plan review · Beta', width: 1920, height: 1080, alternate: null },
 	{ ...getProject('ascii-image-generator')!, result: 'In the original editor, caching cut render time on hover from 19.4 ms to 2 ms per frame.', discipline: 'Creative coding', plate: 'Riso', width: 1440, height: 960, alternate: { label: 'Proofs', src: '/work/ascii-image-generator/proofs.webp' } },
@@ -211,7 +211,8 @@ const webWork = [
 const aiWork = [
 	{
 		slug: 'ai-training', title: 'AI agents for designers', discipline: 'AI systems & training', plate: 'Workshop 02', width: 1920, height: 1080, alternate: { label: 'Workshop 01', src: '/work/ai-training/chatbot-to-coworker.webp' },
-		summary: 'I asked our designers to bring back what they’d made with an AI agent. We spent the second workshop figuring out where it went wrong.',
+		summary: 'I built three AI agents for our design team and ran two workshops so designers could brief an agent on their own work and check what came back.',
+		quote: { text: 'It gave us a whole new perspective on how we can leverage AI agents…', name: 'Zakes Zama, designer' },
 		result: 'One designer made a video in 10 minutes. The manual estimate was three working days.',
 		preview: '/work/ai-training/show-and-tell.webp'
 	},
@@ -224,15 +225,22 @@ const aiWork = [
 ];
 
 const agentWork = additionalWork.flatMap(({ slug, title, agent }) => slug && agent
-	? [{ slug, title, summary: agent.summary, result: agent.result, discipline: 'Packshot agent', href: `/work/more/${slug}` }]
+	? [{ slug, title, summary: agent.summary, result: agent.result, batch: agent.batch, discipline: 'Live packshot agent', href: `/work/more/${slug}`, preview: undefined, plate: '', alternate: null }]
 	: []);
 
 export const selectedWork = [...aiWork, ...webWork];
 
+const [training, leaflet] = aiWork.map((item) => ({ ...item, href: `/work/${item.slug}` }));
+const [neomedic, ahGrocers] = agentWork;
+
 const caseStudy = <T extends { slug: string }>(item: T) => ({ ...item, href: `/work/${item.slug}` });
 
+// Shipped AI work leads. The first and last AI cards span the full row.
 /** The ids are public anchors: /#ai and /work#ai. The AI group also has its own page at /work/ai. */
 export const workGroups = [
-	{ id: 'ai', title: 'AI', items: [...aiWork.map(caseStudy), ...agentWork.map((item) => ({ ...item, preview: undefined, plate: '', alternate: null }))] },
+	{ id: 'ai', title: 'AI', items: [neomedic, training, ahGrocers, leaflet] },
 	{ id: 'web', title: 'Web', items: webWork.map(caseStudy) }
 ];
+
+/** The short list beside the homepage helmet. */
+export const introWork = [neomedic, training, leaflet, ...webWork.map(caseStudy)];

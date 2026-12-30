@@ -220,7 +220,7 @@ function stage(el, label, frame, cols = COLS, rows = ROWS, idle = true) {
 	const jump = () => { s.dial = s.body = +shown; s.live = shown; vd = vb = 0; };
 	/** Shows or hides the piece. Resolves true once it has finished, or false if it was turned back first. */
 	const set = on => new Promise(ok => {
-		finish(false); begun = true; if (on && !shown && !s.body) el.dispatchEvent(new Event('reset')); shown = on; done = ok;
+		finish(false); begun = true; if (on && !shown && !s.body) el.dispatchEvent(new Event('dish-reset')); shown = on; done = ok;
 		if (calm.matches) { jump(); cv.style.transition = 'opacity .2s'; cv.style.opacity = +on; setTimeout(() => done === ok && finish(true), 200); }
 		else { cv.style.opacity = 1; if (!peek || document.hidden) { jump(); finish(true); } }
 		wake();

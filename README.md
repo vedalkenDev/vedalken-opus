@@ -11,12 +11,12 @@ This README is the on-repo brief so a new agent can run, change, and ship withou
 The prerendered site includes a homepage, project case studies, an about page, and a personal book shelf.
 
 - The homepage introduces Luqmaan, shows the interactive ASCII helmet, and lists featured work and AI tools.
-- Featured projects are PlanCheck, Toolmac, and Cosmic Archive ASCII. Their data lives in `src/lib/projects.ts`.
+- Shipped AI work leads: Neomedic, AI agents for designers, AH Grocers, then Leaflet to feed. PlanCheck, Cosmic Archive ASCII and Toolmac follow. Their data lives in `src/lib/projects.ts`.
 - Activate the helmet four times, with less than five seconds between activations, to open the game selector. Cosmic Arcade has 90 waves across ten worlds. Cosmic Knight has 66 missions across six sectors. Each game loads on demand. See [arcade design principles](docs/arcade-design-principles.md).
 - The contact form supports direct delivery through `/api/contact` when configured, with a mail-app fallback. See [contact delivery](docs/contact-form.md).
 - The shelf has category, author, and series filters and reveals ASCII versions of the book covers.
 
-Routes include `/`, `/work`, `/work/[slug]`, `/work/ai`, `/work/earlier`, `/work/for-recruiters`, `/work/ai-training`, `/shelf`, and `/about`. The command palette opens with Ctrl/⌘K. Stars are hidden below 960px.
+Routes include `/`, `/work`, `/work/[slug]`, `/work/ai`, `/work/earlier`, `/work/for-recruiters`, `/work/ai-training`, `/shelf`, and `/about`. The site index opens with Ctrl/⌘K and searches projects, pages and CVs (`src/lib/components/GameMenu.svelte`). Its pictures live in `static/index`. Stars are hidden below 960px.
 
 Local checkout on Luqmaan’s machine is often `~/Documents/projects/vedalken.dev`. Same GitHub repo: [vedalkenDev/vedalken-opus](https://github.com/vedalkenDev/vedalken-opus).
 

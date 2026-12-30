@@ -6,7 +6,7 @@
 	import Gallery from '#lib/components/Gallery.svelte';
 	import { accents } from '#lib/edition/accent.ts';
 	import Swap from '#lib/components/Swap.svelte';
-	import { selectedWork } from '#lib/projects.ts';
+	import { introWork } from '#lib/projects.ts';
 	import { reducedMotion, spring } from '#lib/spring.ts';
 
 	let project = $state('');
@@ -109,10 +109,10 @@
 	<div class="intro">
 		<h1 id="identity">Luqmaan<br />Sayed</h1>
 		<p class="role">Forward Deployed Engineer</p>
-		<p class="bio">I built <a href="/ai">AI agents</a> for the design team at Cerebro Creative and taught designers how to use them. I also led <a href="/studio">web design and development</a>.</p>
+		<p class="bio">Updating product photos by hand used to take me hours every week. I set up <a href="/work/more/neomedic">an AI agent</a> to do it, and taught designers at Cerebro Creative to <a href="/ai">work with agents</a> too. I also led <a href="/studio">web design and development</a>.</p>
 		<nav class="featured" aria-label="Featured work">
-			{#each selectedWork as item}
-				<a href="/work/{item.slug}" style:--accent={accents[item.slug]}>{item.title}<span>{item.discipline}</span></a>
+			{#each introWork as item}
+				<a href={item.href} style:--accent={accents[item.slug]}>{item.title}<span>{item.discipline}</span></a>
 			{/each}
 		</nav>
 		<div class="actions"><a href="mailto:hello@vedalken.dev">Email me</a><a href="/luqmaan-sayed-cv-fde.pdf">FDE CV</a><a href="/luqmaan-sayed-cv.pdf">Web CV</a><a href="/work/for-recruiters">For recruiters</a></div>

@@ -29,21 +29,21 @@ https://vedalken.dev/work/ascii-image-generator
 
 https://vedalken.dev/work/ai
 
-AI agents for designers (AI systems & training)
-I taught two sessions on AI agents. One participant built his own system and made a video in 10 minutes. The same video would have taken an estimated three working days by hand.
-https://vedalken.dev/work/ai-training
-
-Leaflet to feed (AI design workflow)
-I set up an AI agent to turn grocery leaflet offers into editable social posts. The agent finds the pack photo, types up the offer and lays out each size. The last five rounds took about 10 minutes each and left four to seven editable layouts. I have not yet measured the saving against making the posts by hand.
-https://vedalken.dev/work/leaflet-to-feed
-
 Neomedic (Packshot agent)
 I designed the Neomedic site and set up an agent to update its product photos. At its fastest it prepared 27 packshots in PhotoCraft in under 15 minutes, uploaded 28 in about eight and checked 38 live pages in about seven. The whole job of 38 took 49 minutes.
 https://vedalken.dev/work/more/neomedic
 
+AI agents for designers (AI systems & training)
+I taught two sessions on AI agents. One participant built his own system and made a video in 10 minutes. The same video would have taken an estimated three working days by hand.
+https://vedalken.dev/work/ai-training
+
 AH Grocers (Packshot agent)
 I set up an agent to update AH Grocers' product photos. At its fastest it matched and converted 13 photos in about five minutes, then uploaded and checked 12 in about two. The whole job of 16 took 12 minutes, with 13 uploaded and three held for me to review.
 https://vedalken.dev/work/more/ah-grocers
+
+Leaflet to feed (AI design workflow)
+I set up an AI agent to turn grocery leaflet offers into editable social posts. The agent finds the pack photo, types up the offer and lays out each size. The last five rounds took about 10 minutes each and left four to seven editable layouts. I have not yet measured the saving against making the posts by hand.
+https://vedalken.dev/work/leaflet-to-feed
 
 ## For recruiters
 

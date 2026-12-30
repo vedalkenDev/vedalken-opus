@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { workGroups } from '#lib/projects.ts';
+	import PackshotMotion from '#lib/components/PackshotMotion.svelte';
 	import Cover from '#lib/edition/Cover.svelte';
 	import { accents } from '#lib/edition/accent.ts';
 
@@ -41,8 +42,11 @@
 		<div class="collection">
 			{#each group.items as item, i}
 				{@const chosen = active[item.slug] || 'Cover'}
-				<article use:follow={item.slug} class="entry {item.slug}" id="feature-{item.slug}" style:--accent={accents[item.slug]}>
+				<article use:follow={item.slug} class="entry {item.slug}" class:wide={['neomedic', 'leaflet-to-feed', 'toolmac'].includes(item.slug)} id="feature-{item.slug}" style:--accent={accents[item.slug]}>
 					<figure>
+						{#if item.slug === 'neomedic' && 'batch' in item}
+							<PackshotMotion batch={item.batch} />
+						{:else}
 						<div class="frame">
 							<a class="art" href={item.href} tabindex="-1">
 								<Cover slug={item.slug} />
@@ -65,9 +69,12 @@
 								{/if}
 							{/if}
 						</div>
+						{/if}
 						<figcaption>
 							<span>0{i+1} / 0{group.items.length}</span>
-							{#if item.alternate}
+							{#if item.slug === 'neomedic' && 'batch' in item}
+								<small>{item.batch.minutes} minutes, start to finish · {item.batch.date}</small>
+							{:else if item.alternate}
 								{#each ['Cover', item.plate, item.alternate.label] as label}
 									<button aria-pressed={chosen === label} onclick={() => active[item.slug] = label}>{label}</button>
 								{/each}
@@ -85,6 +92,7 @@
 							{item.summary}
 							{#if item.result}<strong>{item.result}</strong>{/if}
 						</p>
+						{#if 'quote' in item && item.quote}<p class="quote">“{item.quote.text}”<small>{item.quote.name}</small></p>{/if}
 						<span>{item.href.startsWith('/work/more') ? 'See the numbers' : 'Read case study'} <b aria-hidden="true">→</b></span>
 					</a>
 				</article>
@@ -98,7 +106,7 @@
 	.group + .group { margin-top: clamp(4rem,8vw,8rem); border-top: 1px solid var(--line); }
 	.group > h3 { margin: 0; padding: 1.5rem 0; font: 550 clamp(1.4rem,2.2vw,2rem)/1.1 var(--display); letter-spacing: -.045em; color: var(--ice); }
 	.collection { display: grid; grid-template-columns: minmax(0,1.14fr) minmax(0,1fr); gap: clamp(3rem,6vw,6rem) 6%; }
-	.toolmac { grid-column: 1/-1; }
+	.wide { grid-column: 1/-1; }
 	figure { margin: 0; }
 	.frame, .art { position: relative; display: block; }
 	.art { overflow: hidden; }
@@ -114,12 +122,16 @@
 	p { max-width: 46ch; color: var(--muted); margin: 1.15rem 0; font-size: clamp(1rem,1.25vw,1.15rem); }
 	strong { display: block; margin-top: .75rem; color: var(--cream); font-weight: 550; line-height: 1.45; text-wrap: pretty; }
 	.description span { text-decoration: underline; text-underline-offset: .32em; font-size: .95rem; }
+	figcaption small { color: var(--muted); font: inherit; }
+	.quote { color: var(--cream); padding-left: 1rem; border-left: 2px solid var(--accent); }
+	.quote small { display: block; margin-top: .35rem; color: var(--muted); font: .8rem/1.5 var(--mono); }
 	b { display: inline-block; margin-left: .4rem; }
 	.description:hover { color: var(--accent); }
 	@media(min-width: 761px) {
-		.toolmac .description { display: grid; grid-template-columns: 48% 46%; gap: .6rem 6%; align-items: start; }
-		.toolmac p { grid-area: 1 / 2; margin: 0; }
-		.toolmac .discipline { margin: 0; }
+		.wide .description { display: grid; grid-template: auto 1fr auto / 48% 46%; gap: .6rem 6%; align-items: start; }
+		.wide p { grid-area: 1 / 2 / 3; margin: 0; }
+		.wide .description > span { grid-area: 3 / 2; }
+		.wide .discipline { margin: 0; }
 	}
 	@media(prefers-reduced-motion:no-preference) {
 		b { transition: transform .2s ease; }

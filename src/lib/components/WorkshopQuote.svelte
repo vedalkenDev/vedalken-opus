@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
+	import { paint } from '#lib/edition/accent.ts';
 	import ProjectMotion from '#lib/edition/ProjectMotion.svelte';
 	import { reducedMotion } from '#lib/spring.ts';
 
@@ -23,7 +24,7 @@
 	});
 </script>
 
-<figure class={state} bind:this={plate}>
+<figure class={state} style={paint('ai-training')} bind:this={plate}>
 	<div class="stamp">Design team　 /　 After the workshops</div>
 	<blockquote>
 		<p class="lead">“{#each lead as word, i}<span class="word" class:bright={bright.includes(word)} style:--i={i}>{word}</span>{i < lead.length - 1 ? ' ' : ''}{/each}”</p>
@@ -34,17 +35,17 @@
 </figure>
 
 <style>
-	figure { container-type: inline-size; position: relative; isolation: isolate; overflow: hidden; margin: 3rem 0; padding: clamp(1.25rem, 3.4vw, 2.5rem); background: #b7a9ed; color: #221c32; }
-	.stamp { font: clamp(10px, 1.1vw, 13px)/1.3 var(--mono); letter-spacing: .07em; text-transform: uppercase; }
+	figure { container-type: inline-size; position: relative; isolation: isolate; overflow: hidden; margin: 3rem 0; padding: clamp(1.25rem, 3.4vw, 2.5rem); background: var(--plate); color: var(--ink); }
+	.stamp { font: var(--text-xs)/1.3 var(--mono); letter-spacing: .07em; text-transform: uppercase; }
 	blockquote { margin: 0; }
 	p { margin: 0; max-width: none; color: inherit; }
 	/* Repeated class: outranks the loose line height the layout sets on running text. */
 	.lead.lead.lead { margin-top: clamp(1.25rem, 3cqw, 2.25rem); font: 600 11.2cqw/.94 var(--display); letter-spacing: -.07em; text-wrap: balance; }
 	.word { line-height: inherit; }
-	.bright { color: #4b22b0; }
-	.more { width: 52%; margin-top: clamp(1.75rem, 5cqw, 3.75rem); font-size: clamp(1rem, 1.3vw, 1.15rem); line-height: 1.55; text-wrap: pretty; }
+	.bright { color: var(--violet); }
+	.more { width: 52%; margin-top: clamp(1.75rem, 5cqw, 3.75rem); font-size: var(--text-base); line-height: 1.55; text-wrap: pretty; }
 	figcaption { margin-top: 1.75rem; font: var(--text-sm)/1.5 var(--mono); }
-	strong { display: block; font: 600 1.35rem/1.25 var(--display); letter-spacing: -.035em; }
+	strong { display: block; font: 600 var(--text-h3)/1.25 var(--display); letter-spacing: -.035em; }
 	.keys { position: absolute; z-index: -1; width: 47cqw; right: -1cqw; bottom: -9cqw; }
 	@media (prefers-reduced-motion: no-preference) {
 		.dim .word { opacity: .2; }

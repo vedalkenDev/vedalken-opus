@@ -22,8 +22,8 @@
 </header>
 
 <style>
-	.folio { display: flex; justify-content: space-between; align-items: center; gap: .5rem; color: var(--accent); font: clamp(.74rem,1.2vw,.88rem) var(--mono); }
+	.folio { display: flex; justify-content: space-between; align-items: center; gap: .5rem; color: var(--accent); font: var(--text-sm) var(--mono); }
 	.folio a { display: inline-flex; min-height: 44px; align-items: center; }
 	.title { margin: .75rem 0 clamp(1rem, 2vw, 1.65rem); }
-	.title p { margin: .65rem 0 0; font-size: clamp(1.05rem,1.4vw,1.24rem); line-height: 1.5; color: var(--muted); }
+	.title p { margin: .65rem 0 0; font-size: var(--text-lead); line-height: 1.5; color: var(--muted); }
 </style>

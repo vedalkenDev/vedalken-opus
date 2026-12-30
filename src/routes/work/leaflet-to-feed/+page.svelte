@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { paint } from '#lib/edition/accent.ts';
 	import Frontispiece from '#lib/edition/Frontispiece.svelte';
 
 	const art = '/work/leaflet-to-feed/';
@@ -11,7 +12,7 @@
 </script>
 
 <Frontispiece slug="leaflet-to-feed">
-	<div class="opening">
+	<div class="opening" style={paint('leaflet-to-feed')}>
 		<figure class="listing">
 			<img src="{art}koo-leaflet.webp" width="346" height="338" alt="Leaflet listing for KOO Baked Beans at 14.95" />
 			<figcaption>In the leaflet</figcaption>
@@ -112,15 +113,15 @@
 </nav>
 
 <style>
-	.opening { display: grid; grid-template-columns: 1fr 1.25fr; align-items: center; justify-items: center; gap: clamp(1rem,4vw,4rem); padding: clamp(1.25rem,4.3vw,4rem); background: #c4202e; }
+	.opening { display: grid; grid-template-columns: 1fr 1.25fr; align-items: center; justify-items: center; gap: clamp(1rem,4vw,4rem); padding: clamp(1.25rem,4.3vw,4rem); background: var(--plate); }
 	.opening figure { width: 100%; max-width: 30rem; }
 	.opening .listing { max-width: 21.6rem; }
-	.opening figcaption { color: #fff; }
+	.opening figcaption { color: var(--ink); }
 	figure { margin: 0; }
 	figcaption { color: var(--muted); font: var(--text-sm)/1.5 var(--mono); margin-top: .75rem; }
 	img { display: block; width: 100%; height: auto; }
-	.lead { font-size: clamp(1.25rem,2.1vw,1.65rem); line-height: 1.45; letter-spacing: -.025em; margin: clamp(2rem,4vw,3rem) 0 .8rem; color: var(--cream); }
-	p { margin: .7rem 0; color: #c7d3e5; }
+	.lead { font-size: var(--text-intro); line-height: 1.45; letter-spacing: -.025em; margin: clamp(2rem,4vw,3rem) 0 .8rem; color: var(--cream); }
+	p { margin: .7rem 0; color: var(--prose); }
 	.chapters, .continue { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 0 1rem; border-top: 1px solid var(--line); margin-top: 2rem; font: var(--text-sm) var(--mono); }
 	.chapters { border-bottom: 1px solid var(--line); }
 	nav a { display: inline-flex; align-items: center; min-height: 46px; }
@@ -129,10 +130,10 @@
 	h2 { margin: 0 0 1rem; }
 	ol { list-style: none; padding: 0; margin: 1.75rem 0; border-bottom: 1px solid var(--line); }
 	li { display: grid; grid-template-columns: 12rem 1fr; gap: .5rem 1.5rem; padding: 1.3rem 0; border-top: 1px solid var(--line); }
-	li h3 { color: var(--accent); font-size: 1.15rem; margin: 0; line-height: 1.5; }
+	li h3 { color: var(--accent); font-size: var(--text-h4); margin: 0; line-height: 1.5; }
 	li p { margin: 0; }
 	.times { display: grid; grid-template-columns: 1fr 1fr; gap: 2rem clamp(2rem,4vw,4rem); margin-block: 2.5rem 1.5rem; }
-	.times strong { display: block; margin-top: .6rem; font: 600 clamp(1.8rem,3.5vw,2.9rem)/1.08 var(--display); letter-spacing: -.055em; color: var(--cream); text-wrap: balance; }
+	.times strong { display: block; margin-top: .6rem; font: 600 var(--text-h2)/1.08 var(--display); letter-spacing: -.055em; color: var(--cream); text-wrap: balance; }
 	.meta { color: var(--accent); font: var(--text-sm) var(--mono); }
 	.posts { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: clamp(2.5rem,5vw,4.5rem) clamp(1.5rem,4vw,4rem); margin-top: 1.8rem; }
 	.source { display: grid; grid-template-columns: 30% 1fr; gap: 1.1rem; align-items: start; margin-top: 1.1rem; }

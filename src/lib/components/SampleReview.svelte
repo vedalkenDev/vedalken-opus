@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { tick } from 'svelte';
+	import { paint } from '#lib/edition/accent.ts';
 	import Blueprint from '#lib/edition/Blueprint.svelte';
 
 	type FindingId = 'occupancy' | 'address' | 'glazing' | 'stairs' | 'stormwater';
@@ -86,7 +87,7 @@
 	</button>
 {/snippet}
 
-<section class="review" aria-label="Simulated plan review">
+<section class="review" style={paint('plancheck')} aria-label="Simulated plan review">
 	<div class="bar">
 		<strong>Sample house</strong>
 		<span>Simulation · Fictional plan</span>
@@ -142,30 +143,30 @@
 </section>
 
 <style>
-	.review { --ground: #191918; --cream: #f5f4ef; --accent: #ff8853; background: var(--ground); padding: 0 1rem; margin: 1.5rem 0 2.5rem; border-block: 1px solid var(--line); }
+	.review { --ground: var(--plate); --cream: var(--ink); --sheet: color-mix(in srgb, var(--plate) 97%, white); background: var(--ground); padding: 0 1rem; margin: 1.5rem 0 2.5rem; border-block: 1px solid var(--line); }
 	.bar { display: flex; flex-wrap: wrap; align-items: center; gap: 0 1rem; font: var(--text-xs)/1.5 var(--mono); color: var(--muted); }
-	.bar strong { font: 600 1.1rem var(--display); color: var(--cream); }
+	.bar strong { font: 600 var(--text-h4) var(--display); color: var(--cream); }
 	.bar button { margin-left: auto; }
 	button { min-height: 44px; padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
 	button:disabled { opacity: .45; cursor: default; }
 	.bar button:enabled { color: var(--cream); text-decoration: underline; text-underline-offset: .3em; }
 	.layout { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 1.5rem; align-items: start; }
-	.sheet { background: linear-gradient(#f5f4ef0d 1px, transparent 1px), linear-gradient(90deg, #f5f4ef0d 1px, transparent 1px), #20201f; background-size: 28px 28px; color: #f5f4ef; }
+	.sheet { background: linear-gradient(color-mix(in srgb, var(--ink) 5%, transparent) 1px, transparent 1px), linear-gradient(90deg, color-mix(in srgb, var(--ink) 5%, transparent) 1px, transparent 1px), var(--sheet); background-size: 28px 28px; color: var(--ink); }
 	.plan { position: relative; margin: 1rem .75rem .5rem; }
 	.plan :global(svg) { display: block; width: 100%; height: auto; }
 	.plan :global(svg > g:last-child) { display: none; }
-	.plan .fixes { position: absolute; inset: 0; fill: #ff8853; stroke: none; font: 600 17px var(--mono); }
-	.fixes path { fill: none; stroke: #ff8853; stroke-width: 3; }
-	.fixes text { paint-order: stroke; stroke: #20201f; stroke-width: 6px; stroke-linejoin: round; }
-	.sheet dl { margin: 0; border-top: 1px solid #f5f4ef80; background: #20201f; font: var(--text-xs)/1.4 var(--mono); }
+	.plan .fixes { position: absolute; inset: 0; fill: var(--accent); stroke: none; font: 600 17px var(--mono); }
+	.fixes path { fill: none; stroke: var(--accent); stroke-width: 3; }
+	.fixes text { paint-order: stroke; stroke: var(--sheet); stroke-width: 6px; stroke-linejoin: round; }
+	.sheet dl { margin: 0; border-top: 1px solid color-mix(in srgb, var(--ink) 50%, transparent); background: var(--sheet); font: var(--text-xs)/1.4 var(--mono); }
 	.sheet dl div { display: grid; grid-template-columns: 6.5rem 1fr 44px; align-items: center; padding-left: .75rem; }
-	.sheet dl div + div { border-top: 1px solid #f5f4ef40; }
+	.sheet dl div + div { border-top: 1px solid color-mix(in srgb, var(--ink) 25%, transparent); }
 	.sheet dd { margin: 0; color: #fff; }
-	.sheet dd.corrected { color: #ff8853; }
+	.sheet dd.corrected { color: var(--accent); }
 	.pin { display: grid; place-items: center; width: 44px; }
 	.pin.placed { position: absolute; transform: translate(-50%, -50%); }
 	.pin span { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; border: 1.5px solid #fff; background: var(--ground); color: #fff; font: 600 var(--text-sm) var(--mono); }
-	.pin.fixed span { background: #ff8853; border-color: var(--ground); color: var(--ground); }
+	.pin.fixed span { background: var(--accent); border-color: var(--ground); color: var(--ground); }
 	.pin.current span { box-shadow: 0 0 0 2px var(--ground), 0 0 0 4px var(--accent); }
 	.count { display: flex; align-items: center; justify-content: space-between; gap: 1rem; min-height: 44px; font: var(--text-sm) var(--mono); color: var(--cream); }
 	progress { appearance: none; width: 6rem; height: 4px; border: 0; background: var(--line); }
@@ -174,7 +175,7 @@
 	progress::-moz-progress-bar { background: var(--accent); }
 	ol { list-style: none; margin: 0; padding: 0; }
 	li { border-top: 1px solid var(--line); scroll-margin-block: 1rem; }
-	.row { display: grid; grid-template-columns: 1.5rem 1fr auto; align-items: center; width: 100%; text-align: left; font: 550 1rem var(--display); color: var(--cream); }
+	.row { display: grid; grid-template-columns: 1.5rem 1fr auto; align-items: center; width: 100%; text-align: left; font: 550 var(--text-base) var(--display); color: var(--cream); }
 	.row > span { font: var(--text-sm) var(--mono); color: var(--accent); }
 	.row small { font: var(--text-xs) var(--mono); color: var(--muted); }
 	.row:hover, .row[aria-expanded=true] { color: var(--accent); }

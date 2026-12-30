@@ -131,11 +131,11 @@
 	a:focus-visible, summary:focus-visible { outline: 2px solid var(--cream); outline-offset: 4px; }
 	section { margin-top: 3.5rem; }
 	.section-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; padding-bottom: 0.65rem; border-bottom: 1px solid color-mix(in srgb, var(--cream) 28%, transparent); margin-bottom: 1rem; }
-	.section-heading h2 { margin: 0; font-size: 1.7rem; }
+	.section-heading h2 { margin: 0; font-size: var(--text-h2); }
 	.timeline details { border-bottom: 1px solid color-mix(in srgb, var(--cream) 18%, transparent); }
 	summary { display: grid; grid-template-columns: 9.3rem minmax(0, 1fr) 1rem; align-items: start; gap: 0.8rem; padding: 1.15rem 0; list-style: none; cursor: pointer; }
 	summary::-webkit-details-marker { display: none; }
-	.time { color: var(--muted); font-size: 0.7rem; letter-spacing: 0.03em; padding-top: 0.2rem; }
+	.time { color: var(--muted); font-size: var(--text-xs); letter-spacing: 0.03em; padding-top: 0.2rem; }
 	.role { display: grid; gap: 0.15rem; }
 	.role strong { font-size: var(--text-md); }
 	.role > span { font-size: var(--text-xs); color: var(--muted); }
@@ -149,10 +149,10 @@
 	.details-body li + li { margin-top: 0.65rem; }
 	.detail-link { display: inline-block; margin-top: 0.35rem; color: var(--ice); }
 
-	.belief { max-width: 40ch; font: 450 clamp(1.15rem, 2vw, 1.4rem)/1.5 var(--display); letter-spacing: -.02em; }
+	.belief { max-width: 40ch; font: 450 var(--text-intro)/1.5 var(--display); letter-spacing: -.02em; }
 	.principles { margin: 1.5rem 0 0; }
 	.principles > div, .progress li { display: grid; grid-template-columns: 12rem minmax(0, 1fr); gap: .35rem 1.5rem; padding-block: 1rem; border-top: 1px solid var(--line); }
-	.principles dt { font: 600 1rem/1.4 var(--display); letter-spacing: -.02em; }
+	.principles dt { font: 600 var(--text-base)/1.4 var(--display); letter-spacing: -.02em; }
 	.principles dd { margin: 0; line-height: 1.7; color: var(--muted); }
 	.principles a, .experiments a { display: inline-flex; align-items: center; min-height: 44px; }
 	.principles a { display: flex; width: fit-content; }

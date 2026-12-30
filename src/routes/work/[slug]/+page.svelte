@@ -92,7 +92,7 @@
 
 
 	 :global(main > article) { line-height: 1.65; }
-	:global(main > article > :is(p,ul,ol,dl)) { color: #c7d3e5; }
+	:global(main > article > :is(p,ul,ol,dl)) { color: var(--prose); }
 	:global(main > article > dl) { display: grid; grid-template-columns: auto 1fr; align-items: baseline; column-gap: 1.5rem; padding-block: 1rem; border-bottom: 1px solid var(--line); }
 	:global(main > article > dl dt) { color: var(--accent); font: var(--text-xs) var(--mono); text-transform: uppercase; letter-spacing: .08em; }
 	:global(main > article > dl dd) { margin: .2rem 0 1rem; }
@@ -100,7 +100,7 @@
 	:global(main > article > h3) { margin: 1.7rem 0 .5rem; }
 	:global(main > article > details) { border-block: 1px solid var(--line); margin-top: 2rem; padding: 1rem 0; }
 	:global(main > article > details summary) { color: var(--accent); cursor: pointer; }
-	.overview { font-size: clamp(1.15rem,2vw,1.5rem); line-height: 1.5; }
+	.overview { font-size: var(--text-intro); line-height: 1.5; }
 	.links { display: flex; gap: 1.5rem; flex-wrap: wrap; margin: .7rem 0; }
 	.links a { display: inline-flex; align-items: center; min-height: 44px; }
 

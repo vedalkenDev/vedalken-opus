@@ -26,14 +26,16 @@ for (const path of pages) {
 	for (const m of css.matchAll(/#[0-9a-f]{3,8}\b/gi)) {
 		const token = byHex.get(m[0].toLowerCase());
 		if (token) problems.push(`${at(m)} types ${m[0]} by hand. Use var(${token})`);
-		else loose++;
+		// Black and white only cut masks and cast shadows here.
+		else if (!/^#(0{3}|f{3})[0-9a-f]?$|^#(0{6}|f{6})([0-9a-f]{2})?$/i.test(m[0])) loose++;
 	}
 	for (const m of css.matchAll(/cubic-bezier\([^)]*\)/g)) {
 		const token = byEase.get(m[0].replace(/\s/g, ''));
 		if (token) problems.push(`${at(m)} types an easing by hand. Use var(${token})`);
 		else loose++;
 	}
-	loose += [...css.matchAll(/font(?:-size)?:[^;}]*?(?<![\w.])\d*\.?\d+(?:rem|px)\b/g)].length;
+	// Lettering sized in cqw is drawn to its artwork.
+	loose += [...css.matchAll(/font(?:-size)?:[^;}]*?(?<![\w.])\d*\.?\d+(?:rem|px)\b[^;}]*/g)].filter(m => !m[0].includes('cqw')).length;
 	if (loose) counts[path] = loose;
 }
 const used = Object.entries(read).filter(([f]) => f !== tokenFile).map(([, s]) => s).join('\n');

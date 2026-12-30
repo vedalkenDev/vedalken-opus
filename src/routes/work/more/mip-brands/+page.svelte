@@ -75,8 +75,8 @@
 </section>
 
 <style>
-	.intro { font-size: 1.1rem; line-height: 1.6; }
-	.meta, figcaption, .caption { color: #c3c6b9; font-size: var(--text-xs); }
+	.intro { font-size: var(--text-lead); line-height: 1.6; }
+	.meta, figcaption, .caption { color: var(--muted); font-size: var(--text-xs); }
 	.at-glance { color: var(--sage); font-size: var(--text-xs); line-height: 1.7; }
 	.at-glance span { color: var(--ice); }
 	a { color: inherit; text-underline-offset: .22em; }
@@ -88,8 +88,8 @@
 	figcaption { margin-top: .5rem; line-height: 1.5; }
 	.hero { margin-top: 2rem; }
 	.facts { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1rem; margin: 1.5rem 0 .5rem; padding: 1rem 0; border-block: 1px solid color-mix(in srgb, var(--cream) 25%, transparent); }
-	dt { color: var(--ice); font-size: 1.35rem; font-weight: 700; }
-	dd { margin: .25rem 0 0; color: #d0d1c8; font-size: var(--text-xs); line-height: 1.4; }
+	dt { color: var(--ice); font-size: var(--text-h3); font-weight: 700; }
+	dd { margin: .25rem 0 0; color: var(--muted); font-size: var(--text-xs); line-height: 1.4; }
 	.flow { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: .5rem; }
 	.flow li { padding: .8rem; border: 1px solid color-mix(in srgb, var(--cream) 25%, transparent); }
 	.flow strong, .flow span { display: block; }

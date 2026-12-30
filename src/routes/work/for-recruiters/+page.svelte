@@ -151,19 +151,19 @@
 	.featured-copy ~ h3 { margin-top: 2.5rem; }
 	.intro { margin-top: .5rem; padding-bottom: 1.5rem; border-bottom: 1px solid color-mix(in srgb, var(--cream) 28%, transparent); }
 	.intro .back { margin: 0 0 2.25rem; font-size: var(--text-sm); }
-	.intro h1 { max-width: 16ch; margin: 0 0 1rem; font-size: clamp(1.8rem, 5vw, 2.75rem); line-height: 1.15; letter-spacing: -.025em; text-transform: none; }
-	.intro-copy { max-width: 56ch; font-size: 1rem; line-height: 1.7; }
+	.intro h1 { max-width: 16ch; margin: 0 0 1rem; font-size: var(--text-title); line-height: 1.15; letter-spacing: -.025em; text-transform: none; }
+	.intro-copy { max-width: 56ch; font-size: var(--text-base); line-height: 1.7; }
 	.availability { color: var(--sage); font-size: var(--text-sm); }
 	.roles { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr)); gap: 1rem 2rem; margin-top: 1.25rem; }
 	.roles > div, .jump-links { padding-top: 1rem; border-top: 1px solid var(--line); }
-	.roles h2 { margin: 0; font-size: 1.15rem; letter-spacing: -.02em; }
+	.roles h2 { margin: 0; font-size: var(--text-h4); letter-spacing: -.02em; }
 	.roles a, .jump-links a { display: inline-flex; align-items: center; min-height: 44px; text-underline-offset: .25em; }
 	.roles > div > a { color: var(--muted); font-size: var(--text-md); }
 	.roles a:hover { color: var(--ice); }
 	.formats, .jump-links { display: flex; flex-wrap: wrap; gap: 0 1.4rem; font-size: var(--text-md); }
 	.jump-links { margin-top: 1rem; padding-top: .5rem; font-size: var(--text-sm); }
 
-	h1 { margin: 0 0 0.5rem; font-size: 1rem; font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase; }
+	h1 { margin: 0 0 0.5rem; font-size: var(--text-base); font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase; }
 	.muted { color: var(--muted); font-size: var(--text-xs); margin: 0 0 1rem; }
 
 	.featured-image { display: block; overflow: hidden; background: var(--charcoal); border: 1px solid color-mix(in srgb, var(--cream) 25%, transparent); }
@@ -174,15 +174,15 @@
 	.featured-copy .result { color: var(--ice); font-size: var(--text-sm); }
 	.work-links { display: flex; flex-wrap: wrap; gap: .75rem 1.5rem; font-size: var(--text-sm); }
 	.section-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; padding-bottom: 0.65rem; border-bottom: 1px solid color-mix(in srgb, var(--cream) 28%, transparent); margin-bottom: 1.5rem; }
-	.section-heading h2 { margin: 0; font-size: 1.45rem; }
+	.section-heading h2 { margin: 0; font-size: var(--text-h3); }
 	.section-heading > p { margin: 0; }
 
 	.creative-list { display: grid; gap: 1.5rem; }
 	.creative-item { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1.2rem; align-items: start; padding-bottom: 1.5rem; border-bottom: 1px solid color-mix(in srgb, var(--cream) 22%, transparent); }
 	.creative-image { display: block; border: 1px solid color-mix(in srgb, var(--cream) 22%, transparent); background: var(--charcoal); }
 	.creative-image img { display: block; width: 100%; height: auto; }
-	.creative-item h3 { margin: 0 0 .5rem; font-size: 1rem; }
-	.creative-item p { color: #d0d1c8; margin: 0 0 .6rem; font-size: var(--text-sm); line-height: 1.6; }
+	.creative-item h3 { margin: 0 0 .5rem; font-size: var(--text-base); }
+	.creative-item p { color: var(--muted); margin: 0 0 .6rem; font-size: var(--text-sm); line-height: 1.6; }
 	.creative-item .creative-role { color: var(--sage); }
 	.creative-item .creative-result { color: var(--ice); }
 	.creative-item a { font-size: var(--text-sm); }
@@ -203,7 +203,7 @@
 	@media (max-width: 450px) { .site-grid { grid-template-columns: 1fr; } }
 	.figma-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.25rem; }
 	.figma-list li { display: flex; flex-direction: column; align-items: start; }
-	.figma-list h3 { margin: .85rem 0 .35rem; font-size: 1rem; }
+	.figma-list h3 { margin: .85rem 0 .35rem; font-size: var(--text-base); }
 	.figma-list p { margin: 0 0 .4rem; color: var(--muted); font-size: var(--text-sm); }
 	.figma-list a, .viewer-bar a { display: inline-flex; align-items: center; min-height: 44px; font-size: var(--text-sm); }
 	.figma-list a { margin-top: auto; }

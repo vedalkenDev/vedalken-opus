@@ -66,9 +66,9 @@
 
 <style>
 	.jump { display: inline-flex; align-items: center; min-height: 44px; }
-	.lead { font: 450 clamp(1.2rem,2.25vw,1.85rem)/1.42 var(--display); max-width: 46ch; letter-spacing: -.025em; text-wrap: pretty; }
+	.lead { font: 450 var(--text-intro)/1.42 var(--display); max-width: 46ch; letter-spacing: -.025em; text-wrap: pretty; }
 	section { border-top: 1px solid var(--line); margin-top: clamp(2rem,4vw,4rem); padding-top: clamp(1rem,2.6vw,2.75rem); display: grid; grid-template-columns: minmax(0, 1fr) minmax(0,1.7fr); gap: 7%; align-items: center; }
-	h2 { font-size: clamp(2rem,3.15vw,3rem); line-height: 1.04; margin: .8rem 0 1.25rem; }
+	h2 { font-size: var(--text-h2); line-height: 1.04; margin: .8rem 0 1.25rem; }
 	.notes p, dd { text-wrap: pretty; }
 	.notes p:not(.eyebrow), dd, figcaption { color: var(--muted); }
 	.eyebrow, figure, dl { margin: 0; }
@@ -82,7 +82,7 @@
 	.concept img:last-child { clip-path: inset(0); }
 	@media(prefers-reduced-motion:no-preference) { .proof img:last-child { transition: clip-path .34s ease-out; } }
 	figcaption { font: var(--text-sm)/1.6 var(--mono); margin-top: .85rem; min-height: 3.2em; }
-	dt { font: 550 1.4rem var(--display); letter-spacing: -.03em; }
+	dt { font: 550 var(--text-h3) var(--display); letter-spacing: -.03em; }
 	dd { margin: .45rem 0 1.4rem; max-width: 56ch; }
 	nav { display: flex; justify-content: space-between; margin-top: 3rem; border-top: 1px solid var(--line); padding-top: 1.5rem; }
 	@media(max-width: 850px) {

@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { onDestroy } from 'svelte';
 	import { page } from '$app/state';
+	import { paint } from '#lib/edition/accent.ts';
 	import { browser } from '$app/env';
 
 	const lessons = [
@@ -94,7 +95,7 @@
 	let score = $derived(answers.filter((answer, i) => answer === questions[i].answer).length);
 </script>
 
-<section class="workshop" aria-labelledby="workshop-title">
+<section class="workshop" style={paint('ai-training')} aria-labelledby="workshop-title">
 	<h2 id="workshop-title">Try the training</h2>
 	<p>Your brief is to compare three competitors. Start with any exercise.</p>
 
@@ -254,71 +255,70 @@
 </section>
 
 <style>
-	.workshop { --ink: #211c39; --rim: #393749; --lilac: #c8b4ff; }
 	.workshop h2 { margin: 0 0 .75rem; }
-	.workshop p { margin: 0; color: #c7d3e5; line-height: 1.55; }
-	.book { margin-top: 1.75rem; background: #101017; border: 1px solid var(--rim); }
-	nav { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); border-bottom: 1px solid var(--rim); }
+	.workshop p { margin: 0; color: var(--prose); line-height: 1.55; }
+	.book { margin-top: 1.75rem; background: var(--panel); border: 1px solid var(--line); }
+	nav { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); border-bottom: 1px solid var(--line); }
 	.book a { color: var(--cream); text-decoration: none; display: flex; align-items: center; min-height: 48px; }
-	.book nav a { gap: .7rem; justify-content: center; min-height: 62px; font: 550 1.1rem var(--display); scroll-margin-top: 1.5rem; }
-	nav a + a { border-left: 1px solid var(--rim); }
+	.book nav a { gap: .7rem; justify-content: center; min-height: 62px; font: 550 var(--text-h4) var(--display); scroll-margin-top: 1.5rem; }
+	nav a + a { border-left: 1px solid var(--line); }
 	nav span, .label, .paper span, .turn, li span, small { font: var(--text-xs)/1.45 var(--mono); }
-	nav span { color: #b9a4e8; }
-	.book nav [aria-current], .action { background: var(--lilac); color: var(--ink); }
+	nav span { color: var(--accent); }
+	.book nav [aria-current], .action { background: var(--accent); color: var(--ink); }
 	nav [aria-current] span { color: inherit; }
 	.lesson { padding: clamp(1rem, 3.6vw, 2.75rem); }
-	.label { color: var(--lilac); text-transform: uppercase; letter-spacing: .09em; }
-	.label span { margin-inline: .45rem; color: #857b9d; }
-	.lesson h3 { margin: .6rem 0 1.5rem; font: 550 clamp(1.55rem,3vw,2.5rem)/1.1 var(--display); letter-spacing: -.04em; }
+	.label { color: var(--accent); text-transform: uppercase; letter-spacing: .09em; }
+	.label span { margin-inline: .45rem; color: var(--muted); }
+	.lesson h3 { margin: .6rem 0 1.5rem; font: 550 var(--text-h2)/1.1 var(--display); letter-spacing: -.04em; }
 	button { background: transparent; color: inherit; min-height: 46px; border: 0; padding: .7rem 1rem; font: inherit; text-align: left; cursor: pointer; }
-	button:focus-visible, a:focus-visible { outline: 3px solid #ffb685; outline-offset: -3px; }
+	button:focus-visible, a:focus-visible { outline: 3px solid var(--ice); outline-offset: -3px; }
 	.stage, .split { display: grid; grid-template-columns: 1.1fr 1fr; gap: clamp(1.2rem, 4vw, 3.5rem); }
-	.art { display: grid; place-items: center; background: radial-gradient(#533c872e 1px,transparent 1.3px) 0 0/15px 15px, #b7a9ed; }
+	.art { display: grid; place-items: center; background: radial-gradient(color-mix(in srgb, var(--violet) 18%, transparent) 1px,transparent 1.3px) 0 0/15px 15px, var(--plate); }
 	.art svg { width: 100%; max-height: 300px; }
 	.copy { display: flex; flex-direction: column; align-items: start; justify-content: center; gap: 1.25rem; padding: 1rem 0; }
-	.copy strong, .paper strong { display: block; font: 550 clamp(1.6rem, 3vw, 2.4rem)/1.14 var(--display); letter-spacing: -.04em; margin: .4rem 0 .6rem; }
+	.copy strong, .paper strong { display: block; font: 550 var(--text-h2)/1.14 var(--display); letter-spacing: -.04em; margin: .4rem 0 .6rem; }
 	.descriptions { display: grid; }
 	.descriptions p { grid-area: 1 / 1; }
 	.descriptions [aria-hidden=true] { visibility: hidden; }
 	.action { font-weight: 600; font-size: var(--text-md); }
 	.action span { font-size: var(--text-xs); margin-right: .5rem; }
 	.steps, .modes { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); margin-top: 1.6rem; }
-	.steps button { border-top: 3px solid var(--rim); font-weight: 550; }
-	.steps small, li small { display: block; color: #b3b5c9; margin-top: .3rem; }
-	button[aria-pressed=true] { color: var(--lilac); background: #262135; border-color: var(--lilac); }
-	.turn { border-top: 1px solid var(--rim); display: flex; justify-content: space-between; padding: .25rem clamp(1rem,3.6vw,2.75rem); }
-	.turn a:last-child { margin-left: auto; color: var(--lilac); }
+	.steps button { border-top: 3px solid var(--line); font-weight: 550; }
+	.steps small, li small { display: block; color: var(--muted); margin-top: .3rem; }
+	button[aria-pressed=true] { color: var(--accent); background: var(--selected); border-color: var(--accent); }
+	.turn { border-top: 1px solid var(--line); display: flex; justify-content: space-between; padding: .25rem clamp(1rem,3.6vw,2.75rem); }
+	.turn a:last-child { margin-left: auto; color: var(--accent); }
 	.split { margin-top: 1.5rem; gap: 1.5rem; }
 	.list { display: grid; align-content: center; }
-	.list button { border-bottom: 1px solid var(--rim); border-left: 3px solid transparent; font: var(--text-md) var(--mono); }
-	.list [aria-pressed=true] { border-left-color: var(--lilac); }
-	.paper { padding: clamp(1rem, 3.5vw, 2.5rem); background: #e1d7ff; color: var(--ink); display: grid; align-content: center; overflow-wrap: anywhere; }
+	.list button { border-bottom: 1px solid var(--line); border-left: 3px solid transparent; font: var(--text-md) var(--mono); }
+	.list [aria-pressed=true] { border-left-color: var(--accent); }
+	.paper { padding: clamp(1rem, 3.5vw, 2.5rem); background: color-mix(in srgb, var(--accent) 55%, white); color: var(--ink); display: grid; align-content: center; overflow-wrap: anywhere; }
 	.paper span { text-transform: uppercase; letter-spacing: .08em; }
-	.paper strong { font-size: clamp(1.3rem, 2.4vw, 1.85rem); }
+	.paper strong { font-size: var(--text-h3); }
 	.workshop .paper p { color: inherit; }
 	.paper small { margin-top: 1rem; }
 	.modes { grid-template-columns: 1fr 1fr; }
-	.modes button { border-bottom: 2px solid var(--rim); text-align: center; }
-	.modes [aria-pressed=true] { border-color: var(--lilac); }
+	.modes button { border-bottom: 2px solid var(--line); text-align: center; }
+	.modes [aria-pressed=true] { border-color: var(--accent); }
 	ul { padding: 0; margin: 0; list-style: none; }
-	.workshop li { display: flex; justify-content: space-between; align-items: center; gap: .5rem; border-top: 1px solid var(--rim); padding: .7rem 0; line-height: 1.25; }
-	li span { white-space: nowrap; color: #acedd3; }
-	li.aside, li.aside span { color: #aaa6bc; }
+	.workshop li { display: flex; justify-content: space-between; align-items: center; gap: .5rem; border-top: 1px solid var(--line); padding: .7rem 0; line-height: 1.25; }
+	li span { white-space: nowrap; color: var(--done); }
+	li.aside, li.aside span { color: var(--muted); }
 	fieldset { min-width: 0; margin: 1.75rem 0 0; padding: 0; border: 0; }
-	legend { padding: 0 0 .75rem; font: 550 1.2rem/1.4 var(--display); }
-	label { display: flex; align-items: center; gap: .9rem; min-height: 48px; padding-inline: .7rem; border-top: 1px solid var(--rim); cursor: pointer; }
-	label:has(:checked) { background: #262135; }
-	input { flex-shrink: 0; width: 1.15rem; height: 1.15rem; margin: 0; accent-color: var(--lilac); }
+	legend { padding: 0 0 .75rem; font: 550 var(--text-h4)/1.4 var(--display); }
+	label { display: flex; align-items: center; gap: .9rem; min-height: 48px; padding-inline: .7rem; border-top: 1px solid var(--line); cursor: pointer; }
+	label:has(:checked) { background: var(--selected); }
+	input { flex-shrink: 0; width: 1.15rem; height: 1.15rem; margin: 0; accent-color: var(--accent); }
 	.feedback { padding-top: .85rem; }
-	.feedback strong { color: var(--lilac); }
-	.workshop .score { margin: 2rem 0 1rem; font: 550 1.5rem var(--display); }
+	.feedback strong { color: var(--accent); }
+	.workshop .score { margin: 2rem 0 1rem; font: 550 var(--text-h3) var(--display); }
 	@media (hover:hover) {
-		.book nav a:not([aria-current]):hover, button:not(.action):hover, label:hover { background: #2c273a; }
-		.action:hover { background: #dfd2ff; }
+		.book nav a:not([aria-current]):hover, button:not(.action):hover, label:hover { background: var(--charcoal); }
+		.action:hover { background: var(--cream); }
 		.turn a:hover { text-decoration: underline; }
 	}
 	@media (max-width: 760px) {
-		.book nav a { flex-direction: column; font-size: clamp(.77rem,3.6vw,1rem); gap: .15rem; }
+		.book nav a { flex-direction: column; font-size: var(--text-sm); gap: .15rem; }
 		.stage, .split { grid-template-columns: minmax(0,1fr); gap: 1rem; }
 		.art svg { max-height: 190px; }
 		.copy { gap: .75rem; padding: 0; }
@@ -329,7 +329,7 @@
 		.list button { padding: .4rem; font-size: var(--text-sm); }
 		.paper { min-height: 9rem; }
 		.workshop li { font-size: var(--text-md); }
-		li small, li span { font-size: .7rem; overflow-wrap: anywhere; }
+		li small, li span { font-size: var(--text-xs); overflow-wrap: anywhere; }
 		.turn { font-size: var(--text-xs); }
 	}
 	@media (prefers-reduced-motion: no-preference) {

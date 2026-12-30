@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { tick } from 'svelte';
+	import { paint } from '#lib/edition/accent.ts';
 	import { views } from './views';
 
 	let { slug }: { slug: string } = $props();
@@ -113,7 +114,7 @@
 {/snippet}
 
 {#if shot}
-	<section class="inspector {slug}" class:mixed aria-label="Design inspection">
+	<section class="inspector {slug}" style={paint(slug)} class:mixed aria-label="Design inspection">
 		<div class="bar">
 			<strong>Design notes</strong>
 			{@render switcher()}
@@ -171,7 +172,6 @@
 	.inspector {
 		margin: 0 0 2.25rem;
 		border-block: 1px solid var(--line);
-		--ink: var(--ground);
 		--highlight: var(--accent, var(--ice));
 	}
 	.bar, .controls, .switcher, .zoom, .arrows, .action {
@@ -188,7 +188,7 @@
 		padding-block: .5rem;
 	}
 	.bar strong {
-		font: 600 1.1rem var(--display);
+		font: 600 var(--text-h4) var(--display);
 		margin-right: .65rem;
 		color: var(--cream);
 	}
@@ -211,13 +211,11 @@
 	.switcher { gap: .5rem; }
 	.action, .zoom { margin-left: auto; gap: .5rem; }
 	.action { padding-right: .25rem; }
-	.board { padding: clamp(1.2rem,3.2vw,3rem) 11%; }
+	.stage { background: var(--panel); overflow: hidden; }
+	.board { background: var(--plate); padding: clamp(1.2rem,3.2vw,3rem) 11%; }
 	.board .picture { box-shadow: 0 12px 40px #0006; }
-	.plancheck .board { background: linear-gradient(#f5f4ef0d 1px,transparent 1px),linear-gradient(90deg,#f5f4ef0d 1px,transparent 1px),#20201f; background-size: 28px 28px; }
-	.toolmac .board { background: #ff6425; }
-	.ai-training .board { background: #b7a9ed; }
+	.plancheck .board { background: linear-gradient(color-mix(in srgb, var(--ink) 5%, transparent) 1px,transparent 1px),linear-gradient(90deg,color-mix(in srgb, var(--ink) 5%, transparent) 1px,transparent 1px),color-mix(in srgb, var(--plate) 97%, white); background-size: 28px 28px; }
 	.ascii-image-generator .board { background: repeating-linear-gradient(45deg,#16282d 0 1px,#0c1616 1px 5px); }
-	.stage { background: #101116; overflow: hidden; }
 	.frame, .viewport { container-type: size; display: grid; grid-template: 100% / 100%; }
 	.frame { width: 100%; }
 	/* Keeps a tall phone screenshot readable when the landscape stage gets short. */
@@ -238,16 +236,16 @@
 		height: 29px;
 		border-radius: 50%;
 		color: white;
-		background: var(--ink);
+		background: var(--ground);
 		border: 1.5px solid white;
-		box-shadow: 0 0 0 2px #050508ad, 0 2px 10px #05050870;
+		box-shadow: 0 0 0 2px color-mix(in srgb, var(--ground) 68%, transparent), 0 2px 10px color-mix(in srgb, var(--ground) 44%, transparent);
 		font: 600 var(--text-sm) var(--mono);
 	}
 	.pin[aria-pressed=true] span, .pin:hover span {
 		background: var(--highlight);
-		color: var(--ink);
-		border-color: var(--ink);
-		box-shadow: 0 0 0 2px white, 0 0 0 5px #05050880;
+		color: var(--ground);
+		border-color: var(--ground);
+		box-shadow: 0 0 0 2px white, 0 0 0 5px color-mix(in srgb, var(--ground) 50%, transparent);
 	}
 	.pin { border: 1px dashed #fff; border-radius: 50%; box-shadow: 0 0 0 1px #0008; }
 	.pin span { position: absolute; left: -26px; top: 6px; }
@@ -284,16 +282,16 @@
 	.words { display: grid; grid-template-columns: minmax(0, 1fr); }
 	.words > div { grid-area: 1 / 1; }
 	.reserve { visibility: hidden; }
-	.title { font: 600 1.15rem/1.4 var(--display); }
+	.title { font: 600 var(--text-h4)/1.4 var(--display); }
 	.title span { color: var(--highlight); font: var(--text-xs) var(--mono); margin-right: .55rem; white-space: nowrap; }
 	.copy { margin-top: .4rem; color: var(--muted); font-size: var(--text-md); line-height: 1.6; max-width: var(--measure); }
-	.arrows { align-self: start; gap: .5rem; font-size: 1.2rem; }
+	.arrows { align-self: start; gap: .5rem; font-size: var(--text-h4); }
 	.arrows button { border: 1px solid var(--line); }
 	.arrows button:hover { background: var(--line); }
 	dialog {
 		margin: auto;
 		padding: 0 clamp(.65rem, 2vw, 1.5rem);
-		background: var(--ink);
+		background: var(--ground);
 		color: var(--cream);
 		border: 1px solid var(--line);
 		width: min(96vw, 80rem);
@@ -302,15 +300,15 @@
 		box-sizing: border-box;
 		overscroll-behavior: contain;
 	}
-	dialog::backdrop { background: #050508e8; }
+	dialog::backdrop { background: color-mix(in srgb, var(--ground) 91%, transparent); }
 	:global(html:has(dialog[open])) { overflow: hidden; }
 	.controls { border-top: 1px solid var(--line); }
-	.zoom button { font-size: 1.25rem; }
+	.zoom button { font-size: var(--text-h4); }
 	.viewport { overflow: auto; height: 58dvh; }
 	.viewport:focus-visible { outline-offset: -2px; }
 	.source { padding-block: .6rem; font-size: var(--text-xs); }
 	dialog .caption { border-top: 1px solid var(--line); }
-	i { position: absolute; background: var(--highlight); pointer-events: none; box-shadow: 0 0 1px 1px #05050880; }
+	i { position: absolute; background: var(--highlight); pointer-events: none; box-shadow: 0 0 1px 1px color-mix(in srgb, var(--ground) 50%, transparent); }
 	.column { top: 0; height: 100%; width: 1px; }
 	.row { left: 0; width: 100%; height: 1px; }
 	@media (max-width: 700px) {
@@ -328,14 +326,14 @@
 			font-size: 0;
 			background: white;
 			border: none;
-			box-shadow: 0 0 0 2px #050508b3;
+			box-shadow: 0 0 0 2px color-mix(in srgb, var(--ground) 70%, transparent);
 		}
 		.board .picture:not(.portrait) .pin[aria-pressed=true] span {
 			width: 24px;
 			height: 24px;
 			background: none;
 			border: 2px solid var(--highlight);
-			box-shadow: 0 0 0 2px #050508b3, inset 0 0 0 1px #050508b3;
+			box-shadow: 0 0 0 2px color-mix(in srgb, var(--ground) 70%, transparent), inset 0 0 0 1px color-mix(in srgb, var(--ground) 70%, transparent);
 		}
 		/* Counter and arrows share a row above the note, so the arrows stay put when the copy changes length. */
 		.caption { grid-template-columns: 1fr; padding-block: 1rem 1.5rem; }

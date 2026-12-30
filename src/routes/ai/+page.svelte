@@ -106,7 +106,7 @@
 
 <style>
 	.eyebrow { margin: 0; }
-	.lead { max-width: 46ch; margin: 0; font: 450 clamp(1.2rem,2.25vw,1.5rem) var(--display); letter-spacing: -.025em; }
+	.lead { max-width: 46ch; margin: 0; font: 450 var(--text-intro) var(--display); letter-spacing: -.025em; }
 	section { margin-top: clamp(2.5rem,5vw,4rem); }
 	section > p:not(.eyebrow) { max-width: 60ch; }
 	figure { margin: 1.5rem 0; }

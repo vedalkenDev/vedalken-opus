@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { paint } from '#lib/edition/accent.ts';
 	import Frontispiece from '#lib/edition/Frontispiece.svelte';
 	import Inspector from '#lib/inspection/Inspector.svelte';
 	import AgentWorkshop from '#lib/components/AgentWorkshop.svelte';
@@ -7,7 +8,7 @@
 </script>
 
 <Frontispiece slug="ai-training">
-	<div class="opening">
+	<div class="opening" style={paint('ai-training')}>
 		<div>
 			<div class="meta">From the second workshop</div>
 			<strong>10 minutes</strong>
@@ -85,15 +86,15 @@
 </nav>
 
 <style>
-	.opening { display: grid; grid-template-columns: 1.55fr 1fr; align-items: center; background: #b7a9ed; color: #211c39; overflow: hidden; }
+	.opening { display: grid; grid-template-columns: 1.55fr 1fr; align-items: center; background: var(--plate); color: var(--ink); overflow: hidden; }
 	.opening > div { padding: clamp(1.5rem,4.3vw,4rem) 0 clamp(1.5rem,4.3vw,4rem) clamp(1.5rem,4.3vw,4rem); }
 	.opening img { mask-image: radial-gradient(ellipse closest-side, black 90%, transparent); }
 	.opening .meta { color: inherit; margin: 0; }
-	.opening strong { display: block; font: 600 clamp(3rem,7.8vw,6.75rem)/1.05 var(--display); letter-spacing: -.08em; margin-block: .8rem; }
-	.opening p { color: inherit; font-size: clamp(1rem,1.5vw,1.24rem); line-height: 1.5; margin: 0; }
+	.opening strong { display: block; font: 600 var(--text-h1)/1.05 var(--display); letter-spacing: -.08em; margin-block: .8rem; }
+	.opening p { color: inherit; font-size: var(--text-lead); line-height: 1.5; margin: 0; }
 	img { display: block; width: 100%; height: auto; }
-	.lead { font-size: clamp(1.25rem,2.1vw,1.65rem); line-height: 1.45; letter-spacing: -.025em; margin: clamp(2rem,4vw,3rem) 0 .8rem; color: var(--cream); }
-	p { margin: .7rem 0; color: #c7d3e5; }
+	.lead { font-size: var(--text-intro); line-height: 1.45; letter-spacing: -.025em; margin: clamp(2rem,4vw,3rem) 0 .8rem; color: var(--cream); }
+	p { margin: .7rem 0; color: var(--prose); }
 	.chapters, .continue { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 0 1rem; border-top: 1px solid var(--line); margin-top: 2rem; font: var(--text-sm) var(--mono); }
 	.chapters { border-bottom: 1px solid var(--line); }
 	a { display: inline-flex; align-items: center; min-height: 46px; }
@@ -104,12 +105,12 @@
 	.sessions section { display: flex; flex-direction: column; align-items: flex-start; }
 	.sessions a { margin-top: auto; }
 	.meta { margin-top: 1.3rem; color: var(--accent); font: var(--text-sm) var(--mono); }
-	.sessions h3 { margin: .6rem 0 0; font-size: clamp(1.5rem,2.6vw,2.1rem); }
+	.sessions h3 { margin: .6rem 0 0; font-size: var(--text-h3); }
 	.kit, .inspection { margin-top: 1.8rem; }
 	small { display: block; color: var(--muted); margin-top: .75rem; }
 	ol { list-style: none; padding: 0; margin: 1.75rem 0; border-bottom: 1px solid var(--line); }
 	li { display: grid; grid-template-columns: 12rem 1fr; gap: .5rem 1.5rem; padding: 1.3rem 0; border-top: 1px solid var(--line); }
-	li h3 { color: var(--accent); font-size: 1.15rem; margin: 0; line-height: 1.5; }
+	li h3 { color: var(--accent); font-size: var(--text-h4); margin: 0; line-height: 1.5; }
 	li p { margin: 0; }
 	.follow a { margin-right: 1.5rem; }
 	.continue { padding-top: 1rem; margin-top: 3rem; }
@@ -120,7 +121,6 @@
 		.sessions, li { grid-template-columns: 1fr; }
 		.opening { grid-template-columns: 1fr; }
 		.opening > div { padding: 1.5rem 1.25rem 0; }
-		.opening strong { font-size: clamp(2.6rem,13vw,4rem); }
 		.opening img { width: min(57%, 14rem); justify-self: center; }
 		.chapters { font-size: var(--text-xs); column-gap: .4rem; }
 	}

@@ -193,7 +193,7 @@
 	:global(body) {
 		margin: 0;
 		font-family: var(--body);
-		font-size: 16px;
+		font-size: 100%;
 		line-height: 1.6;
 	}
 
@@ -268,7 +268,7 @@
 	@font-face {font-family: "Plex Mono"; src: url(/fonts/ibm-plex-mono.woff2); font-display: swap}
 	:global(body) { background: var(--ground); }
 	main :global(img[src^="/work/"]), main :global(img[src^="/shelf/"]) {
-		background: repeating-linear-gradient(0deg, #10151e 0 1px, #0b0f15 1px 4px);
+		background: repeating-linear-gradient(0deg, var(--panel) 0 1px, var(--ground) 1px 4px);
 	}
 	:global(main p) { text-wrap: pretty; }
 	:global(main figcaption) { overflow-wrap: anywhere; }
@@ -283,7 +283,7 @@
 	header, footer { gap: clamp(1rem,3vw,2.6rem); min-height: 84px; }
 	header { border-bottom: 1px solid var(--line); }
 	header a, footer a { text-decoration: none; display: inline-flex; align-items: center; min-height: 44px; }
-	.brand { gap: .7rem; margin-right: auto; font: 650 1.22rem var(--display); letter-spacing: -.045em; }
+	.brand { gap: .7rem; margin-right: auto; font: 650 var(--text-h4) var(--display); letter-spacing: -.045em; }
 	nav { position: relative; font-size: var(--text-md); }
 	.links { display: flex; flex: 1; align-items: center; gap: clamp(1rem,2vw,2rem); }
 	nav a { position: relative; }
@@ -316,8 +316,8 @@
 	/* The site owns the gutters. Only running text gets a narrower measure. */
 	main.project { --measure: 44rem; padding-top: clamp(1.5rem, 3vw, 3rem); }
 	main.project :global(:where(p, article > ul, article > ol)) { max-inline-size: var(--measure); }
-	main.project :global(h1) { font: 600 clamp(2rem, 5vw, 4rem)/1.08 var(--display); letter-spacing: -.055em; margin: 0; }
-	main.project :global(.back) { margin: 0 0 .75rem; font: clamp(.74rem,1.2vw,.88rem) var(--mono); }
+	main.project :global(h1) { font: 600 var(--text-title)/1.08 var(--display); letter-spacing: -.055em; margin: 0; }
+	main.project :global(.back) { margin: 0 0 .75rem; font: var(--text-sm) var(--mono); }
 	main.project :global(.back a) { display: inline-flex; align-items: center; min-height: 44px; }
 	main { min-width: 0; }
 	 :global(:where(main) h1:where(:not(dialog *))),  :global(:where(main) h2:where(:not(dialog *))),  :global(:where(main) h3:where(:not(dialog *))) { font-family: var(--display); line-height: 1.1; letter-spacing: -.04em; text-wrap: balance; }
@@ -336,7 +336,7 @@
 		.links { justify-content: space-between; gap: .5rem; }
 		footer { gap: 0 1.15rem; padding-block: 1.5rem; margin-top: 3.5rem; }
 		footer span { width: 100%; }
-		.brand { font-size: 1rem; gap: .45rem; }
+		.brand { font-size: var(--text-base); gap: .45rem; }
 		.brand img { width: 24px; height: 24px; }
 		.tools { gap: .85rem; }
 	}

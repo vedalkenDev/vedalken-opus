@@ -40,16 +40,16 @@
 <style>
 	.metric { margin: 2rem 0; padding: 1rem; border: 1px solid color-mix(in srgb, var(--cream) 28%, transparent); background: color-mix(in srgb, var(--charcoal) 34%, var(--ground)); }
 	figcaption { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .35rem 1rem; padding-bottom: .8rem; border-bottom: 1px solid color-mix(in srgb, var(--cream) 20%, transparent); font-weight: 700; font-size: var(--text-sm); }
-	.unit { color: #c2c7b8; font-weight: 400; font-size: .7rem; }
+	.unit { color: var(--muted); font-weight: 400; font-size: var(--text-xs); }
 	.chart { display: grid; gap: .7rem; padding: 1.2rem 0 .6rem; }
 	.row { display: grid; grid-template-columns: 4.5rem minmax(0,1fr) 3.7rem; align-items: center; gap: .7rem; font-size: var(--text-xs); }
-	.label { color: #d4d3c9; }
+	.label { color: var(--prose); }
 	strong { text-align: right; font-variant-numeric: tabular-nums; }
 	.track { height: .8rem; background: color-mix(in srgb, var(--cream) 8%, transparent); }
 	.bar { display: block; width: var(--size); height: 100%; transform-origin: left; }
 	.before { background: var(--amber); }
 	.after { background: var(--teal); }
-	p { margin: .65rem 0 0; color: #c2c7b8; font-size: var(--text-xs); line-height: 1.5; }
+	p { margin: .65rem 0 0; color: var(--muted); font-size: var(--text-xs); line-height: 1.5; }
 	@media (prefers-reduced-motion: no-preference) {
 		.visible .bar { animation: draw 650ms var(--ease-out) both; }
 		.visible .after { animation-delay: 120ms; }

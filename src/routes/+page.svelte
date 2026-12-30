@@ -164,16 +164,16 @@
 	}
 	.hero { display: grid; grid-template-columns: 1.05fr 1fr; align-items: center; padding-block: clamp(2rem, 3.5vw, 3.5rem); }
 	.intro h1 { margin: 0 0 1.4rem; font: 600 clamp(5rem, 8.6vw, 8rem)/.88 var(--display); letter-spacing: -.058em; }
-	.location { text-wrap: balance; font: clamp(.72rem, 3.3vw, .82rem)/1.6 var(--mono); color: var(--muted); margin: 0; }
+	.location { text-wrap: balance; font: var(--text-sm)/1.6 var(--mono); color: var(--muted); margin: 0; }
 	.role { font: 500 clamp(1.4rem, 2.3vw, 2rem)/1.2 var(--display); letter-spacing: -.045em; margin: 0; color: var(--cream); }
-	.bio { font-size: clamp(1rem, 1.25vw, 1.125rem); max-width: 43ch; color: var(--muted); margin: .9rem 0 1.4rem; text-wrap: pretty; }
+	.bio { font-size: var(--text-base); max-width: 43ch; color: var(--muted); margin: .9rem 0 1.4rem; text-wrap: pretty; }
 	.featured { display: grid; grid-template-columns: 1fr 1fr; column-gap: 1.25rem; max-width: 34rem; border-bottom: 1px solid var(--line); }
-	.featured a { display: flex; flex-direction: column; justify-content: center; min-height: 44px; padding-block: .55rem; border-top: 1px solid var(--line); font: 550 clamp(.92rem, 1.25vw, 1.05rem)/1.3 var(--display); letter-spacing: -.02em; text-decoration: none; }
+	.featured a { display: flex; flex-direction: column; justify-content: center; min-height: 44px; padding-block: .55rem; border-top: 1px solid var(--line); font: 550 var(--text-md)/1.3 var(--display); letter-spacing: -.02em; text-decoration: none; }
 	.featured span { font: var(--text-xs)/1.5 var(--mono); letter-spacing: 0; color: var(--accent); }
 	.featured a:is(:hover, :focus-visible) { color: var(--accent); border-color: var(--accent); }
 	.actions, .actions a, .heading { display: flex; align-items: center; }
 	.actions { gap: 0 clamp(.9rem, 2vw, 1.75rem); flex-wrap: wrap; }
-	.actions a, .heading a { font: 500 clamp(.82rem, 1.16vw, .94rem) Inter, sans-serif; text-underline-offset: .3em; min-height: 46px; }
+	.actions a, .heading a { font: 500 var(--text-md) var(--body); text-underline-offset: .3em; min-height: 46px; }
 	.instrument { position: relative; display: grid; place-items: center; aspect-ratio: 1; width: min(100%, 480px); justify-self: end; }
 	.instrument :global(.home) { width: 95%; margin: 0; }
 	.rom { display: none; position: absolute; width: 66%; pointer-events: none; }
@@ -205,18 +205,18 @@
 	.dial path:nth-child(18n+1) { stroke: var(--ice); stroke-opacity: 1; }
 	.dial path { transition: stroke 200ms ease, stroke-opacity 200ms ease; }
 	.dial path.lit { stroke: var(--film); stroke-opacity: 1; stroke-width: 2.5; transition-delay: var(--fill); }
-	.legend { position: absolute; text-align: center; width: 100%; bottom: -1rem; color: var(--muted); font: 11px var(--mono); text-transform: uppercase; letter-spacing: .13em; }
+	.legend { position: absolute; text-align: center; width: 100%; bottom: -1rem; color: var(--muted); font: var(--text-xs) var(--mono); text-transform: uppercase; letter-spacing: .13em; }
 	#work { scroll-margin-top: 1rem; border-top: 1px solid var(--line); }
 	.heading { justify-content: space-between; padding: 1.75rem 0; }
 	.heading nav { display: flex; gap: clamp(1rem, 2vw, 1.75rem); }
-	.heading h2 { margin: 0; font-size: clamp(1.7rem, 2.75vw, 2.5rem); font-weight: 550; letter-spacing: -.055em; }
+	.heading h2 { margin: 0; font-size: var(--text-h2); font-weight: 550; letter-spacing: -.055em; }
 	.heading a { display: inline-flex; align-items: center; color: var(--ice); }
 	@media(max-width: 760px) {
 		.hero { grid-template-columns: 1fr; padding: 1.5rem 0 2.5rem; }
 		.intro h1 { font-size: clamp(3.4rem, 16vw, 5.5rem); margin: 0 0 .9rem; }
 		.bio { margin: .6rem 0 1rem; }
 		.instrument { justify-self: center; width: min(58%, 260px); margin-top: 1.25rem; }
-		.legend { bottom: -1rem; font-size: 10px; }
+		.legend { bottom: -1rem; }
 		.heading { padding-block: 1.4rem; }
 	}
 </style>

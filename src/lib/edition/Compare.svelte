@@ -18,7 +18,7 @@
 	img, input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; object-fit: cover; }
 	.glyphs { clip-path: inset(0 0 0 var(--split)); }
 	span { top: 0; bottom: 0; width: 2px; position: absolute; background: white; }
-	span::after { content: '↔'; position: absolute; left: 50%; top: 50%; transform: translate(-50%,-50%); display: grid; place-items: center; border: 2px solid; background: var(--ground); font-size: 1.4rem; width: 44px; aspect-ratio: 1; border-radius: 50%; }
+	span::after { content: '↔'; position: absolute; left: 50%; top: 50%; transform: translate(-50%,-50%); display: grid; place-items: center; border: 2px solid; background: var(--ground); font-size: var(--text-h3); width: 44px; aspect-ratio: 1; border-radius: 50%; }
 	.field input { cursor: ew-resize; opacity: 0; }
 	.field:focus-within { outline: 2px solid var(--accent); outline-offset: 4px; }
 	figcaption { font: var(--text-sm)/1.6 var(--mono); color: var(--muted); margin-top: .85rem; }

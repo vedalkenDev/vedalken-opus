@@ -1,18 +1,22 @@
 /* The only place design values are defined. /design draws itself from this file, and `npm run design` checks the site against it.
    Each group starts with a comment: name, then what it's for. */
 :root {
-	/* Colour: Surfaces run from ground up. Text is cream, then muted. Ice marks links and focus. */
+	/* Colour: Surfaces run from ground up. Text is cream, prose for long reading, then muted. Ice marks links and focus. Done and alert are for results only. */
 	--ground: #050508;
 	--panel: #0d1017;
 	--selected: #202633;
 	--line: #2d303a;
 	--charcoal: #242a30;
 	--cream: #e9f1ff;
+	--prose: #c7d3e5;
 	--muted: #abbcd3;
 	--ice: #8ecaff;
+	--done: #84e2bc;
+	--alert: #ffb3a5;
 
-	/* Visor: The six colours of the helmet glass. For light and accents, never for paragraphs. */
+	/* Visor: The six colours of the helmet glass. For light and accents, never for paragraphs. Violet-bright is violet for thin things on black. */
 	--violet: #592aa4;
+	--violet-bright: #8a5ce0;
 	--blue: #4277a2;
 	--teal: #3fb6af;
 	--sage: #91b9ec;
@@ -28,13 +32,17 @@
 	--body: Inter, Arial, sans-serif;
 	--mono: "Plex Mono", monospace;
 
-	/* Text: Everything smaller than body copy uses one of the first three. */
+	/* Text: Everything smaller than body copy uses one of the first three. Base is body copy, lead and intro open a page, title names a project or a big section, h1 names a page. */
 	--text-xs: .75rem;
 	--text-sm: .82rem;
 	--text-md: .92rem;
+	--text-base: clamp(1rem, 1.25vw, 1.15rem);
 	--text-lead: clamp(1.05rem, 1.4vw, 1.24rem);
+	--text-intro: clamp(1.2rem, 2.25vw, 1.5rem);
+	--text-h4: 1.15rem;
 	--text-h3: 1.35rem;
 	--text-h2: clamp(1.6rem, 3vw, 2.35rem);
+	--text-title: clamp(2rem, 4.5vw, 4rem);
 	--text-h1: clamp(2.8rem, 6.5vw, 5.8rem);
 
 	/* Radius: The site is square. Only things that float above it, and the controls inside them, are rounded. */

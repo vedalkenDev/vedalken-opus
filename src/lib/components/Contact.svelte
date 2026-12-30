@@ -356,15 +356,15 @@
 	.blank:hover::before { background: var(--cream); }
 	.blank:focus-within { background: color-mix(in srgb, var(--ice) 9%, transparent); }
 	.blank:focus-within::after { clip-path: inset(0); }
-	.blank:has([aria-invalid='true'])::before { background: #ffb3a5; }
+	.blank:has([aria-invalid='true'])::before { background: var(--alert); }
 
-	.errors { margin: 1.1rem 0 0; padding: 0; list-style: none; color: #ffb3a5; font-size: var(--text-md); }
+	.errors { margin: 1.1rem 0 0; padding: 0; list-style: none; color: var(--alert); font-size: var(--text-md); }
 	.quiet { min-height: 44px; padding: 0; border: 0; background: none; color: var(--muted); font: var(--text-sm) var(--mono); }
 	.quiet:hover { color: var(--ice); }
 	fieldset > .quiet { margin-top: 1.1rem; }
 	.note { margin-top: 1.5rem; }
 	.note-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 1rem; color: var(--muted); font: var(--text-sm) var(--mono); }
-	.note .blank { --leading: 1.9; --drop: .3em; display: block; max-width: none; font: 1.125rem/var(--leading) Inter, Arial, sans-serif; }
+	.note .blank { --leading: 1.9; --drop: .3em; display: block; max-width: none; font: var(--text-lead)/var(--leading) var(--body); }
 	.note .blank::before, .note .blank::after { --rule: 1px; }
 	.note .size { min-height: calc(var(--row) * 2); }
 
@@ -392,7 +392,7 @@
 	.icons { display: grid; }
 	.icons:not(.done) svg:last-child, .icons.done svg:first-child { opacity: 0; filter: blur(2px); }
 	.mail { position: relative; }
-	.film { position: absolute; inset: 0; padding: inherit; background: linear-gradient(90deg, #8a5ce0, var(--film)) text; color: transparent; filter: brightness(1.2); clip-path: inset(0 100% 0 0); pointer-events: none; user-select: none; }
+	.film { position: absolute; inset: 0; padding: inherit; background: linear-gradient(90deg, var(--violet-bright), var(--film)) text; color: transparent; filter: brightness(1.2); clip-path: inset(0 100% 0 0); pointer-events: none; user-select: none; }
 	.film.in { clip-path: inset(0); }
 	.film.out { clip-path: inset(0 0 0 100%); }
 

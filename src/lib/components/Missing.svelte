@@ -19,7 +19,7 @@
 	.signal { display: flex; align-items: center; justify-content: center; gap: .07em; font: 650 clamp(7rem,20vw,15rem)/1 var(--display); letter-spacing: -.055em; margin-bottom: 2rem; }
 	/* The dish stands in for the 0. Its picture has air around it, which the 4s move into. */
 	vedalken-dish { display: block; flex: none; width: min(1.75em, 48vw); aspect-ratio: 1; margin: -.22em -.09em -.1em; letter-spacing: 0; }
-	h1 { font-size: clamp(2rem,4vw,3.5rem); }
+	h1 { font-size: var(--text-title); }
 	p { color: var(--muted); }
 	nav { display: flex; justify-content: center; flex-wrap: wrap; gap: 0 1.5rem; }
 	a { display: inline-flex; align-items: center; min-height: 44px; }

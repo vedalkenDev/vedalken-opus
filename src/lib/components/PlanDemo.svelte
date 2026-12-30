@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { paint } from '#lib/edition/accent.ts';
+
 	let player: HTMLVideoElement;
 	let started = $state(false);
 	let failed = $state(false);
@@ -14,7 +16,7 @@
 	}
 </script>
 
-<div class="demo">
+<div class="demo" style={paint('plancheck')}>
 	<video bind:this={player} onerror={() => failed = true} controls playsinline muted preload="none" poster="/work/plancheck/details.webp"
 		src="/work/plancheck/details.mp4" tabindex={started ? 0 : -1} aria-hidden={!started} aria-label="PlanCheck architectural film"></video>
 	{#if failed}
@@ -33,12 +35,12 @@
 <style>
 	.demo { position: relative; aspect-ratio: 16/9; }
 	video, .demo > a { display: block; width: 100%; height: 100%; position: absolute; inset: 0; }
-	.retry { position: absolute; inset: 0; background: #191918; text-align: center; display: grid; place-content: center; grid-template-columns: auto auto; column-gap: 1rem; border: 1px solid var(--line); }
+	.retry { position: absolute; inset: 0; background: var(--plate); text-align: center; display: grid; place-content: center; grid-template-columns: auto auto; column-gap: 1rem; border: 1px solid var(--line); }
 	.retry p { grid-column: 1/-1; margin: 0; }
-	.retry a { display: inline-flex; min-height: 44px; align-items: center; color: #ff8853; }
+	.retry a { display: inline-flex; min-height: 44px; align-items: center; color: var(--accent); }
 	.demo > a { background: center / cover url('/work/plancheck/details.webp'); display: grid; place-items: end start; text-decoration: none; }
-	span { margin: 4%; padding: .8rem 1rem; display: flex; align-items: center; gap: .75rem; background: #f5f4ef; color: #191918; font: var(--text-sm) var(--mono); }
-	a:is(:hover,:focus-visible) span { background: #ff8853; }
+	span { margin: 4%; padding: .8rem 1rem; display: flex; align-items: center; gap: .75rem; background: var(--ink); color: var(--plate); font: var(--text-sm) var(--mono); }
+	a:is(:hover,:focus-visible) span { background: var(--accent); }
 	@media (prefers-reduced-motion: no-preference) {
 		svg { transition: transform 180ms ease-out; }
 		a:is(:hover,:focus-visible) svg { transform: translateX(3px); }

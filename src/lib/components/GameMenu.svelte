@@ -199,9 +199,9 @@
 </dialog>
 
 <style>
-	dialog { width: min(56rem, calc(100vw - 2rem)); max-width: none; max-height: none; margin: min(14vh, 8rem) auto auto; padding: 0; border: 0; background: none; color: var(--cream); font: 1rem/1.4 var(--body); overflow: visible; }
+	dialog { width: min(56rem, calc(100vw - 2rem)); max-width: none; max-height: none; margin: min(14vh, 8rem) auto auto; padding: 0; border: 0; background: none; color: var(--cream); font: var(--text-base)/1.4 var(--body); overflow: visible; }
 	dialog:focus { outline: none; }
-	dialog::backdrop { background: #050508c7; backdrop-filter: blur(6px); }
+	dialog::backdrop { background: color-mix(in srgb, var(--ground) 78%, transparent); backdrop-filter: blur(6px); }
 	:global(html:has(#site-index[open])) { overflow: hidden; }
 	/* Keeps the page still where the scrollbar takes up room. */
 	@media (pointer: fine) { :global(html:has(#site-index[open])) { scrollbar-gutter: stable; } }
@@ -211,7 +211,7 @@
 
 	.search { flex: none; display: flex; align-items: center; gap: .9rem; padding: 0 1.1rem; border-bottom: 1px solid var(--line); }
 	.search svg { flex: none; width: 20px; fill: none; stroke: var(--muted); stroke-width: 1.8; stroke-linecap: round; }
-	input { flex: 1; min-width: 0; height: 4rem; padding: 0; border: 0; outline: 0; background: none; color: inherit; caret-color: var(--teal); font: 500 1.35rem var(--display); letter-spacing: -.03em; }
+	input { flex: 1; min-width: 0; height: 4rem; padding: 0; border: 0; outline: 0; background: none; color: inherit; caret-color: var(--teal); font: 500 var(--text-h3) var(--display); letter-spacing: -.03em; }
 	input::placeholder { color: var(--muted); opacity: .8; }
 
 	.body { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) 19rem; }
@@ -221,7 +221,7 @@
 	[role=option][aria-selected=true] { background: var(--selected); }
 	.tile { flex: none; display: grid; place-items: center; width: 40px; height: 40px; overflow: hidden; border-radius: 7px; box-shadow: inset 0 0 0 1px #ffffff1f; }
 	img { display: block; width: 100%; height: 100%; object-fit: cover; }
-	i { font: 600 1.35rem/1 var(--display); background: linear-gradient(120deg, #8a5ce0, var(--teal) 50%, var(--coral)); background-clip: text; color: transparent; }
+	i { font: 600 var(--text-h3)/1 var(--display); background: linear-gradient(120deg, var(--violet-bright), var(--teal) 50%, var(--coral)); background-clip: text; color: transparent; }
 	.label { flex: none; font-weight: 550; }
 	small { margin-left: auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); font-size: var(--text-sm); }
 
@@ -233,14 +233,14 @@
 	.art img:last-child { position: relative; z-index: 1; }
 	.art i { font-size: 11rem; padding-bottom: 2rem; }
 	.caption { flex: none; min-height: 9.5rem; box-sizing: border-box; padding: 1rem 1.15rem; background: var(--panel); border-top: 1px solid var(--line); }
-	.caption strong, .empty strong { font: 600 1.25rem/1.2 var(--display); letter-spacing: -.035em; }
+	.caption strong, .empty strong { font: 600 var(--text-h4)/1.2 var(--display); letter-spacing: -.035em; }
 	.caption p, .empty p { margin: .45rem 0 0; color: var(--muted); font-size: var(--text-md); line-height: 1.5; text-wrap: pretty; }
 	.empty { grid-column: 1 / -1; grid-row: 1; align-self: center; justify-self: center; text-align: center; padding: 1rem; overflow-wrap: anywhere; }
 	.empty :global(.button) { margin-top: .8rem; border-radius: var(--round-control); }
 
 	.keys { flex: none; display: flex; gap: 1.4rem; padding: .6rem 1.1rem; border-top: 1px solid var(--line); color: var(--muted); font-size: var(--text-sm); }
 	.keys span { display: flex; align-items: center; gap: .3rem; }
-	kbd, .esc { font: 11px/1 var(--mono); color: var(--muted); border: 1px solid var(--line); border-radius: 5px; padding: .3rem .4rem; background: none; }
+	kbd, .esc { font: var(--text-xs)/1 var(--mono); color: var(--muted); border: 1px solid var(--line); border-radius: 5px; padding: .3rem .4rem; background: none; }
 	.keys.idle { visibility: hidden; }
 	.esc { position: relative; }
 	.esc span + span { display: none; }

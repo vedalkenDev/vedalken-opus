@@ -113,7 +113,7 @@
 	.result { grid-column: 1; min-height: 9rem; }
 	.shot { grid-area: 1 / 2 / 3; align-self: start; overflow: hidden; aspect-ratio: 5 / 3; }
 	.shot img { display: block; max-width: none; height: auto; }
-	h3 { margin: 0 0 1rem; font-size: 1.35rem; }
+	h3 { margin: 0 0 1rem; font-size: var(--text-h3); }
 	.options { display: flex; flex-wrap: wrap; gap: .5rem; }
 	.options button { padding: .4rem 1rem; border: 1px solid var(--line); color: var(--cream); font-size: var(--text-md); }
 	.options button:hover { border-color: var(--accent); }

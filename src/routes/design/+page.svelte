@@ -46,9 +46,9 @@
 
 	<section>
 		<h2>Project colours</h2>
-		<p class="note">Each project owns a ground for its poster and an accent for its text. They live in accent.ts.</p>
+		<p class="note">Each project owns a ground for its poster and an accent for its text. They live in accent.ts. Put <code>paint(slug)</code> on an element’s style to use them inside it.</p>
 		<div class="swatches">
-			{#each Object.keys(grounds) as slug}<div><i style:background={grounds[slug]}><b style:background={accents[slug]}></b></i><code>{slug}</code><small>{grounds[slug]} · {accents[slug]}</small></div>{/each}
+			{#each Object.keys(accents) as slug}<div><i style:background={grounds[slug]}><b style:background={accents[slug]}></b></i><code>{slug}</code><small>{grounds[slug]} · {accents[slug]}</small></div>{/each}
 		</div>
 	</section>
 
@@ -98,7 +98,7 @@
 	.swatches code { color: var(--cream); }
 	.swatches + .note { margin-top: 2rem; }
 	.strip { height: 1.25rem; margin-top: 1rem; }
-	.face { font-size: clamp(1.2rem, 3.4vw, 2rem); margin: .6rem 0; }
+	.face { font-size: var(--text-h2); margin: .6rem 0; }
 	.size { display: flex; align-items: baseline; flex-wrap: wrap; gap: .25rem 1.25rem; padding: .6rem 0; border-bottom: 1px solid var(--line); line-height: 1.15; }
 	.size span { margin-right: auto; }
 	.size .display { font-family: var(--display); font-weight: 600; letter-spacing: -.045em; }

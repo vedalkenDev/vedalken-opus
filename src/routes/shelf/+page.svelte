@@ -184,7 +184,7 @@
 
 	header h1 {
 		margin: 0;
-		font-size: clamp(2.8rem, 6vw, 5.5rem);
+		font-size: var(--text-h1);
 		letter-spacing: -.05em;
 	}
 	header p { margin: .6rem 0 0; max-width: 40ch; color: var(--muted); line-height: 1.5; }
@@ -201,7 +201,7 @@
 	.count,
 	.no {
 		font-family: var(--mono);
-		font-size: 0.7rem;
+		font-size: var(--text-xs);
 		letter-spacing: 0.16em;
 		text-transform: uppercase;
 	}
@@ -232,7 +232,7 @@
 		max-width: 100%;
 	}
 	.clear-filters { color: var(--cream); border-color: var(--sage); cursor: pointer; }
-	.clear-filters:hover { background: #27332f; }
+	.clear-filters:hover { background: var(--selected); }
 	.filters select { box-sizing: border-box; width: 100%; min-width: 0; }
 	ol {
 		display: grid;
@@ -315,7 +315,7 @@
 		position: absolute; inset: 0; pointer-events: none;
 		clip-path: var(--wave, circle(0px at 0 0));
 	}
-	.cover-error { position: absolute; inset: auto .4rem .4rem; padding: .4rem; background: #080e10; color: #f4f3e8; font-size: .7rem; z-index: 2; }
+	.cover-error { position: absolute; inset: auto .4rem .4rem; padding: .4rem; background: var(--ground); color: var(--cream); font-size: var(--text-xs); z-index: 2; }
 	@media (hover: hover) {
 		.cover:hover, .cover:hover img { cursor: none; }
 	}
@@ -333,7 +333,7 @@
 		line-height: 1.35;
 	}
 
-	.book-category { color: var(--sage); font-size: .7rem; margin-top: .25rem; }
+	.book-category { color: var(--sage); font-size: var(--text-xs); margin-top: .25rem; }
 	.title {
 		color: var(--cream);
 	}

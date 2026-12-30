@@ -48,9 +48,9 @@
 <nav aria-label="More for recruiters"><a href={other.href}>{other.label} →</a><a href="/work/for-recruiters">Full recruiter page →</a></nav>
 
 <style>
-	h1 { font-size: clamp(2.6rem,6vw,4.6rem); margin: .5rem 0 1.25rem; }
+	h1 { font-size: var(--text-h1); margin: .5rem 0 1.25rem; }
 	.eyebrow { margin: 0; }
-	.lead { max-width: 46ch; margin: 0; font: 450 clamp(1.2rem,2.25vw,1.5rem) var(--display); letter-spacing: -.025em; }
+	.lead { max-width: 46ch; margin: 0; font: 450 var(--text-intro) var(--display); letter-spacing: -.025em; }
 	.location { margin: 1rem 0 0; color: var(--muted); font-size: var(--text-md); }
 	a { display: inline-flex; align-items: center; min-height: 44px; }
 	.actions { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1.5rem; margin-top: 1.5rem; }

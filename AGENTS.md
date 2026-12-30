@@ -9,7 +9,7 @@ Luqmaan's portfolio. SvelteKit, Svelte 5 runes, plain scoped CSS. [README.md](RE
 | A colour, text size, easing or radius | `src/lib/design/tokens.css` |
 | A component | `src/lib/design/components.ts` |
 | A project's facts, numbers and order | `src/lib/projects.ts` |
-| A project's colours | `src/lib/edition/accent.ts` |
+| A project’s colours | `src/lib/edition/accent.ts`. Put `style={paint(slug)}` on an element, then use `--plate`, `--ink` and `--accent` inside it |
 | Page titles and descriptions | `src/lib/metadata.ts` |
 
 Open `/design` to see it all drawn. If what you need isn't there, say so before adding it.

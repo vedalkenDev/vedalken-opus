@@ -201,10 +201,11 @@ export const additionalWork = [
 	}
 ];
 
+// AI work leads the site. Toolmac's card spans the full row, so it closes this group.
 const webWork = [
-	{ ...getProject('toolmac')!, discipline: 'E-commerce', plate: 'Storefront', width: 1440, height: 980, alternate: { label: 'Catalogue', src: '/work/toolmac/catalogue.webp' } },
 	{ ...getProject('plancheck')!, discipline: 'Product design', plate: 'Plan review · Beta', width: 1920, height: 1080, alternate: null },
-	{ ...getProject('ascii-image-generator')!, result: 'In the original editor, caching cut render time on hover from 19.4 ms to 2 ms per frame.', discipline: 'Creative coding', plate: 'Riso', width: 1440, height: 960, alternate: { label: 'Proofs', src: '/work/ascii-image-generator/proofs.webp' } }
+	{ ...getProject('ascii-image-generator')!, result: 'In the original editor, caching cut render time on hover from 19.4 ms to 2 ms per frame.', discipline: 'Creative coding', plate: 'Riso', width: 1440, height: 960, alternate: { label: 'Proofs', src: '/work/ascii-image-generator/proofs.webp' } },
+	{ ...getProject('toolmac')!, discipline: 'E-commerce', plate: 'Storefront', width: 1440, height: 980, alternate: { label: 'Catalogue', src: '/work/toolmac/catalogue.webp' } }
 ];
 
 const aiWork = [
@@ -226,12 +227,12 @@ const agentWork = additionalWork.flatMap(({ slug, title, agent }) => slug && age
 	? [{ slug, title, summary: agent.summary, result: agent.result, discipline: 'Packshot agent', href: `/work/more/${slug}` }]
 	: []);
 
-export const selectedWork = [...webWork, ...aiWork];
+export const selectedWork = [...aiWork, ...webWork];
 
 const caseStudy = <T extends { slug: string }>(item: T) => ({ ...item, href: `/work/${item.slug}` });
 
 /** The ids are public anchors: /#ai and /work#ai. The AI group also has its own page at /work/ai. */
 export const workGroups = [
-	{ id: 'web', title: 'Web', items: webWork.map(caseStudy) },
-	{ id: 'ai', title: 'AI', items: [...aiWork.map(caseStudy), ...agentWork.map((item) => ({ ...item, preview: undefined, plate: '', alternate: null }))] }
+	{ id: 'ai', title: 'AI', items: [...aiWork.map(caseStudy), ...agentWork.map((item) => ({ ...item, preview: undefined, plate: '', alternate: null }))] },
+	{ id: 'web', title: 'Web', items: webWork.map(caseStudy) }
 ];

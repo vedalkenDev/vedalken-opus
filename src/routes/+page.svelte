@@ -96,7 +96,7 @@
 			"name": "Luqmaan Sayed",
 			"url": "https://vedalken.dev/",
 			"jobTitle": "Web Designer & Developer",
-			"description": "Luqmaan Sayed designs and builds online stores and AI tools for designers in Durban, South Africa.",
+			"description": "Luqmaan Sayed builds AI agents and tools for designers, and online stores, in Durban, South Africa.",
 			"sameAs": [
 				"https://www.linkedin.com/in/ml-sayed",
 				"https://github.com/vedalkenDev"
@@ -109,13 +109,13 @@
 	<div class="intro">
 		<h1 id="identity">Luqmaan<br />Sayed</h1>
 		<p class="role">Web Designer &amp; Developer</p>
-		<p class="bio">I led <a href="/studio">web design and development</a> at Cerebro Creative. I built Toolmac’s 500+ product store and <a href="/ai">AI tools</a> for designers.</p>
+		<p class="bio">I built <a href="/ai">AI agents</a> for the design team at Cerebro Creative and taught designers how to use them. I also led <a href="/studio">web design and development</a>.</p>
 		<nav class="featured" aria-label="Featured work">
 			{#each selectedWork as item}
 				<a href="/work/{item.slug}" style:--accent={accents[item.slug]}>{item.title}<span>{item.discipline}</span></a>
 			{/each}
 		</nav>
-		<div class="actions"><a href="mailto:hello@vedalken.dev">Email me</a><a href="/luqmaan-sayed-cv.pdf">Web CV (PDF)</a><a href="/work/for-recruiters">For recruiters</a></div>
+		<div class="actions"><a href="mailto:hello@vedalken.dev">Email me</a><a href="/luqmaan-sayed-cv-fde.pdf">FDE CV</a><a href="/luqmaan-sayed-cv.pdf">Web CV</a><a href="/work/for-recruiters">For recruiters</a></div>
 		<p class="location">Durban, ZA · Open to remote work in EMEA</p>
 	</div>
 	<!-- svelte-ignore a11y_no_static_element_interactions -->
@@ -131,7 +131,7 @@
 	</div>
 </section>
 <section id="work">
-	<div class="heading"><h2>Selected work</h2><nav aria-label="Selected work"><a href="#web">Web</a><a href="#ai">AI</a><a href="/work">Full archive</a></nav></div>
+	<div class="heading"><h2>Selected work</h2><nav aria-label="Selected work"><a href="#ai">AI</a><a href="#web">Web</a><a href="/work">Full archive</a></nav></div>
 	<Gallery onproject={(slug) => project = slug} />
 </section>
 <Contact {project} />

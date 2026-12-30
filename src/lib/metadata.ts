@@ -1,7 +1,7 @@
 import { additionalWork, selectedWork } from '#lib/projects.ts';
 
 const origin = 'https://vedalken.dev';
-const homeDescription = 'I’m Luqmaan Sayed, a web designer and developer in Durban. At Cerebro Creative, I built online stores and tools for designers.';
+const homeDescription = 'I’m Luqmaan Sayed, a web designer and developer in Durban. At Cerebro Creative, I built AI agents for the design team and led web design.';
 
 export const projectPages = new Map<string, { slug: string; title: string; summary: string }>([
 	...selectedWork.map(({ slug, title, summary }) => [`/work/${slug}`, { slug, title, summary }] as const),

@@ -8,6 +8,13 @@
 	pdf="/luqmaan-sayed-cv-fde.pdf"
 	cases={[
 		{
+			title: 'Neomedic',
+			meta: '38 packshots live in 49 minutes',
+			summary: 'I set up Claude Code and Codex to update a medical supplier’s product photos on its live site. They mixed up two syringe types, so I wrote a rule to read the whole label. It saved me an estimated 12 hours a week.',
+			href: '/work/more/neomedic',
+			link: 'See the mistake and try the rule'
+		},
+		{
 			title: 'AI agents',
 			meta: '3 studio agents',
 			summary: 'I built and maintained three agents. One helped update supermarket catalogues. My starter kit told the agent which brand files to use and where to leave a draft.',
@@ -51,8 +58,8 @@
 		}
 	]}
 	skills={[
-		{ label: 'Engineering', items: 'TypeScript, JavaScript, React, Next.js, Tailwind CSS, Supabase, Git, Vercel' },
-		{ label: 'Applied AI', items: 'Workflow automation, agent training workshops, output review, Claude Code, Cursor' }
+		{ label: 'Engineering', items: 'TypeScript, JavaScript, React, Next.js, Tailwind CSS, Supabase, WordPress, WooCommerce, Git, Vercel' },
+		{ label: 'Applied AI', items: 'Claude Code, Codex, Cursor, workflow automation, agent training workshops, output review' }
 	]}
 	other={{ label: 'Web Designer & Developer CV', href: '/cv/web' }}
 />

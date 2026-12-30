@@ -32,6 +32,13 @@
 <section aria-labelledby="built">
 	<h2 id="built">Tools I built</h2>
 	<article>
+		<div><h3>Neomedic packshots</h3><p class="meta">Claude Code and Codex</p></div>
+		<div>
+			<p>I set up agents to update a medical supplier’s product photos on its live site. One batch put <strong>38 packshots live in 49 minutes</strong>. They mixed up two syringe types, so I wrote a rule to read the whole label.</p>
+			<a href="/work/more/neomedic#mix-up">See the mistake and try the rule →</a>
+		</div>
+	</article>
+	<article>
 		<div><h3>Catalogue updates</h3><p class="meta">3 studio agents</p></div>
 		<div>
 			<p>I built and maintained three agents for the design team. This one helped them keep supermarket product listings up to date.</p>

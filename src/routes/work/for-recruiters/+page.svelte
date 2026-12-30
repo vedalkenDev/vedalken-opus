@@ -1,5 +1,6 @@
 <script lang="ts">
 	import WorkshopQuote from '#lib/components/WorkshopQuote.svelte';
+	import { paint } from '#lib/edition/accent.ts';
 	import { thumbnailSet } from '#lib/work-images.ts';
 	import { additionalWork, projects } from '#lib/projects.ts';
 
@@ -39,7 +40,7 @@
 	<div class="roles">
 		<div>
 			<h2>Forward Deployed Engineer</h2>
-			<a href="/work/ai-training">AI agents · Workshops and starter kit →</a>
+			<a href="/work/more/neomedic">Neomedic · AI agents on a live client site →</a>
 			<div class="formats"><a href="/cv/fde">Read engineering CV</a><a href="/luqmaan-sayed-cv-fde.pdf" download aria-label="Download engineering CV PDF">PDF</a></div>
 		</div>
 		<div>
@@ -53,7 +54,17 @@
 
 <section aria-labelledby="forward-deployed-engineering">
 	<div class="section-heading"><h2 id="forward-deployed-engineering">Forward deployed engineering</h2><p class="muted">AI agents, training and automation</p></div>
-	<a class="featured-image" href="/work/leaflet-to-feed"><img src="/work/leaflet-to-feed/posts.webp" width="1920" height="1080" alt="Three grocery social posts for Jeyes, Yum Yum and two lotions, made from leaflet offers" /></a>
+	<a class="featured-image boxes" href="/work/more/neomedic" style={paint('neomedic')}>
+		<img src="/work/neomedic/luer-slip.webp" width="1100" height="991" alt="3ml Luer Slip syringe box" />
+		<img src="/work/neomedic/luer-lock.webp" width="1100" height="991" alt="3ml Luer Lock syringe box" />
+	</a>
+	<div class="featured-copy">
+		<h3>Neomedic</h3>
+		<p>I set up Claude Code and Codex to update a medical supplier’s product photos on its live site. They mixed up Luer Slip and Luer Lock syringes, so I wrote a rule to read the whole label.</p>
+		<p class="result">38 packshots live in 49 minutes · An estimated 12 hours a week saved</p>
+		<div class="work-links"><a href="/work/more/neomedic">Read the case study →</a><a href="/work/more/neomedic#mix-up">Try the rule →</a></div>
+	</div>
+	<a class="featured-image next" href="/work/leaflet-to-feed"><img src="/work/leaflet-to-feed/posts.webp" width="1920" height="1080" alt="Three grocery social posts for Jeyes, Yum Yum and two lotions, made from leaflet offers" loading="lazy" /></a>
 	<div class="featured-copy">
 		<h3>Leaflet to feed</h3>
 		<p>I set up an AI agent to turn grocery leaflet offers into social posts. Designers get an editable draft with the photo, price and pack size already in place. These are design studies from a real leaflet.</p>
@@ -66,7 +77,7 @@
 	<div class="work-links"><a href="/work/ai-training#sessions">See the workshops →</a><a href="/work/ai-training#job-folder">Inspect the starter kit →</a><a href="/studio#workbench">Try the agent workbench →</a></div>
 	<WorkshopQuote />
 	<h3 id="automation-heading">Design automation</h3>
-	<p>I automated product packshot updates with AI agents. That saved me <a href="/work/more/neomedic">an estimated 12 hours a week at Neomedic</a> and <a href="/work/more/ah-grocers">an estimated 20 hours a week at AH Grocers</a>.</p>
+	<p>I also set up an agent to update product photos for AH Grocers. That saved me <a href="/work/more/ah-grocers">an estimated 20 hours a week</a>.</p>
 	<p>Each designer spent at least four hours a day finding product photos and adjusting documents. With the templates I built, that work took <strong>15 minutes a day per designer</strong>.</p>
 	<h3>Reviewing an AI build</h3>
 	<p>Claude Code wrote the production code for MIP Brands. I checked the pages against the client’s Figma file and cut a plugin the client didn’t need. They can edit the category tiles directly in Divi.</p>
@@ -168,6 +179,10 @@
 
 	.featured-image { display: block; overflow: hidden; background: var(--charcoal); border: 1px solid color-mix(in srgb, var(--cream) 25%, transparent); }
 	.featured-image img { display: block; width: 100%; height: auto; }
+	.boxes { display: grid; grid-template-columns: 1fr 1fr; gap: 6%; padding: clamp(1rem, 4vw, 3rem); background: var(--plate); border: 0; }
+	/* Cut-outs, so drop the striped placeholder. [src] outranks the rule in the root layout. */
+	.boxes img[src] { background: none; }
+	.next { margin-top: 3rem; }
 	.featured-copy { padding-top: 1rem; max-width: 58ch; }
 	.featured-copy h3 { margin: 0 0 .5rem; }
 	.featured-copy p { margin: 0 0 .7rem; }

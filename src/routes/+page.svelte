@@ -169,7 +169,7 @@
 	.bio { font-size: clamp(1rem, 1.25vw, 1.125rem); max-width: 43ch; color: var(--muted); margin: .9rem 0 1.4rem; text-wrap: pretty; }
 	.featured { display: grid; grid-template-columns: 1fr 1fr; column-gap: 1.25rem; max-width: 34rem; border-bottom: 1px solid var(--line); }
 	.featured a { display: flex; flex-direction: column; justify-content: center; min-height: 44px; padding-block: .55rem; border-top: 1px solid var(--line); font: 550 clamp(.92rem, 1.25vw, 1.05rem)/1.3 var(--display); letter-spacing: -.02em; text-decoration: none; }
-	.featured span { font: .72rem/1.5 var(--mono); letter-spacing: 0; color: var(--accent); }
+	.featured span { font: var(--text-xs)/1.5 var(--mono); letter-spacing: 0; color: var(--accent); }
 	.featured a:is(:hover, :focus-visible) { color: var(--accent); border-color: var(--accent); }
 	.actions, .actions a, .heading { display: flex; align-items: center; }
 	.actions { gap: 0 clamp(.9rem, 2vw, 1.75rem); flex-wrap: wrap; }

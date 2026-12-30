@@ -171,7 +171,7 @@
 	.inspector {
 		margin: 0 0 2.25rem;
 		border-block: 1px solid var(--line);
-		--ink: #050508;
+		--ink: var(--ground);
 		--highlight: var(--accent, var(--ice));
 	}
 	.bar, .controls, .switcher, .zoom, .arrows, .action {
@@ -179,7 +179,7 @@
 		align-items: center;
 	}
 	.bar, .controls, .source {
-		font: .78rem/1.5 var(--mono);
+		font: var(--text-xs)/1.5 var(--mono);
 		color: var(--muted);
 	}
 	.bar, .controls {
@@ -241,7 +241,7 @@
 		background: var(--ink);
 		border: 1.5px solid white;
 		box-shadow: 0 0 0 2px #050508ad, 0 2px 10px #05050870;
-		font: 600 .85rem var(--mono);
+		font: 600 var(--text-sm) var(--mono);
 	}
 	.pin[aria-pressed=true] span, .pin:hover span {
 		background: var(--highlight);
@@ -285,8 +285,8 @@
 	.words > div { grid-area: 1 / 1; }
 	.reserve { visibility: hidden; }
 	.title { font: 600 1.15rem/1.4 var(--display); }
-	.title span { color: var(--highlight); font: .78rem var(--mono); margin-right: .55rem; white-space: nowrap; }
-	.copy { margin-top: .4rem; color: var(--muted); font-size: .96rem; line-height: 1.6; max-width: var(--measure); }
+	.title span { color: var(--highlight); font: var(--text-xs) var(--mono); margin-right: .55rem; white-space: nowrap; }
+	.copy { margin-top: .4rem; color: var(--muted); font-size: var(--text-md); line-height: 1.6; max-width: var(--measure); }
 	.arrows { align-self: start; gap: .5rem; font-size: 1.2rem; }
 	.arrows button { border: 1px solid var(--line); }
 	.arrows button:hover { background: var(--line); }
@@ -308,13 +308,13 @@
 	.zoom button { font-size: 1.25rem; }
 	.viewport { overflow: auto; height: 58dvh; }
 	.viewport:focus-visible { outline-offset: -2px; }
-	.source { padding-block: .6rem; font-size: .72rem; }
+	.source { padding-block: .6rem; font-size: var(--text-xs); }
 	dialog .caption { border-top: 1px solid var(--line); }
 	i { position: absolute; background: var(--highlight); pointer-events: none; box-shadow: 0 0 1px 1px #05050880; }
 	.column { top: 0; height: 100%; width: 1px; }
 	.row { left: 0; width: 100%; height: 1px; }
 	@media (max-width: 700px) {
-		.bar, .controls { font-size: .8rem; gap: .75rem; padding-block: .75rem; }
+		.bar, .controls { font-size: var(--text-sm); gap: .75rem; padding-block: .75rem; }
 		.bar .switcher { order: 3; width: 100%; }
 		.switcher button { flex: 1; padding-inline: .25rem; border: 1px solid var(--line); }
 		.board { margin-inline: calc(-100% / 18); padding: .5rem; }
@@ -348,6 +348,6 @@
 		.inspector:not(.mixed) .viewport { height: 40dvh; }
 	}
 	@media (max-width: 540px) {
-		dialog .pin span { width: 23px; height: 23px; top: 0; left: 0; font-size: .75rem; }
+		dialog .pin span { width: 23px; height: 23px; top: 0; left: 0; font-size: var(--text-xs); }
 	}
 </style>

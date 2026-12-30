@@ -16,6 +16,6 @@ Keep the ASCII helmet, its four-tap arcade entrance, and the contact dock. Leave
 
 ## Release checks
 
-Run `npm run check`, `node --test tests/*.test.*` and `npm run build`. Follow [the browser verification guide](../.agents/skills/verify-cosmic-archive/SKILL.md) at 390 and 1280 pixels. Keep traces under the ignored media/verification directory. Confirm both CV downloads are PDFs, the sitemap serves canonical pages, and invalid contact submissions stay blocked. See [contact configuration](../docs/contact-form.md) for delivery checks.
+Run `npm run check`, `node --test tests/*.test.*` and `npm run verify -- all`, described in [the browser verification guide](../.agents/skills/verify-cosmic-archive/SKILL.md). Confirm both CV downloads are PDFs, the sitemap serves canonical pages, and invalid contact submissions stay blocked. See [contact configuration](../docs/contact-form.md) for delivery checks.
 
 The December review covered the homepage, AI, recruiter, PlanCheck and both CV pages with keyboard navigation and a virtual screen reader. Native assistive technology and physical phone testing remain separate. LinkedIn required sign-in and Figma blocked anonymous automated requests. Those responses leave public sharing permissions unconfirmed.

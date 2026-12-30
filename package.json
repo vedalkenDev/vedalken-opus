@@ -17,9 +17,11 @@
 		"prepare": "svelte-kit sync || echo ''",
 		"check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
 		"check:watch": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json --watch",
+		"design": "node scripts/design.mjs",
 		"knight": "node scripts/knight.ts",
 		"arcade": "node scripts/arcade.ts",
-		"arcade:mobile": "node .agents/skills/verify-cosmic-archive/verify.mjs arcade 390",
+		"verify": "node .agents/skills/verify-cosmic-archive/verify.mjs",
+		"arcade:mobile": "npm run verify -- arcade --phone",
 		"test:contact": "node --test tests/contact.test.js"
 	},
 	"devDependencies": {

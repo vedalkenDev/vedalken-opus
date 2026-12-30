@@ -22,7 +22,7 @@
 	.swap > span { grid-area: 1 / 1; }
 	svg { width: 1em; margin-right: .6em; vertical-align: -.12em; fill: none; stroke: currentColor; stroke-width: 1.8; }
 	@media (prefers-reduced-motion: no-preference) {
-		path { stroke-dasharray: 1; animation: draw 260ms 90ms cubic-bezier(.23, 1, .32, 1) backwards; }
+		path { stroke-dasharray: 1; animation: draw 260ms 90ms var(--ease-out) backwards; }
 		@keyframes draw { from { stroke-dashoffset: 1; } }
 	}
 </style>

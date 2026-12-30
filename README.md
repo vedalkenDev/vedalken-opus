@@ -44,24 +44,11 @@ Do not send Luqmaan localhost links (he often checks from his phone). Put previe
 
 [ROM](static/brand/rom.svg) is the primary mark for the site header and arcade cabinet. Use the [small drawing](static/brand/rom-16.svg) at 16px. Preserve the stepped silhouette and original visor colours. The interactive ASCII helmet remains the homepage artwork. See the [brand study](docs/brand/index.html) for size and colour proofs.
 
-## Palette
+## Design system
 
-CSS variables in `src/routes/+layout.svelte`. Visor gradient is **light only**, never body text. Cream on charcoal is fine; violet/blue on charcoal is not. Page ground is near-black (not charcoal fills). No full-page scanline overlay.
+Read [AGENTS.md](AGENTS.md) first. Colours, type, spacing and motion live in [tokens.css](src/lib/design/tokens.css), and `/design` shows them with the shared parts. The page is hidden from search engines. `npm run design` checks that the site sticks to it.
 
-| Token | Hex | Use |
-|---|---|---|
-| ground | `#050508` | page |
-| charcoal | `#242A30` | cartridge plastic, helmet side/neck |
-| cream | `#F4F3E8` | text, helmet shell highlight |
-| off-white | `#d0ccbe` at 0.8 | even second shell colour next to cream, not a receding shadow |
-| violet | `#592AA4` | visor loop (start/end) |
-| blue | `#4277A2` | visor |
-| teal | `#3FB6AF` | visor |
-| sage | `#939E7A` | visor |
-| amber | `#C18D5D` | visor |
-| coral | `#D96350` | visor |
-
-Helmet canvas also uses cream `[0xf4, 0xf3, 0xe8]` and charcoal `[0x24, 0x2a, 0x30]`.
+The helmet canvas has its own warmer shell colours, set in `Helmet.svelte`. Don't use them for the interface, and don't use the interface's cream on the helmet.
 
 ## Helmet (do not regress)
 
@@ -147,7 +134,8 @@ Helmet look-at is not done unless proof shows the visor **facing** the pointerâ€
 
 | Path | Role |
 |---|---|
-| `src/routes/+layout.svelte` | chrome, palette, XP cursors, stars, command palette |
+| `src/lib/design/` | tokens, list of shared parts, check baseline |
+| `src/routes/+layout.svelte` | chrome, XP cursors, stars, command palette |
 | `src/routes/+page.svelte` | homepage: introduction, helmet, work, arcade entry, contact |
 | `src/lib/components/Helmet.svelte` | look-at, visor flow, weather |
 | `src/lib/helmet-cells.ts` | `COLS` 100, `ROWS` 68, `DEPTH_LEVELS` 35, cell glyphs |
@@ -156,7 +144,6 @@ Helmet look-at is not done unless proof shows the visor **facing** the pointerâ€
 | `src/lib/weather.ts` | Durban Open-Meteo cache |
 | `src/lib/components/Arcade.svelte` | Cosmic Arcade interface |
 | `src/lib/arcade/` | Arcade simulation, rendering, progression, and art |
-| `src/lib/components/WordVideo.svelte` | hover-video words |
 | `src/lib/components/Contact.svelte` | Direct-send contact form with mail-app fallback |
 | `static/cursors/` | XP pointer PNGs |
 | `static/videos/` | about-line hover clips |
@@ -172,7 +159,7 @@ Helmet look-at is not done unless proof shows the visor **facing** the pointerâ€
 
 ## Portfolio artwork and CV
 
-Edit [the printable CV](docs/brand/cv.html) and the project entries in [projects.ts](src/lib/projects.ts). Run `node scripts/portfolio-assets.mjs` from the project root with Chrome and the Playwright environment described in [the verification skill](.agents/skills/verify-cosmic-archive/SKILL.md). This writes the PDF, ROM icons and 1200 Ã— 630 sharing images under `static`. Run `npm run build` afterwards. The assets ship with the site, so ordinary builds do not require Chrome.
+Edit [the printable CV](docs/brand/cv.html) and the project entries in [projects.ts](src/lib/projects.ts). With Google Chrome installed, run `PLAYWRIGHT_PATH=node_modules/playwright-core/index.mjs CHROME_CHANNEL=chrome node scripts/portfolio-assets.mjs` from the project root. This writes the PDF, ROM icons and 1200 Ã— 630 sharing images under `static`. Run `npm run build` afterwards. The assets ship with the site, so ordinary builds do not require Chrome.
 
 The static build includes `404.html` for hosts serving an error document, and the SvelteKit error route handles in-app navigation.
 
@@ -183,4 +170,4 @@ Go to Studio â†’ Try the agent workbench, or open `/studio#workbench`. The three
 - Edit briefs, source files and checks in [jobs.ts](src/lib/workbench/jobs.ts).
 - Edit the original vector artwork and annotation positions in [Proof.svelte](src/lib/workbench/Proof.svelte). Keep the illustration self-contained so the exported SVG opens outside the site.
 - [Workbench.svelte](src/lib/workbench/Workbench.svelte) keeps a separate run per job until the page unmounts. Changing a source resets that jobâ€™s draft and revisions.
-- Run the [workbench verification](.agents/skills/verify-cosmic-archive/features/workbench.md) after changing approval rules or artwork.
+- Run `npm run verify -- workbench` after changing approval rules or artwork.

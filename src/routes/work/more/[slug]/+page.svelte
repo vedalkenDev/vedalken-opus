@@ -51,12 +51,12 @@
 	dt { color: var(--sage); } dd { margin: 0; }
 	.agent { margin: 2.5rem 0; }
 	.agent h2 { margin: 0 0 .75rem; }
-	.note { margin: .75rem 0 0; color: var(--sage); font-size: .75rem; }
+	.note { margin: .75rem 0 0; color: var(--sage); font-size: var(--text-xs); }
 	.figures { display: grid; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); gap: 1.75rem 2rem; margin-top: 2.25rem; }
 	.figures p { margin: 0; line-height: 1.5; }
 	.figures strong { display: block; margin-bottom: .4rem; font: 600 clamp(1.6rem, 3vw, 2.1rem)/1.08 var(--display); letter-spacing: -.05em; }
 	figure { margin: 0; }
 	img { display: block; width: 100%; height: auto; border: 1px solid color-mix(in srgb, var(--cream) 24%, transparent); }
-	figcaption { color: var(--sage); font-size: 0.75rem; margin-top: 0.5rem; }
+	figcaption { color: var(--sage); font-size: var(--text-xs); margin-top: 0.5rem; }
 	@media (max-width: 420px) { dl div { grid-template-columns: 1fr; gap: 0; } }
 </style>

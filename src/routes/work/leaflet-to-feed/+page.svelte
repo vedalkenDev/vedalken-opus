@@ -117,11 +117,11 @@
 	.opening .listing { max-width: 21.6rem; }
 	.opening figcaption { color: #fff; }
 	figure { margin: 0; }
-	figcaption { color: var(--muted); font: .8rem/1.5 var(--mono); margin-top: .75rem; }
+	figcaption { color: var(--muted); font: var(--text-sm)/1.5 var(--mono); margin-top: .75rem; }
 	img { display: block; width: 100%; height: auto; }
 	.lead { font-size: clamp(1.25rem,2.1vw,1.65rem); line-height: 1.45; letter-spacing: -.025em; margin: clamp(2rem,4vw,3rem) 0 .8rem; color: var(--cream); }
 	p { margin: .7rem 0; color: #c7d3e5; }
-	.chapters, .continue { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 0 1rem; border-top: 1px solid var(--line); margin-top: 2rem; font: .8rem var(--mono); }
+	.chapters, .continue { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 0 1rem; border-top: 1px solid var(--line); margin-top: 2rem; font: var(--text-sm) var(--mono); }
 	.chapters { border-bottom: 1px solid var(--line); }
 	nav a { display: inline-flex; align-items: center; min-height: 46px; }
 	.chapters a::before { content: '↓'; margin-right: .45rem; }
@@ -133,7 +133,7 @@
 	li p { margin: 0; }
 	.times { display: grid; grid-template-columns: 1fr 1fr; gap: 2rem clamp(2rem,4vw,4rem); margin-block: 2.5rem 1.5rem; }
 	.times strong { display: block; margin-top: .6rem; font: 600 clamp(1.8rem,3.5vw,2.9rem)/1.08 var(--display); letter-spacing: -.055em; color: var(--cream); text-wrap: balance; }
-	.meta { color: var(--accent); font: .8rem var(--mono); }
+	.meta { color: var(--accent); font: var(--text-sm) var(--mono); }
 	.posts { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: clamp(2.5rem,5vw,4.5rem) clamp(1.5rem,4vw,4rem); margin-top: 1.8rem; }
 	.source { display: grid; grid-template-columns: 30% 1fr; gap: 1.1rem; align-items: start; margin-top: 1.1rem; }
 	.source p { margin: 0; }
@@ -146,7 +146,7 @@
 	}
 	@media(max-width: 700px) {
 		li, .times, .posts { grid-template-columns: 1fr; }
-		.chapters { font-size: .74rem; column-gap: .4rem; }
+		.chapters { font-size: var(--text-xs); column-gap: .4rem; }
 		.sizes { grid-template-columns: 2fr 1fr; }
 		.sizes figure:first-child { grid-column: 1 / -1; }
 	}

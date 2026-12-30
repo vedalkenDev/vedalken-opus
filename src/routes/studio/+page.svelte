@@ -73,7 +73,7 @@
 	.notes p:not(.eyebrow), dd, figcaption { color: var(--muted); }
 	.eyebrow, figure, dl { margin: 0; }
 	.options { display: flex; gap: 1.3rem; }
-	button { min-height: 44px; padding: 0; background: none; border: none; color: var(--muted); font: .85rem var(--mono); }
+	button { min-height: 44px; padding: 0; background: none; border: none; color: var(--muted); font: var(--text-sm) var(--mono); }
 	button[aria-pressed=true] { color: var(--cream); text-decoration: underline; text-underline-offset: .4rem; }
 	button:hover, a { color: var(--ice); }
 	.proof { display: grid; }
@@ -81,7 +81,7 @@
 	.proof img:last-child { clip-path: inset(0 100% 0 0); }
 	.concept img:last-child { clip-path: inset(0); }
 	@media(prefers-reduced-motion:no-preference) { .proof img:last-child { transition: clip-path .34s ease-out; } }
-	figcaption { font: .8rem/1.6 var(--mono); margin-top: .85rem; min-height: 3.2em; }
+	figcaption { font: var(--text-sm)/1.6 var(--mono); margin-top: .85rem; min-height: 3.2em; }
 	dt { font: 550 1.4rem var(--display); letter-spacing: -.03em; }
 	dd { margin: .45rem 0 1.4rem; max-width: 56ch; }
 	nav { display: flex; justify-content: space-between; margin-top: 3rem; border-top: 1px solid var(--line); padding-top: 1.5rem; }

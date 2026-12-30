@@ -262,7 +262,7 @@
 	.book a { color: var(--cream); text-decoration: none; display: flex; align-items: center; min-height: 48px; }
 	.book nav a { gap: .7rem; justify-content: center; min-height: 62px; font: 550 1.1rem var(--display); scroll-margin-top: 1.5rem; }
 	nav a + a { border-left: 1px solid var(--rim); }
-	nav span, .label, .paper span, .turn, li span, small { font: .78rem/1.45 var(--mono); }
+	nav span, .label, .paper span, .turn, li span, small { font: var(--text-xs)/1.45 var(--mono); }
 	nav span { color: #b9a4e8; }
 	.book nav [aria-current], .action { background: var(--lilac); color: var(--ink); }
 	nav [aria-current] span { color: inherit; }
@@ -280,8 +280,8 @@
 	.descriptions { display: grid; }
 	.descriptions p { grid-area: 1 / 1; }
 	.descriptions [aria-hidden=true] { visibility: hidden; }
-	.action { font-weight: 600; font-size: .95rem; }
-	.action span { font-size: .78rem; margin-right: .5rem; }
+	.action { font-weight: 600; font-size: var(--text-md); }
+	.action span { font-size: var(--text-xs); margin-right: .5rem; }
 	.steps, .modes { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); margin-top: 1.6rem; }
 	.steps button { border-top: 3px solid var(--rim); font-weight: 550; }
 	.steps small, li small { display: block; color: #b3b5c9; margin-top: .3rem; }
@@ -290,7 +290,7 @@
 	.turn a:last-child { margin-left: auto; color: var(--lilac); }
 	.split { margin-top: 1.5rem; gap: 1.5rem; }
 	.list { display: grid; align-content: center; }
-	.list button { border-bottom: 1px solid var(--rim); border-left: 3px solid transparent; font: .95rem var(--mono); }
+	.list button { border-bottom: 1px solid var(--rim); border-left: 3px solid transparent; font: var(--text-md) var(--mono); }
 	.list [aria-pressed=true] { border-left-color: var(--lilac); }
 	.paper { padding: clamp(1rem, 3.5vw, 2.5rem); background: #e1d7ff; color: var(--ink); display: grid; align-content: center; overflow-wrap: anywhere; }
 	.paper span { text-transform: uppercase; letter-spacing: .08em; }
@@ -323,14 +323,14 @@
 		.art svg { max-height: 190px; }
 		.copy { gap: .75rem; padding: 0; }
 		.steps { grid-template-columns: 1fr 1fr; gap: .35rem; margin-top: 1rem; }
-		.steps button, .modes button { padding: .6rem .35rem; font-size: .9rem; }
+		.steps button, .modes button { padding: .6rem .35rem; font-size: var(--text-md); }
 		.steps small { display: none; }
 		.list { display: flex; flex-wrap: wrap; gap: .3rem; }
-		.list button { padding: .4rem; font-size: .8rem; }
+		.list button { padding: .4rem; font-size: var(--text-sm); }
 		.paper { min-height: 9rem; }
-		.workshop li { font-size: .9rem; }
+		.workshop li { font-size: var(--text-md); }
 		li small, li span { font-size: .7rem; overflow-wrap: anywhere; }
-		.turn { font-size: .72rem; }
+		.turn { font-size: var(--text-xs); }
 	}
 	@media (prefers-reduced-motion: no-preference) {
 		.tool { animation: enter .28s ease-out both; }

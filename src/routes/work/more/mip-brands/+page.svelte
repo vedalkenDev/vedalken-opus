@@ -76,8 +76,8 @@
 
 <style>
 	.intro { font-size: 1.1rem; line-height: 1.6; }
-	.meta, figcaption, .caption { color: #c3c6b9; font-size: .75rem; }
-	.at-glance { color: var(--sage); font-size: .78rem; line-height: 1.7; }
+	.meta, figcaption, .caption { color: #c3c6b9; font-size: var(--text-xs); }
+	.at-glance { color: var(--sage); font-size: var(--text-xs); line-height: 1.7; }
 	.at-glance span { color: var(--ice); }
 	a { color: inherit; text-underline-offset: .22em; }
 	a:focus-visible { outline: 2px solid var(--teal); outline-offset: 4px; }
@@ -89,19 +89,19 @@
 	.hero { margin-top: 2rem; }
 	.facts { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1rem; margin: 1.5rem 0 .5rem; padding: 1rem 0; border-block: 1px solid color-mix(in srgb, var(--cream) 25%, transparent); }
 	dt { color: var(--ice); font-size: 1.35rem; font-weight: 700; }
-	dd { margin: .25rem 0 0; color: #d0d1c8; font-size: .75rem; line-height: 1.4; }
+	dd { margin: .25rem 0 0; color: #d0d1c8; font-size: var(--text-xs); line-height: 1.4; }
 	.flow { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: .5rem; }
 	.flow li { padding: .8rem; border: 1px solid color-mix(in srgb, var(--cream) 25%, transparent); }
 	.flow strong, .flow span { display: block; }
-	.flow strong { color: var(--sage); font-size: .78rem; }
-	.flow span { margin-top: .5rem; font-size: .72rem; line-height: 1.5; }
+	.flow strong { color: var(--sage); font-size: var(--text-xs); }
+	.flow span { margin-top: .5rem; font-size: var(--text-xs); line-height: 1.5; }
 	.comparison { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-top: 1.5rem; }
 	.comparison img { aspect-ratio: 8 / 5; object-fit: contain; object-position: top; background: var(--charcoal); }
 	.phone { max-width: 15rem; margin-top: 1.5rem; }
 	.decisions { border-top: 1px solid color-mix(in srgb, var(--cream) 22%, transparent); }
 	.decisions article { display: grid; grid-template-columns: minmax(9rem, 13rem) 1fr; gap: 1rem; border-bottom: 1px solid color-mix(in srgb, var(--cream) 22%, transparent); padding: 1rem 0; }
-	.decisions h3 { font-size: .9rem; margin: 0; color: var(--sage); }
-	.decisions p { margin: 0; font-size: .85rem; }
+	.decisions h3 { font-size: var(--text-md); margin: 0; color: var(--sage); }
+	.decisions p { margin: 0; font-size: var(--text-sm); }
 	.launch-notes { margin-top: 1rem; border-block: 1px solid color-mix(in srgb, var(--cream) 22%, transparent); }
 	.launch-notes summary { padding: .9rem 0; cursor: pointer; text-decoration: underline; text-underline-offset: .2em; }
 	.launch-notes summary:focus-visible { outline: 2px solid var(--teal); outline-offset: 4px; }

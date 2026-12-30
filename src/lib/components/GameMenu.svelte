@@ -2,21 +2,21 @@
 	import { onMount, tick } from 'svelte';
 	import { afterNavigate } from '$app/navigation';
 	import { page } from '$app/state';
+	import Button from '#lib/components/Button.svelte';
+	import { grounds } from '#lib/edition/accent.ts';
 	import { metadataFor } from '#lib/metadata.ts';
 	import { workGroups } from '#lib/projects.ts';
 
 	type Item = { group: string; label: string; note: string; href: string; detail: string; image?: string; tint: string; glyph?: string; words?: string; copy?: string };
 
 	const email = 'hello@vedalken.dev';
-	// Matches the ground each project object was rendered on.
-	const tints: Record<string, string> = { plancheck: '#191918', toolmac: '#ff6322', 'ai-training': '#b7a9ed', 'leaflet-to-feed': '#c4202e', 'ascii-image-generator': '#000', neomedic: '#86c5d5', 'ah-grocers': '#ffba52' };
 	const view = (label: string, href: string, note: string, art: string, words = '') =>
-		({ group: 'Pages', label, href, note, words, detail: metadataFor(href.split('#')[0] || '/').description, image: `/index/${art}.webp`, tint: '#050508' });
+		({ group: 'Pages', label, href, note, words, detail: metadataFor(href.split('#')[0] || '/').description, image: `/index/${art}.webp`, tint: 'var(--ground)' });
 
 	const items: Item[] = [
 		...workGroups.flatMap(({ title, items }) => items.map((item) => ({
 			group: 'Work', label: item.title, note: item.discipline, href: item.href, detail: item.result ?? item.summary,
-			image: `/work/objects/${item.slug}.webp`, tint: tints[item.slug], words: `${title} ${item.summary}`
+			image: `/work/objects/${item.slug}.webp`, tint: grounds[item.slug], words: `${title} ${item.summary}`
 		}))),
 		view('Home', '/', 'Start here', 'home', 'helmet arcade'),
 		view('All work', '/work', 'Full archive', 'work', 'projects portfolio'),
@@ -28,8 +28,8 @@
 		{ ...view('For recruiters', '/work/for-recruiters', 'CVs and Figma', 'recruiters', 'hire hiring job resume'), group: 'Hire me' },
 		{ ...view('Engineering CV', '/cv/fde', 'Forward deployed', 'cv-fde', 'resume fde pdf'), group: 'Hire me' },
 		{ ...view('Web CV', '/cv/web', 'Design and development', 'cv-web', 'resume pdf'), group: 'Hire me' },
-		{ group: 'Hire me', label: 'Write to me', note: 'Contact form', href: '/#contact', detail: 'Fill in the blanks and send me a letter.', tint: '#050508', glyph: '@', words: 'contact message email' },
-		{ group: 'Hire me', label: 'Copy my email', note: email, href: `mailto:${email}`, copy: email, detail: `Copies ${email} so you can paste it anywhere.`, tint: '#050508', glyph: '@', words: 'contact address' }
+		{ group: 'Hire me', label: 'Write to me', note: 'Contact form', href: '/#contact', detail: 'Fill in the blanks and send me a letter.', tint: 'var(--ground)', glyph: '@', words: 'contact message email' },
+		{ group: 'Hire me', label: 'Copy my email', note: email, href: `mailto:${email}`, copy: email, detail: `Copies ${email} so you can paste it anywhere.`, tint: 'var(--ground)', glyph: '@', words: 'contact address' }
 	];
 
 	let menu: HTMLDialogElement | undefined = $state();
@@ -189,7 +189,7 @@
 				<div class="empty">
 					<strong>Nothing for “{query}”</strong>
 					<p>Try a project, a page or “CV”. Or <a href="mailto:{email}">ask me</a>.</p>
-					<button type="button" onclick={() => { query = ''; field?.focus(); }}>Clear search</button>
+					<Button onclick={() => { query = ''; field?.focus(); }}>Clear search</Button>
 				</div>
 			{/if}
 		</div>
@@ -199,15 +199,15 @@
 </dialog>
 
 <style>
-	dialog { width: min(56rem, calc(100vw - 2rem)); max-width: none; max-height: none; margin: min(14vh, 8rem) auto auto; padding: 0; border: 0; background: none; color: var(--cream); font: 1rem/1.4 Inter, Arial, sans-serif; overflow: visible; }
+	dialog { width: min(56rem, calc(100vw - 2rem)); max-width: none; max-height: none; margin: min(14vh, 8rem) auto auto; padding: 0; border: 0; background: none; color: var(--cream); font: 1rem/1.4 var(--body); overflow: visible; }
 	dialog:focus { outline: none; }
 	dialog::backdrop { background: #050508c7; backdrop-filter: blur(6px); }
 	:global(html:has(#site-index[open])) { overflow: hidden; }
 	/* Keeps the page still where the scrollbar takes up room. */
 	@media (pointer: fine) { :global(html:has(#site-index[open])) { scrollbar-gutter: stable; } }
-	.panel { position: relative; display: flex; flex-direction: column; height: min(34rem, 74dvh); overflow: hidden; background: #0d1017; border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 2rem 6rem #000c; }
+	.panel { position: relative; display: flex; flex-direction: column; height: min(34rem, 74dvh); overflow: hidden; background: var(--panel); border: 1px solid var(--line); border-radius: var(--round-panel); box-shadow: 0 2rem 6rem #000c; }
 	/* The visor, as a strip of light along the top edge. */
-	.panel::before { content: ''; flex: none; height: 3px; background: linear-gradient(90deg, #8a5ce0, #4277a2, #3fb6af, #91b9ec, #c18d5d, #d96350); }
+	.panel::before { content: ''; flex: none; height: 3px; background: var(--visor-bright); }
 
 	.search { flex: none; display: flex; align-items: center; gap: .9rem; padding: 0 1.1rem; border-bottom: 1px solid var(--line); }
 	.search svg { flex: none; width: 20px; fill: none; stroke: var(--muted); stroke-width: 1.8; stroke-linecap: round; }
@@ -216,14 +216,14 @@
 
 	.body { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) 19rem; }
 	.list { overflow-y: auto; overscroll-behavior: contain; padding: .35rem .6rem .8rem; scroll-padding-block: 2.4rem .6rem; scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
-	.group { padding: .8rem .6rem .4rem; color: var(--muted); font: 600 .8rem var(--display); }
+	.group { padding: .8rem .6rem .4rem; color: var(--muted); font: 600 var(--text-sm) var(--display); }
 	[role=option] { display: flex; align-items: center; gap: .85rem; min-height: 54px; padding: 0 .75rem 0 .5rem; border-radius: 9px; color: inherit; text-decoration: none; }
-	[role=option][aria-selected=true] { background: #202633; }
+	[role=option][aria-selected=true] { background: var(--selected); }
 	.tile { flex: none; display: grid; place-items: center; width: 40px; height: 40px; overflow: hidden; border-radius: 7px; box-shadow: inset 0 0 0 1px #ffffff1f; }
 	img { display: block; width: 100%; height: 100%; object-fit: cover; }
-	i { font: 600 1.35rem/1 var(--display); background: linear-gradient(120deg, #8a5ce0, #3fb6af 50%, #d96350); background-clip: text; color: transparent; }
+	i { font: 600 1.35rem/1 var(--display); background: linear-gradient(120deg, #8a5ce0, var(--teal) 50%, var(--coral)); background-clip: text; color: transparent; }
 	.label { flex: none; font-weight: 550; }
-	small { margin-left: auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); font-size: .84rem; }
+	small { margin-left: auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); font-size: var(--text-sm); }
 
 	.preview { position: relative; overflow: hidden; display: flex; flex-direction: column; }
 	.art { overflow: hidden; flex: 1; min-height: 0; display: grid; place-items: center; }
@@ -232,13 +232,13 @@
 	/* The filter would otherwise paint it over the sharp picture. */
 	.art img:last-child { position: relative; z-index: 1; }
 	.art i { font-size: 11rem; padding-bottom: 2rem; }
-	.caption { flex: none; min-height: 9.5rem; box-sizing: border-box; padding: 1rem 1.15rem; background: #0d1017; border-top: 1px solid var(--line); }
+	.caption { flex: none; min-height: 9.5rem; box-sizing: border-box; padding: 1rem 1.15rem; background: var(--panel); border-top: 1px solid var(--line); }
 	.caption strong, .empty strong { font: 600 1.25rem/1.2 var(--display); letter-spacing: -.035em; }
-	.caption p, .empty p { margin: .45rem 0 0; color: var(--muted); font-size: .89rem; line-height: 1.5; text-wrap: pretty; }
+	.caption p, .empty p { margin: .45rem 0 0; color: var(--muted); font-size: var(--text-md); line-height: 1.5; text-wrap: pretty; }
 	.empty { grid-column: 1 / -1; grid-row: 1; align-self: center; justify-self: center; text-align: center; padding: 1rem; overflow-wrap: anywhere; }
-	.empty button { min-height: 44px; margin-top: .6rem; padding: 0 1rem; border: 1px solid var(--line); border-radius: 8px; background: none; color: inherit; font: inherit; }
+	.empty :global(.button) { margin-top: .8rem; border-radius: var(--round-control); }
 
-	.keys { flex: none; display: flex; gap: 1.4rem; padding: .6rem 1.1rem; border-top: 1px solid var(--line); color: var(--muted); font-size: .8rem; }
+	.keys { flex: none; display: flex; gap: 1.4rem; padding: .6rem 1.1rem; border-top: 1px solid var(--line); color: var(--muted); font-size: var(--text-sm); }
 	.keys span { display: flex; align-items: center; gap: .3rem; }
 	kbd, .esc { font: 11px/1 var(--mono); color: var(--muted); border: 1px solid var(--line); border-radius: 5px; padding: .3rem .4rem; background: none; }
 	.keys.idle { visibility: hidden; }
@@ -249,7 +249,7 @@
 	.esc:hover { color: var(--cream); }
 	.sr { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); }
 
-	.shortcut { display: flex; align-items: center; gap: .6rem; min-height: 44px; color: var(--muted); background: transparent; border: 0; padding: 0; font: 12px var(--mono); }
+	.shortcut { display: flex; align-items: center; gap: .6rem; min-height: 44px; color: var(--muted); background: transparent; border: 0; padding: 0; font: var(--text-xs) var(--mono); }
 	.shortcut:hover, .shortcut:hover kbd { color: var(--ice); }
 	@media (max-width: 940px) { .shortcut kbd { display: none; } }
 
@@ -262,7 +262,7 @@
 	}
 	/* Opened with a key it's simply there. Opened with a pointer it arrives. */
 	@media (prefers-reduced-motion: no-preference) {
-		dialog[open]:not(.quick) .panel { animation: arrive 200ms cubic-bezier(.23, 1, .32, 1); }
+		dialog[open]:not(.quick) .panel { animation: arrive 200ms var(--ease-out); }
 		dialog[open]:not(.quick)::backdrop { animation: dim 160ms ease-out; }
 		[role=option]:active { transform: scale(.985); }
 	}

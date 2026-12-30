@@ -94,7 +94,7 @@
 	img { display: block; width: 100%; height: auto; }
 	.lead { font-size: clamp(1.25rem,2.1vw,1.65rem); line-height: 1.45; letter-spacing: -.025em; margin: clamp(2rem,4vw,3rem) 0 .8rem; color: var(--cream); }
 	p { margin: .7rem 0; color: #c7d3e5; }
-	.chapters, .continue { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 0 1rem; border-top: 1px solid var(--line); margin-top: 2rem; font: .8rem var(--mono); }
+	.chapters, .continue { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 0 1rem; border-top: 1px solid var(--line); margin-top: 2rem; font: var(--text-sm) var(--mono); }
 	.chapters { border-bottom: 1px solid var(--line); }
 	a { display: inline-flex; align-items: center; min-height: 46px; }
 	.chapters a::before { content: '↓'; margin-right: .45rem; }
@@ -103,7 +103,7 @@
 	.sessions { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: clamp(2rem,4vw,4rem); margin-top: 1.8rem; }
 	.sessions section { display: flex; flex-direction: column; align-items: flex-start; }
 	.sessions a { margin-top: auto; }
-	.meta { margin-top: 1.3rem; color: var(--accent); font: .8rem var(--mono); }
+	.meta { margin-top: 1.3rem; color: var(--accent); font: var(--text-sm) var(--mono); }
 	.sessions h3 { margin: .6rem 0 0; font-size: clamp(1.5rem,2.6vw,2.1rem); }
 	.kit, .inspection { margin-top: 1.8rem; }
 	small { display: block; color: var(--muted); margin-top: .75rem; }
@@ -122,6 +122,6 @@
 		.opening > div { padding: 1.5rem 1.25rem 0; }
 		.opening strong { font-size: clamp(2.6rem,13vw,4rem); }
 		.opening img { width: min(57%, 14rem); justify-self: center; }
-		.chapters { font-size: .74rem; column-gap: .4rem; }
+		.chapters { font-size: var(--text-xs); column-gap: .4rem; }
 	}
 </style>

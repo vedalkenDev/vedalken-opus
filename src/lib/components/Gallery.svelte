@@ -118,13 +118,13 @@
 	button[aria-pressed=true], button:hover { color: var(--cream); text-decoration: underline; text-underline-offset: .4rem; }
 	.description { display: block; margin-top: 1.25rem; text-decoration: none; }
 	.title { color: inherit; font: 550 clamp(2.2rem,4.3vw,4.2rem)/1.02 var(--display); letter-spacing: -.063em; margin: 0; }
-	.discipline { font: .83rem/1.5 var(--mono); color: var(--accent); margin-top: .65rem; }
+	.discipline { font: var(--text-sm)/1.5 var(--mono); color: var(--accent); margin-top: .65rem; }
 	p { max-width: 46ch; color: var(--muted); margin: 1.15rem 0; font-size: clamp(1rem,1.25vw,1.15rem); }
 	strong { display: block; margin-top: .75rem; color: var(--cream); font-weight: 550; line-height: 1.45; text-wrap: pretty; }
-	.description span { text-decoration: underline; text-underline-offset: .32em; font-size: .95rem; }
+	.description span { text-decoration: underline; text-underline-offset: .32em; font-size: var(--text-md); }
 	figcaption small { color: var(--muted); font: inherit; }
 	.quote { color: var(--cream); padding-left: 1rem; border-left: 2px solid var(--accent); }
-	.quote small { display: block; margin-top: .35rem; color: var(--muted); font: .8rem/1.5 var(--mono); }
+	.quote small { display: block; margin-top: .35rem; color: var(--muted); font: var(--text-sm)/1.5 var(--mono); }
 	b { display: inline-block; margin-left: .4rem; }
 	.description:hover { color: var(--accent); }
 	@media(min-width: 761px) {
@@ -136,7 +136,7 @@
 	@media(prefers-reduced-motion:no-preference) {
 		b { transition: transform .2s ease; }
 		.description:is(:hover,:focus-visible) b { transform: translateX(.5rem); }
-		.second { animation: expose .32s cubic-bezier(.2,.7,.2,1); }
+		.second { animation: expose .32s var(--ease-out); }
 		@keyframes expose { from { clip-path: inset(0 100% 0 0); } }
 	}
 	@media(max-width: 760px) {

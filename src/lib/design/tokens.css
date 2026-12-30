@@ -1,0 +1,54 @@
+/* The only place design values are defined. /design draws itself from this file, and `npm run design` checks the site against it.
+   Each group starts with a comment: name, then what it's for. */
+:root {
+	/* Colour: Surfaces run from ground up. Text is cream, then muted. Ice marks links and focus. */
+	--ground: #050508;
+	--panel: #0d1017;
+	--selected: #202633;
+	--line: #2d303a;
+	--charcoal: #242a30;
+	--cream: #e9f1ff;
+	--muted: #abbcd3;
+	--ice: #8ecaff;
+
+	/* Visor: The six colours of the helmet glass. For light and accents, never for paragraphs. */
+	--violet: #592aa4;
+	--blue: #4277a2;
+	--teal: #3fb6af;
+	--sage: #91b9ec;
+	--amber: #c18d5d;
+	--coral: #d96350;
+
+	/* Light: The visor as a strip. Use the bright one for thin lines, where the dark violet would vanish. */
+	--visor: linear-gradient(90deg, #592aa4 0%, #4277a2 20%, #3fb6af 40%, #91b9ec 60%, #c18d5d 80%, #d96350 100%);
+	--visor-bright: linear-gradient(90deg, #8a5ce0, #4277a2, #3fb6af, #91b9ec, #c18d5d, #d96350);
+
+	/* Font: Display for names and headings, Inter for reading, mono for small facts such as dates and counts. */
+	--display: "Space Grotesk", Arial, sans-serif;
+	--body: Inter, Arial, sans-serif;
+	--mono: "Plex Mono", monospace;
+
+	/* Text: Everything smaller than body copy uses one of the first three. */
+	--text-xs: .75rem;
+	--text-sm: .82rem;
+	--text-md: .92rem;
+	--text-lead: clamp(1.05rem, 1.4vw, 1.24rem);
+	--text-h3: 1.35rem;
+	--text-h2: clamp(1.6rem, 3vw, 2.35rem);
+	--text-h1: clamp(2.8rem, 6.5vw, 5.8rem);
+
+	/* Radius: The site is square. Only things that float above it, and the controls inside them, are rounded. */
+	--round-control: 8px;
+	--round-panel: 14px;
+
+	/* Size: The smallest thing anyone has to tap. */
+	--tap: 44px;
+
+	/* Ease: Out for arriving and responding, in-out for moving across the screen, pop for a tick or a badge. */
+	--ease-out: cubic-bezier(.23, 1, .32, 1);
+	--ease-in-out: cubic-bezier(.77, 0, .175, 1);
+	--ease-pop: cubic-bezier(.34, 1.56, .64, 1);
+
+	/* Time: For hovers and presses. Something arriving can take up to 300ms. Anything opened from the keyboard takes none. */
+	--fast: 150ms;
+}

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import '#lib/design/tokens.css';
 	import { onDestroy, onMount, untrack } from 'svelte';
 	import { onNavigate } from '$app/navigation';
 	import { page } from '$app/state';
@@ -183,32 +184,6 @@
 		:global(::view-transition-old(root)), :global(::view-transition-new(root)) { animation: none; }
 	}
 
-	:global(:root) {
-		--display: "Space Grotesk", Arial, sans-serif;
-		--mono: "Plex Mono", monospace;
-		--line: #2d303a;
-		--ice: #8ecaff;
-		--muted: #abbcd3;
-		--ground: #050508;
-		--charcoal: #242a30;
-		--cream: #e9f1ff;
-		--violet: #592aa4;
-		--blue: #4277a2;
-		--teal: #3fb6af;
-		--sage: #91b9ec;
-		--amber: #c18d5d;
-		--coral: #d96350;
-		--visor: linear-gradient(
-			90deg,
-			#592aa4 0%,
-			#4277a2 20%,
-			#3fb6af 40%,
-			#91b9ec 60%,
-			#c18d5d 80%,
-			#d96350 100%
-		);
-	}
-
 	:global(html) {
 		background: var(--ground);
 		color: var(--cream);
@@ -217,7 +192,7 @@
 
 	:global(body) {
 		margin: 0;
-		font-family: Inter, Arial, sans-serif;
+		font-family: var(--body);
 		font-size: 16px;
 		line-height: 1.6;
 	}
@@ -309,7 +284,7 @@
 	header { border-bottom: 1px solid var(--line); }
 	header a, footer a { text-decoration: none; display: inline-flex; align-items: center; min-height: 44px; }
 	.brand { gap: .7rem; margin-right: auto; font: 650 1.22rem var(--display); letter-spacing: -.045em; }
-	nav { position: relative; font-size: .91rem; }
+	nav { position: relative; font-size: var(--text-md); }
 	.links { display: flex; flex: 1; align-items: center; gap: clamp(1rem,2vw,2rem); }
 	nav a { position: relative; }
 	nav a::after { content: ''; position: absolute; inset: auto 0 5px; height: 2px; background: var(--visor); transform: scaleX(0); transform-origin: left; }
@@ -317,24 +292,24 @@
 	nav:not(.ready) a:is([aria-current],:focus-visible,:hover)::after { transform: scaleX(1); }
 	.lit { position: absolute; inset: 0; color: var(--ice); opacity: 0; pointer-events: none; user-select: none; }
 	.lit.shown { opacity: 1; }
-	.lit::after { content: ''; position: absolute; inset: auto 0 5px; height: 2px; background: linear-gradient(90deg, #8a5ce0, #4277a2, #3fb6af, #91b9ec, #c18d5d, #d96350); }
+	.lit::after { content: ''; position: absolute; inset: auto 0 5px; height: 2px; background: var(--visor-bright); }
 	.audio path { transform: scaleY(.32); transform-origin: center; }
 	.audio :global(.swap) { min-width: 3ch; text-align: left; }
 	@media (prefers-reduced-motion: no-preference) {
 		.lit { transition: opacity 150ms ease; }
-		.lit.hover { transition: opacity 150ms ease, clip-path 220ms cubic-bezier(.23, 1, .32, 1); }
-		.lit.page { transition: opacity 150ms ease, clip-path 250ms cubic-bezier(.77, 0, .175, 1); }
-		.audio { transition: color 150ms ease, transform 160ms cubic-bezier(.23, 1, .32, 1); }
+		.lit.hover { transition: opacity 150ms ease, clip-path 220ms var(--ease-out); }
+		.lit.page { transition: opacity 150ms ease, clip-path 250ms var(--ease-in-out); }
+		.audio { transition: color 150ms ease, transform 160ms var(--ease-out); }
 		.audio:active { transform: scale(.97); }
 		.brand img { transition: transform .22s ease-out; }
 		.brand:is(:hover,:focus-visible) img { transform: rotate(-9deg); }
 		.brand:active img { transform: scale(.9); }
 	}
 	.tools { gap: 1rem; color: var(--muted); }
-	.audio { gap: .5rem; font: 12px var(--mono); background: none; color: inherit; border: 0; min-height: 44px; padding: 0; }
+	.audio { gap: .5rem; font: var(--text-xs) var(--mono); background: none; color: inherit; border: 0; min-height: 44px; padding: 0; }
 	.audio[aria-pressed=true], .audio:hover { color: var(--ice); }
 	.audio[aria-pressed=false] svg { opacity: .65; }
-	footer { margin-top: 6rem; border-top: 1px solid var(--line); font: 12px var(--mono); color: var(--muted); flex-wrap: wrap; }
+	footer { margin-top: 6rem; border-top: 1px solid var(--line); font: var(--text-xs) var(--mono); color: var(--muted); flex-wrap: wrap; }
 	footer span { margin-right: auto; }
 	main:focus { outline: none; }
 	main.reading:not(.project):not(.collection) { max-width: 52rem; margin-inline: auto; }
@@ -346,14 +321,14 @@
 	main.project :global(.back a) { display: inline-flex; align-items: center; min-height: 44px; }
 	main { min-width: 0; }
 	 :global(:where(main) h1:where(:not(dialog *))),  :global(:where(main) h2:where(:not(dialog *))),  :global(:where(main) h3:where(:not(dialog *))) { font-family: var(--display); line-height: 1.1; letter-spacing: -.04em; text-wrap: balance; }
-	 :global(:where(main) h1:where(:not(dialog *))) { font-size: clamp(2.8rem, 6.5vw, 5.8rem); margin: 0 0 1.5rem; }
-	 :global(:where(main) h2:where(:not(dialog *))) { font-size: clamp(1.6rem, 3vw, 2.35rem); margin: 2.7rem 0 1rem; }
-	 :global(:where(main) h3:where(:not(dialog *))) { font-size: 1.35rem; }
+	 :global(:where(main) h1:where(:not(dialog *))) { font-size: var(--text-h1); margin: 0 0 1.5rem; }
+	 :global(:where(main) h2:where(:not(dialog *))) { font-size: var(--text-h2); margin: 2.7rem 0 1rem; }
+	 :global(:where(main) h3:where(:not(dialog *))) { font-size: var(--text-h3); }
 	main.reading:not(.project), main:has(> :global(.archive-page)) { padding-top: clamp(2rem, 5vw, 4.5rem); }
 	main.reading :global(p), main.reading :global(li) { line-height: 1.75; }
 	main.reading :global(a) { color: var(--accent); }
 	main.reading :global(a:hover) { color: white; }
-	main :global(.eyebrow) { font: 12px/1.5 var(--mono); text-transform: uppercase; letter-spacing: .11em; color: var(--ice); }
+	main :global(.eyebrow) { font: var(--text-xs)/1.5 var(--mono); text-transform: uppercase; letter-spacing: .11em; color: var(--ice); }
 	@media(max-width: 840px) {
 		.site { width: 90%; }
 		header { flex-wrap: wrap; gap: 0; padding-top: .6rem; }
@@ -365,6 +340,6 @@
 		.brand img { width: 24px; height: 24px; }
 		.tools { gap: .85rem; }
 	}
-	@media(max-width: 380px) { nav { font-size: .82rem; } }
-	@media(max-width: 360px) { .tools { gap: .4rem; } .brand { font-size: .92rem; } }
+	@media(max-width: 380px) { nav { font-size: var(--text-sm); } }
+	@media(max-width: 360px) { .tools { gap: .4rem; } .brand { font-size: var(--text-md); } }
 </style>

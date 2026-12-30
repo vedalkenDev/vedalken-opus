@@ -188,7 +188,7 @@
 		letter-spacing: -.05em;
 	}
 	header p { margin: .6rem 0 0; max-width: 40ch; color: var(--muted); line-height: 1.5; }
-	header .hint { font-size: .75rem; color: var(--muted); }
+	header .hint { font-size: var(--text-xs); color: var(--muted); }
 	@media (max-width: 520px) { header { display: block; margin-bottom: 1.25rem; padding-bottom: 1rem; } .count { display: block; margin-top: .65rem; } .filter-heading { margin-bottom: .55rem; } .filters { margin-bottom: 1.25rem; } }
 
 	.count,
@@ -206,7 +206,7 @@
 		text-transform: uppercase;
 	}
 
-	.filter-heading { margin: 0 0 .8rem; color: var(--cream); font-size: .85rem; font-weight: 700; }
+	.filter-heading { margin: 0 0 .8rem; color: var(--cream); font-size: var(--text-sm); font-weight: 700; }
 	.filters {
 		display: flex;
 		flex-wrap: wrap;
@@ -220,7 +220,7 @@
 		gap: 0.35rem;
 		max-width: 100%;
 		text-transform: capitalize;
-		font-size: 0.8rem;
+		font-size: var(--text-sm);
 	}
 	select, button {
 		font: inherit;
@@ -329,7 +329,7 @@
 		flex-direction: column;
 		gap: 0.15rem;
 		padding-top: 0.75rem;
-		font-size: 0.8rem;
+		font-size: var(--text-sm);
 		line-height: 1.35;
 	}
 

@@ -1,531 +1,252 @@
 #!/usr/bin/env node
+// Builds the site as it ships, serves it the way Vercel does, and uses it like a visitor would.
+// node verify.mjs [journey…|all] [--desktop|--phone|--still] [--shots] [--trace]
+// node verify.mjs speed /path [another build folder to compare with]
 import assert from 'node:assert/strict';
-import { existsSync } from 'node:fs';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { mkdir, mkdtemp, readFile, writeFile } from 'node:fs/promises';
-import { resolve } from 'node:path';
-import { pathToFileURL } from 'node:url';
-import { preview } from 'vite';
+import { createReadStream, existsSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { mkdir } from 'node:fs/promises';
+import http from 'node:http';
+import { homedir } from 'node:os';
+import { dirname, extname, join, relative, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { brotliCompressSync, constants } from 'node:zlib';
+import { journeys } from './journeys.mjs';
 
-const primary = (p, name) => p.getByRole('navigation', { name: 'Primary' }).getByRole('link', { name });
-const button = (p, name) => p.getByRole('button', { name, exact: true });
-const dialog = p => p.getByRole('dialog');
+const root = resolve(dirname(fileURLToPath(import.meta.url)), '../../..');
+process.chdir(root);
+const words = process.argv.slice(2).filter(a => !a.startsWith('--')), flags = process.argv.slice(2).filter(a => a.startsWith('--'));
+const known = ['--desktop', '--phone', '--still', '--shots', '--trace'];
+for (const flag of flags) assert(known.includes(flag), `Unknown option ${flag}. Use ${known.join(' ')}`);
 
-const [feature = 'all', widthArg = '1280'] = process.argv.slice(2);
-const width = Number(widthArg);
-const quick = feature === 'arcade' && process.argv.includes('--quick');
-const journeys = { navigation, studio, workbench, work, inspection, shelf, contact, arcade };
-assert(['doctor', 'all', ...Object.keys(journeys)].includes(feature), 'Unknown feature');
-assert(Number.isInteger(width) && width >= 320 && width <= 2560, 'Width must be 320–2560');
-const { chromium } = await import(process.env.PLAYWRIGHT_PATH
-	? pathToFileURL(resolve(process.env.PLAYWRIGHT_PATH)).href : 'playwright-core');
-const index = await readFile('build/index.html');
-const digest = createHash('sha256').update(index).digest('hex');
-const root = resolve('media/verification');
-await mkdir(root, { recursive: true });
-const out = await mkdtemp(root + '/' + feature + '-' + width + '-');
-console.log('Evidence', out);
-const server = await preview({ preview: { host: '127.0.0.1', port: 0, strictPort: true, open: false } });
-let browser;
-const report = { width, feature, quick, indexSHA256: digest, steps: [], failures: [], cleaned: false };
-try {
-	const address = server.httpServer.address();
-	assert.equal(address.address, '127.0.0.1');
-	const base = 'http://127.0.0.1:' + address.port;
-	report.base = base;
-	const local = !process.env.PLAYWRIGHT_PATH && !process.env.CHROME_CHANNEL && existsSync('/usr/bin/chromium');
-	browser = await chromium.launch(local ? { executablePath: '/usr/bin/chromium' } : { channel: process.env.CHROME_CHANNEL || undefined });
-	for (const id of feature === 'all' ? Object.keys(journeys) : [feature]) {
-		const context = await browser.newContext({
-			baseURL: base, viewport: { width, height: 900 }, hasTouch: width < 700,
-			reducedMotion: width < 700 ? 'reduce' : 'no-preference', serviceWorkers: 'block'
-		});
-		const page = await context.newPage();
-		page.setDefaultTimeout(10000);
-		const errors = [];
-		page.on('pageerror', error => errors.push(error.message));
-		page.on('response', response => {
-			const url = new URL(response.url());
-			if (url.origin === base && response.status() >= 400 && url.pathname !== '/_vercel/insights/script.js')
-				errors.push(response.status() + ' ' + url.pathname);
-		});
-		await context.route('**/*', route => {
-			const req = route.request();
-			if (!['GET','HEAD'].includes(req.method())) {
-				errors.push('Blocked write: ' + req.method() + ' ' + new URL(req.url()).pathname);
-				return route.abort();
-			}
-			return route.continue();
-		});
-		if (!quick) await context.tracing.start({ screenshots: true, snapshots: true, sources: false });
-		async function capture(label) {
-			const file = id + '-' + label + '.png';
-			await page.evaluate(() => document.fonts.ready);
-			await page.evaluate(() => Promise.allSettled(document.getAnimations().filter(a =>
-				a.animationName?.includes('archive-enter') || a.animationName?.includes('resolve-helmet')
-			).map(a => a.finished)));
-			await page.waitForFunction(() => !document.documentElement.dataset.turn);
-			if (id === 'workbench' && label !== 'home') await page.locator('#workbench').evaluate(async el => {
-				await Promise.allSettled(el.getAnimations({ subtree: true }).map(a => a.finished));
-			});
-			if (!quick) await page.screenshot({ path: resolve(out, file) });
-			report.steps.push({ id, label, url: page.url(), file: quick ? undefined : file });
-			assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'Overflow at ' + label);
+const screens = {
+	desktop: { viewport: { width: 1280, height: 900 } },
+	phone: { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, hasTouch: true },
+	still: { viewport: { width: 1280, height: 900 }, reducedMotion: 'reduce' }
+};
+
+const files = dir => existsSync(dir) ? statSync(dir).isDirectory() ? readdirSync(dir, { recursive: true }).map(f => join(dir, f)).filter(f => statSync(f).isFile()) : [dir] : [];
+
+/** Builds only when a source file has changed since the last build made here. */
+function build() {
+	const hash = createHash('sha256');
+	for (const file of ['src', 'static', 'vite.config.ts', 'package-lock.json'].flatMap(files).sort()) {
+		const { size, mtimeMs } = statSync(file);
+		hash.update(`${file} ${size} ${mtimeMs}\n`);
+	}
+	const page = 'build/index.html', stamp = '.svelte-kit/verified-build', source = hash.digest('hex');
+	const made = () => existsSync(page) ? `${source} ${statSync(page).mtimeMs}` : '';
+	if (made() && existsSync(stamp) && readFileSync(stamp, 'utf8') === made()) return;
+	console.log('Building…');
+	// Production sends the contact form directly, so test that version. The page can't reach a mail service from here.
+	const run = spawnSync('npx', ['vite', 'build'], { encoding: 'utf8', env: { ...process.env, VITE_CONTACT_DIRECT_SEND: 'true' } });
+	if (run.status) { console.error((run.stdout + run.stderr).split('\n').filter(l => !/kB │|PLUGIN_TIMINGS|plugin /.test(l)).join('\n').slice(-1500)); process.exit(1); }
+	writeFileSync(stamp, made());
+}
+
+const types = { html: 'text/html', js: 'text/javascript', css: 'text/css', svg: 'image/svg+xml', json: 'application/json', xml: 'application/xml', txt: 'text/plain', pdf: 'application/pdf', webp: 'image/webp', png: 'image/png', jpg: 'image/jpeg', gif: 'image/gif', mp4: 'video/mp4', webm: 'video/webm', woff2: 'font/woff2' };
+/** The build, compressed as the live host does it. Anything missing gets the 404 page and a 404 status. */
+function serve(folder) {
+	const dir = resolve(folder), packed = new Map();
+	const find = path => [path, path + '.html', path + '/index.html'].map(p => join(dir, p)).find(f => f.startsWith(dir) && existsSync(f) && statSync(f).isFile());
+	const server = http.createServer((request, response) => {
+		const path = decodeURIComponent(new URL(request.url, 'http://x').pathname), found = find(path), file = found ?? join(dir, '404.html');
+		const kind = extname(file).slice(1), { size } = statSync(file), headers = { 'content-type': types[kind] ?? 'application/octet-stream', 'cache-control': 'no-store' };
+		if (/^(html|js|css|svg|json|xml|txt)$/.test(kind)) {
+			if (!packed.has(file)) packed.set(file, brotliCompressSync(readFileSync(file), { params: { [constants.BROTLI_PARAM_QUALITY]: 5 } }));
+			const body = packed.get(file);
+			response.writeHead(found ? 200 : 404, { ...headers, 'content-encoding': 'br', 'content-length': body.length });
+			return response.end(request.method === 'HEAD' ? undefined : body);
 		}
-		try {
-			const response = await page.goto('/');
-			assert.equal(response.status(), 200);
-			const html = await response.text();
-			const chunks = index.toString().match(/_app\/immutable\/entry\/[^"']+?\.js/g);
-			assert(chunks?.length, 'Missing build entry files');
-			for (const chunk of chunks)
-				assert(html.includes(chunk), 'Preview does not match build: ' + chunk);
-			await page.getByRole('heading', { level: 1, name: /Luqmaan\s*Sayed/ }).waitFor();
-			await page.getByRole('link', { name: 'Cosmic Archive home' }).locator('img').evaluate(async img => {
-				await img.decode();
-				if (new URL(img.src).pathname !== '/brand/rom.svg') throw Error('Wrong header mark');
+		// Video asks for parts of a file.
+		const range = /bytes=(\d+)-(\d*)/.exec(request.headers.range ?? ''), start = range ? +range[1] : 0, end = range?.[2] ? Math.min(+range[2], size - 1) : size - 1;
+		response.writeHead(range ? 206 : 200, { ...headers, 'accept-ranges': 'bytes', 'content-length': end - start + 1, ...(range && { 'content-range': `bytes ${start}-${end}/${size}` }) });
+		if (request.method === 'HEAD') response.end(); else createReadStream(file, { start, end }).on('error', () => response.destroy()).pipe(response);
+	});
+	return new Promise(ready => server.listen(0, '127.0.0.1', () => ready({ url: `http://127.0.0.1:${server.address().port}`, close: () => { server.closeAllConnections(); server.close(); } })));
+}
+
+/** Any Chromium will do. It always gets a new, empty profile, never yours. */
+async function open() {
+	const { chromium } = await import('playwright-core');
+	const found = [process.env.VERIFY_BROWSER, join(homedir(), '.local/lib/ardia/chrome'), '/usr/bin/google-chrome-stable', '/usr/bin/chromium', '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'].find(f => f && existsSync(f));
+	assert(found, 'No browser found. Set VERIFY_BROWSER to the path of a Chromium-based one.');
+	return chromium.launch({ executablePath: found });
+}
+
+/** The files a set of files leads to, following their imports. */
+function reach(starts) {
+	const seen = new Set(starts.flatMap(files)), queue = [...seen];
+	for (const file of queue) {
+		if (!/\.(svelte|ts|js)$/.test(file)) continue;
+		for (const [, name] of readFileSync(file, 'utf8').matchAll(/(?:from|import)\s*\(?\s*['"]([^'"]+)['"]/g)) {
+			const path = name.startsWith('#lib/') ? 'src/lib/' + name.slice(5) : name.startsWith('.') ? join(dirname(file), name) : '';
+			if (path && existsSync(path) && !seen.has(path)) { seen.add(path); queue.push(path); }
+		}
+	}
+	return seen;
+}
+/** What changed since the last push, saved or not, decides which journeys run. */
+function affected() {
+	const git = (...args) => execFileSync('git', args, { encoding: 'utf8' }).split('\n').filter(Boolean);
+	const base = git('rev-parse', '--abbrev-ref', '@{upstream}')[0];
+	const changed = new Set([...git('diff', '--name-only', '--no-ext-diff', base), ...git('ls-files', '--others', '--exclude-standard')]);
+	const all = Object.keys(journeys);
+	// The layout and the tooling are under every page.
+	const shared = [...changed].find(f => /^(src\/routes\/\+layout|src\/app\.|vite\.config|package)/.test(f));
+	if (shared) return [all, `${shared} is on every page`];
+	const picked = all.filter(id => { const near = reach(journeys[id].needs); return [...changed].some(f => near.has(f)); });
+	return [picked, picked.length ? 'touched by your changes' : 'your changes touch no journey, so pages only'];
+}
+
+const watch = async (context, page, base, problems) => {
+	const replies = new Map();
+	page.on('pageerror', error => problems.push('Error on page: ' + error.message));
+	// SvelteKit catches a crash while a page starts, and only says so in the console.
+	page.on('console', m => { if (m.type() === 'error' && !/^Failed to load resource/.test(m.text())) problems.push('Error in console: ' + m.text().split('\n')[0]); });
+	page.on('response', r => {
+		const url = new URL(r.url());
+		if (url.origin === base && r.status() >= 400 && !url.pathname.startsWith('/_vercel/') && !replies.has(url.pathname) && r.request().resourceType() !== 'document') problems.push(`${r.status()} ${url.pathname}`);
+	});
+	await context.route('**/*', route => {
+		const request = route.request(), { pathname } = new URL(request.url()), reply = replies.get(pathname);
+		if (reply) { reply.data = request.postData(); return route.fulfill({ status: reply.status, json: {} }); }
+		if (['GET', 'HEAD'].includes(request.method())) return route.continue();
+		problems.push(`Tried to send data: ${request.method()} ${pathname}`);
+		return route.abort();
+	});
+	return (path, status) => { const reply = { status, body: () => JSON.parse(reply.data) }; replies.set(path, reply); return reply; };
+};
+const wide = page => page.evaluate(() => {
+	const over = document.documentElement.scrollWidth - innerWidth;
+	if (over <= 0) return '';
+	const guilty = [...document.querySelectorAll('body *')].filter(e => e.getBoundingClientRect().right > innerWidth + 1).at(-1);
+	return `Page scrolls sideways by ${over}px, near <${guilty?.tagName.toLowerCase()} class="${guilty?.getAttribute('class') ?? ''}">`;
+});
+
+async function journey(browser, site, id, screen) {
+	const context = await browser.newContext({ baseURL: site.url, serviceWorkers: 'block', ...screens[screen] }), page = await context.newPage(), problems = [], name = `${id}-${screen}`;
+	page.setDefaultTimeout(8000);
+	let last = 'start';
+	const reply = await watch(context, page, site.url, problems);
+	if (flags.includes('--trace')) await context.tracing.start({ screenshots: true, snapshots: true });
+	const shot = async label => {
+		await page.evaluate(() => document.fonts.ready);
+		// Only animations that end. Looping ones never would.
+		await page.evaluate(() => Promise.race([new Promise(r => setTimeout(r, 1500)), Promise.allSettled(document.getAnimations().filter(a => a.effect?.getComputedTiming().endTime < 1500).map(a => a.finished))]));
+		if (flags.includes('--shots')) await page.screenshot({ path: join(out, `${name}-${label}.png`) });
+		const over = await wide(page);
+		assert(!over, `${over} (${label})`);
+		last = label;
+	};
+	try {
+		await page.goto('/');
+		await page.getByRole('heading', { level: 1, name: /Luqmaan\s*Sayed/ }).waitFor();
+		await page.locator('.helmet-still.painted').waitFor({ state: 'attached' });
+		await journeys[id].run({ p: page, shot, reply, touch: screen === 'phone', still: screen === 'still', save: file => join(out, file) });
+	} catch (error) {
+		problems.unshift(`After "${last}": ${error.message.replace(/\x1b\[\d+m/g, '').split('\n').filter(l => l.trim() && !/Call log/.test(l)).slice(0, 4).join(' ')}`);
+		await page.screenshot({ path: join(out, `${name}-FAILED.png`) }).catch(() => {});
+	}
+	if (flags.includes('--trace')) await context.tracing.stop({ path: join(out, name + '.zip') });
+	await context.close();
+	return problems;
+}
+
+/** Every page there is: opens without errors, fits and says what it is. Broken links already stop the build. */
+async function sweep(browser, site, screen, path) {
+	const context = await browser.newContext({ baseURL: site.url, serviceWorkers: 'block', ...screens[screen] }), page = await context.newPage(), problems = [];
+	await watch(context, page, site.url, problems);
+	try {
+		await page.goto(path, { waitUntil: 'load' });
+		await page.waitForTimeout(400);
+		const over = await wide(page);
+		if (over) problems.push(over);
+		const seen = await page.evaluate(() => ({
+			title: document.title, h1: document.querySelectorAll('h1').length, text: document.body.innerText }));
+		if (!seen.title) problems.push('No title');
+		if (seen.h1 !== 1) problems.push(`${seen.h1} main headings, expected 1`);
+		const leak = /\bundefined\b|\bNaN\b|\[object \w+\]/.exec(seen.text);
+		if (leak) problems.push(`Shows "${leak[0]}"`);
+	} catch (error) { problems.push(error.message.split('\n')[0]); }
+	if (problems.length) await page.screenshot({ path: join(out, `page${path.replaceAll('/', '-')}-${screen}-FAILED.png`) }).catch(() => {});
+	await context.close();
+	return problems;
+}
+
+/** Times a fixed piece of work. If it changes between rounds, the computer did, and the page's numbers mean nothing. */
+const pace = () => { const start = performance.now(); let x = 0; for (let i = 0; i < 4e7; i++) x += Math.sqrt(i); return x && performance.now() - start; };
+
+/** What a page costs. The phone is this computer slowed four times, on slow 4G. Runs alone, so nothing else is in the numbers. */
+async function speed(browser, path, builds) {
+	const middle = list => list.sort((a, b) => a - b)[list.length >> 1], sites = await Promise.all(builds.map(serve));
+	let bad = 0;
+	pace();
+	const paces = [pace()];
+	for (const screen of ['desktop', 'phone']) {
+		const phone = screen === 'phone', got = builds.map(() => []);
+		for (let round = 0; round < 3; round++) for (const n of round % 2 ? [...sites.keys()].reverse() : sites.keys()) {
+			paces.push(pace());
+			const context = await browser.newContext({ baseURL: sites[n].url, ...screens[screen] }), page = await context.newPage(), devtools = await context.newCDPSession(page);
+			await devtools.send('Network.enable'); await devtools.send('Performance.enable');
+			if (phone) {
+				await devtools.send('Emulation.setCPUThrottlingRate', { rate: 4 });
+				await devtools.send('Network.emulateNetworkConditions', { offline: false, latency: 150, downloadThroughput: 2e5, uploadThroughput: 9e4 });
+			}
+			let bytes = 0;
+			devtools.on('Network.loadingFinished', e => bytes += e.encodedDataLength);
+			await page.addInitScript(() => {
+				const m = window.measured = { lcp: 0, cls: 0, tbt: 0 }, on = (type, f) => new PerformanceObserver(l => l.getEntries().forEach(f)).observe({ type, buffered: true });
+				on('largest-contentful-paint', e => m.lcp = e.startTime); on('layout-shift', e => m.cls += e.value); on('longtask', e => m.tbt += Math.max(0, e.duration - 50));
 			});
-			await page.locator('.helmet-still.painted').waitFor({ state: 'attached' });
-			console.log('Ready', id, base, digest.slice(0, 12));
-			await capture('home');
-			if (id !== 'doctor') await journeys[id](page, capture);
-			assert.deepEqual(errors, []);
-			console.log('PASS', id);
-		} catch (error) {
-			await page.screenshot({ path: resolve(out, id + '-failure.png') }).catch(() => {});
-			report.failures.push({ id, error: String(error), errors });
-			console.error(id, error.message, errors);
-			process.exitCode = 1;
-		} finally {
-			if (!quick) await context.tracing.stop({ path: resolve(out, id + '.zip') });
+			await page.goto(path); await page.waitForTimeout(2200);
+			const first = await page.evaluate(() => window.measured), busy = async () => { const { metrics } = await devtools.send('Performance.getMetrics'); return Object.fromEntries(metrics.map(m => [m.name, m.value])); };
+			const a = await busy(), frames = await page.evaluate(() => new Promise(done => { let n = 0; const start = performance.now(), tick = now => { n++; now - start < 1800 ? requestAnimationFrame(tick) : done(n / (now - start) * 1000); }; requestAnimationFrame(tick); })), b = await busy();
+			got[n].push({ ...first, kb: bytes / 1024, busy: (b.TaskDuration - a.TaskDuration) / (b.Timestamp - a.Timestamp) * 100, fps: frames });
 			await context.close();
 		}
-	}
-} finally {
-	try { await browser?.close(); }
-	finally {
-		await server.close();
-		report.cleaned = !server.httpServer.listening;
-		await writeFile(resolve(out, 'report.json'), JSON.stringify(report, null, 2));
-		assert(report.cleaned);
-		console.log('Closed preview. Proof retained in', out);
-	}
-}
-
-async function navigation(p, shot) {
-	const sound = p.getByRole('button', { name: /^Interface sounds (on|off)$/i });
-	assert.equal(await sound.getAttribute('aria-pressed'), 'false');
-	await sound.click();
-	assert.equal(await sound.getAttribute('aria-pressed'), 'true');
-	await shot('sound-on');
-	await sound.click();
-	assert.equal(await sound.getAttribute('aria-pressed'), 'false');
-	await primary(p, 'About').click();
-	await p.waitForURL('**/about');
-	await p.getByRole('heading', { name: 'About me' }).waitFor();
-	await shot('about');
-	await p.getByRole('link', { name: 'Cosmic Archive home' }).click();
-	await p.waitForURL(url => url.pathname === '/');
-	for (const entry of ['button', 'keyboard']) {
-		if (entry === 'button') await button(p, 'Index').click();
-		else await p.keyboard.press('Control+k');
-		await dialog(p).waitFor();
-		await shot(entry + '-index');
-		if (entry === 'button') {
-			await p.keyboard.press('Escape');
-			await dialog(p).waitFor({ state: 'hidden' });
-		} else {
-			await dialog(p).getByRole('link', { name: 'For recruiters' }).click();
-			await p.waitForURL('**/work/for-recruiters');
-			const cv = p.getByRole('link', { name: /Download CV/ });
-			await cv.waitFor();
-			const pdf = await p.request.get(await cv.getAttribute('href'));
-			assert.equal((await pdf.body()).subarray(0,5).toString(), '%PDF-');
-			await shot('recruiter-cv');
-		}
-	}
-}
-
-async function studio(p, shot) {
-	await primary(p, 'Studio').click();
-	await p.waitForURL('**/studio');
-	await p.getByRole('heading', { name: 'Studio practice', exact: true }).waitFor();
-	await shot('overview');
-	for (const name of ['Supplied Figma', 'Live site']) {
-		const control = button(p, name);
-		if (width < 700) await control.tap();
-		else await control.press('Enter');
-		assert.equal(await control.getAttribute('aria-pressed'), 'true');
-		const image = p.locator('figure').first().locator('img[aria-hidden=false]');
-		await image.evaluate(img => img.decode());
-		assert((await image.getAttribute('src')).endsWith(name === 'Live site' ? 'live-desktop.webp' : 'figma-hero.webp'));
-		await p.locator('figure').first().evaluate(async figure => {
-			await Promise.allSettled(figure.getAnimations({ subtree: true }).map(a => a.finished));
+		console.log(`\n${screen}${phone ? ' (4× slower, slow 4G)' : ''}`);
+		got.forEach((runs, n) => {
+			const v = Object.fromEntries(Object.keys(runs[0]).map(k => [k, middle(runs.map(r => r[k]))]));
+			const over = [v.lcp > 2500 && 'slow to appear', v.cls > .1 && 'jumps while loading', v.tbt > 200 && 'freezes while loading', v.fps < 50 && 'drops frames'].filter(Boolean);
+			if (!n) bad += over.length;
+			console.log(`  ${builds[n]}: ${v.kb.toFixed(0)} KB · main content ${v.lcp.toFixed(0)}ms · frozen ${v.tbt.toFixed(0)}ms · shift ${v.cls.toFixed(3)} · ${v.fps.toFixed(0)}fps · ${v.busy.toFixed(0)}% busy${over.length ? '  ✗ ' + over.join(', ') : '  ✓'}`);
 		});
-		await shot(name.replace(' ', '-'));
 	}
-	await p.getByRole('link', { name: /Read my review notes/ }).click();
-	await p.waitForURL('**/work/more/mip-brands#decisions');
-	await p.locator('#decisions').waitFor();
-	await shot('decisions');
-	await primary(p, 'Studio').click();
-	await p.getByRole('link', { name: /Open the kit/ }).click();
-	await p.waitForURL('**/work/ai-training#job-folder');
-	await p.locator('#job-folder').waitFor();
-	await shot('kit');
+	sites.forEach(s => s.close());
+	// The middle of three rounds survives one bad moment, not a run of them.
+	const quickest = Math.min(...paces), slowed = paces.filter(p => p > quickest * 1.5).length;
+	if (slowed > paces.length / 4) { console.log(`\nDon't trust these: this computer was slowed down for ${slowed} of ${paces.length} rounds. Let it cool, close other work and run it again.`); return 1; }
+	return bad;
 }
 
-async function workbench(p, shot) {
-	await primary(p, 'Studio').click();
-	await p.getByRole('link', { name: 'Try the agent workbench ↓' }).click();
-	await p.waitForURL('**/studio#workbench');
-	const bench = p.locator('#workbench');
-	const control = name => bench.getByRole('button', { name });
-	const activate = async name => {
-		const target = control(name);
-		if (width < 700) await target.tap();
-		else await target.press('Enter');
-	};
-	const proofs = [
-		[/Catalogue/, /last-week/, 'market', 'PER 2 KG BAG', 'NORTH BEACH ONLY', '34.99'],
-		[/Social edit/, /poster-copy/, 'radio', 'SOUTH PIER', 'NIGHT', '19:30'],
-		[/Web direction/, /winter-routes/, 'trail', 'View dates', 'Guided day walk', 'High Pass']
-	];
-	for (const [job, old, id, first, second, current] of proofs) {
-		await activate(job);
-		await activate(/Inspect files/);
-		await activate(old);
-		await activate(/Run simulation/);
-		if (width >= 700) await activate(/^Pause$/);
-		await activate(/Step forward/);
-		if (id === 'market') {
-			await activate(/Social edit/);
-			await control(/Inspect files/).waitFor();
-			await activate(job);
-			await control(/^Play$/).waitFor();
-		}
-		await activate(/Finish run/);
-		await activate(/Review draft/);
-		await bench.getByText(/Outdated source/).waitFor();
-		await activate(/^1 \//);
-		assert.equal(await control(/^1 \//).getAttribute('aria-pressed'), 'true');
-		await bench.locator('svg [stroke-dasharray]').waitFor();
-		await shot(id + '-review');
-		await activate(/Direct revisions/);
-		const checks = bench.getByRole('checkbox');
-		assert.equal(await checks.count(), 3);
-		const approve = control(/Approve proof/);
-		for (let i = 0; i < 3; i++) {
-			assert(await approve.isDisabled());
-			await checks.nth(i).check();
-		}
-		assert(await approve.isEnabled());
-		await activate(/Approve proof/);
-		await activate(/^First draft$/);
-		assert(await control(/Save corrected SVG/).isDisabled());
-		await shot(id + '-draft');
-		await activate(/^Corrected$/);
-		await shot(id + '-final');
-		const [download] = await Promise.all([p.waitForEvent('download'), activate(/Save corrected SVG/)]);
-		assert.equal(download.suggestedFilename(), id + '-proof.svg');
-		const path = resolve(out, download.suggestedFilename());
-		await download.saveAs(path);
-		const svg = await readFile(path, 'utf8');
-		for (const phrase of [first, second, current]) assert(svg.includes(phrase), phrase);
-		const size = await p.evaluate(async markup => {
-			const img = new Image();
-			img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(markup);
-			await img.decode();
-			return img.naturalWidth;
-		}, svg);
-		assert(size > 0);
-	}
-	await activate(/Catalogue/);
-	await control(/Save corrected SVG/).waitFor();
-	await activate(/Reset job/);
-	await activate(/Inspect files/);
-	await activate(/Run simulation/);
-	if (width < 700) await activate(/^Play$/);
-	await control(/Review draft/).waitFor();
-	await activate(/Review draft/);
-	assert.equal(await bench.getByText(/Outdated source/).count(), 0);
-	await activate(/Direct revisions/);
-	assert.equal(await bench.getByRole('checkbox').count(), 2);
-}
-
-async function work(p, shot) {
-	const card = p.getByRole('link', { name: /Read case study/i }).first();
-	assert.match(await card.innerText(), /^Toolmac/);
-	await card.scrollIntoViewIfNeeded();
-	await shot('selected');
-	await p.getByRole('link', { name: /Play demo .*PlanCheck/ }).click();
-	await p.waitForFunction(() => document.querySelector('#feature-plancheck video[controls]')?.currentTime > 0);
-	await p.locator('#feature-plancheck video[controls]').evaluate(player => player.pause());
-	for (const name of ['Catalogue', 'Workshop 01', 'Proofs']) {
-		const control = button(p, name);
-		if (width < 700) await control.tap();
-		else await control.press('Enter');
-		assert.equal(await control.getAttribute('aria-pressed'), 'true');
-		await control.locator('xpath=ancestor::figure').locator('img.second').evaluate(img => img.decode());
-		await shot(name.replace(' ', '-'));
-	}
-	await card.click();
-	await p.waitForURL('**/work/toolmac');
-	await p.getByRole('heading', { level: 1, name: 'Toolmac' }).waitFor();
-	await shot('toolmac');
-	await p.getByRole('link', { name: /Next · PlanCheck/ }).click();
-	await p.waitForURL('**/work/plancheck');
-	await p.getByRole('heading', { level: 1, name: 'PlanCheck' }).waitFor();
-	await shot('plancheck');
-	await p.getByRole('link', { name: /The report/ }).click();
-	await p.waitForURL('**/work/plancheck#report');
-	await p.locator('#report').waitFor();
-	await shot('report');
-	await primary(p, 'Work').click();
-	await p.waitForURL('**/work');
-	await p.getByRole('link', { name: /^AI agents for designers/ }).click();
-	await p.waitForURL('**/work/ai-training');
-	const viewer = p.getByRole('region', { name: 'Design inspection' });
-	for (const label of ['Job kit', 'Session 1', 'Session 2']) {
-		await button(viewer, label).click();
-		const fits = await viewer.locator('.board img').evaluate(async image => {
-			await image.decode();
-			const frame = image.parentElement.getBoundingClientRect();
-			const rect = image.getBoundingClientRect();
-			return rect.left >= frame.left - 1 && rect.right <= frame.right + 1 &&
-				rect.top >= frame.top - 1 && rect.bottom <= frame.bottom + 1 &&
-				Math.abs(rect.height - rect.width * image.naturalHeight / image.naturalWidth) < 2;
-		});
-		assert.ok(fits, label + ' should fit the inline viewer without cropping or stretching');
-		await shot(label.replace(' ', '-'));
-	}
-	await p.getByRole('link', { name: /Try the context demonstration/ }).click();
-	const folder = button(p, '02 / Focused folder');
-	await folder.click();
-	assert.equal(await folder.getAttribute('aria-pressed'), 'true');
-	await shot('focused-folder');
-}
-
-async function inspection(p, shot) {
-	const activate = el => width < 700 ? el.tap() : el.press('Enter');
-	const projects = [
-		['plancheck', 'Report'], ['toolmac', 'Mobile'], ['ai-training', 'Session 2'], ['ascii-image-generator', 'Press']
-	];
-	for (const [slug, alternate] of projects) {
-		const artwork = p.locator('#feature-' + slug + ' .art');
-		await artwork.evaluate(el => el.scrollIntoView({ block: 'center', behavior: 'instant' }));
-		const y = await p.evaluate(() => scrollY);
-		await shot(slug + '-cover');
-		if (width < 700) await artwork.tap();
-		else await artwork.click();
-		await p.waitForURL('**/work/' + slug);
-		const inline = p.getByRole('region', { name: 'Design inspection' });
-		await inline.waitFor();
-		const image = inline.locator('.board img');
-		await image.scrollIntoViewIfNeeded();
-		await image.evaluate(img => img.decode(), undefined, { timeout: 10000 });
-		await shot(slug + '-entry');
-		const title = inline.locator('.title').first();
-		const before = await title.innerText();
-		await activate(button(p, 'Next note'));
-		assert.notEqual(await title.innerText(), before);
-		await activate(button(p, alternate));
-		assert.equal(await button(p, alternate).getAttribute('aria-pressed'), 'true');
-		await activate(button(p, 'Expand'));
-		const expanded = p.getByRole('dialog', { name: 'Design inspection' });
-		await expanded.waitFor();
-		await activate(button(expanded, 'Grid'));
-		await expanded.locator('.column').first().waitFor();
-		await activate(button(expanded, 'Zoom in'));
-		await expanded.getByText('2×', { exact: true }).waitFor();
-		await activate(button(expanded, 'Next note'));
-		await expanded.locator('img').evaluate(img => img.decode());
-		assert(await expanded.evaluate(el => el.scrollWidth <= el.clientWidth + 1));
-		await shot(slug + '-expanded');
-		await activate(button(expanded, 'Notes'));
-		assert.equal(await expanded.locator('.pin').count(), 0);
-		await activate(button(expanded, 'Zoom out'));
-		if (width < 700) await button(expanded, 'Close ×').tap();
-		else await p.keyboard.press('Escape');
-		await expanded.waitFor({ state: 'hidden' });
-		if (slug === 'ascii-image-generator') {
-			await activate(button(inline, 'Motion'));
-			await inline.locator('.board img').evaluate(img => img.decode());
-			await shot('motion-controls');
-			const clip = p.locator('article video');
-			await clip.scrollIntoViewIfNeeded();
-			await clip.evaluate(video => video.play());
-			await p.waitForFunction(() => document.querySelector('article video').currentTime > .15);
-			await clip.evaluate(video => video.pause());
-			await shot('motion-clip');
-			const slider = p.getByRole('slider', { name: 'Show original photo' });
-			await slider.press('End');
-			assert.equal(await slider.inputValue(), '100');
-			await slider.press('Home');
-			assert.equal(await slider.inputValue(), '0');
-		}
-		await p.goBack();
-		await p.waitForURL(url => url.pathname === '/');
-		await artwork.waitFor();
-		await p.waitForFunction(prev => Math.abs(scrollY - prev) < 5, y);
-		await shot(slug + '-return');
-	}
-	await primary(p, 'Contact').click();
-	await p.locator('[data-closing-helmet][data-painted]').waitFor({state:'attached'});
-	await shot('closing');
-}
-
-async function shelf(p, shot) {
-	await primary(p, 'Shelf').click();
-	await p.waitForURL('**/shelf');
-	const author = p.getByRole('combobox', { name: /author/i });
-	const covers = p.getByRole('button', { name: /^Toggle ASCII cover/ });
-	await covers.first().waitFor();
-	const total = await covers.count();
-	const [value] = await author.selectOption({ index: 1 });
-	await p.waitForURL(url => url.searchParams.get('author') === value);
-	await button(p, 'Clear filters ×').waitFor();
-	const count = await covers.count();
-	assert(count > 0 && count < total, 'Need several authors in the library');
-	await shot('filtered');
-	await p.reload();
-	await button(p, 'Clear filters ×').waitFor();
-	assert.equal(await author.inputValue(), value);
-	assert.equal(await covers.count(), count);
-	const cover = covers.first();
-	if (width < 700) await cover.tap();
-	else await cover.press('Enter');
-	await cover.locator('.ascii-cover').evaluate(img => img.decode());
-	assert.equal(await cover.getAttribute('aria-pressed'), 'true');
-	await shot('ascii');
-	await button(p, 'Clear filters ×').click();
-	await p.waitForURL(url => !url.search);
-	await button(p, 'Clear filters ×').waitFor({ state: 'hidden' });
-	assert.equal(await covers.count(), total);
-	await shot('cleared');
-}
-
-async function contact(p, shot) {
-	await primary(p, 'Contact').click();
-	await p.waitForURL(url => url.hash === '#contact');
-	const send = p.getByRole('button', { name: /^(Send message|Open email app)$/ });
-	await send.scrollIntoViewIfNeeded();
-	await shot('empty');
-	await send.click();
-	const fields = p.getByRole('textbox').and(p.locator('[required]'));
-	assert.equal(await fields.count(), 3);
-	assert.equal(await p.locator('#contact [aria-invalid=true]').count(), 3);
-	assert(await fields.first().evaluate(el => el === document.activeElement));
-	await shot('required');
-	await p.getByRole('textbox', { name: /email/i }).fill('invalid');
-	await p.getByText('Please enter a valid email address.', { exact: true }).waitFor();
-	await shot('invalid-email');
-	assert.equal(await p.locator('#contact a[href^="mailto:"]').getAttribute('href'), 'mailto:hello@vedalken.dev');
-	const section = p.locator('#contact');
-	const reason = section.getByRole('combobox').first();
-	await section.getByRole('heading', { name: 'What shall we make?' }).waitFor();
-	await section.getByRole('textbox', { name: /your name/i }).fill('Avery');
-	await section.getByRole('textbox', { name: /company/i }).fill('Example Studio');
-	await section.getByRole('button', { name: /add a personal note/i }).click();
-	await section.locator('textarea').fill('Could we talk next week?');
-	await shot('personal-note');
-	for (const label of [/discuss a project/i, /collaborate/i, /talk about/i, /just say hello/i, /something else/i]) {
-		const option = reason.getByRole('option', { name: label });
-		await reason.selectOption({ label: await option.textContent() });
-		assert.equal(await section.getByRole('textbox', { name: /company/i }).count(), 0);
-		assert.equal(await section.getByRole('textbox', { name: /email/i }).inputValue(), 'invalid');
-		assert(await section.getByText('Please enter a valid email address.').isVisible());
-		assert(await p.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
-	}
-	await shot('freeform');
-	await button(section, 'Remove note').click();
-	assert.equal(await section.getByRole('textbox', { name: /personal note/i }).count(), 0);
-}
-
-async function arcade(p, shot) {
-	const helmet = p.getByRole('button', { name: /Space helmet/ });
-	const activate = () => width < 700 ? helmet.tap() : helmet.press('Enter');
-	for (let i = 0; i < 3; i++) await activate();
-	assert.equal(await dialog(p).count(), 0);
-	await shot('three-signals');
-	const chunks = '**/_app/immutable/**';
-	await p.route(chunks, route => ['script', 'stylesheet'].includes(route.request().resourceType())
-		? route.abort() : route.fallback());
-	try {
-		await activate();
-		await p.getByRole('dialog', { name: 'Cosmic Archive games' }).waitFor();
-	} finally {
-		await p.unroute(chunks);
-	}
-	await shot('selector');
-	for (const game of ['Cosmic Arcade', 'Cosmic Knight']) {
-		await button(p, 'Play ' + game).click();
-		await button(p, 'Back to arcade').waitFor();
-		const label = game.replace(' ', '-');
-		await shot(label);
-		const shooter = game === 'Cosmic Arcade';
-		const start = shooter ? button(p, 'Start') : p.getByRole('button', { name: /^Enter the ramparts/ });
-		await start.click();
-		const pause = button(p, 'Pause');
-		await pause.waitFor();
-		const canvas = dialog(p).locator('canvas:visible');
-		await canvas.waitFor();
-		if (width < 700 && !shooter) await button(p, 'Jump').tap();
-		else if (width >= 700) await p.keyboard.down('ArrowRight');
-		await shot(label + '-playing');
-		if (width < 700) {
-			const measure = async () => {
-				const viewport = p.viewportSize();
-				const rect = await canvas.boundingBox();
-				const fullscreen = await p.evaluate(() => Boolean(document.fullscreenElement));
-				const sample = { game, viewport, canvas: rect, fullscreen };
-				(report.playfields ??= []).push(sample);
-				console.log(JSON.stringify(sample));
-				assert(rect && rect.width > 0 && rect.height > 0);
-				return rect;
-			};
-			await measure();
-			if (!shooter) {
-				await p.setViewportSize({ width: 844, height: 390 });
-				await button(p, 'Resume').click();
-				await button(p, 'Jump').tap();
-				await shot(label + '-landscape');
-				assert.deepEqual(await measure(), { x: 0, y: 0, width: 844, height: 390 });
-				await p.setViewportSize({ width, height: 900 });
-				await button(p, 'Resume').click();
+build();
+const out = resolve('media/verification/latest');
+const fast = words[0] === 'speed';
+for (const id of fast ? [] : words) assert(id === 'all' || journeys[id], `Unknown journey ${id}. Use ${Object.keys(journeys).join(' ')} all speed`);
+for (const { needs } of Object.values(journeys)) for (const path of needs) assert(existsSync(path), `journeys.mjs points at ${path}, which is gone. Update its needs`);
+const browser = await open();
+let failed = 0;
+try {
+	if (fast) failed = await speed(browser, words[1] ?? '/', ['build', ...words.slice(2)]);
+	else {
+		rmSync(out, { recursive: true, force: true }); await mkdir(out, { recursive: true });
+		const site = await serve('build'), [ids, why] = words.length ? [words.includes('all') ? Object.keys(journeys) : words, 'as asked'] : affected();
+		const only = Object.keys(screens).filter(s => flags.includes('--' + s)), sizes = only.length ? only : words.includes('all') ? Object.keys(screens) : ['desktop', 'phone'];
+		const paths = words.length && !words.includes('all') ? [] : files('build').filter(f => f.endsWith('.html')).map(f => '/' + relative('build', f).replace(/(^|\/)index\.html$|\.html$/, '$1')).map(p => p.replace(/(.)\/$/, '$1'));
+		console.log(`${ids.join(', ') || 'No journeys'} (${why})${paths.length ? ` + ${paths.length} pages` : ''} · ${sizes.join(', ')}`);
+		const jobs = [...ids.flatMap(id => sizes.map(s => [`${id} · ${s}`, () => journey(browser, site, id, s)])), ...paths.flatMap(p => sizes.filter(s => s !== 'still' || only.length).map(s => [`${p} · ${s}`, () => sweep(browser, site, s, p), true]))];
+		let passed = 0;
+		// Three at once: quicker, without starving the animations of a laptop's processor.
+		await Promise.all(Array.from({ length: 3 }, async () => {
+			for (let job; job = jobs.shift();) {
+				const problems = await job[1]();
+				if (problems.length) { failed++; console.log(`✗ ${job[0]}\n    ${[...new Set(problems)].join('\n    ')}`); } else { passed++; if (!job[2]) console.log(`✓ ${job[0]}`); }
 			}
-		}
-		if (width >= 700) await p.keyboard.up('ArrowRight');
-		if (width < 700) await pause.tap();
-		else await p.keyboard.press('Escape');
-		const resume = p.getByRole('button', { name: /^Resume/ });
-		await resume.waitFor();
-		await shot(label + '-paused');
-		await resume.click();
-		await resume.waitFor({ state: 'hidden' });
-		await pause.waitFor();
-		await shot(label + '-resumed');
-		await pause.click();
-		if (shooter) await button(p, 'Leave run').click();
-		else {
-			await button(p, 'Exit to star chart').click();
-			await button(p, 'First Watch').waitFor();
-			assert.equal(await dialog(p).getByRole('navigation', { name: 'Sectors' }).getByRole('button').count(), 6);
-			await shot(label + '-chart');
-			await dialog(p).getByRole('button', { name: /^Forge/ }).click();
-			await button(p, '← Star chart').waitFor();
-			await shot(label + '-forge');
-			await button(p, '← Star chart').click();
-			await button(p, 'First Watch').click();
-			await dialog(p).getByRole('button', { name: /^Launch mission/ }).click();
-			await pause.click();
-			await resume.waitFor();
-		}
-		await button(p, 'Back to arcade').click();
-		await button(p, 'Play ' + game).waitFor();
-		if (game === 'Cosmic Arcade') await button(p, 'Next game').click();
+		}));
+		site.close();
+		console.log(`\n${passed} passed, ${failed} failed${failed || flags.length ? ` · ${relative(root, out)}` : ''}`);
 	}
-	await button(p, '← Return to site').click();
-	await dialog(p).waitFor({ state: 'hidden' });
-	await shot('returned');
-}
+} finally { await browser.close(); }
+process.exit(failed ? 1 : 0);

@@ -137,14 +137,14 @@
 	summary::-webkit-details-marker { display: none; }
 	.time { color: var(--muted); font-size: 0.7rem; letter-spacing: 0.03em; padding-top: 0.2rem; }
 	.role { display: grid; gap: 0.15rem; }
-	.role strong { font-size: 0.95rem; }
-	.role > span { font-size: 0.78rem; color: var(--muted); }
+	.role strong { font-size: var(--text-md); }
+	.role > span { font-size: var(--text-xs); color: var(--muted); }
 	.toggle { width: 0.75rem; height: 0.75rem; position: relative; margin-top: 0.35rem; }
 	.toggle::before, .toggle::after { content: ''; position: absolute; background: var(--amber); }
 	.toggle::before { width: 100%; height: 1px; top: 50%; left: 0; }
 	.toggle::after { width: 1px; height: 100%; top: 0; left: 50%; transition: transform 180ms ease; }
 	details[open] .toggle::after { transform: rotate(90deg); }
-	.details-body { padding: 0 1.8rem 1.4rem 10.1rem; font-size: 0.85rem; color: var(--cream); }
+	.details-body { padding: 0 1.8rem 1.4rem 10.1rem; font-size: var(--text-sm); color: var(--cream); }
 	.details-body ul { padding-left: 1.1rem; margin: 0.9rem 0; }
 	.details-body li + li { margin-top: 0.65rem; }
 	.detail-link { display: inline-block; margin-top: 0.35rem; color: var(--ice); }
@@ -164,7 +164,7 @@
 	.experiments .toggle { grid-area: 1 / 2; }
 	.experiments ul { padding-bottom: 1rem; }
 	.experiments li { display: grid; grid-template-columns: 12rem minmax(0, 1fr); align-items: center; gap: 0 1.5rem; border-top: 1px solid var(--line); }
-	.experiments li span { color: var(--muted); font-size: .9rem; }
+	.experiments li span { color: var(--muted); font-size: var(--text-md); }
 
 	.links { display: flex; flex-wrap: wrap; gap: 1.4rem; margin-top: 1rem; }
 	@media (hover: hover) {

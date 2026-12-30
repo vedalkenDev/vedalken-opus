@@ -358,21 +358,21 @@
 	.blank:focus-within::after { clip-path: inset(0); }
 	.blank:has([aria-invalid='true'])::before { background: #ffb3a5; }
 
-	.errors { margin: 1.1rem 0 0; padding: 0; list-style: none; color: #ffb3a5; font-size: .95rem; }
-	.quiet { min-height: 44px; padding: 0; border: 0; background: none; color: var(--muted); font: .85rem var(--mono); }
+	.errors { margin: 1.1rem 0 0; padding: 0; list-style: none; color: #ffb3a5; font-size: var(--text-md); }
+	.quiet { min-height: 44px; padding: 0; border: 0; background: none; color: var(--muted); font: var(--text-sm) var(--mono); }
 	.quiet:hover { color: var(--ice); }
 	fieldset > .quiet { margin-top: 1.1rem; }
 	.note { margin-top: 1.5rem; }
-	.note-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 1rem; color: var(--muted); font: .85rem var(--mono); }
+	.note-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 1rem; color: var(--muted); font: var(--text-sm) var(--mono); }
 	.note .blank { --leading: 1.9; --drop: .3em; display: block; max-width: none; font: 1.125rem/var(--leading) Inter, Arial, sans-serif; }
 	.note .blank::before, .note .blank::after { --rule: 1px; }
 	.note .size { min-height: calc(var(--row) * 2); }
 
 	.send { display: flex; flex-wrap: wrap; align-items: center; gap: .8rem 1.1rem; margin-top: 1.4rem; }
-	[type='submit'] { min-width: 12.5rem; min-height: 48px; padding: .4rem 1.15rem; border: 1px solid var(--ice); border-radius: 0; background: transparent; color: var(--cream); font: .9rem var(--mono); }
+	[type='submit'] { min-width: 12.5rem; min-height: 48px; padding: .4rem 1.15rem; border: 1px solid var(--ice); border-radius: 0; background: transparent; color: var(--cream); font: var(--text-md) var(--mono); }
 	[type='submit']:not([aria-disabled='true']):is(:hover, :focus-visible) { background: var(--ice); color: var(--ground); }
 	[type='submit'].sent { background: var(--ice); color: var(--ground); }
-	.status, .hint { margin: 0; color: var(--muted); font-size: .9rem; }
+	.status, .hint { margin: 0; color: var(--muted); font-size: var(--text-md); }
 	.status { flex: 1 1 16rem; min-height: 1.6em; }
 	.status:empty { position: absolute; min-height: 0; }
 	.hint { margin-top: .6rem; }
@@ -386,7 +386,7 @@
 	aside a { display: block; width: fit-content; padding: .55rem 0; color: var(--ice); }
 	.address { display: flex; flex-wrap: wrap; align-items: center; gap: 0 .9rem; }
 	.address a { user-select: all; }
-	.copy { display: flex; align-items: center; gap: .45rem; min-width: 5.4rem; min-height: 44px; padding: 0; border: 0; background: none; color: var(--muted); font: .8rem var(--mono); }
+	.copy { display: flex; align-items: center; gap: .45rem; min-width: 5.4rem; min-height: 44px; padding: 0; border: 0; background: none; color: var(--muted); font: var(--text-sm) var(--mono); }
 	.copy:hover { color: var(--ice); }
 	.copy svg { grid-area: 1 / 1; width: 1rem; fill: none; stroke: currentColor; stroke-width: 1.6; }
 	.icons { display: grid; }
@@ -405,16 +405,16 @@
 	}
 
 	@media (prefers-reduced-motion: no-preference) {
-		.icons svg { transition: opacity .18s, filter .18s, transform .18s cubic-bezier(.23, 1, .32, 1); }
+		.icons svg { transition: opacity .18s, filter .18s, transform .18s var(--ease-out); }
 		.icons:not(.done) svg:last-child, .icons.done svg:first-child { transform: scale(.8); }
-		.film.in { transition: clip-path 280ms cubic-bezier(.23, 1, .32, 1); }
-		.film.out { transition: clip-path 220ms cubic-bezier(.23, 1, .32, 1); }
-		.quiet, .copy, [type='submit'] { transition: color .18s, background-color .18s, transform .16s cubic-bezier(.23, 1, .32, 1); }
+		.film.in { transition: clip-path 280ms var(--ease-out); }
+		.film.out { transition: clip-path 220ms var(--ease-out); }
+		.quiet, .copy, [type='submit'] { transition: color .18s, background-color .18s, transform .16s var(--ease-out); }
 		:is(.quiet, .copy, [type='submit']):active { transform: scale(.97); }
 		.blank { transition: background-color .18s; }
-		.blank::after { transition: clip-path 320ms cubic-bezier(.22, 1, .36, 1); }
+		.blank::after { transition: clip-path 320ms var(--ease-out); }
 		.blank:focus-within::after { animation: glint 760ms ease-out; }
-		aside :global(.orbit > :is(img, canvas)) { transition: rotate 520ms cubic-bezier(.22, 1, .36, 1); }
+		aside :global(.orbit > :is(img, canvas)) { transition: rotate 520ms var(--ease-out); }
 		form:focus-within + aside :global(.orbit > :is(img, canvas)) { rotate: -4deg; }
 		aside.nod :global(.orbit > :is(img, canvas)) { animation: nod 820ms ease-in-out; }
 		@keyframes glint { from { background-position: 100% 0, 0 0; } to { background-position: 0 0, 0 0; } }

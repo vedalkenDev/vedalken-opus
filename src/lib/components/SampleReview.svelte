@@ -143,7 +143,7 @@
 
 <style>
 	.review { --ground: #191918; --cream: #f5f4ef; --accent: #ff8853; background: var(--ground); padding: 0 1rem; margin: 1.5rem 0 2.5rem; border-block: 1px solid var(--line); }
-	.bar { display: flex; flex-wrap: wrap; align-items: center; gap: 0 1rem; font: .78rem/1.5 var(--mono); color: var(--muted); }
+	.bar { display: flex; flex-wrap: wrap; align-items: center; gap: 0 1rem; font: var(--text-xs)/1.5 var(--mono); color: var(--muted); }
 	.bar strong { font: 600 1.1rem var(--display); color: var(--cream); }
 	.bar button { margin-left: auto; }
 	button { min-height: 44px; padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
@@ -157,17 +157,17 @@
 	.plan .fixes { position: absolute; inset: 0; fill: #ff8853; stroke: none; font: 600 17px var(--mono); }
 	.fixes path { fill: none; stroke: #ff8853; stroke-width: 3; }
 	.fixes text { paint-order: stroke; stroke: #20201f; stroke-width: 6px; stroke-linejoin: round; }
-	.sheet dl { margin: 0; border-top: 1px solid #f5f4ef80; background: #20201f; font: .78rem/1.4 var(--mono); }
+	.sheet dl { margin: 0; border-top: 1px solid #f5f4ef80; background: #20201f; font: var(--text-xs)/1.4 var(--mono); }
 	.sheet dl div { display: grid; grid-template-columns: 6.5rem 1fr 44px; align-items: center; padding-left: .75rem; }
 	.sheet dl div + div { border-top: 1px solid #f5f4ef40; }
 	.sheet dd { margin: 0; color: #fff; }
 	.sheet dd.corrected { color: #ff8853; }
 	.pin { display: grid; place-items: center; width: 44px; }
 	.pin.placed { position: absolute; transform: translate(-50%, -50%); }
-	.pin span { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; border: 1.5px solid #fff; background: var(--ground); color: #fff; font: 600 .8rem var(--mono); }
+	.pin span { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; border: 1.5px solid #fff; background: var(--ground); color: #fff; font: 600 var(--text-sm) var(--mono); }
 	.pin.fixed span { background: #ff8853; border-color: var(--ground); color: var(--ground); }
 	.pin.current span { box-shadow: 0 0 0 2px var(--ground), 0 0 0 4px var(--accent); }
-	.count { display: flex; align-items: center; justify-content: space-between; gap: 1rem; min-height: 44px; font: .82rem var(--mono); color: var(--cream); }
+	.count { display: flex; align-items: center; justify-content: space-between; gap: 1rem; min-height: 44px; font: var(--text-sm) var(--mono); color: var(--cream); }
 	progress { appearance: none; width: 6rem; height: 4px; border: 0; background: var(--line); }
 	progress::-webkit-progress-bar { background: var(--line); }
 	progress::-webkit-progress-value { background: var(--accent); }
@@ -175,17 +175,17 @@
 	ol { list-style: none; margin: 0; padding: 0; }
 	li { border-top: 1px solid var(--line); scroll-margin-block: 1rem; }
 	.row { display: grid; grid-template-columns: 1.5rem 1fr auto; align-items: center; width: 100%; text-align: left; font: 550 1rem var(--display); color: var(--cream); }
-	.row > span { font: .8rem var(--mono); color: var(--accent); }
-	.row small { font: .74rem var(--mono); color: var(--muted); }
+	.row > span { font: var(--text-sm) var(--mono); color: var(--accent); }
+	.row small { font: var(--text-xs) var(--mono); color: var(--muted); }
 	.row:hover, .row[aria-expanded=true] { color: var(--accent); }
 	.done small { color: var(--accent); }
-	.detail { padding: 0 0 .5rem 1.5rem; font-size: .94rem; color: var(--muted); }
+	.detail { padding: 0 0 .5rem 1.5rem; font-size: var(--text-md); color: var(--muted); }
 	.detail p { margin: .4rem 0; line-height: 1.55; }
-	.reference { font: .74rem var(--mono); }
-	b { display: block; font: .74rem var(--mono); color: var(--cream); }
-	.resolve { margin-top: .25rem; padding-inline: 1rem; border: 1px solid var(--accent); color: var(--accent); font-size: .9rem; }
+	.reference { font: var(--text-xs) var(--mono); }
+	b { display: block; font: var(--text-xs) var(--mono); color: var(--cream); }
+	.resolve { margin-top: .25rem; padding-inline: 1rem; border: 1px solid var(--accent); color: var(--accent); font-size: var(--text-md); }
 	.resolve:hover { background: var(--accent); color: var(--ground); }
-	.note { margin-top: 1rem; padding-block: .75rem; border-top: 1px solid var(--line); font: .74rem/1.5 var(--mono); color: var(--muted); }
+	.note { margin-top: 1rem; padding-block: .75rem; border-top: 1px solid var(--line); font: var(--text-xs)/1.5 var(--mono); color: var(--muted); }
 	@media (max-width: 700px) {
 		.layout { grid-template-columns: minmax(0, 1fr); gap: .75rem; }
 		.bar span { order: 3; width: 100%; padding-bottom: .6rem; }

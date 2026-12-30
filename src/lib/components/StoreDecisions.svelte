@@ -104,7 +104,7 @@
 <style>
 	.decisions { margin: 1.5rem 0 2.5rem; border-block: 1px solid var(--line); }
 	button { min-height: 44px; border: 0; background: none; color: var(--muted); font: inherit; cursor: pointer; }
-	.tabs { display: flex; flex-wrap: wrap; gap: 0 1.5rem; border-bottom: 1px solid var(--line); font: .8rem var(--mono); }
+	.tabs { display: flex; flex-wrap: wrap; gap: 0 1.5rem; border-bottom: 1px solid var(--line); font: var(--text-sm) var(--mono); }
 	.tabs button { padding: 0; }
 	.tabs button:hover { color: var(--cream); }
 	.tabs button[aria-pressed=true] { color: var(--accent); box-shadow: inset 0 -2px var(--accent); }
@@ -115,13 +115,13 @@
 	.shot img { display: block; max-width: none; height: auto; }
 	h3 { margin: 0 0 1rem; font-size: 1.35rem; }
 	.options { display: flex; flex-wrap: wrap; gap: .5rem; }
-	.options button { padding: .4rem 1rem; border: 1px solid var(--line); color: var(--cream); font-size: .94rem; }
+	.options button { padding: .4rem 1rem; border: 1px solid var(--line); color: var(--cream); font-size: var(--text-md); }
 	.options button:hover { border-color: var(--accent); }
 	.options button[aria-pressed=true] { border-color: var(--accent); background: var(--accent); color: var(--ground); }
 	strong { color: var(--cream); font-weight: 600; }
 	.result p { margin: .35rem 0 0; color: var(--muted); line-height: 1.6; }
 	@media (prefers-reduced-motion: no-preference) {
-		.shot { animation: expose .32s cubic-bezier(.2, .7, .2, 1); }
+		.shot { animation: expose .32s var(--ease-out); }
 		@keyframes expose { from { clip-path: inset(0 100% 0 0); } }
 	}
 	@media (max-width: 700px) {

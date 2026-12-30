@@ -43,12 +43,12 @@
 	.word { line-height: inherit; }
 	.bright { color: #4b22b0; }
 	.more { width: 52%; margin-top: clamp(1.75rem, 5cqw, 3.75rem); font-size: clamp(1rem, 1.3vw, 1.15rem); line-height: 1.55; text-wrap: pretty; }
-	figcaption { margin-top: 1.75rem; font: .82rem/1.5 var(--mono); }
+	figcaption { margin-top: 1.75rem; font: var(--text-sm)/1.5 var(--mono); }
 	strong { display: block; font: 600 1.35rem/1.25 var(--display); letter-spacing: -.035em; }
 	.keys { position: absolute; z-index: -1; width: 47cqw; right: -1cqw; bottom: -9cqw; }
 	@media (prefers-reduced-motion: no-preference) {
 		.dim .word { opacity: .2; }
-		.lit .word { animation: ignite .7s calc(var(--i) * 140ms) cubic-bezier(.2,.7,.2,1) backwards; }
+		.lit .word { animation: ignite .7s calc(var(--i) * 140ms) var(--ease-out) backwards; }
 		@keyframes ignite {
 			from { opacity: .2; }
 			45% { opacity: 1; color: #fff; }

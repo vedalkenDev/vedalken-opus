@@ -44,5 +44,5 @@
 <style>
 	figure { margin: 2rem 0; }
 	img, video { display: block; width: 100%; height: auto; }
-	figcaption { margin-top: .75rem; font: .85rem/1.55 var(--mono); color: var(--muted); }
+	figcaption { margin-top: .75rem; font: var(--text-sm)/1.55 var(--mono); color: var(--muted); }
 </style>

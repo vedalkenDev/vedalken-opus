@@ -72,7 +72,7 @@
 
 <style>
 	.chapters { display: flex; flex-wrap: wrap; column-gap: 1.25rem; border-block: 1px solid var(--line); margin-bottom: 1.5rem; }
-	.chapters a { display: inline-flex; align-items: center; font: .8rem var(--mono); min-height: 44px; }
+	.chapters a { display: inline-flex; align-items: center; font: var(--text-sm) var(--mono); min-height: 44px; }
 	.chapters a::before { content: '↓'; margin-right: .4rem; }
 	:global(main > article > [id]) { scroll-margin-top: 2rem; }
 	:global(main > article > :target) { color: var(--accent); }
@@ -82,8 +82,8 @@
 	}
 	nav:not(.chapters) { display: flex; justify-content: space-between; gap: 1rem; flex-wrap: wrap; border-top: 1px solid var(--line); padding-top: 1.5rem; margin-top: 4rem; }
 	.credit { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin: 1.5rem 0 0; padding-top: 1rem; border-top: 1px solid var(--line); }
-	.credit dt { color: var(--accent); font: .78rem var(--mono); }
-	.credit dd { margin: .35rem 0 0; font-size: .94rem; line-height: 1.5; }
+	.credit dt { color: var(--accent); font: var(--text-xs) var(--mono); }
+	.credit dd { margin: .35rem 0 0; font-size: var(--text-md); line-height: 1.5; }
 	@media(max-width:550px) {
 		.credit { grid-template-columns: 1fr; gap: .65rem; }
 		.credit div { display: grid; grid-template-columns: 6rem 1fr; align-items: baseline; }
@@ -94,7 +94,7 @@
 	 :global(main > article) { line-height: 1.65; }
 	:global(main > article > :is(p,ul,ol,dl)) { color: #c7d3e5; }
 	:global(main > article > dl) { display: grid; grid-template-columns: auto 1fr; align-items: baseline; column-gap: 1.5rem; padding-block: 1rem; border-bottom: 1px solid var(--line); }
-	:global(main > article > dl dt) { color: var(--accent); font: 12px var(--mono); text-transform: uppercase; letter-spacing: .08em; }
+	:global(main > article > dl dt) { color: var(--accent); font: var(--text-xs) var(--mono); text-transform: uppercase; letter-spacing: .08em; }
 	:global(main > article > dl dd) { margin: .2rem 0 1rem; }
 	:global(main > article > h2) { margin: 3rem 0 1rem; }
 	:global(main > article > h3) { margin: 1.7rem 0 .5rem; }
@@ -152,7 +152,7 @@
 
 	figcaption {
 		margin-top: 0.45rem;
-		font-size: 0.8rem;
+		font-size: var(--text-sm);
 		opacity: 0.7;
 	}
 </style>

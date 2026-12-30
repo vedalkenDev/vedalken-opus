@@ -111,16 +111,16 @@
 	section > p:not(.eyebrow) { max-width: 60ch; }
 	figure { margin: 1.5rem 0; }
 	img { display: block; width: 100%; height: auto; }
-	figcaption { color: var(--muted); font-size: .88rem; margin-top: .65rem; }
+	figcaption { color: var(--muted); font-size: var(--text-md); margin-top: .65rem; }
 	article p + p { margin-top: .8rem; }
 	h2 { margin: 0 0 1.25rem; }
 	article { display: grid; grid-template-columns: minmax(0,15rem) minmax(0,1fr); gap: .5rem 2rem; padding: 1.25rem 0 .6rem; border-top: 1px solid var(--line); }
 	h3 { margin: 0; line-height: 1.3; }
 	article p { margin: 0; }
-	article .meta { margin-top: .35rem; color: var(--muted); font: .8rem var(--mono); }
+	article .meta { margin-top: .35rem; color: var(--muted); font: var(--text-sm) var(--mono); }
 	a { display: inline-flex; align-items: center; min-height: 44px; }
 	nav { display: flex; justify-content: space-between; gap: 1rem; margin-top: 3rem; padding-top: 1.5rem; border-top: 1px solid var(--line); }
-	.jump { margin: 1rem 0 0; border: 0; padding: 0; justify-content: flex-start; flex-wrap: wrap; gap: 0 1.25rem; font-size: .9rem; }
+	.jump { margin: 1rem 0 0; border: 0; padding: 0; justify-content: flex-start; flex-wrap: wrap; gap: 0 1.25rem; font-size: var(--text-md); }
 	h2 { scroll-margin-top: 1.5rem; }
 	@media (max-width: 600px) { article { grid-template-columns: minmax(0,1fr); } }
 </style>

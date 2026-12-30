@@ -37,7 +37,7 @@
 	.retry p { grid-column: 1/-1; margin: 0; }
 	.retry a { display: inline-flex; min-height: 44px; align-items: center; color: #ff8853; }
 	.demo > a { background: center / cover url('/work/plancheck/details.webp'); display: grid; place-items: end start; text-decoration: none; }
-	span { margin: 4%; padding: .8rem 1rem; display: flex; align-items: center; gap: .75rem; background: #f5f4ef; color: #191918; font: .82rem var(--mono); }
+	span { margin: 4%; padding: .8rem 1rem; display: flex; align-items: center; gap: .75rem; background: #f5f4ef; color: #191918; font: var(--text-sm) var(--mono); }
 	a:is(:hover,:focus-visible) span { background: #ff8853; }
 	@media (prefers-reduced-motion: no-preference) {
 		svg { transition: transform 180ms ease-out; }

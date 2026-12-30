@@ -102,7 +102,7 @@
 		white-space: normal;
 		user-select: none;
 		opacity: 0;
-		transition: opacity 120ms cubic-bezier(.23, 1, .32, 1), scale 120ms cubic-bezier(.23, 1, .32, 1), display 120ms allow-discrete;
+		transition: opacity 120ms var(--ease-out), scale 120ms var(--ease-out), display 120ms allow-discrete;
 	}
 	.open .menu { display: block; opacity: 1; transition-duration: 180ms; }
 	@starting-style { .open .menu { opacity: 0; } }
@@ -113,7 +113,7 @@
 	@media (prefers-reduced-motion: no-preference) {
 		.menu:not(.open .menu) { scale: .95; }
 		@starting-style { .open .menu { scale: .95; } }
-		.shown > svg { transition: transform 200ms cubic-bezier(.23, 1, .32, 1); }
+		.shown > svg { transition: transform 200ms var(--ease-out); }
 		.open .shown > svg { transform: rotate(180deg); }
 	}
 </style>

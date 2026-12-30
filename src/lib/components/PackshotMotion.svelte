@@ -191,7 +191,7 @@
 </div>
 
 <style>
-	.motion { --out: cubic-bezier(.22, 1, .36, 1); }
+	.motion { --out: var(--ease-out); }
 	.stage { container-type: inline-size; position: relative; aspect-ratio: 16 / 9; overflow: hidden; border: 1px solid var(--line); background: color-mix(in srgb, var(--sage) 7%, transparent); }
 	.stage.narrow { aspect-ratio: 4 / 5; }
 	.defs { position: absolute; width: 0; height: 0; }
@@ -225,7 +225,7 @@
 	.coded::after { inset: auto 8% 7% 8%; height: 17%; border: 0; border-radius: .2cqw; background: repeating-linear-gradient(90deg, #111 0 .22cqw, #fff 0 .42cqw, #111 0 .8cqw, #fff 0 1.1cqw); box-shadow: 0 0 0 .25cqw #fff; opacity: 1; }
 	.card b { position: absolute; right: -5%; top: -5%; width: 36%; height: 36%; border-radius: 50%; background: #0b8f5a; transform: scale(0); }
 	.card b::after { content: ''; position: absolute; left: 36%; top: 18%; width: 20%; height: 44%; border: solid #fff; border-width: 0 .5cqw .5cqw 0; transform: rotate(45deg); }
-	.checked b { transform: none; transition: transform .35s cubic-bezier(.34, 1.56, .64, 1) var(--tick); }
+	.checked b { transform: none; transition: transform .35s var(--ease-pop) var(--tick); }
 
 	.sweep { position: absolute; z-index: 5; left: 0; width: .3cqw; background: var(--cream); box-shadow: 0 0 2cqw .6cqw var(--sage); animation: sweep var(--sweep-ms) linear both; }
 	@keyframes sweep { from { transform: translateX(0); } 95% { opacity: 1; } to { transform: translateX(100cqw); opacity: 0; } }
@@ -236,12 +236,12 @@
 	.toggle svg { display: block; width: 1rem; margin: auto; }
 	ol { flex: 1; display: grid; grid-template-columns: repeat(5, 1fr); gap: .5rem; margin: 0; padding: 0; list-style: none; }
 	li { margin: 0; padding: 0; }
-	li button { width: 100%; min-height: 2.75rem; padding: .35rem 0; text-align: left; font: .85rem var(--mono); color: var(--sage); }
+	li button { width: 100%; min-height: 2.75rem; padding: .35rem 0; text-align: left; font: var(--text-sm) var(--mono); color: var(--sage); }
 	li button[aria-current], li button:hover { color: var(--cream); }
 	button:focus-visible { outline: 2px solid var(--cream); outline-offset: 3px; }
 	.track { display: block; height: 3px; margin-bottom: .6rem; overflow: hidden; background: color-mix(in srgb, var(--sage) 28%, transparent); }
 	.track span { display: block; height: 100%; background: var(--sage); transform-origin: left; }
-	@media (max-width: 480px) { .controls { gap: .6rem; } ol { gap: .3rem; } li button { font-size: .75rem; letter-spacing: -.04em; } }
+	@media (max-width: 480px) { .controls { gap: .6rem; } ol { gap: .3rem; } li button { font-size: var(--text-xs); letter-spacing: -.04em; } }
 	@media (prefers-reduced-motion: reduce) {
 		.card, .card::before, .card::after, .card svg, .checked b, .shop, .tray { transition: none; }
 		.sweep { display: none; }

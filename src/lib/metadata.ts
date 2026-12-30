@@ -17,7 +17,7 @@ const pages: Record<string, { title: string; description: string; image?: string
 	'/ai': { title: 'Applied AI · Luqmaan Sayed', description: 'I used Claude Code to build a 32-product WooCommerce catalogue. Here’s what I asked it to change and what I took out.', image: '/share/ai.png' },
 	'/cv/web': { title: 'Web Designer & Developer CV · Luqmaan Sayed', description: 'Read my web design CV and see the work behind it, including Toolmac and PlanCheck.', image: '/share/cv-web.png' },
 	'/cv/fde': { title: 'Forward Deployed Engineer CV · Luqmaan Sayed', description: 'Read my engineering CV and see how I taught designers to use the AI tools I built.', image: '/share/cv-fde.png' },
-	'/404': { title: 'Page missing · Vedalken', description: 'Return to Luqmaan Sayed’s work.' },
+	'/404': { title: 'Page missing · Vedalken.Dev', description: 'Return to Luqmaan Sayed’s work.' },
 	'/about': { title: 'About · Luqmaan Sayed', description: 'I’m Luqmaan. I led web design and development at Cerebro Creative in Durban. Here’s how I work and what I’d do differently next time.', image: '/share/about.png' },
 	'/shelf': { title: 'My library · Luqmaan Sayed', description: 'Browse my books by author, series or category. Open a cover to see it in ASCII.', image: '/share/shelf.png' },
 	'/work/for-recruiters': { title: 'For recruiters · Luqmaan Sayed', description: 'Hiring for web design or forward deployed engineering? Pick a CV, open the Figma files or see what went live.', image: '/social-preview-recruiters.png' }
@@ -36,7 +36,7 @@ export function metadataFor(pathname: string) {
 		'/work/ai': 'AI work by Luqmaan Sayed. Three grocery social posts above a row of product packshots.',
 		'/work/earlier': 'A gallery of earlier retail, wholesale and industrial websites by Luqmaan Sayed.',
 		'/studio': 'Studio practice. The design concept and finished homepage for MIP Brands.',
-		'/ai': 'Applied AI by Luqmaan Sayed. A microchip carries the Vedalken pixel helmet.',
+		'/ai': 'Applied AI by Luqmaan Sayed. A microchip carries the Vedalken.Dev pixel helmet.',
 		'/cv/web': 'Luqmaan Sayed’s Web Designer & Developer CV with desktop and mobile views of the Toolmac store.',
 		'/cv/fde': 'Luqmaan Sayed’s Forward Deployed Engineer CV with a terminal prompt on a stack of servers.',
 		'/work/for-recruiters': 'Two floppy disks labelled Web CV and FDE CV for recruiters viewing Luqmaan Sayed’s work.',

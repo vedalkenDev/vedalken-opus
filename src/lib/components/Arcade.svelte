@@ -141,7 +141,7 @@
 <dialog
 	bind:this={dialog}
 	class="arcade-host"
-	aria-label="Vedalken games"
+	aria-label="Vedalken.Dev games"
 	oncancel={(event) => {
 		event.preventDefault();
 		if (screen === 'select' || screen === 'reveal') exit();

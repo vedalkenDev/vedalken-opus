@@ -168,7 +168,7 @@
 		const name = read('name');
 		if (!directSend) {
 			status = 'mail-app';
-			window.location.href = `mailto:${address}?subject=${encodeURIComponent(`Vedalken: ${name}`)}&body=${encodeURIComponent(message)}`;
+			window.location.href = `mailto:${address}?subject=${encodeURIComponent(`Vedalken.Dev: ${name}`)}&body=${encodeURIComponent(message)}`;
 			return;
 		}
 		// The letter locks while sending, so keep focus on something that stays enabled.

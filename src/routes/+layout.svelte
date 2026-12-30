@@ -103,11 +103,11 @@
 	<link rel="icon" type="image/svg+xml" sizes="16x16" href="/brand/rom-16.svg" />
 	<link rel="apple-touch-icon" href="/brand/touch.png" />
 	<meta name="theme-color" content="#050508" />
-	<title>{page.status >= 400 ? page.status + ' · Vedalken' : metadata.title}</title>
+	<title>{page.status >= 400 ? page.status + ' · Vedalken.Dev' : metadata.title}</title>
 	<meta name="description" content={metadata.description} />
 	<link rel="canonical" href={metadata.url} />
 	<meta property="og:type" content="website" />
-	<meta property="og:site_name" content="Luqmaan Sayed · Vedalken" />
+	<meta property="og:site_name" content="Luqmaan Sayed · Vedalken.Dev" />
 	<meta property="og:title" content={metadata.title} />
 	<meta property="og:description" content={metadata.description} />
 	<meta property="og:url" content={metadata.url} />
@@ -127,9 +127,9 @@
 <a class="skip" href="#main">Skip to content</a>
 <div class="site">
 	<header>
-		<a href="/" class="brand" aria-label="Vedalken home">
+		<a href="/" class="brand" aria-label="Vedalken.Dev home">
 			<img src="/brand/rom.svg" width="36" height="36" alt="" />
-			Vedalken
+			Vedalken.Dev
 		</a>
 		<nav aria-label="Primary" class:ready={lit.ready}>
 			<div class="links" bind:this={menu}>

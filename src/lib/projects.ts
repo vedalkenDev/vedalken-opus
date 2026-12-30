@@ -124,12 +124,12 @@ export const additionalWork = [
 		title: 'AH Grocers',
 		url: 'https://ahgrocers.co.za/',
 		image: '/work/additional/ah-grocers.webp',
-		summary: 'I used to update product photos by hand for AH Grocers. I set up an agent to automate those packshot updates, saving me 20 hours a week.',
+		summary: 'I used to update product photos by hand for AH Grocers. I set up an agent to automate those packshot updates, saving me an estimated 20 hours a week.',
 		contribution: 'Packshot automation',
 		caption: 'The AH Grocers homepage with a featured rice packshot.',
 		agent: {
 			summary: 'The agent matched product photos to product codes, converted them, uploaded them and checked them in the shop.',
-			result: 'It saved me 20 hours a week on matching, converting and uploading. At its fastest it worked through 16 photos in 12 minutes.',
+			result: 'It saved me an estimated 20 hours a week on matching, converting and uploading. At its fastest it worked through 16 photos in 12 minutes.',
 			batch: {
 				date: '11 November',
 				minutes: 12,

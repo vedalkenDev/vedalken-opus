@@ -91,12 +91,12 @@ export const additionalWork = [
 		title: 'Neomedic',
 		url: 'https://neomedic.net/',
 		image: '/work/additional/neomedic.webp',
-		summary: 'I designed the look and feel of the entire Neomedic site. I also set up an agent to automate product packshot updates, saving me 12 hours a week.',
+		summary: 'I designed the look and feel of the entire Neomedic site. I also set up an agent to automate product packshot updates, saving me an estimated 12 hours a week.',
 		contribution: 'Website design and packshot automation',
 		caption: 'Neomedic’s homepage and medical product categories.',
 		agent: {
 			summary: 'Updating Neomedic’s product photos by hand took me hours every week. I set up an agent that matched them, cut them out, uploaded them and checked the live pages.',
-			result: 'It saved me 12 hours a week on photo prep, uploads and live checks. At its fastest it uploaded 28 packshots in about eight minutes.',
+			result: 'It saved me an estimated 12 hours a week on photo prep, uploads and live checks. At its fastest it uploaded 28 packshots in about eight minutes.',
 			batch: {
 				date: '10 November',
 				minutes: 49,

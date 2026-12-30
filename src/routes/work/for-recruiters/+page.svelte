@@ -66,7 +66,7 @@
 	<div class="work-links"><a href="/work/ai-training#sessions">See the workshops →</a><a href="/work/ai-training#job-folder">Inspect the starter kit →</a><a href="/studio#workbench">Try the agent workbench →</a></div>
 	<WorkshopQuote />
 	<h3 id="automation-heading">Design automation</h3>
-	<p>I automated product packshot updates with AI agents. That saved me <a href="/work/more/neomedic">12 hours a week at Neomedic</a> and <a href="/work/more/ah-grocers">20 hours a week at AH Grocers</a>.</p>
+	<p>I automated product packshot updates with AI agents. That saved me <a href="/work/more/neomedic">an estimated 12 hours a week at Neomedic</a> and <a href="/work/more/ah-grocers">20 hours a week at AH Grocers</a>.</p>
 	<p>Each designer spent at least four hours a day finding product photos and adjusting documents. With the templates I built, that work took <strong>15 minutes a day per designer</strong>.</p>
 	<h3>Reviewing an AI build</h3>
 	<p>Claude Code wrote the production code for MIP Brands. I checked the pages against the client’s Figma file and cut a plugin the client didn’t need. They can edit the category tiles directly in Divi.</p>

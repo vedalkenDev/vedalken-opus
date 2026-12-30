@@ -95,7 +95,7 @@
 			"@type": "Person",
 			"name": "Luqmaan Sayed",
 			"url": "https://vedalken.dev/",
-			"jobTitle": "Web Designer & Developer",
+			"jobTitle": "Forward Deployed Engineer",
 			"description": "Luqmaan Sayed builds AI agents and tools for designers, and online stores, in Durban, South Africa.",
 			"sameAs": [
 				"https://www.linkedin.com/in/ml-sayed",
@@ -108,7 +108,7 @@
 <section class="hero" id="about" aria-labelledby="identity">
 	<div class="intro">
 		<h1 id="identity">Luqmaan<br />Sayed</h1>
-		<p class="role">Web Designer &amp; Developer</p>
+		<p class="role">Forward Deployed Engineer</p>
 		<p class="bio">I built <a href="/ai">AI agents</a> for the design team at Cerebro Creative and taught designers how to use them. I also led <a href="/studio">web design and development</a>.</p>
 		<nav class="featured" aria-label="Featured work">
 			{#each selectedWork as item}

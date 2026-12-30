@@ -1,7 +1,7 @@
 import { additionalWork, selectedWork } from '#lib/projects.ts';
 
 const origin = 'https://vedalken.dev';
-const homeDescription = 'I’m Luqmaan Sayed, a web designer and developer in Durban. At Cerebro Creative, I built AI agents for the design team and led web design.';
+const homeDescription = 'I’m Luqmaan Sayed, a forward deployed engineer in Durban. At Cerebro Creative, I built AI agents for the design team and led web design.';
 
 export const projectPages = new Map<string, { slug: string; title: string; summary: string }>([
 	...selectedWork.map(({ slug, title, summary }) => [`/work/${slug}`, { slug, title, summary }] as const),
@@ -9,7 +9,7 @@ export const projectPages = new Map<string, { slug: string; title: string; summa
 ]);
 
 const pages: Record<string, { title: string; description: string; image?: string }> = {
-	'/': { title: 'Luqmaan Sayed · Web Designer & Developer', description: homeDescription },
+	'/': { title: 'Luqmaan Sayed · Forward Deployed Engineer', description: homeDescription },
 	'/work/earlier': { title: 'Earlier websites · Luqmaan Sayed', description: 'Earlier retail, wholesale and industrial sites I worked on, with screenshots and credits.', image: '/share/earlier.png' },
 	'/work': { title: 'Work · Luqmaan Sayed', description: 'See how I built Toolmac’s store, what I’m testing with architects and how I turn photos into ASCII prints.', image: '/share/work.png' },
 	'/work/ai': { title: 'AI work · Luqmaan Sayed', description: 'I set up AI agents that update product packshots and turn grocery leaflets into social posts. See how fast they work.', image: '/share/work-ai.png' },
@@ -45,8 +45,8 @@ export function metadataFor(pathname: string) {
 		'/work/leaflet-to-feed': 'Leaflet to feed by Luqmaan Sayed. Jeyes, Yum Yum and lotion offers redesigned as social posts.'
 	};
 	const image = page.image ?? '/social-preview.png';
-	const alt = descriptions[path] ?? (page.image ? page.title : 'Luqmaan Sayed, web designer and developer, with a pixel-art space helmet.');
+	const alt = descriptions[path] ?? (page.image ? page.title : 'Luqmaan Sayed, forward deployed engineer, with a pixel-art space helmet.');
 	// Raise this when the cards are redrawn, so link previews fetch the new image.
-	const version = image === '/share/ascii-image-generator.png' ? '?v=2' : '?v=4';
+	const version = image === '/share/ascii-image-generator.png' ? '?v=2' : image === '/social-preview.png' ? '?v=5' : '?v=4';
 	return { ...page, alt, url: `${origin}${path}`, image: `${origin}${image}${version}` };
 }

@@ -7,7 +7,7 @@
 	let wanted = $state(false);
 
 	onMount(() => {
-		const link = clip.closest('a')!;
+		const link = clip.closest('a');
 		const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 		const touch = matchMedia('(hover: none)');
 
@@ -31,13 +31,13 @@
 		}, { threshold: [0, .55] });
 
 		observer.observe(clip);
-		link.addEventListener('mouseenter', play);
-		link.addEventListener('focus', play);
+		link?.addEventListener('mouseenter', play);
+		link?.addEventListener('focus', play);
 		reduced.addEventListener('change', motionChanged);
 		return () => {
 			observer.disconnect();
-			link.removeEventListener('mouseenter', play);
-			link.removeEventListener('focus', play);
+			link?.removeEventListener('mouseenter', play);
+			link?.removeEventListener('focus', play);
 			reduced.removeEventListener('change', motionChanged);
 		};
 	});

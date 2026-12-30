@@ -146,7 +146,6 @@ Helmet look-at is not done unless proof shows the visor **facing** the pointerâ€
 | `src/lib/arcade/` | Arcade simulation, rendering, progression, and art |
 | `src/lib/components/Contact.svelte` | Direct-send contact form with mail-app fallback |
 | `static/cursors/` | XP pointer PNGs |
-| `static/videos/` | about-line hover clips |
 
 ## Ship checklist for a new agent
 

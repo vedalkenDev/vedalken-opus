@@ -20,7 +20,7 @@ const pages: Record<string, { title: string; description: string; image?: string
 	'/404': { title: 'Page missing · Vedalken.Dev', description: 'Return to Luqmaan Sayed’s work.' },
 	'/about': { title: 'About · Luqmaan Sayed', description: 'I’m Luqmaan. I led web design and development at Cerebro Creative in Durban. Here’s how I work and what I’d do differently next time.', image: '/share/about.png' },
 	'/shelf': { title: 'My library · Luqmaan Sayed', description: 'Browse my books by author, series or category. Open a cover to see it in ASCII.', image: '/share/shelf.png' },
-	'/work/for-recruiters': { title: 'For recruiters · Luqmaan Sayed', description: 'Hiring for web design or forward deployed engineering? Pick a CV, open the Figma files or see what went live.', image: '/social-preview-recruiters.png' }
+	'/work/for-recruiters': { title: 'For recruiters · Luqmaan Sayed', description: 'Hiring for forward deployed engineering or web design? Pick a CV, open the Figma files or see what went live.', image: '/social-preview-recruiters.png' }
 };
 for (const [path, project] of projectPages) pages[path] = { title: `${project.title} · Luqmaan Sayed`, description: project.summary, image: `/share/${project.slug}.png` };
 

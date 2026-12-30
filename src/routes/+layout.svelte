@@ -168,7 +168,7 @@
 	<footer>
 		<span>© {new Date().getFullYear()} Luqmaan Sayed</span>
 		<a href="/work/for-recruiters">For recruiters</a>
-		<a href="/luqmaan-sayed-cv.pdf">CV ↗</a>
+		<a href="/luqmaan-sayed-cv-fde.pdf">CV ↗</a>
 		<a href="mailto:hello@vedalken.dev">hello@vedalken.dev</a>
 	</footer>
 </div>

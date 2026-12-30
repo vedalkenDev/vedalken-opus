@@ -33,38 +33,77 @@
 <section class="intro">
 	<p class="back"><a href="/work">← All work</a></p>
 	<h1>Luqmaan Sayed</h1>
-	<p class="intro-copy">I led web design and development at Cerebro Creative in Durban. I also built tools for designers and taught the team how to use AI agents on client work.</p>
+	<p class="intro-copy">I built AI agents for the design team at Cerebro Creative in Durban and taught designers how to use them on client work. I also led web design and development.</p>
 	<p class="availability">Durban · Open to remote roles across EMEA · <a href="mailto:hello@vedalken.dev">Email me</a></p>
 	<div class="roles">
+		<div>
+			<h2>Forward Deployed Engineer</h2>
+			<a href="/work/ai-training">AI agents · Workshops and starter kit →</a>
+			<div class="formats"><a href="/cv/fde">Read engineering CV</a><a href="/luqmaan-sayed-cv-fde.pdf" download aria-label="Download engineering CV PDF">PDF</a></div>
+		</div>
 		<div>
 			<h2>Web Designer &amp; Developer</h2>
 			<a href="/work/toolmac">Toolmac · From Figma to WooCommerce →</a>
 			<div class="formats"><a href="/cv/web">Read web CV</a><a href="/luqmaan-sayed-cv.pdf" download aria-label="Download CV · Web design PDF">PDF</a></div>
 		</div>
-		<div>
-			<h2>Forward Deployed Engineer</h2>
-			<a href="/ai#catalogue">MIP Brands · Reviewing an AI build →</a>
-			<div class="formats"><a href="/cv/fde">Read engineering CV</a><a href="/luqmaan-sayed-cv-fde.pdf" download aria-label="Download engineering CV PDF">PDF</a></div>
-		</div>
 	</div>
-	<nav class="jump-links" aria-label="On this page"><a href="#forward-deployed-engineering">Design automation</a><a href="#figma-heading">Figma</a><a href="#wordpress-heading">WordPress</a><a href="#ai-heading">Applied AI</a><a href="#creative-heading">Products & concepts</a></nav>
-</section>
-
-<section class="featured" aria-labelledby="featured-heading">
-	<div class="featured-heading"><div><h2 id="featured-heading">Toolmac</h2><p>Design through launch</p></div><span>WORDPRESS / WOOCOMMERCE</span></div>
-	<a class="featured-image" href="/work/toolmac"><img src="/work/toolmac/storefront.webp" srcset={thumbnailSet('/work/toolmac/storefront.webp', 1440)} sizes="min(90vw, 1180px)" width="1440" height="980" alt="Toolmac online store homepage" /></a>
-	<div class="featured-copy"><p>I designed and built Toolmac’s entire WooCommerce store from the ground up. I worked through the navigation with the client in Figma so shoppers could browse more than 500 products by brand or tool. I launched the store in July 2025. The store drew about 10,000 visits a month while we managed it.</p><p class="result">Reported homepage load: 12s → 0.5s</p><div class="work-links"><a href="/work/toolmac">Read the case study →</a><a href="https://toolmac.co.za/" target="_blank" rel="noopener">Visit live site ↗</a></div></div>
+	<nav class="jump-links" aria-label="On this page"><a href="#forward-deployed-engineering">AI agents</a><a href="#automation-heading">Design automation</a><a href="#creative-heading">Products & concepts</a><a href="#web-heading">Web design</a><a href="#figma-heading">Figma</a></nav>
 </section>
 
 <section aria-labelledby="forward-deployed-engineering">
-	<div class="section-heading"><h2 id="forward-deployed-engineering">Forward deployed engineering</h2></div>
+	<div class="section-heading"><h2 id="forward-deployed-engineering">Forward deployed engineering</h2><p class="muted">AI agents, training and automation</p></div>
+	<a class="featured-image" href="/work/leaflet-to-feed"><img src="/work/leaflet-to-feed/posts.webp" width="1920" height="1080" alt="Three grocery social posts for Jeyes, Yum Yum and two lotions, made from leaflet offers" /></a>
+	<div class="featured-copy">
+		<h3>Leaflet to feed</h3>
+		<p>I set up an AI agent to turn grocery leaflet offers into social posts. Designers get an editable draft with the photo, price and pack size already in place. These are design studies from a real leaflet.</p>
+		<p class="result">About 10 minutes a round · Four to seven editable layouts</p>
+		<div class="work-links"><a href="/work/leaflet-to-feed">Read the case study →</a></div>
+	</div>
 	<h3>AI implementation and training</h3>
 	<p>I built and maintained three agents for the studio. One helped designers update supermarket catalogues.</p>
 	<p>I ran two workshops. We wrote briefs in the first and reviewed the designers’ own projects in the second. One designer built a system that produced a video in <strong>10 minutes</strong>. He’d have needed an estimated three working days to do it by hand.</p>
-	<div class="work-links"><a href="/work/ai-training#sessions">See the workshops →</a><a href="/work/ai-training#job-folder">Inspect the starter kit →</a><a href="/luqmaan-sayed-cv-fde.pdf">Forward Deployed Engineer CV ↗</a></div>
-	<h3>Design automation</h3>
+	<div class="work-links"><a href="/work/ai-training#sessions">See the workshops →</a><a href="/work/ai-training#job-folder">Inspect the starter kit →</a><a href="/studio#workbench">Try the agent workbench →</a></div>
+	<h3 id="automation-heading">Design automation</h3>
 	<p>I automated product packshot updates with AI agents. That saved me <a href="/work/more/neomedic">12 hours a week at Neomedic</a> and <a href="/work/more/ah-grocers">20 hours a week at AH Grocers</a>.</p>
 	<p>Each designer spent at least four hours a day finding product photos and adjusting documents. With the templates I built, that work took <strong>15 minutes a day per designer</strong>.</p>
+	<h3>Reviewing an AI build</h3>
+	<p>Claude Code wrote the production code for MIP Brands. I checked the pages against the client’s Figma file and cut a plugin the client didn’t need. They can edit the category tiles directly in Divi.</p>
+	<div class="work-links"><a href="/ai#catalogue">See how I reviewed it →</a><a href="/luqmaan-sayed-cv-fde.pdf">Forward Deployed Engineer CV ↗</a></div>
+</section>
+
+<section aria-labelledby="creative-heading">
+	<div class="section-heading"><h2 id="creative-heading">Product design & experiments</h2><p class="muted">Personal projects and design concepts</p></div>
+	<div class="creative-list">
+		{#each projects.filter((project) => project.slug !== 'toolmac') as project}
+			<article class="creative-item">
+				<a class="creative-image" href="/work/{project.slug}"><img src={project.preview} alt="{project.title} project preview" loading="lazy" /></a>
+				<div><h3>{project.title}</h3><p>{project.summary}</p>{#if project.role}<p class="creative-role">{project.role}</p>{/if}{#if project.result}<p class="creative-result">{project.result}</p>{/if}<a href="/work/{project.slug}">View case study →</a></div>
+			</article>
+		{/each}
+		<article class="creative-item">
+			<a class="creative-image" href="/work/more/mrbuild-landing"><img src="/work/additional/mrbuild-landing.webp" srcset={thumbnailSet('/work/additional/mrbuild-landing.webp', 2560)} sizes="(max-width: 700px) 90vw, min(43vw, 560px)" alt="Mr Build landing page design concept" loading="lazy" /></a>
+			<div><h3>Mr Build</h3><p>A landing page design concept for a construction and hardware supplier.</p><p class="creative-role">Design concept</p><a href="/work/more/mrbuild-landing">View project →</a></div>
+		</article>
+	</div>
+</section>
+
+<section aria-labelledby="web-heading">
+	<div class="section-heading"><h2 id="web-heading">Web design and development</h2><p class="muted">Online stores and WordPress sites</p></div>
+	{#snippet siteCard(item: (typeof wordpressSites)[number])}
+		<article class="site-item">
+			<a href="/work/more/{item.slug}" class="site-image"><img src={item.image} srcset={thumbnailSet(item.image, 2560)} sizes="(max-width: 700px) 90vw, min(43vw, 560px)" alt="{item.title} website homepage" loading="lazy" width="1280" height="800" /></a>
+			<h3>{item.title}</h3><p>{item.summary}</p>
+			<div class="work-links"><a href="/work/more/{item.slug}">Project details →</a><a href={item.url} target="_blank" rel="noopener">Live site ↗</a></div>
+		</article>
+	{/snippet}
+	<article class="creative-item">
+		<a class="creative-image" href="/work/toolmac"><img src="/work/toolmac/storefront.webp" srcset={thumbnailSet('/work/toolmac/storefront.webp', 1440)} sizes="(max-width: 450px) 90vw, min(43vw, 560px)" width="1440" height="980" alt="Toolmac online store homepage" loading="lazy" /></a>
+		<div><h3>Toolmac</h3><p>I designed and built the entire WooCommerce store from the ground up. I worked through the navigation with the client in Figma so shoppers could browse more than 500 products by brand or tool. It drew about 10,000 visits a month while we managed it.</p><p class="creative-role">Design through launch · July 2025</p><p class="creative-result">Reported homepage load: 12s → 0.5s</p><div class="work-links"><a href="/work/toolmac">Read the case study →</a><a href="https://toolmac.co.za/" target="_blank" rel="noopener">Visit live site ↗</a></div></div>
+	</article>
+	<div class="site-grid">{#each featuredSites as item (item.title)}{@render siteCard(item)}{/each}</div>
+	{#if otherSites.length}
+		<details class="more-sites"><summary>More WordPress sites <span aria-hidden="true">↓</span></summary><div class="site-grid">{#each otherSites as item (item.title)}{@render siteCard(item)}{/each}</div></details>
+	{/if}
 </section>
 
 <section aria-labelledby="figma-heading">
@@ -97,52 +136,17 @@
 	{/if}
 </dialog>
 
-<section aria-labelledby="wordpress-heading">
-	<div class="section-heading"><h2 id="wordpress-heading">More WordPress work</h2><p class="muted">Visit the sites</p></div>
-	{#snippet siteCard(item: (typeof wordpressSites)[number])}
-		<article class="site-item">
-			<a href="/work/more/{item.slug}" class="site-image"><img src={item.image} srcset={thumbnailSet(item.image, 2560)} sizes="(max-width: 700px) 90vw, min(43vw, 560px)" alt="{item.title} website homepage" loading="lazy" width="1280" height="800" /></a>
-			<h3>{item.title}</h3><p>{item.summary}</p>
-			<div class="work-links"><a href="/work/more/{item.slug}">Project details →</a><a href={item.url} target="_blank" rel="noopener">Live site ↗</a></div>
-		</article>
-	{/snippet}
-	<div class="site-grid">{#each featuredSites as item (item.title)}{@render siteCard(item)}{/each}</div>
-	{#if otherSites.length}
-		<details class="more-sites"><summary>More WordPress sites <span aria-hidden="true">↓</span></summary><div class="site-grid">{#each otherSites as item (item.title)}{@render siteCard(item)}{/each}</div></details>
-	{/if}
-</section>
-
-<section aria-labelledby="ai-heading">
-	<div class="section-heading"><h2 id="ai-heading">Applied AI</h2></div>
-	<p>Claude Code wrote the production code for MIP Brands. I checked the pages against the client’s Figma file and cut a plugin the client didn’t need. They can edit the category tiles directly in Divi.</p>
-	<div class="work-links"><a href="/ai">See my AI work →</a><a href="/studio#workbench">Try the agent workbench</a></div>
-</section>
-
-<section aria-labelledby="creative-heading">
-	<div class="section-heading"><h2 id="creative-heading">Product design & experiments</h2><p class="muted">Personal projects and design concepts</p></div>
-	<div class="creative-list">
-		{#each projects.filter((project) => project.slug !== 'toolmac') as project}
-			<article class="creative-item">
-				<a class="creative-image" href="/work/{project.slug}"><img src={project.preview} alt="{project.title} project preview" loading="lazy" /></a>
-				<div><h3>{project.title}</h3><p>{project.summary}</p>{#if project.role}<p class="creative-role">{project.role}</p>{/if}{#if project.result}<p class="creative-result">{project.result}</p>{/if}<a href="/work/{project.slug}">View case study →</a></div>
-			</article>
-		{/each}
-		<article class="creative-item">
-			<a class="creative-image" href="/work/more/mrbuild-landing"><img src="/work/additional/mrbuild-landing.webp" srcset={thumbnailSet('/work/additional/mrbuild-landing.webp', 2560)} sizes="(max-width: 700px) 90vw, min(43vw, 560px)" alt="Mr Build landing page design concept" loading="lazy" /></a>
-			<div><h3>Mr Build</h3><p>A landing page design concept for a construction and hardware supplier.</p><p class="creative-role">Design concept</p><a href="/work/more/mrbuild-landing">View project →</a></div>
-		</article>
-	</div>
-</section>
-
 <section>
 	<h2>Get in touch</h2>
 	<p>Email me at <a href="mailto:hello@vedalken.dev">hello@vedalken.dev</a> or find me on <a href="https://www.linkedin.com/in/ml-sayed" target="_blank" rel="noopener">LinkedIn</a>.</p>
-	<div class="work-links"><a href="/luqmaan-sayed-cv.pdf">Web Designer &amp; Developer CV ↗</a><a href="/luqmaan-sayed-cv-fde.pdf">Forward Deployed Engineer CV ↗</a></div>
+	<div class="work-links"><a href="/luqmaan-sayed-cv-fde.pdf">Forward Deployed Engineer CV ↗</a><a href="/luqmaan-sayed-cv.pdf">Web Designer &amp; Developer CV ↗</a></div>
 </section>
 
 <style>
 	a:focus-visible { outline: 2px solid var(--teal); outline-offset: 4px; }
 	section { margin-top: 3.5rem; scroll-margin-top: 1.5rem; }
+	h3[id] { scroll-margin-top: 1.5rem; }
+	.featured-copy ~ h3 { margin-top: 2.5rem; }
 	.intro { margin-top: .5rem; padding-bottom: 1.5rem; border-bottom: 1px solid color-mix(in srgb, var(--cream) 28%, transparent); }
 	.intro .back { margin: 0 0 2.25rem; font-size: .8rem; }
 	.intro h1 { max-width: 16ch; margin: 0 0 1rem; font-size: clamp(1.8rem, 5vw, 2.75rem); line-height: 1.15; letter-spacing: -.025em; text-transform: none; }
@@ -160,13 +164,10 @@
 	h1 { margin: 0 0 0.5rem; font-size: 1rem; font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase; }
 	.muted { color: var(--muted); font-size: 0.72rem; margin: 0 0 1rem; }
 
-	.featured-heading { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: .5rem; margin-bottom: .8rem; }
-	.featured-heading h2 { font-size: 1.3rem; margin: 0; }
-	.featured-heading p { margin: .2rem 0 0; color: var(--muted); font-size: .8rem; }
-	.featured-heading > span { color: var(--sage); font-size: .68rem; letter-spacing: .06em; }
 	.featured-image { display: block; overflow: hidden; background: var(--charcoal); border: 1px solid color-mix(in srgb, var(--cream) 25%, transparent); }
 	.featured-image img { display: block; width: 100%; height: auto; }
 	.featured-copy { padding-top: 1rem; max-width: 58ch; }
+	.featured-copy h3 { margin: 0 0 .5rem; }
 	.featured-copy p { margin: 0 0 .7rem; }
 	.featured-copy .result { color: var(--ice); font-size: .8rem; }
 	.work-links { display: flex; flex-wrap: wrap; gap: .75rem 1.5rem; font-size: .85rem; }
@@ -189,6 +190,7 @@
 	.more-sites summary { cursor: pointer; padding: 1rem 0; text-decoration: underline; text-underline-offset: .2em; }
 	.more-sites[open] .site-grid { margin: .5rem 0 1rem; }
 	.more-sites summary:focus-visible { outline: 2px solid var(--teal); outline-offset: 4px; }
+	.creative-item + .site-grid { margin-top: 1.5rem; }
 	.site-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2rem 1.2rem; }
 	.site-item { min-width: 0; }
 	.site-image { display: block; border: 1px solid color-mix(in srgb, var(--cream) 22%, transparent); background: var(--charcoal); }

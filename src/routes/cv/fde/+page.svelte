@@ -8,20 +8,6 @@
 	pdf="/luqmaan-sayed-cv-fde.pdf"
 	cases={[
 		{
-			title: 'Toolmac',
-			meta: '500+ products · WooCommerce',
-			summary: 'I designed and built the entire store from the ground up. One template picked the banner for each brand and screen size. I configured caching that cut the reported homepage load time from 12 seconds to 0.5 seconds.',
-			href: '/work/toolmac',
-			link: 'See how I built the store'
-		},
-		{
-			title: 'MIP Brands',
-			meta: '32 products · WooCommerce',
-			summary: 'I replaced a custom plugin with Divi components so the client could edit the catalogue tiles.',
-			href: '/ai#catalogue',
-			link: 'See what I changed'
-		},
-		{
 			title: 'AI agents',
 			meta: '3 studio agents',
 			summary: 'I built and maintained three agents. One helped update supermarket catalogues. My starter kit told the agent which brand files to use and where to leave a draft.',
@@ -48,6 +34,20 @@
 			summary: 'I built PlanCheck in Next.js. It reads scanned notes with OCR and links each failed check to the relevant part of SANS 10400.',
 			href: '/work/plancheck',
 			link: 'Try the PlanCheck demo'
+		},
+		{
+			title: 'MIP Brands',
+			meta: '32 products · WooCommerce',
+			summary: 'I replaced a custom plugin with Divi components so the client could edit the catalogue tiles.',
+			href: '/ai#catalogue',
+			link: 'See what I changed'
+		},
+		{
+			title: 'Toolmac',
+			meta: '500+ products · WooCommerce',
+			summary: 'I designed and built the entire store from the ground up. One template picked the banner for each brand and screen size. I configured caching that cut the reported homepage load time from 12 seconds to 0.5 seconds.',
+			href: '/work/toolmac',
+			link: 'See how I built the store'
 		}
 	]}
 	skills={[

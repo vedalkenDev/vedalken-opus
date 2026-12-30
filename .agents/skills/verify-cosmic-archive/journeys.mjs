@@ -194,12 +194,24 @@ async function work({ p, shot, touch, still, save }) {
 	await lead.getByText('live', { exact: true }).waitFor();
 	await p.waitForTimeout(still ? 0 : 2500);
 	await shot('lead');
+	await lead.getByRole('link', { name: /See the fix/ }).click();
+	await p.waitForURL('**/work/more/neomedic#mix-up');
+	const picked = p.locator('.match li.picked');
+	assert.equal(await picked.innerText(), '10ml Syringe Luer Slip (2part)');
+	await button(p, 'After my rule').click();
+	assert.equal(await picked.innerText(), '3ml Syringe Luer Lock Latex Free');
+	await p.getByRole('checkbox', { name: 'Hide the size' }).check();
+	assert.equal(await picked.innerText(), 'Held for me');
+	await p.locator('.match').scrollIntoViewIfNeeded();
+	await shot('matcher');
+	await p.goBack();
+	await lead.waitFor();
 	for (const slug of ['ai-training', 'leaflet-to-feed']) {
 		await p.locator('#feature-' + slug).evaluate(el => el.scrollIntoView());
 		await p.waitForTimeout(700);
 		await shot(slug + '-card');
 	}
-	assert.match(await p.getByRole('link', { name: /Read case study/i }).first().innerText(), /^AI agents for designers/);
+	assert.match(await p.getByRole('link', { name: /Read case study/i }).first().innerText(), /^Neomedic/);
 	const card = p.getByRole('link', { name: /^PlanCheck.*Read case study/is });
 	await card.scrollIntoViewIfNeeded();
 	await shot('selected');

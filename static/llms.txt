@@ -29,8 +29,8 @@ https://vedalken.dev/work/ascii-image-generator
 
 https://vedalken.dev/work/ai
 
-Neomedic (Packshot agent)
-I designed the Neomedic site and set up an agent to update its product photos. At its fastest it prepared 27 packshots in PhotoCraft in under 15 minutes, uploaded 28 in about eight and checked 38 live pages in about seven. The whole job of 38 took 49 minutes. When it mixed up Luer Slip and Luer Lock syringes, I added a rule to read the whole label. It saved an estimated 12 hours a week.
+Neomedic (Packshot agents)
+I designed the Neomedic site and set up AI agents to update its product photos. At their fastest they prepared 27 packshots in PhotoCraft in under 15 minutes, uploaded 28 in about eight and checked 38 live pages in about seven. The whole job of 38 took 49 minutes. When they mixed up Luer Slip and Luer Lock syringes, I added a rule to read the whole label. They saved an estimated 12 hours a week.
 https://vedalken.dev/work/more/neomedic
 
 AI agents for designers (AI systems & training)

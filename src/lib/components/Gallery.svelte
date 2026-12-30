@@ -2,7 +2,7 @@
 	import { workGroups } from '#lib/projects.ts';
 	import PackshotMotion from '#lib/components/PackshotMotion.svelte';
 	import Cover from '#lib/edition/Cover.svelte';
-	import { accents } from '#lib/edition/accent.ts';
+	import { accents, paint } from '#lib/edition/accent.ts';
 
 	let { groups = workGroups, onproject = () => {} }: { groups?: typeof workGroups; onproject?: (slug: string) => void } = $props();
 	// A page about one group already names it in the h1.
@@ -45,7 +45,14 @@
 				<article use:follow={item.slug} class="entry {item.slug}" class:wide={['neomedic', 'leaflet-to-feed', 'toolmac'].includes(item.slug)} id="feature-{item.slug}" style:--accent={accents[item.slug]}>
 					<figure>
 						{#if item.slug === 'neomedic' && 'batch' in item}
-							<PackshotMotion batch={item.batch} />
+							<div class="lead">
+								<a class="mixup" href="{item.href}#mix-up" style={paint(item.slug)}>
+									<span class="pack"><img src="/work/neomedic/luer-slip.webp" width="1100" height="991" alt="3ml Luer Slip box" loading="lazy" /><span>Luer <b>Slip</b></span></span>
+									<span class="pack"><img src="/work/neomedic/luer-lock.webp" width="1100" height="991" alt="3ml Luer Lock box" loading="lazy" /><span>Luer <b>Lock</b></span></span>
+									<span class="ask">They mixed these up. See the fix →</span>
+								</a>
+								<PackshotMotion batch={item.batch} />
+							</div>
 						{:else}
 						<div class="frame">
 							<a class="art" href={item.href} tabindex="-1">
@@ -93,7 +100,7 @@
 							{#if item.result}<strong>{item.result}</strong>{/if}
 						</p>
 						{#if 'quote' in item && item.quote}<p class="quote">“{item.quote.text}”<small>{item.quote.name}</small></p>{/if}
-						<span>{item.href.startsWith('/work/more') ? 'See the numbers' : 'Read case study'} <b aria-hidden="true">→</b></span>
+						<span>{item.slug === 'ah-grocers' ? 'See the numbers' : 'Read case study'} <b aria-hidden="true">→</b></span>
 					</a>
 				</article>
 			{/each}
@@ -108,6 +115,13 @@
 	.collection { display: grid; grid-template-columns: minmax(0,1.14fr) minmax(0,1fr); gap: clamp(3rem,6vw,6rem) 6%; }
 	.wide { grid-column: 1/-1; }
 	figure { margin: 0; }
+	.lead { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,2.6fr); gap: 1rem; }
+	.mixup { display: grid; grid-template-rows: 1fr 1fr auto; gap: .75rem; padding: 1.25rem; background: var(--plate); color: var(--ink); text-decoration: none; }
+	.pack { display: flex; flex-direction: column; min-height: 0; font: 500 var(--text-h3)/1 var(--display); letter-spacing: -.04em; }
+	/* Cut-outs, so drop the striped placeholder. [src] outranks the rule in the root layout. */
+	.pack img[src] { flex: 1 1 0; width: 100%; min-height: 0; margin-bottom: .6rem; object-fit: contain; object-position: left; background: none; }
+	.pack b { margin: 0; font-weight: 700; }
+	.ask { font: 600 var(--text-md)/1.4 var(--body); text-decoration: underline; text-underline-offset: .25em; }
 	.frame, .art { position: relative; display: block; }
 	.art { overflow: hidden; }
 	.offline, .second, video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; background: var(--panel); }
@@ -140,7 +154,10 @@
 		@keyframes expose { from { clip-path: inset(0 100% 0 0); } }
 	}
 	@media(max-width: 760px) {
-		.collection { grid-template-columns: minmax(0,1fr); }
+		.collection, .lead { grid-template-columns: minmax(0,1fr); }
+		.mixup { grid-template: auto auto / 1fr 1fr; gap: 1rem; }
+		.pack img[src] { flex: none; height: auto; }
+		.ask { grid-column: 1/-1; }
 		.frame { margin-inline: -5vw; }
 		figcaption { font-size: var(--text-xs); letter-spacing: -.02em; }
 	}

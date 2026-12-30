@@ -91,12 +91,13 @@ export const additionalWork = [
 		title: 'Neomedic',
 		url: 'https://neomedic.net/',
 		image: '/work/additional/neomedic.webp',
-		summary: 'I designed the look and feel of the entire Neomedic site. I also set up an agent to automate product packshot updates, saving me an estimated 12 hours a week.',
+		summary: 'I designed the look and feel of the entire Neomedic site. I also set up AI agents to automate product packshot updates, saving me an estimated 12 hours a week.',
 		contribution: 'Website design and packshot automation',
 		caption: 'Neomedic’s homepage and medical product categories.',
 		agent: {
-			summary: 'Updating Neomedic’s product photos by hand took me hours every week. I set up an agent that matched them, cut them out, uploaded them and checked the live pages.',
-			result: 'It saved me an estimated 12 hours a week on photo prep, uploads and live checks. At its fastest it uploaded 28 packshots in about eight minutes.',
+			summary: 'Updating Neomedic’s product photos by hand took me hours every week. I set up AI agents that matched them, cut them out, uploaded them and checked the live pages.',
+			discipline: 'Packshot agents',
+			result: 'They saved me an estimated 12 hours a week on photo prep, uploads and live checks. At their fastest they uploaded 28 packshots in about eight minutes.',
 			batch: {
 				date: '10 November',
 				minutes: 49,
@@ -129,6 +130,7 @@ export const additionalWork = [
 		caption: 'The AH Grocers homepage with a featured rice packshot.',
 		agent: {
 			summary: 'The agent matched product photos to product codes, converted them, uploaded them and checked them in the shop.',
+			discipline: 'Packshot agent',
 			result: 'It saved me an estimated 20 hours a week on matching, converting and uploading. At its fastest it worked through 16 photos in 12 minutes.',
 			batch: {
 				date: '11 November',
@@ -225,7 +227,7 @@ const aiWork = [
 ];
 
 const agentWork = additionalWork.flatMap(({ slug, title, agent }) => slug && agent
-	? [{ slug, title, summary: agent.summary, result: agent.result, batch: agent.batch, discipline: 'Live packshot agent', href: `/work/more/${slug}`, preview: undefined, plate: '', alternate: null }]
+	? [{ slug, title, summary: agent.summary, result: agent.result, batch: agent.batch, discipline: agent.discipline, href: `/work/more/${slug}`, preview: undefined, plate: '', alternate: null }]
 	: []);
 
 export const selectedWork = [...aiWork, ...webWork];

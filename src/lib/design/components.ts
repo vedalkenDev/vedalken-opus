@@ -11,6 +11,7 @@ export const components = [
 	{ name: 'Compare', file: 'src/lib/edition/Compare.svelte', use: 'Drag between a photo and its ASCII version.' },
 	{ name: 'CaseMetric', file: 'src/lib/components/CaseMetric.svelte', use: 'A before and after number. Say where it came from.' },
 	{ name: 'PackshotMotion', file: 'src/lib/components/PackshotMotion.svelte', use: 'One agent batch, step by step.' },
+	{ name: 'LabelMatch', file: 'src/lib/components/LabelMatch.svelte', use: 'The Neomedic label rule, working. Its logic is in label-match.ts.' },
 	{ name: 'WorkshopQuote', file: 'src/lib/components/WorkshopQuote.svelte', use: 'Zakes’s testimonial. His words stay as he wrote them.' },
 	{ name: 'CvPage', file: 'src/lib/components/CvPage.svelte', use: 'An online CV.' },
 	{ name: 'Contact', file: 'src/lib/components/Contact.svelte', use: 'The fill-in-the-blanks letter.' },

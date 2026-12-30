@@ -1,4 +1,5 @@
 <script lang="ts">
+	import LabelMatch from '#lib/components/LabelMatch.svelte';
 	import PackshotMotion from '#lib/components/PackshotMotion.svelte';
 	import { paint } from '#lib/edition/accent.ts';
 	import { additionalWork } from '#lib/projects.ts';
@@ -6,12 +7,11 @@
 
 	const project = additionalWork.find(({ slug }) => slug === 'neomedic')!;
 	const agent = project.agent!;
-	let ruled = $state(false);
 </script>
 
 <div class="study" style={paint('neomedic')}>
 	<header>
-		<div class="folio"><a href="/work">← Work</a><span>Live packshot agent</span></div>
+		<div class="folio"><a href="/work">← Work</a><span>Packshot agents</span></div>
 		<h1>Neomedic</h1>
 		<p class="line">I set up AI agents to update a medical supplier’s product photos. They had to learn that slip and lock are different products.</p>
 		<div class="pair">
@@ -34,26 +34,9 @@
 	<section aria-labelledby="mix-up">
 		<h2 id="mix-up">It read “Luer” and stopped reading</h2>
 		<p>The worst mistake was putting a photo on the wrong product. The agent saw “Luer” on the box and took the first Luer listing it found. Sometimes a slip went to a lock, and sometimes a lock went to a slip.</p>
-		<div class="demo" class:ruled>
-			<div class="switch" role="group" aria-label="Show the match">
-				<button type="button" aria-pressed={!ruled} onclick={() => (ruled = false)}>Before my rule</button>
-				<button type="button" aria-pressed={ruled} onclick={() => (ruled = true)}>After my rule</button>
-			</div>
-			<div class="listings">
-				<div class="listing">
-					<div class="slot"><img class="slip" src="/work/neomedic/luer-slip.webp" width="1100" height="991" alt="" /></div>
-					<h3>Luer Slip Syringe</h3>
-					<p class:wrong={!ruled}>{ruled ? 'Slip photo' : 'Slip photo and a lock photo'}</p>
-				</div>
-				<div class="listing">
-					<div class="slot"><img class="lock" src="/work/neomedic/luer-lock.webp" width="1100" height="991" alt="" /></div>
-					<h3>Luer Lock Syringe</h3>
-					<p class:wrong={!ruled}>{ruled ? 'Lock photo' : 'No photo'}</p>
-				</div>
-			</div>
-			<p class="credit">A simple version of the mistake, not a recording of it.</p>
-		</div>
-		<p>I wrote in a rule. Read the whole label, and treat slip and lock as separate categories.</p>
+		<p>I wrote in a rule. Read the whole label, and treat slip and lock as separate categories. If the label doesn’t settle it, hold the photo.</p>
+		<LabelMatch />
+		<p class="credit">Try it. This is a small rebuild of the rule, running in your browser. The photos and listing names are from neomedic.net. I typed in the label text, so it isn’t reading the photos.</p>
 		<p>I caught some of these mix-ups before upload. The agent caught others when it checked the live pages. That’s why checking the live site was its own step.</p>
 	</section>
 
@@ -125,7 +108,7 @@
 	.pair figure { display: flex; flex-direction: column-reverse; justify-content: flex-end; }
 	.pair figcaption { margin-bottom: clamp(.75rem, 2.5vw, 2rem); font: 500 var(--text-title)/1 var(--display); letter-spacing: -.05em; }
 	/* Cut-outs, so drop the striped placeholder. [src] outranks the rule in the root layout. */
-	.pair img[src], .slot img[src] { background: none; }
+	.pair img[src] { background: none; }
 	.pair strong { font-weight: 700; }
 	.credit, .site figcaption { margin: .75rem 0 0; color: var(--muted); font: var(--text-sm)/1.5 var(--mono); }
 	.lead { margin: clamp(2rem, 4vw, 3rem) 0 .8rem; color: var(--cream); font-size: var(--text-intro); line-height: 1.45; letter-spacing: -.025em; }
@@ -147,23 +130,6 @@
 	.steps li { grid-template-columns: 1.5rem 1fr; padding: .85rem 0; color: var(--prose); counter-increment: step; }
 	.steps li::before { content: counter(step); color: var(--accent); font: var(--text-sm)/1.9 var(--mono); }
 
-	.demo { --gap: clamp(.75rem, 3vw, 2rem); margin: 2rem 0; }
-	.switch { display: grid; grid-template-columns: 1fr 1fr; max-width: 24rem; margin-bottom: 1rem; border: 1px solid var(--line); }
-	.switch button { min-height: var(--tap); padding: 0 .75rem; border: 0; background: none; color: var(--muted); font: 600 var(--text-md) var(--body); cursor: pointer; transition: transform var(--fast) var(--ease-out); }
-	.switch button:active { transform: scale(.97); }
-	.switch button[aria-pressed='true'] { background: var(--plate); color: var(--ink); }
-	.switch button:focus-visible { outline: 2px solid var(--cream); outline-offset: 3px; }
-	.listings { display: grid; grid-template-columns: 1fr 1fr; gap: var(--gap); }
-	.slot { padding: 9%; background: var(--panel); border: 1px solid var(--line); }
-	.listing h3 { margin: .9rem 0 0; font-size: var(--text-h4); }
-	.listing p { margin: .25rem 0 0; color: var(--done); font-size: var(--text-md); }
-	.listing .wrong { color: var(--alert); }
-	.slot img { position: relative; transition: transform 600ms var(--ease-in-out); }
-	.slip { transform: translate(-15%, -15%) scale(.66); }
-	/* One listing over: the photo's own width, plus the slot padding (9% of 100 against 82) and the gap. */
-	.lock { z-index: 1; transform: translate(calc(-107% - var(--gap)), 15%) scale(.66); }
-	.ruled .slot img { transform: none; }
-
 	.motion { margin: 1.75rem 0; }
 	.figures { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1.75rem 2rem; margin-top: 2.25rem; }
 	.figures p { margin: 0; line-height: 1.5; }
@@ -176,5 +142,4 @@
 		.figures { grid-template-columns: 1fr 1fr; }
 		.chapters { display: grid; grid-template-columns: 1fr 1fr; }
 	}
-	@media (prefers-reduced-motion: reduce) { .slot img, .switch button { transition: none; } }
 </style>

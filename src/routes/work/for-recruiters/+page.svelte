@@ -1,4 +1,5 @@
 <script lang="ts">
+	import WorkshopQuote from '#lib/components/WorkshopQuote.svelte';
 	import { thumbnailSet } from '#lib/work-images.ts';
 	import { additionalWork, projects } from '#lib/projects.ts';
 
@@ -63,6 +64,7 @@
 	<p>I built and maintained three agents for the studio. One helped designers update supermarket catalogues.</p>
 	<p>I ran two workshops. We wrote briefs in the first and reviewed the designers’ own projects in the second. One designer built a system that produced a video in <strong>10 minutes</strong>. He’d have needed an estimated three working days to do it by hand.</p>
 	<div class="work-links"><a href="/work/ai-training#sessions">See the workshops →</a><a href="/work/ai-training#job-folder">Inspect the starter kit →</a><a href="/studio#workbench">Try the agent workbench →</a></div>
+	<WorkshopQuote />
 	<h3 id="automation-heading">Design automation</h3>
 	<p>I automated product packshot updates with AI agents. That saved me <a href="/work/more/neomedic">12 hours a week at Neomedic</a> and <a href="/work/more/ah-grocers">20 hours a week at AH Grocers</a>.</p>
 	<p>Each designer spent at least four hours a day finding product photos and adjusting documents. With the templates I built, that work took <strong>15 minutes a day per designer</strong>.</p>

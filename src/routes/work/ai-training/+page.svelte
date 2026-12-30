@@ -2,6 +2,7 @@
 	import Frontispiece from '#lib/edition/Frontispiece.svelte';
 	import Inspector from '#lib/inspection/Inspector.svelte';
 	import AgentWorkshop from '#lib/components/AgentWorkshop.svelte';
+	import WorkshopQuote from '#lib/components/WorkshopQuote.svelte';
 	import StarterKitInspector from '#lib/components/StarterKitInspector.svelte';
 </script>
 
@@ -45,6 +46,8 @@
 			</section>
 		</div>
 	</section>
+
+	<WorkshopQuote />
 
 	<div class="chapter"><AgentWorkshop /></div>
 
